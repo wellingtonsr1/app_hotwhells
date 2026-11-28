@@ -4,9 +4,17 @@ import androidx.lifecycle.SavedStateHandle
 import br.com.diecastcollector.R
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.domain.model.DuplicateAvailability
+import br.com.diecastcollector.domain.model.CarModel
+import br.com.diecastcollector.domain.model.IncompleteEntry
 import br.com.diecastcollector.domain.model.MoneyCents
+import br.com.diecastcollector.domain.model.Variant
+import br.com.diecastcollector.domain.model.VariantSummary
+import br.com.diecastcollector.domain.repository.CarModelRepository
+import br.com.diecastcollector.domain.repository.VariantRepository
 import br.com.diecastcollector.navigation.RouteArgs
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -18,6 +26,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
 
 /**
  * Disponibilidade a partir da lista de exemplares (T511, FR-501, FR-507, FR-515a).
@@ -50,6 +59,8 @@ class ExemplarListNegotiationTest {
         exemplarRepository = exemplars,
         locationRepository = FakeLocations(),
         photoRepository = FakePhotos(),
+        variants = FakeVariantLookup(),
+        models = FakeModelLookup(),
         duplicates = duplicates,
         negotiations = negotiations,
     )
@@ -258,8 +269,98 @@ class ExemplarListNegotiationTest {
         assertThat(model.state.value.openNegotiationId).isEqualTo("e1")
     }
 
+    @Test
+    fun `cabecalho identifica o modelo da variante`() = runTest {
+        exemplars.exemplars.value = listOf(ownedExemplar("e1"))
+        val model = viewModel()
+        collect(model)
+
+        // Sem isso o atalho «Editar modelo» fica sem referência na tela.
+        assertThat(model.state.value.modelId).isEqualTo("m1")
+        assertThat(model.state.value.modelName).isEqualTo("Twin Mill")
+    }
+
     /** O `stateIn` só coleta com assinante; o teste precisa de um para ver o estado atual. */
     private fun TestScope.collect(model: ExemplarListViewModel) {
         backgroundScope.launch(dispatcher) { model.state.collect {} }
     }
 }
+
+/**
+ * So a busca do modelo dono da variante importa aqui: e o id que o atalho
+ * **Editar modelo** abre. O resto do contrato nunca e chamado por esta tela.
+ */
+private class FakeVariantLookup : VariantRepository {
+    override fun observeSummaries(): Flow<List<VariantSummary>> = flowOf(emptyList())
+
+    override fun observeByModel(modelId: String): Flow<List<Variant>> = flowOf(emptyList())
+
+    override suspend fun findById(id: String): Variant? =
+        Variant(
+            id = id,
+            modelId = "m1",
+            fingerprint = "fp-$id",
+            createdAt = Instant.EPOCH,
+            updatedAt = Instant.EPOCH,
+        )
+
+    override suspend fun findActiveByFingerprint(fingerprint: String): Variant? = null
+
+    override suspend fun create(variant: Variant): Result<Variant> = Result.success(variant)
+
+    override suspend fun update(variant: Variant): Result<Variant> = Result.success(variant)
+
+    override suspend fun archive(id: String): Result<Unit> = Result.success(Unit)
+
+    override suspend fun mergeVariants(targetId: String, absorbedId: String): Result<Unit> =
+        Result.success(Unit)
+}
+
+/**
+ * So o nome do modelo importa aqui: e o subtítulo do cabeçalho da tela. O resto do contrato
+ * nunca e chamado pela lista de exemplares.
+ */
+private class FakeModelLookup : CarModelRepository {
+    override fun observeActive(): Flow<List<CarModel>> = flowOf(emptyList())
+
+    override fun observeByManufacturer(manufacturerId: String): Flow<List<CarModel>> =
+        flowOf(emptyList())
+
+    override suspend fun findById(id: String): CarModel? = CarModel(
+        id = id,
+        manufacturerId = "mf1",
+        name = "Twin Mill",
+        createdAt = Instant.EPOCH,
+        updatedAt = Instant.EPOCH,
+    )
+
+    override suspend fun findByIdentity(
+        manufacturerId: String,
+        name: String,
+        scale: String,
+    ): CarModel? = null
+
+    override suspend fun add(
+        manufacturerId: String,
+        name: String,
+        scale: String,
+        brandId: String?,
+        realVehicleId: String?,
+    ): Result<CarModel> = Result.failure(UnsupportedOperationException())
+
+    override suspend fun update(
+        id: String,
+        name: String,
+        scale: String,
+        bodyType: String?,
+        material: String?,
+        countryOfManufacture: String?,
+        notes: String?,
+        realVehicleId: String?,
+    ): Result<CarModel> = Result.failure(UnsupportedOperationException())
+
+    override suspend fun archive(id: String): Result<Unit> = Result.success(Unit)
+
+    override fun observeIncomplete(): Flow<List<IncompleteEntry>> = flowOf(emptyList())
+}
+

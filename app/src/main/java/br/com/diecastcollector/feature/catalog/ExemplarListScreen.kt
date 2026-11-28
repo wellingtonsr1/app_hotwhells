@@ -62,6 +62,9 @@ public fun ExemplarListScreen(
     onOpenExemplar: (exemplarId: String) -> Unit,
     modifier: Modifier = Modifier,
     onOpenNegotiation: (exemplarId: String) -> Unit = {},
+    onEditModel: (modelId: String) -> Unit = {},
+    editedMessage: String? = null,
+    onEditedMessageShown: () -> Unit = {},
     viewModel: ExemplarListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -86,6 +89,15 @@ public fun ExemplarListScreen(
         }
     }
 
+    // A edição do modelo acontece em outra tela e volta por popBackStack; a confirmação
+    // viaja pelo SavedStateHandle da entrada, como em Incompletos.
+    LaunchedEffect(editedMessage) {
+        editedMessage?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            onEditedMessageShown()
+        }
+    }
+
     ExemplarListContent(
         state = state,
         onAddExemplar = { onAddExemplar(state.variantId) },
@@ -96,6 +108,7 @@ public fun ExemplarListScreen(
         onContinueUniqueWarning = viewModel::onContinueUniqueWarning,
         onCancelUniqueWarning = viewModel::onCancelUniqueWarning,
         onNegotiate = viewModel::onNegotiate,
+        onEditModel = onEditModel,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
     )
@@ -113,6 +126,7 @@ internal fun ExemplarListContent(
     onContinueUniqueWarning: () -> Unit = {},
     onCancelUniqueWarning: () -> Unit = {},
     onNegotiate: (String) -> Unit = {},
+    onEditModel: (String) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
@@ -130,11 +144,36 @@ internal fun ExemplarListContent(
                 .padding(padding)
                 .padding(horizontal = 16.dp),
         ) {
-            Text(
-                text = stringResource(R.string.exemplars_title),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.exemplars_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(top = 12.dp, bottom = 4.dp),
+                )
+                // Atalho permanente da edição do modelo: antes ela só existia em
+                // Incompletos, e sumia quando o cadastro deixava de estar incompleto.
+                state.modelId?.let { modelId ->
+                    TextButton(onClick = { onEditModel(modelId) }) {
+                        Text(stringResource(R.string.incomplete_edit_model))
+                    }
+                }
+            }
+
+            // Sem esta linha o título «Exemplares» e o atalho de edição ficam sem
+            // referência: a tela lista unidades de uma variante, mas o botão edita o modelo.
+            variantContext(state)?.let { context ->
+                Text(
+                    text = context,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+            }
 
             when {
                 state.isEmpty -> EmptyExemplars()
@@ -181,6 +220,16 @@ internal fun ExemplarListContent(
             onCancel = onCancelUniqueWarning,
         )
     }
+}
+
+/**
+ * Segunda linha do cabeçalho: modelo · ano da variante.
+ *
+ * Montada na apresentação, não no domínio: `ExemplarListUiState` carrega dados, não idioma.
+ */
+private fun variantContext(state: ExemplarListUiState): String? {
+    val parts = listOfNotNull(state.modelName, state.releaseYear?.toString())
+    return if (parts.isEmpty()) null else parts.joinToString(" · ")
 }
 
 @OptIn(ExperimentalLayoutApi::class)

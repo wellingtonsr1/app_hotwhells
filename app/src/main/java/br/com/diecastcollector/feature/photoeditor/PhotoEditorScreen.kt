@@ -366,8 +366,12 @@ private fun PhotoEditorContent(
                 }
             }
 
-            if (preview != null && !state.showOriginal) {
+            // O chip fica montado durante a comparação: se ele sair da composição no
+            // `showOriginal = true`, a coroutine do gesto é cancelada e o dedo solto
+            // nunca é tratado — a tela ficava presa no original e o chip desaparecia.
+            if (preview != null) {
                 CompareChip(
+                    comparing = state.showOriginal,
                     onShowOriginal = onShowOriginal,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -689,16 +693,27 @@ private fun ZoomablePreview(bitmap: ImageBitmap, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun CompareChip(onShowOriginal: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+private fun CompareChip(
+    comparing: Boolean,
+    onShowOriginal: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Surface(
-        color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.65f),
+        // Enquanto o dedo está na foto o chip continua visível, só escurece: é o sinal de
+        // que a comparação está ativa (o selo «Original» aparece no canto da prévia).
+        color = MaterialTheme.colorScheme.scrim.copy(alpha = if (comparing) 0.9f else 0.65f),
         shape = RoundedCornerShape(20.dp),
         modifier = modifier.pointerInput(Unit) {
             detectTapGestures(
                 onPress = {
                     onShowOriginal(true)
-                    tryAwaitRelease()
-                    onShowOriginal(false)
+                    // `finally`: se o gesto for cancelado (rolagem da tela, perda de foco),
+                    // a prévia não pode ficar presa no original.
+                    try {
+                        tryAwaitRelease()
+                    } finally {
+                        onShowOriginal(false)
+                    }
                 },
             )
         },

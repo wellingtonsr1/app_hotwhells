@@ -13,10 +13,12 @@ import br.com.diecastcollector.domain.model.Location
 import br.com.diecastcollector.domain.model.MoneyCents
 import br.com.diecastcollector.domain.model.Negotiation
 import br.com.diecastcollector.domain.repository.DuplicateRepository
+import br.com.diecastcollector.domain.repository.CarModelRepository
 import br.com.diecastcollector.domain.repository.ExemplarRepository
 import br.com.diecastcollector.domain.repository.LocationRepository
 import br.com.diecastcollector.domain.repository.NegotiationRepository
 import br.com.diecastcollector.domain.repository.PhotoRepository
+import br.com.diecastcollector.domain.repository.VariantRepository
 import br.com.diecastcollector.domain.usecase.UniqueExemplarPolicy
 import br.com.diecastcollector.feature.duplicates.PendingOffer
 import br.com.diecastcollector.navigation.RouteArgs
@@ -44,6 +46,12 @@ import kotlinx.coroutines.launch
  */
 public data class ExemplarListUiState(
     val variantId: String = "",
+    /** Modelo dono da variante; é o que o atalho **Editar modelo** abre (FR-029). */
+    val modelId: String? = null,
+    /** Nome do modelo, exibido sob o título: sem ele a lista não diz de quem são as unidades. */
+    val modelName: String? = null,
+    /** Ano de lançamento da variante, para distinguir duas variantes do mesmo modelo. */
+    val releaseYear: Int? = null,
     val exemplars: List<Exemplar> = emptyList(),
     val locationNames: Map<String, String> = emptyMap(),
     /** Foto de capa por id de exemplar; quem não tem foto fica de fora e recebe o marcador. */
@@ -78,11 +86,22 @@ public class ExemplarListViewModel @Inject constructor(
     exemplarRepository: ExemplarRepository,
     locationRepository: LocationRepository,
     photoRepository: PhotoRepository,
+    private val variants: VariantRepository,
+    private val models: CarModelRepository,
     private val duplicates: DuplicateRepository,
     negotiations: NegotiationRepository,
 ) : ViewModel() {
 
     private val variantId: String = savedStateHandle[RouteArgs.VARIANT_ID] ?: ""
+
+    /** Contexto de navegação e cabeçalho, resolvido uma vez na abertura. */
+    private data class VariantContext(
+        val modelId: String? = null,
+        val modelName: String? = null,
+        val releaseYear: Int? = null,
+    )
+
+    private val context = MutableStateFlow(VariantContext())
 
     private data class Sources(
         val exemplars: List<Exemplar>,
@@ -106,6 +125,18 @@ public class ExemplarListViewModel @Inject constructor(
 
     private val sheet = MutableStateFlow(SheetState())
 
+    init {
+        // A rota só carrega a variante; modelo e ano vêm do registro, não da navegação.
+        viewModelScope.launch {
+            val variant = variants.findById(variantId)
+            context.value = VariantContext(
+                modelId = variant?.modelId,
+                modelName = variant?.modelId?.let { models.findById(it)?.name },
+                releaseYear = variant?.releaseYear,
+            )
+        }
+    }
+
     private val sources = combine(
         exemplarRepository.observeByVariant(variantId),
         locationRepository.observeActive(),
@@ -116,9 +147,12 @@ public class ExemplarListViewModel @Inject constructor(
         Sources(exemplars, locations, photos, offers, active)
     }
 
-    public val state: StateFlow<ExemplarListUiState> = combine(sources, sheet) { loaded, ui ->
+    public val state: StateFlow<ExemplarListUiState> = combine(sources, sheet, context) { loaded, ui, ctx ->
         ExemplarListUiState(
             variantId = variantId,
+            modelId = ctx.modelId,
+            modelName = ctx.modelName,
+            releaseYear = ctx.releaseYear,
             exemplars = loaded.exemplars,
             locationNames = loaded.locations.associate { it.id to it.name },
             photoPaths = loaded.photos,

@@ -1043,7 +1043,11 @@ Corrigir os dados do modelo e, opcionalmente, cadastrar o veículo real que ele 
 
 ### Como acessar
 
-**Incompletos** → **Editar modelo**.
+Duas portas, a mesma tela:
+
+- **Catálogo** → **Ver exemplares** no cartão da variante → **Editar modelo** (vale para
+  qualquer modelo, completo ou não).
+- **Incompletos** → **Editar modelo** (só para cadastros com campo faltando).
 
 ### Identificação visual
 
@@ -1067,7 +1071,8 @@ Título **Modelo e veículo real**, barra com **Voltar**, campos do modelo, seç
 
 ### Como utilizar
 
-1. Abra o modelo em **Incompletos**.
+1. Abra o modelo por **Ver exemplares** → **Editar modelo** (ou, se estiver incompleto,
+   por **Incompletos**).
 2. Corrija nome, escala e demais campos.
 3. Para vincular o carro real, preencha **Marca** e **Modelo do veículo** em
    **Novo veículo real**.
@@ -1303,8 +1308,9 @@ Listar as unidades físicas de uma variante e abrir o detalhe de cada uma.
 
 ### Identificação visual
 
-Título **Exemplares**. Cada linha mostra código interno, condição e localização. No canto
-inferior direito, **+ Exemplar**.
+Título **Exemplares**, com o modelo e o ano da variante logo abaixo (por exemplo
+`'16 Lamborghini Centenario Roadster · 2026`) e **Editar modelo** à direita do título. Cada
+linha mostra código interno, condição e localização. No canto inferior direito, **+ Exemplar**.
 
 ### Elementos da tela
 
@@ -1314,6 +1320,7 @@ inferior direito, **+ Exemplar**.
 | código interno | texto | linha | identifica a unidade | — |
 | «Lacrado · Sem localização» | texto | linha | condição e localização | — |
 | **+ Exemplar** | botão | canto inferior direito | adiciona unidade | tela Novo exemplar |
+| **Editar modelo** | botão | ao lado do título | abre o modelo dono da variante | tela Modelo e veículo real |
 
 ### Como utilizar
 
@@ -1330,6 +1337,7 @@ segundo exemplar apareceu antes de ser movido; em `14c` o primeiro já está na 
 
 - A lista mostra apenas exemplares **ativos**; arquivados não aparecem.
 - A ordem segue o cadastro.
+- **Editar modelo** abre o modelo dono da variante e volta com «Modelo atualizado.»
 
 ### Mensagens e situações especiais
 

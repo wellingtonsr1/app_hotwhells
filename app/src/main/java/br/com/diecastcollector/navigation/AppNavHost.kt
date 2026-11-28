@@ -583,7 +583,13 @@ public fun AppNavHost(
                 composable(
                     route = Destination.ExemplarList.route,
                     arguments = listOf(navArgument(RouteArgs.VARIANT_ID) { type = NavType.StringType }),
-                ) {
+                ) { entry ->
+                    // A confirmação da edição do modelo volta pelo SavedStateHandle desta
+                    // entrada; a tela a mostra no snackbar e limpa o valor.
+                    val messages = remember(entry) {
+                        entry.savedStateHandle.getStateFlow<String?>(RouteArgs.INCOMPLETE_MESSAGE, null)
+                    }
+                    val message by messages.collectAsState()
                     ExemplarListScreen(
                         onAddExemplar = { variantId ->
                             navController.navigate(Destination.AddExemplar.routeFor(variantId))
@@ -593,6 +599,13 @@ public fun AppNavHost(
                         },
                         onOpenNegotiation = { exemplarId ->
                             navController.navigate(Destination.Negotiation.routeFor(exemplarId))
+                        },
+                        onEditModel = { modelId ->
+                            navController.navigate(Destination.ModelForm.routeFor(modelId))
+                        },
+                        editedMessage = message,
+                        onEditedMessageShown = {
+                            entry.savedStateHandle[RouteArgs.INCOMPLETE_MESSAGE] = null
                         },
                     )
                 }
