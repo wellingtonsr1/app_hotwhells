@@ -2,6 +2,10 @@ package br.com.diecastcollector.ui.components
 
 import androidx.compose.material3.FilterChip as MaterialFilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.NavigationBarItemColors
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRailItemColors
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.RadioButton as MaterialRadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.runtime.Composable
@@ -38,6 +42,31 @@ public fun FilterChip(
             labelColor = selection.unselectedContent,
             iconColor = selection.unselectedContent,
         ),
+    )
+}
+
+/**
+ * Cores do item da barra de navegação: o indicador da aba ativa é a cor de seleção e o
+ * ícone/rótulo por cima usam o conteúdo escuro, como nos chips.
+ */
+@Composable
+public fun selectionNavigationBarItemColors(): NavigationBarItemColors {
+    val selection = LocalSelectionColors.current
+    return NavigationBarItemDefaults.colors(
+        indicatorColor = selection.container,
+        selectedIconColor = selection.content,
+        selectedTextColor = selection.content,
+    )
+}
+
+/** Mesma regra para a aba ativa do trilho (janelas médias/expandas). */
+@Composable
+public fun selectionNavigationRailItemColors(): NavigationRailItemColors {
+    val selection = LocalSelectionColors.current
+    return NavigationRailItemDefaults.colors(
+        indicatorColor = selection.container,
+        selectedIconColor = selection.content,
+        selectedTextColor = selection.content,
     )
 }
 

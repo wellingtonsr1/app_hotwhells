@@ -76,6 +76,8 @@ import br.com.diecastcollector.feature.wishlist.WishlistFormScreen
 import br.com.diecastcollector.feature.wishlist.WishlistScreen
 import br.com.diecastcollector.ui.components.LocalWindowSizeClass
 import br.com.diecastcollector.ui.components.isMediumOrWider
+import br.com.diecastcollector.ui.components.selectionNavigationBarItemColors
+import br.com.diecastcollector.ui.components.selectionNavigationRailItemColors
 
 /**
  * Rotas do aplicativo.
@@ -342,6 +344,7 @@ public fun AppNavHost(
                             onClick = { onTabSelected(tab, selected) },
                             icon = { Icon(tab.icon, contentDescription = stringResource(tab.label)) },
                             label = { TabLabel(tab.label) },
+                            colors = selectionNavigationBarItemColors(),
                         )
                     }
                 }
@@ -365,6 +368,7 @@ public fun AppNavHost(
                                 Icon(tab.icon, contentDescription = stringResource(tab.label))
                             },
                             label = { TabLabel(tab.label) },
+                            colors = selectionNavigationRailItemColors(),
                         )
                     }
                 }
