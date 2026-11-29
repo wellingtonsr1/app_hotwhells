@@ -17,5 +17,10 @@ internal val SmokyGrey = Color(0xFF2C2C2C)
 internal val PureWhite = Color(0xFFFFFFFF)
 internal val Chalk = Color(0xFFF4F1EE)
 internal val MutedGrey = Color(0xFF6B6B6B)
+/** Destaque de opção selecionada no tema escuro (o vermelho fica para ações). */
+internal val SelectionCyan = Color(0xFF4DD0E1)
+
+/** Opção não marcada: cinza legível sobre o fundo escuro, sem parecer texto principal. */
+internal val SelectionGrey = Color(0xFFB0B0B0)
 internal val SuccessGreen = Color(0xFF2E7D32)
 internal val AlertAmber = Color(0xFFB26A00)

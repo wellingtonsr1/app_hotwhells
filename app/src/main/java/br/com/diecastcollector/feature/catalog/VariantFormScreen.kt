@@ -11,11 +11,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
+import br.com.diecastcollector.ui.components.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
+import br.com.diecastcollector.ui.components.SelectionRadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -513,7 +513,7 @@ private fun VariantTargetDialog(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         ) {
-                            RadioButton(
+                            SelectionRadioButton(
                                 selected = selected == option.id,
                                 onClick = { selected = option.id },
                             )
@@ -590,7 +590,7 @@ private fun SplitExemplarsDialog(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         ) {
-                            RadioButton(
+                            SelectionRadioButton(
                                 selected = target == option.id,
                                 onClick = { target = option.id },
                             )

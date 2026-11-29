@@ -16,7 +16,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import br.com.diecastcollector.ui.components.SelectionRadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -292,7 +292,7 @@ private fun AppearanceSection(
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(selected = selected, onClick = null)
+                        SelectionRadioButton(selected = selected, onClick = null)
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = stringResource(mode.labelRes()),

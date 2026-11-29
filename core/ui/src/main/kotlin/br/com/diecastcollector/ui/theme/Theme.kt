@@ -5,6 +5,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 
 private val LightColors = lightColorScheme(
     primary = FlameRed,
@@ -76,6 +80,24 @@ private val DarkColors = darkColorScheme(
 )
 
 /**
+ * Cores de **opção selecionada**, separadas das cores de ação.
+ *
+ * O vermelho continua sendo a identidade de ação (Salvar, Excluir, Confirmar). Opções
+ * marcadas — chips de condição, embalagem, fotos, filtros, categorias e seleção única —
+ * usam laranja no tema claro e ciano no escuro, então a seleção nunca se confunde com um
+ * botão principal. Opção não marcada segue o contorno/cinza do Material.
+ */
+@Immutable
+public data class SelectionColors(
+    public val container: Color,
+    public val content: Color,
+    public val unselectedContent: Color,
+)
+
+public val LocalSelectionColors: androidx.compose.runtime.ProvidableCompositionLocal<SelectionColors> =
+    staticCompositionLocalOf { SelectionColors(HotOrange, InkBlack, MutedGrey) }
+
+/**
  * Tema do aplicativo (Spec 006).
  *
  * A resolução da aparência acontece só aqui: [ThemeMode.SYSTEM] consulta o tema do
@@ -93,9 +115,16 @@ fun DiecastTheme(
     content: @Composable () -> Unit,
 ) {
     val darkTheme = mode.isDark(isSystemInDarkTheme())
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = DiecastTypography,
-        content = content,
-    )
+    val selection = if (darkTheme) {
+        SelectionColors(SelectionCyan, InkBlack, SelectionGrey)
+    } else {
+        SelectionColors(HotOrange, InkBlack, MutedGrey)
+    }
+    CompositionLocalProvider(LocalSelectionColors provides selection) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColors else LightColors,
+            typography = DiecastTypography,
+            content = content,
+        )
+    }
 }
