@@ -46,8 +46,12 @@ public fun FilterChip(
 }
 
 /**
- * Cores do item da barra de navegação: o indicador da aba ativa é a cor de seleção e o
- * ícone/rótulo por cima usam o conteúdo escuro, como nos chips.
+ * Cores do item da barra de navegação.
+ *
+ * O indicador da aba ativa é a cor de seleção e o ícone, que fica dentro da pílula, usa o
+ * conteúdo escuro — como nos chips. O rótulo, porém, é desenhado **abaixo** da pílula,
+ * direto sobre a barra: pintá-lo com o conteúdo escuro o sumiria no tema escuro (tinta
+ * sobre grafite), então ele usa o próprio acento, legível nos dois temas.
  */
 @Composable
 public fun selectionNavigationBarItemColors(): NavigationBarItemColors {
@@ -55,7 +59,7 @@ public fun selectionNavigationBarItemColors(): NavigationBarItemColors {
     return NavigationBarItemDefaults.colors(
         indicatorColor = selection.container,
         selectedIconColor = selection.content,
-        selectedTextColor = selection.content,
+        selectedTextColor = selection.container,
     )
 }
 
@@ -66,7 +70,7 @@ public fun selectionNavigationRailItemColors(): NavigationRailItemColors {
     return NavigationRailItemDefaults.colors(
         indicatorColor = selection.container,
         selectedIconColor = selection.content,
-        selectedTextColor = selection.content,
+        selectedTextColor = selection.container,
     )
 }
 

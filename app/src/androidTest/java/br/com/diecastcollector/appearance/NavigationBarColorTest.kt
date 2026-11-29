@@ -12,12 +12,14 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.util.concurrent.atomic.AtomicReference
 import br.com.diecastcollector.ui.components.selectionNavigationBarItemColors
 import br.com.diecastcollector.ui.components.selectionNavigationRailItemColors
 import br.com.diecastcollector.ui.theme.DiecastTheme
@@ -59,8 +61,14 @@ class NavigationBarColorTest {
     }
 
     private fun assertIndicatorColor(mode: ThemeMode, expected: Int, useRail: Boolean) {
+        val selectedTextColor = AtomicReference<Int?>(null)
         composeRule.setContent {
             DiecastTheme(mode = mode) {
+                if (useRail) {
+                    selectedTextColor.set(selectionNavigationRailItemColors().selectedTextColor.toArgb())
+                } else {
+                    selectedTextColor.set(selectionNavigationBarItemColors().selectedTextColor.toArgb())
+                }
                 if (useRail) {
                     NavigationRail(modifier = Modifier.testTag(TAG)) {
                         NavigationRailItem(
@@ -102,6 +110,13 @@ class NavigationBarColorTest {
                 "%08X".format(expected),
             found,
         )
+        composeRule.runOnIdle {
+            assertTrue(
+                "${if (useRail) "trilho" else "barra"} no tema $mode: o rótulo selecionado " +
+                    "precisa usar o acento #%08X, e não o conteúdo escuro".format(expected),
+                selectedTextColor.get() == expected,
+            )
+        }
     }
 
     private companion object {
