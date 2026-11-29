@@ -1,0 +1,30 @@
+Baseado em como o app está estruturado hoje (tudo centrado em variante, sem tela de modelo), a ordem de valor por risco é esta:
+
+1. Dar contexto ao cabeçalho de Exemplares — é o que eu faria agora
+
+Título Exemplares + subtítulo com o nome do modelo (ex.:  '16 Lamborghini Centenario Roadster · 2026 ). Isso resolve a incoerência que você apontou sem mover nada: o botão Editar modelo deixa de parecer órfão porque o cabeçalho passa a dizer de que modelo se trata.
+
+Por que é seguro: o  ExemplarListViewModel  já busca a variante para descobrir o  modelId ; basta uma segunda leitura ( CarModelRepository.findById ) e um  Text  no cabeçalho. Não mexe em rota, schema, índice de busca nem em outra tela. O cabeçalho já tem barra com título e ação, então nada é realocado.
+
+2. Não replicar o botão nos cartões do catálogo
+
+O cartão é por variante: com duas cores do mesmo modelo, apareceriam dois "Editar modelo" idênticos, e na mesma linha de "Ver exemplares" conviveriam uma ação de variante e uma de modelo. Ganho de descoberta pequeno, dívida semântica imediata.
+
+Se a descoberta for mesmo o problema, o caminho de baixo risco é um item no menu de contexto do cartão (toque longo), não um botão visível por linha — mas toque longo é invisível; eu não investiria nisso antes do item 1.
+
+3. A solução que realmente arruma a raiz: uma tela de modelo
+
+Hoje não existe nenhum nível "modelo": o catálogo lista variantes, a busca lista variantes, e o modelo só é alcançável por salto. Uma tela de modelo (nome, escala, veículo real, e a lista das suas variantes com "Editar") seria o lugar natural de Editar modelo — e daria à busca e ao catálogo um caminho de navegação coerente.
+
+Isso é uma feature, não um ajuste: rota nova, tela nova, e provavelmente um  observeByModel  já existente no repositório para alimentar a lista. É a evolução certa, mas merece spec e teste próprios, não um encaixe no meio desta correção.
+
+4. O que eu deixaria para um release separado
+
+Indexar o ano de lançamento no FTS, para "2026" encontrar alguma coisa (hoje só o texto do nome casa). O ganho é real, mas  search_index  é entidade  @Fts4 : coluna nova exige migração e reconstrução do índice — risco desproporcional ao resto.
+
+5. Coisa pequena que vi e não tem a ver com o tema
+
+O FAB + Exemplar está encostando na borda direita, com o texto quase cortado. Vale verificar em fonte ampliada; o conserto é de padding/ ExtendedFloatingActionButton , isolado.
+
+Resumindo: item 1 agora (uma linha de estado e um texto, zero risco), item 3 quando houver apetite para um ciclo de feature. Posso implementar o item 1 se você quiser.
+•1
