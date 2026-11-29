@@ -16,6 +16,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -130,7 +131,12 @@ public class BackupViewModel @Inject constructor(
     }
 
     public fun dismissPending() {
+        val file = _state.value.pending?.file
         _state.update { it.copy(pending = null) }
+        if (file != null) {
+            // Cancelar não grava nada e não deixa o pacote validado no cache (FR-629).
+            viewModelScope.launch(Dispatchers.IO) { deleteRestoreFile(file) }
+        }
     }
 
     public fun clearMessage() {

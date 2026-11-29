@@ -2,6 +2,7 @@ package br.com.diecastcollector.feature.transfer
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import br.com.diecastcollector.domain.backup.BackupFailure
@@ -63,6 +64,35 @@ class BackupScreenTest {
 
         composeRule.onNodeWithText("Substituir").performClick()
         assertTrue(confirmed)
+    }
+
+    @Test
+    fun mesclagemSoOfereceReiniciarApp() {
+        var restarted = false
+        composeRule.setContent {
+            DiecastTheme {
+                BackupContent(
+                    state = BackupViewModel.State(merged = summary),
+                    onBack = {},
+                    onCreate = {},
+                    onPick = {},
+                    onConfirmRestore = {},
+                    onConfirmMerge = {},
+                    onDismissPending = {},
+                    onDismissMessage = {},
+                    onRestart = { restarted = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Os dados mesclados aparecem depois de reiniciar o aplicativo.")
+            .assertIsDisplayed()
+        assertTrue(
+            "A mesclagem não pode oferecer caminho para continuar na sessão",
+            composeRule.onAllNodesWithText("Fechar").fetchSemanticsNodes().isEmpty(),
+        )
+        composeRule.onNodeWithText("Reabrir o app").performClick()
+        assertTrue(restarted)
     }
 
     @Test

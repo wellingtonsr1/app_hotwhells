@@ -3,6 +3,7 @@ package br.com.diecastcollector.data.importexport
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import br.com.diecastcollector.data.db.AppDatabase
+import br.com.diecastcollector.data.db.AuditLogWriter
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -27,7 +28,7 @@ class CsvImportServiceTest {
             .addCallback(AppDatabase.CALLBACK)
             .allowMainThreadQueries()
             .build()
-        service = CsvImportService(database)
+        service = CsvImportService(database, AuditLogWriter(database.historyDao()))
     }
 
     @After
@@ -50,6 +51,39 @@ class CsvImportServiceTest {
         assertThat(database.exemplarDao().countAll()).isEqualTo(2)
         assertThat(database.exemplarDao().allInternalCodes().toSet())
             .containsExactly("HW-0001", "HW-0002")
+    }
+
+    @Test
+    fun `aplica 900 linhas com entidades auxiliares sem N mais 1`(): Unit = runBlocking {
+        val csv = buildString {
+            appendLine(
+                "fabricante,marca,modelo,veiculo_real,ano_veiculo_real,serie,colecao," +
+                    "localizacao,cor_principal,cores_secundarias,codigo_interno," +
+                    "data_aquisicao,preco",
+            )
+            repeat(900) { index ->
+                appendLine(
+                    "Importadora,Marca ${index % 3},Modelo $index,Nissan Skyline,1999," +
+                        "Série ${index % 10},Coleção ${index % 10}," +
+                        "Armário A > Estante 2 > Caixa 12,Azul,Branco,HW-${index + 1}," +
+                        "2024-05-18,\"19,90\"",
+                )
+            }
+        }
+
+        val started = System.nanoTime()
+        val result = service.apply(csv)
+        val elapsedMs = (System.nanoTime() - started) / 1_000_000
+
+        assertThat(result.importedExemplars).isEqualTo(900)
+        assertThat(result.createdModels).isEqualTo(900)
+        assertThat(result.createdSeries).isEqualTo(10)
+        assertThat(result.createdCollections).isEqualTo(10)
+        assertThat(result.createdLocations).isEqualTo(3)
+        assertThat(result.createdBrands).isEqualTo(3)
+        assertThat(result.createdRealVehicles).isEqualTo(1)
+        assertThat(result.createdAcquisitions).isEqualTo(900)
+        assertThat(elapsedMs).isLessThan(20_000L)
     }
 
     @Test

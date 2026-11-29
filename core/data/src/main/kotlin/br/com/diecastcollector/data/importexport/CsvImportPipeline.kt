@@ -1,9 +1,5 @@
 package br.com.diecastcollector.data.importexport
 
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
-import java.time.format.ResolverStyle
 
 /** Resultado da validação de uma linha, com os problemas encontrados e a marca de duplicata. */
 public data class ImportRowResult(
@@ -14,6 +10,30 @@ public data class ImportRowResult(
 ) {
     public val isValid: Boolean get() = problems.isEmpty()
     public val isInvalid: Boolean get() = problems.isNotEmpty()
+}
+
+/**
+ * Estimativa das entidades auxiliares que a importação criaria (FR-624).
+ *
+ * Calculada sem gravar, por simulação da resolução sobre o catálogo atual. Base limpa ⇒
+ * igual às contagens de `ImportApplyResult`; entidade existente e ativa não é contada.
+ */
+public data class ImportCreationEstimate(
+    val manufacturers: Int = 0,
+    val models: Int = 0,
+    val variants: Int = 0,
+    val colors: Int = 0,
+    val series: Int = 0,
+    val collections: Int = 0,
+    val brands: Int = 0,
+    val realVehicles: Int = 0,
+    val locations: Int = 0,
+) {
+    /** Alguma entidade seria criada? A tela só mostra as linhas quando há o que contar. */
+    public val isEmpty: Boolean
+        get() = manufacturers == 0 && models == 0 && variants == 0 && colors == 0 &&
+            series == 0 && collections == 0 && brands == 0 && realVehicles == 0 &&
+            locations == 0
 }
 
 /**
@@ -29,6 +49,7 @@ public data class ImportPreview(
     val duplicateRows: Int,
     val unknownColumns: List<String>,
     val rows: List<ImportRowResult>,
+    val creationEstimate: ImportCreationEstimate = ImportCreationEstimate(),
 ) {
     public val problems: List<ImportProblem> get() = rows.flatMap { it.problems }
 
@@ -60,8 +81,6 @@ public object CsvImportPipeline {
     private val PACKAGING: Set<String> =
         setOf("lacrada", "aberta", "danificada", "sem embalagem")
 
-    private val BR_DATE: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT)
     private const val MAX_NAME_LENGTH = 120
     private const val MAX_NOTES_LENGTH = 2000
 
@@ -152,9 +171,37 @@ public object CsvImportPipeline {
         }
 
         values["data_aquisicao"]?.takeIf { it.isNotBlank() }?.let { raw ->
-            if (!isValidDate(raw.trim())) {
+            if (ImportValueParsers.parseDate(raw) == null) {
                 problem("data_aquisicao", ImportErrorCode.INVALID_DATE, "Data inválida")
             }
+        }
+
+        // E009 (D-03): aquisição sem data não tem onde ser gravada; recusar é explícito,
+        // inventar a data violaria I.9 e ignorar os valores seria a perda silenciosa.
+        val acquisitionData = listOf("preco", "frete", "desconto", "loja", "vendedor", "moeda")
+            .any { !values[it].isNullOrBlank() }
+        if (acquisitionData && values["data_aquisicao"].isNullOrBlank()) {
+            problem(
+                "data_aquisicao",
+                ImportErrorCode.INCOMPLETE_ACQUISITION,
+                "Informe a data de aquisição quando houver preço, frete, desconto, loja, " +
+                    "vendedor ou moeda.",
+            )
+        }
+
+        // E010 (D-04): veículo real é "marca + modelo" no contrato; uma palavra ou um ano
+        // órfão não formam veículo real e seriam descartados em silêncio.
+        val realVehicle = values["veiculo_real"]?.trim().orEmpty()
+        val realVehicleWords = realVehicle.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val realVehicleYear = values["ano_veiculo_real"]?.trim().orEmpty()
+        if ((realVehicle.isNotEmpty() && realVehicleWords.size < 2) ||
+            (realVehicleYear.isNotEmpty() && realVehicle.isEmpty())
+        ) {
+            problem(
+                "veiculo_real",
+                ImportErrorCode.INCOMPLETE_REAL_VEHICLE,
+                "Informe o veículo real como marca e modelo (ex.: Nissan Skyline) para usar o ano.",
+            )
         }
 
         values["condicao"]?.takeIf { it.isNotBlank() }?.let { raw ->
@@ -201,18 +248,4 @@ public object CsvImportPipeline {
 
     private fun parseDecimal(raw: String): Double? =
         raw.trim().replace(',', '.').toDoubleOrNull()
-
-    private fun isValidDate(raw: String): Boolean {
-        return try {
-            LocalDate.parse(raw)
-            true
-        } catch (_: DateTimeParseException) {
-            try {
-                LocalDate.parse(raw, BR_DATE)
-                true
-            } catch (_: DateTimeParseException) {
-                false
-            }
-        }
-    }
 }

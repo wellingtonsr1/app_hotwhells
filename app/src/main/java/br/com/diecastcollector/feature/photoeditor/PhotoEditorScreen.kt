@@ -251,7 +251,7 @@ private fun PhotoEditorContent(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .then(dialogInsetsPadding()),
+            .dialogInsetsPadding(),
     ) {
         // Altura do painel a partir do espaço real do diálogo, já sem os insets (T351):
         // em paisagem a janela tem ~360 dp de altura e 40% da *tela* podia passar do

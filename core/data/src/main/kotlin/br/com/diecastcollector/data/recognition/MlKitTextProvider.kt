@@ -1,6 +1,5 @@
 package br.com.diecastcollector.data.recognition
 
-import android.graphics.BitmapFactory
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.model.RecognitionSource
 import br.com.diecastcollector.domain.recognition.RecognitionInput
@@ -54,15 +53,19 @@ public class MlKitTextProvider @Inject constructor() : RecognitionProvider {
         }
 
     private fun readText(bytes: ByteArray): String {
-        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        val bitmap = BitmapSampling.decode(bytes)
             ?: throw DomainError.RecognitionUnavailable
-        val image = InputImage.fromBitmap(bitmap, 0)
-        val result: Text = try {
-            Tasks.await(recognizer.process(image))
-        } catch (failure: Exception) {
-            throw DomainError.RecognitionUnavailable
+        try {
+            val image = InputImage.fromBitmap(bitmap, 0)
+            val result: Text = try {
+                Tasks.await(recognizer.process(image))
+            } catch (failure: Exception) {
+                throw DomainError.RecognitionUnavailable
+            }
+            return result.text
+        } finally {
+            bitmap.recycle()
         }
-        return result.text
     }
 
     private companion object {

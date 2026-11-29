@@ -20,6 +20,10 @@ public interface CollectionDao {
     @Query("SELECT * FROM collection WHERE archived_at IS NULL ORDER BY name COLLATE NOCASE")
     public fun observeActive(): Flow<List<CollectionEntity>>
 
+    /** Snapshot da importação: hierarquia inteira ativa em uma consulta. */
+    @Query("SELECT * FROM collection WHERE archived_at IS NULL")
+    public suspend fun allActive(): List<CollectionEntity>
+
     @Query("SELECT * FROM collection WHERE id = :id")
     public suspend fun findById(id: String): CollectionEntity?
 

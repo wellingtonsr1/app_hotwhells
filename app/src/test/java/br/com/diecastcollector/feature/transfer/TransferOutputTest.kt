@@ -54,9 +54,32 @@ class TransferOutputTest {
             createdModels = 4,
             createdVariants = 5,
             createdColors = 6,
+            createdSeries = 7,
+            createdCollections = 8,
+            createdBrands = 9,
+            createdRealVehicles = 10,
+            createdLocations = 11,
+            createdAcquisitions = 12,
         )
 
         assertThat(TransferOutput.readImported(TransferOutput.imported(result))).isEqualTo(result)
+    }
+
+    @Test
+    fun `resultado antigo sem as chaves novas le zero`() {
+        val data = androidx.work.Data.Builder()
+            .putString(TransferOutput.KIND, TransferOutput.KIND_IMPORT)
+            .putInt(TransferOutput.IMPORTED, 3)
+            .putInt(TransferOutput.CREATED_MODELS, 1)
+            .build()
+
+        val restored = TransferOutput.readImported(data)!!
+
+        assertThat(restored.importedExemplars).isEqualTo(3)
+        assertThat(restored.createdModels).isEqualTo(1)
+        assertThat(restored.createdSeries).isEqualTo(0)
+        assertThat(restored.createdLocations).isEqualTo(0)
+        assertThat(restored.createdAcquisitions).isEqualTo(0)
     }
 
     @Test

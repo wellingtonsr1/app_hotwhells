@@ -25,6 +25,34 @@ internal suspend fun copyUriToCache(
     copy
 }
 
+/** Remove o temporário de restauração; já removido ou inacessível não é erro (T635). */
+internal fun deleteRestoreFile(file: File) {
+    runCatching {
+        if (file.exists()) file.delete()
+    }
+}
+
+/**
+ * Remove temporários de restauração abandonados por processo encerrado (FR-630).
+ *
+ * Só arquivos com mais de 24 h saem: um `backup-restore-*` recente pode ser a inspeção que
+ * o usuário está prestes a confirmar. Falhas de remoção são ignoradas para não derrubar a
+ * operação principal.
+ */
+internal fun sweepRestoreCache(context: Context, now: Long = System.currentTimeMillis()) {
+    val cutoff = now - RESTORE_CACHE_MAX_AGE_MS
+    context.cacheDir.listFiles()
+        ?.filter { file ->
+            file.isFile &&
+                file.name.startsWith(RESTORE_CACHE_PREFIX) &&
+                file.lastModified() < cutoff
+        }
+        ?.forEach(::deleteRestoreFile)
+}
+
+private const val RESTORE_CACHE_PREFIX = "backup-restore-"
+private const val RESTORE_CACHE_MAX_AGE_MS = 24L * 60 * 60 * 1000
+
 /** Aceita CSV ou XLSX, como a tela de importação já fazia (T113). */
 internal suspend fun readImportText(context: Context, source: Uri): String =
     withContext(Dispatchers.IO) {

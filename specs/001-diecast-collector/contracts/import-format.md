@@ -76,6 +76,8 @@ CSV separado, com cabeçalho `linha,campo,codigo,mensagem,valor_informado`.
 | `E006` | texto acima do limite | reduzir para 120/2.000 caracteres |
 | `E007` | hierarquia de localização inválida | usar `>` entre níveis, sem nível vazio |
 | `E008` | valor monetário negativo | corrigir o sinal |
+| `E009` | aquisição sem `data_aquisicao` | preencher a data ou remover preço/frete/desconto/loja/vendedor/moeda |
+| `E010` | veículo real incompleto | informar `veiculo_real` como marca e modelo (ex.: `Nissan Skyline`); ano exige veículo |
 
 ## Garantias
 
@@ -83,3 +85,27 @@ CSV separado, com cabeçalho `linha,campo,codigo,mensagem,valor_informado`.
 - Arquivo malformado, vazio ou com cabeçalho ausente é rejeitado com mensagem acionável, sem gravação parcial (edge case da spec).
 - Campos desconhecidos entram como `NULL`, nunca como zero ou texto vazio (Art. I.9).
 - A mesma importação executada duas vezes com `codigo_interno` presente não duplica exemplares (FR-138).
+
+## Destino persistido (feature 008)
+
+O detalhamento coluna a coluna está em
+[`specs/008-estabilizar-fluxos-criticos/contracts/import-persistence-contract.md`](../../008-estabilizar-fluxos-criticos/contracts/import-persistence-contract.md).
+
+- `fabricante` → `manufacturer.name`; `marca` → `brand` do fabricante; `modelo` + `escala` →
+  `car_model` (escala ausente = `1:64`).
+- `veiculo_real` é **marca + modelo** separados por espaço; `ano_veiculo_real` vai para
+  `real_vehicle.year`. Uma palavra ou ano sem veículo é E010.
+- `serie` cria/reaproveita a série raiz do fabricante; `colecao` cria a hierarquia por `>`.
+- `cor_principal` e `cores_secundarias` (`;`) viram `color`; a principal e as secundárias
+  entram no fingerprint da variante, assim como `serie`.
+- `localizacao` cria a hierarquia por `>`: profundidade 1 = armário, 2 = estante, 3 = caixa,
+  4+ = compartimento; o exemplar nasce vinculado ao nó folha.
+- `data_aquisicao` preenchida cria `acquisition` com preço, frete, desconto (centavos), moeda
+  (padrão `BRL`), loja e vendedor. Sem data, qualquer um desses campos gera E009 — nada é
+  descartado em silêncio nem inventado.
+- Entidades auxiliares homônimas **ativas** são reaproveitadas (caixa e espaços ignorados,
+  acento respeitado); arquivadas não são reutilizadas nem reativadas.
+- `numero_colecao` e `condicao_embalagem` divergentes atualizam a variante existente e ficam
+  registrados no histórico; a importação não cria movimentação de localização.
+- A pré-visualização estima as criações sem gravar; a aplicação é transacional e registra
+  criação de exemplar, condição, localização, vínculo de variante e preço na auditoria.

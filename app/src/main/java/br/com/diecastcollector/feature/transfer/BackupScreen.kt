@@ -210,9 +210,6 @@ internal fun BackupContent(
                     ) {
                         Text(stringResource(R.string.backup_restart))
                     }
-                    TextButton(onClick = onDismissMessage) {
-                        Text(stringResource(R.string.backup_dismiss))
-                    }
                 }
             }
         }

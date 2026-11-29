@@ -2669,6 +2669,9 @@ painel voltou com os mesmos 6 exemplares — confirmando que o pacote leva banco
   checksum, contagens, banco válido, esquema não mais novo e chaves estrangeiras.
 - **Substituir** troca os dados atuais; uma cópia do estado anterior fica guardada no aparelho.
 - **Mesclar** não sobrescreve: itens novos entram e os existentes são mantidos.
+- Depois de **Mesclar**, o cartão de resultado oferece apenas **Reiniciar app**; os dados
+  mesclados aparecem ao reiniciar o aplicativo. As telas já abertas deixam de mostrar dado
+  anterior à mesclagem.
 - Restaurar fecha e reabre o banco; o app precisa ser reaberto.
 - O backup automático do Android copia o banco, mas **não** as fotos.
 
@@ -2911,14 +2914,26 @@ Os arquivos usados estão em `exemplos/importacao-com-erros.csv` (entrada) e
   escala, série, coleção, cor principal, condição, código interno, preço, frete, desconto,
   loja, localização e observações.
 - **Fabricante** e **modelo** são obrigatórios.
+- O que é gravado: fabricante, marca, modelo, veículo real (marca + modelo), série, coleção
+  (com subcoleções por `>`), cores principal e secundárias (separadas por `;`), localização
+  (hierarquia por `>`, até compartimento) e todos os dados de aquisição.
+- **Data de aquisição:** se houver preço, frete, desconto, loja, vendedor ou moeda, a data é
+  obrigatória; sem ela a linha é recusada com `E009` em vez de perder os valores.
+- **Veículo real:** informe marca e modelo (ex.: `Nissan Skyline`). Uma palavra só, ou ano sem
+  veículo, é recusado com `E010`.
+- Entidades auxiliares com o mesmo nome são reaproveitadas; nomes arquivados não são
+  reativados. A pré-visualização estima quantos fabricantes, modelos, variantes, cores,
+  séries, coleções, marcas, veículos reais e locais serão criados.
+- A importação não cria movimentação de localização; a localização informada é o estado
+  inicial do exemplar.
 - Condição aceita: lacrado, solto, danificado, restaurado, incompleto.
 - Linhas inválidas não são gravadas; duplicatas são puladas e contadas.
 - A gravação só ocorre após a pré-visualização.
 - Duplicata também entra na contagem de **inválidas**; no exemplo, 1 duplicata dentro 7 inválidas.
 - O relatório de erros é um CSV com as colunas `linha`, `campo`, `codigo`, `mensagem` e
   `valor_informado`, com códigos `E001` (obrigatório vazio), `E002` (número inválido), `E003`
-  (data inválida), `E004` (fora do domínio), `E005` (código duplicado) e `E007` (hierarquia de
-  localização inválida).
+  (data inválida), `E004` (fora do domínio), `E005` (código duplicado), `E007` (hierarquia de
+  localização inválida), `E009` (aquisição sem data) e `E010` (veículo real incompleto).
 - Colunas desconhecidas são **ignoradas sem aviso na tela**: o texto de apresentação promete
   «o motivo de cada erro», mas a pré-visualização mostra só os totais; os motivos ficam no
   arquivo de erros.

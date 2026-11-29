@@ -7,7 +7,10 @@ import br.com.diecastcollector.data.db.entity.CollectionEntity
 import br.com.diecastcollector.data.db.entity.CollectionItemEntity
 import br.com.diecastcollector.data.db.entity.ManufacturerEntity
 import br.com.diecastcollector.data.db.entity.VariantEntity
+import br.com.diecastcollector.data.db.AuditLogWriter
+import br.com.diecastcollector.data.importexport.CsvImportService
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -80,6 +83,23 @@ public class SearchIndexTest {
             .containsExactly("variant2")
         assertThat(database.searchIndexDao().searchVariantIds("twin", 10))
             .containsExactly(VARIANT_ID)
+    }
+
+    @Test
+    public fun `importacao alimenta o indice com serie colecao veiculo e fabricante`(): Unit = runBlocking {
+        val service = CsvImportService(database, AuditLogWriter(database.historyDao()))
+        val csv = "fabricante,modelo,serie,colecao,veiculo_real,cores_secundarias,codigo_interno\n" +
+            "Import Motors,Importado X,Série Ímpar,Coleção Rara,Nissan Skyline,Branco,IMP-9001\n"
+
+        service.apply(csv)
+
+        val exemplar = database.exemplarDao().findByInternalCode("IMP-9001")!!
+        listOf("motors", "importado", "ímpar", "rara", "nissan skyline")
+            .forEach { term ->
+                assertWithMessage(term)
+                    .that(database.searchIndexDao().searchVariantIds(term, 10))
+                    .contains(exemplar.variantId)
+            }
     }
 
     @Test

@@ -87,12 +87,19 @@ public class TransferWorker @AssistedInject constructor(
         val uri = (inputData.getString(TransferOutput.URI)
             ?: error("Arquivo de backup ausente.")).toUri()
         persist(uri, write = false)
+        sweepRestoreCache(applicationContext)
         val copy = copyUriToCache(applicationContext, uri, "backup-restore-")
-        val validated = backupService.inspect(copy)
-        return Data.Builder()
-            .putAll(TransferOutput.summary(validated.summary))
-            .putString(TransferOutput.FILE, validated.file.absolutePath)
-            .build()
+        return try {
+            val validated = backupService.inspect(copy)
+            Data.Builder()
+                .putAll(TransferOutput.summary(validated.summary))
+                .putString(TransferOutput.FILE, validated.file.absolutePath)
+                .build()
+        } catch (failure: Throwable) {
+            // Inspeção inválida não deixa pacote residual no cache (SC-609).
+            deleteRestoreFile(copy)
+            throw failure
+        }
     }
 
     private suspend fun restore(): Data {
@@ -105,7 +112,12 @@ public class TransferWorker @AssistedInject constructor(
         val mode = inputData.getString(TransferOutput.MODE)
             ?.let { name -> RestoreMode.entries.firstOrNull { it.name == name } }
             ?: RestoreMode.REPLACE
-        val summary = backupService.restore(file, mode)
+        val summary = try {
+            backupService.restore(file, mode)
+        } finally {
+            // Sucesso ou falha: o temporário validado já cumpriu o papel.
+            deleteRestoreFile(file)
+        }
         return TransferOutput.summary(summary)
     }
 

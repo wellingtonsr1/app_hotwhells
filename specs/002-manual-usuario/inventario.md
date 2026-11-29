@@ -58,3 +58,12 @@ Títulos são os textos exibidos; telas sem título próprio usam o identificado
 | Relatórios | — | «Gerando relatório…» | «Não foi possível gerar o relatório» | «Relatório gerado» |
 | Importação | — | «Lendo o arquivo…» | «Não foi possível importar» | «Importação concluída» |
 | Dados da coleção | «Não há dados no aparelho.» | «Trabalhando…» | «Não foi possível concluir» | exportação/exclusão |
+
+## Notas de conteúdo (feature 008)
+
+- **Importação**: a pré-visualização também estima fabricantes, modelos, variantes, cores,
+  séries, coleções, marcas, veículos reais e localizações; aquisição com valores exige data
+  (`E009`) e veículo real exige marca + modelo (`E010`).
+- **Backup**: depois de mesclar, a única ação do cartão é **Reiniciar app**, e o texto explica
+  que os dados aparecem ao reiniciar.
+- **Busca**: o cartão reflete a foto principal atual sem ação do usuário.

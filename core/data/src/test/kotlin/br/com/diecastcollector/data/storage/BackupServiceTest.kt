@@ -22,7 +22,12 @@ import org.json.JSONArray
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
@@ -213,6 +218,36 @@ public class BackupServiceTest {
             .query("SELECT COUNT(*) FROM history_entry WHERE source = 'restore:merge'")
             .use { cursor -> cursor.moveToFirst(); cursor.getInt(0) }
         assertThat(decisions).isAtLeast(1)
+    }
+
+    @Test
+    public fun mesclagemReemiteConsultaAbertaSemReiniciar() = runBlocking {
+        val packageFile = createPackage()
+
+        // A tela de coleção está aberta e já recebeu o estado atual (um exemplar).
+        database.photoDao().delete("p1")
+        database.exemplarDao().deleteById("e1")
+        val emissions = Channel<List<ExemplarEntity>>(Channel.UNLIMITED)
+        val collector = launch(Dispatchers.IO) {
+            database.exemplarDao().observeOwned().collect { emissions.send(it) }
+        }
+        val initial = withTimeout(5_000) { emissions.receive() }
+        assertThat(initial).isEmpty()
+        // Deixa o observer do Room terminar de se registrar após a primeira emissão.
+        delay(200)
+
+        service.restore(packageFile, RestoreMode.MERGE)
+
+        // Sem fechar/abrir o banco: a transação pelo Room faz o Room reconsultar.
+        var merged: List<ExemplarEntity>? = null
+        withTimeout(5_000) {
+            while (merged == null) {
+                val next = emissions.receive()
+                if (next.any { it.internalCode == "HW-0001" }) merged = next
+            }
+        }
+        assertThat(merged).hasSize(1)
+        collector.cancel()
     }
 
     @Test

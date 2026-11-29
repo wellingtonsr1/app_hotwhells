@@ -50,7 +50,7 @@ public fun MediaDialogScaffold(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(dialogInsetsPadding()),
+                    .dialogInsetsPadding(),
             ) {
                 content()
                 IconButton(

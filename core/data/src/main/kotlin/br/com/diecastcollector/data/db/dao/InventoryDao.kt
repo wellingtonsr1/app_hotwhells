@@ -27,6 +27,10 @@ public interface LocationDao {
     @Query("SELECT * FROM location WHERE parent_id = :parentId AND archived_at IS NULL")
     public suspend fun findChildren(parentId: String): List<LocationEntity>
 
+    /** Snapshot da importação: todos os nós ativos, para resolver a hierarquia sem N+1. */
+    @Query("SELECT * FROM location WHERE archived_at IS NULL")
+    public suspend fun allActive(): List<LocationEntity>
+
     @Query("SELECT * FROM location WHERE id = :id")
     public suspend fun findById(id: String): LocationEntity?
 

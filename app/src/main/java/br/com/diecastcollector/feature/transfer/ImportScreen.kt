@@ -187,6 +187,31 @@ private fun PreviewCard(
                     preview.duplicateRows,
                 ),
             )
+            val estimate = preview.creationEstimate
+            if (!estimate.isEmpty) {
+                Text(
+                    text = stringResource(
+                        R.string.import_preview_creations,
+                        estimate.manufacturers,
+                        estimate.models,
+                        estimate.variants,
+                        estimate.colors,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.import_preview_creations_aux,
+                        estimate.series,
+                        estimate.collections,
+                        estimate.brands,
+                        estimate.realVehicles,
+                        estimate.locations,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (preview.problems.isNotEmpty()) {
                 OutlinedButton(
                     onClick = onSaveErrors,

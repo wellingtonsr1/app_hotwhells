@@ -13,6 +13,7 @@ import br.com.diecastcollector.data.db.entity.ColorEntity
 import br.com.diecastcollector.data.db.entity.ExemplarEntity
 import br.com.diecastcollector.data.db.entity.LocationEntity
 import br.com.diecastcollector.data.db.entity.ManufacturerEntity
+import br.com.diecastcollector.data.db.entity.PhotoEntity
 import br.com.diecastcollector.data.db.entity.RealVehicleEntity
 import br.com.diecastcollector.data.db.entity.SeriesEntity
 import br.com.diecastcollector.data.db.entity.VariantEntity
@@ -78,6 +79,9 @@ public interface SearchDao {
             CollectionEntity::class,
             CollectionItemEntity::class,
             RealVehicleEntity::class,
+            // A projeção lê a foto principal; sem observar `photo`, trocar/remover a foto
+            // não reemitia e a busca continuava com o caminho velho (FR-640).
+            PhotoEntity::class,
         ],
     )
     public fun observeResults(query: SupportSQLiteQuery): Flow<List<SearchResultRow>>

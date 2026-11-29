@@ -27,6 +27,8 @@ import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import androidx.room.withTransaction
+import androidx.sqlite.db.SupportSQLiteDatabase
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -251,28 +253,21 @@ public class FileBackupService @Inject constructor(
                 )
             checkpoint()
 
-            // Conexão própria e curta: o `SQLiteDatabase` do Room é um wrapper, e ATTACH é
-            // por conexão. O pacote é aberto à parte e nada é montado em memória.
-            val outcome: MergeOutcome = SQLiteDatabase.openDatabase(
-                livePath,
-                null,
-                SQLiteDatabase.OPEN_READWRITE,
-            ).use { live ->
-                live.execSQL("PRAGMA foreign_keys = ON")
+            // A escrita usa a conexão do Room dentro de uma transação do Room. Os
+            // gatilhos de invalidação são TEMP da conexão do Room: escrever numa conexão
+            // SQLite paralela não acorda as consultas reativas, e o `refreshVersionsAsync`
+            // não vê o que nunca entrou no log. Usando a mesma conexão, o commit notifica
+            // as telas abertas antes de o resumo voltar para a interface (FR-631/FR-632).
+            val live = database.openHelper.writableDatabase
+            val outcome: MergeOutcome = database.withTransaction {
                 SQLiteDatabase.openDatabase(
                     extractedDb.path,
                     null,
                     SQLiteDatabase.OPEN_READONLY,
                 ).use { backupDb ->
-                    live.beginTransaction()
-                    try {
-                        val merged = mergeTables(live, backupDb)
+                    mergeTables(live, backupDb).also { merged ->
                         copyNewImages(File(workspace, IMAGES_DIR), imagesRoot)
                         recordMerge(live, packageFile.name, merged)
-                        live.setTransactionSuccessful()
-                        merged
-                    } finally {
-                        live.endTransaction()
                     }
                 }
             }
@@ -305,7 +300,7 @@ public class FileBackupService @Inject constructor(
 
     private data class BackupRow(val values: Map<String, Any?>)
 
-    private fun mergeTables(db: SQLiteDatabase, backupDb: SQLiteDatabase): MergeOutcome {
+    private fun mergeTables(db: SupportSQLiteDatabase, backupDb: SQLiteDatabase): MergeOutcome {
         val tally = MergeTally()
         val mappings = HashMap<String, MutableMap<String, String?>>()
 
@@ -341,7 +336,7 @@ public class FileBackupService @Inject constructor(
     }
 
     private fun mergeRow(
-        db: SQLiteDatabase,
+        db: SupportSQLiteDatabase,
         table: String,
         keys: List<String>,
         row: BackupRow,
@@ -437,33 +432,33 @@ public class FileBackupService @Inject constructor(
     }
 
     private fun findLiveValue(
-        db: SQLiteDatabase,
+        db: SupportSQLiteDatabase,
         table: String,
         columns: List<String>,
         values: Map<String, Any?>,
     ): String? {
         val selection = columns.joinToString(" AND ") { "\"$it\" IS ?" }
         val args = columns.map { values[it]?.toString() }.toTypedArray()
-        db.rawQuery("SELECT \"id\" FROM \"$table\" WHERE $selection LIMIT 1", args).use { cursor ->
+        db.query("SELECT \"id\" FROM \"$table\" WHERE $selection LIMIT 1", args).use { cursor ->
             return if (cursor.moveToFirst()) cursor.getString(0) else null
         }
     }
 
     private fun existsWithKey(
-        db: SQLiteDatabase,
+        db: SupportSQLiteDatabase,
         table: String,
         column: String,
         value: String,
-    ): Boolean = db.rawQuery(
+    ): Boolean = db.query(
         "SELECT 1 FROM \"$table\" WHERE \"$column\" = ? LIMIT 1",
         arrayOf(value),
     ).use { it.moveToFirst() }
 
     /** Chaves estrangeiras da tabela, em cache para não repetir o PRAGMA por linha. */
-    private fun foreignKeys(db: SQLiteDatabase, table: String): List<Pair<String, String>> {
+    private fun foreignKeys(db: SupportSQLiteDatabase, table: String): List<Pair<String, String>> {
         foreignKeyCache[table]?.let { return it }
         val keys = mutableListOf<Pair<String, String>>()
-        db.rawQuery("PRAGMA foreign_key_list(\"$table\")", null).use { cursor ->
+        db.query("PRAGMA foreign_key_list(\"$table\")").use { cursor ->
             while (cursor.moveToNext()) {
                 val parent = cursor.getString(cursor.getColumnIndexOrThrow("table"))
                 val from = cursor.getString(cursor.getColumnIndexOrThrow("from"))
@@ -488,7 +483,7 @@ public class FileBackupService @Inject constructor(
     private fun countFiles(root: File): Int =
         if (root.isDirectory) root.walkTopDown().count { it.isFile } else 0
 
-    private fun recordMerge(db: SQLiteDatabase, packageName: String, outcome: MergeOutcome) {
+    private fun recordMerge(db: SupportSQLiteDatabase, packageName: String, outcome: MergeOutcome) {
         val at = clock.millis()
         outcome.skippedExemplars.forEach { code ->
             insertHistory(
@@ -512,7 +507,7 @@ public class FileBackupService @Inject constructor(
     }
 
     private fun insertHistory(
-        db: SQLiteDatabase,
+        db: SupportSQLiteDatabase,
         entityType: String,
         entityId: String,
         oldValue: String?,

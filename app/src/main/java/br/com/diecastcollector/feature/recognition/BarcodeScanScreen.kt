@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Button
@@ -26,6 +27,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,8 +43,10 @@ import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
 import br.com.diecastcollector.domain.usecase.CatalogMatch
+import br.com.diecastcollector.feature.media.readImageBytes
 import br.com.diecastcollector.ui.components.FormColumn
 import java.io.File
+import java.io.InputStream
 import kotlin.math.roundToInt
 
 /**
@@ -62,6 +66,7 @@ public fun BarcodeScanScreen(
     onUseVariant: (variantId: String) -> Unit,
     onCreateManual: (code: String?) -> Unit,
     modifier: Modifier = Modifier,
+    openImageStream: ((Uri) -> InputStream?)? = null,
     viewModel: RecognitionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -69,14 +74,17 @@ public fun BarcodeScanScreen(
     var cameraDenied by remember { mutableStateOf(false) }
     var reviewing by remember { mutableStateOf(false) }
     var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingUri by remember { mutableStateOf<Uri?>(null) }
+    var reading by remember { mutableStateOf(false) }
+    var readFailed by remember { mutableStateOf(false) }
 
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture(),
     ) { success ->
         val uri = tempCameraUri
         if (success && uri != null) {
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            if (bytes != null) viewModel.onImageCaptured(bytes)
+            readFailed = false
+            pendingUri = uri
         }
     }
 
@@ -93,9 +101,25 @@ public fun BarcodeScanScreen(
         }
     }
 
+    LaunchedEffect(pendingUri) {
+        val uri = pendingUri ?: return@LaunchedEffect
+        reading = true
+        readFailed = false
+        try {
+            viewModel.onImageCaptured(readImageBytes(context.contentResolver, uri, openImageStream))
+        } catch (_: Exception) {
+            readFailed = true
+        } finally {
+            pendingUri = null
+            reading = false
+        }
+    }
+
     BarcodeScanContent(
         state = state,
         cameraDenied = cameraDenied,
+        reading = reading,
+        readFailed = readFailed,
         onBack = onBack,
         onTypedCodeChange = viewModel::onTypedCodeChange,
         onReadTypedCode = viewModel::readTypedCode,
@@ -138,6 +162,8 @@ public fun BarcodeScanScreen(
 internal fun BarcodeScanContent(
     state: RecognitionViewModel.State,
     cameraDenied: Boolean,
+    reading: Boolean = false,
+    readFailed: Boolean = false,
     onBack: () -> Unit,
     onTypedCodeChange: (String) -> Unit,
     onReadTypedCode: () -> Unit,
@@ -193,18 +219,36 @@ internal fun BarcodeScanContent(
         ) {
             Button(
                 onClick = onReadTypedCode,
-                enabled = !state.busy && state.typedCode.isNotBlank(),
+                enabled = !state.busy && !reading && state.typedCode.isNotBlank(),
                 modifier = Modifier.weight(1f),
             ) {
                 Text(stringResource(R.string.recognition_barcode_read))
             }
             OutlinedButton(
                 onClick = onUseCamera,
-                enabled = !state.busy,
+                enabled = !state.busy && !reading,
                 modifier = Modifier.weight(1f),
             ) {
                 Text(stringResource(R.string.recognition_barcode_camera))
             }
+        }
+
+        if (reading) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                Text(stringResource(R.string.media_reading_image))
+            }
+        }
+        if (readFailed) {
+            Text(
+                text = stringResource(R.string.media_read_error),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
         }
 
         if (cameraDenied) {

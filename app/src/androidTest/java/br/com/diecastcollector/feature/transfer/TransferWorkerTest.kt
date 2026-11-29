@@ -60,4 +60,42 @@ public class TransferWorkerTest {
         assertTrue(summary.appVersion.isNotBlank())
         target.delete()
     }
+
+    /**
+     * T642/SC-609: inspeção de um pacote inválido falha sem deixar cópia em
+     * `backup-restore-*` no cache.
+     */
+    @Test
+    public fun inspecaoInvalidaNaoDeixaTemporarioNoCache(): Unit = runBlocking {
+        val invalid = File(context.cacheDir, "nao-e-backup-${System.nanoTime()}.bin").apply {
+            writeText("conteudo qualquer")
+        }
+        val request = OneTimeWorkRequestBuilder<TransferWorker>()
+            .setInputData(
+                workDataOf(
+                    TransferOutput.ACTION to TransferOutput.ACTION_INSPECT,
+                    TransferOutput.URI to Uri.fromFile(invalid).toString(),
+                ),
+            )
+            .build()
+        val workManager = WorkManager.getInstance(context)
+
+        workManager.enqueueUniqueWork(
+            "test-transfer-inspect-invalid",
+            ExistingWorkPolicy.REPLACE,
+            request,
+        )
+        val info = withTimeout(120_000) {
+            workManager.getWorkInfoByIdFlow(request.id)
+                .filterNotNull()
+                .first { it.state.isFinished }
+        }
+
+        assertEquals(WorkInfo.State.FAILED, info.state)
+        val leftovers = context.cacheDir.listFiles { file ->
+            file.name.startsWith("backup-restore-")
+        }?.map { it.name }.orEmpty()
+        assertTrue("cache com resíduo: $leftovers", leftovers.isEmpty())
+        invalid.delete()
+    }
 }

@@ -49,6 +49,12 @@ internal object TransferOutput {
     const val CREATED_MODELS = "created_models"
     const val CREATED_VARIANTS = "created_variants"
     const val CREATED_COLORS = "created_colors"
+    const val CREATED_SERIES = "created_series"
+    const val CREATED_COLLECTIONS = "created_collections"
+    const val CREATED_BRANDS = "created_brands"
+    const val CREATED_REAL_VEHICLES = "created_real_vehicles"
+    const val CREATED_LOCATIONS = "created_locations"
+    const val CREATED_ACQUISITIONS = "created_acquisitions"
 
     fun summary(summary: BackupSummary): Data = Data.Builder()
         .putString(KIND, KIND_SUMMARY)
@@ -88,6 +94,12 @@ internal object TransferOutput {
         .putInt(CREATED_MODELS, result.createdModels)
         .putInt(CREATED_VARIANTS, result.createdVariants)
         .putInt(CREATED_COLORS, result.createdColors)
+        .putInt(CREATED_SERIES, result.createdSeries)
+        .putInt(CREATED_COLLECTIONS, result.createdCollections)
+        .putInt(CREATED_BRANDS, result.createdBrands)
+        .putInt(CREATED_REAL_VEHICLES, result.createdRealVehicles)
+        .putInt(CREATED_LOCATIONS, result.createdLocations)
+        .putInt(CREATED_ACQUISITIONS, result.createdAcquisitions)
         .build()
 
     fun readImported(data: Data): ImportApplyResult? {
@@ -100,6 +112,12 @@ internal object TransferOutput {
             createdModels = data.getInt(CREATED_MODELS, 0),
             createdVariants = data.getInt(CREATED_VARIANTS, 0),
             createdColors = data.getInt(CREATED_COLORS, 0),
+            createdSeries = data.getInt(CREATED_SERIES, 0),
+            createdCollections = data.getInt(CREATED_COLLECTIONS, 0),
+            createdBrands = data.getInt(CREATED_BRANDS, 0),
+            createdRealVehicles = data.getInt(CREATED_REAL_VEHICLES, 0),
+            createdLocations = data.getInt(CREATED_LOCATIONS, 0),
+            createdAcquisitions = data.getInt(CREATED_ACQUISITIONS, 0),
         )
     }
 

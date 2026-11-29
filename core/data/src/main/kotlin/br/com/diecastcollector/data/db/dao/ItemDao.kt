@@ -113,6 +113,10 @@ public interface VariantDao {
     @Query("SELECT * FROM variant WHERE fingerprint = :fingerprint AND archived_at IS NULL LIMIT 1")
     public suspend fun findActiveByFingerprint(fingerprint: String): VariantEntity?
 
+    /** Fingerprints ativos: a pré-visualização estima variantes novas sem consulta por linha. */
+    @Query("SELECT fingerprint FROM variant WHERE archived_at IS NULL")
+    public suspend fun allActiveFingerprints(): List<String>
+
     @Query("SELECT * FROM variant WHERE manufacturer_code = :code AND archived_at IS NULL")
     public suspend fun findActiveByManufacturerCode(code: String): List<VariantEntity>
 

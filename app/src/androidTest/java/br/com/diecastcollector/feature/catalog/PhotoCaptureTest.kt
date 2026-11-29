@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.os.Looper
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
@@ -15,6 +16,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -27,10 +30,18 @@ import androidx.test.platform.app.InstrumentationRegistry
 import br.com.diecastcollector.domain.model.PhotoAngle
 import br.com.diecastcollector.testing.WindowSizeFrame
 import br.com.diecastcollector.ui.theme.DiecastTheme
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -122,6 +133,102 @@ class PhotoCaptureTest {
         assertEquals(0, received.get())
     }
 
+    /** T631/SC-607: a leitura dos bytes acontece fora da main thread. */
+    @Test
+    fun leituraDaImagemAconteceForaDaMainThread() {
+        val readThread = AtomicReference<Thread>()
+        val received = AtomicInteger()
+
+        setContent(
+            permissionGranted = true,
+            registry = FakeCameraRegistry(granted = true),
+            onBytes = { _, _ -> received.incrementAndGet() },
+            onDenied = {},
+            openImageStream = {
+                readThread.set(Thread.currentThread())
+                ByteArrayInputStream(jpegBytes())
+            },
+        )
+
+        composeRule.onNodeWithText("Câmera").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("Salvar sem editar").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        assertNotNull("a leitura nem chegou a acontecer", readThread.get())
+        assertFalse(
+            "a imagem foi lida na main thread",
+            readThread.get() === Looper.getMainLooper().thread,
+        )
+        composeRule.onNodeWithText("Salvar sem editar").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) { received.get() == 1 }
+    }
+
+    /** T631: enquanto os bytes são lidos, o indicador aparece e os botões ficam travados. */
+    @Test
+    fun indicadorDeCarregamentoApareceDuranteALeituraEDesaparece() {
+        val release = CountDownLatch(1)
+        val received = AtomicInteger()
+
+        setContent(
+            permissionGranted = true,
+            registry = FakeCameraRegistry(granted = true),
+            onBytes = { _, _ -> received.incrementAndGet() },
+            onDenied = {},
+            openImageStream = {
+                release.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                ByteArrayInputStream(jpegBytes())
+            },
+        )
+
+        composeRule.onNodeWithText("Câmera").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("Lendo imagem…").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Galeria").assertIsNotEnabled()
+        composeRule.onNodeWithText("Câmera").assertIsNotEnabled()
+
+        release.countDown()
+
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("Salvar sem editar").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithText("Lendo imagem…").fetchSemanticsNodes().size,
+        )
+        composeRule.onNodeWithText("Salvar sem editar").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) { received.get() == 1 }
+    }
+
+    /** T631: falha de leitura vira mensagem própria, sem revisão vazia e com botões de volta. */
+    @Test
+    fun falhaDeLeituraMostraMensagemENaoAbreARevisao() {
+        val received = AtomicInteger()
+
+        setContent(
+            permissionGranted = true,
+            registry = FakeCameraRegistry(granted = true),
+            onBytes = { _, _ -> received.incrementAndGet() },
+            onDenied = {},
+            openImageStream = { throw IOException("origem sumiu") },
+        )
+
+        composeRule.onNodeWithText("Câmera").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("Não foi possível ler a imagem", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithText("Salvar sem editar").fetchSemanticsNodes().size,
+        )
+        composeRule.onNodeWithText("Câmera").assertIsEnabled()
+        composeRule.onNodeWithText("Galeria").assertIsEnabled()
+        assertEquals(0, received.get())
+    }
+
     /**
      * T370/FR-315: em janela estreita com fonte 200% os botões empilham em vez de cortar.
      *
@@ -193,6 +300,7 @@ class PhotoCaptureTest {
         registry: FakeCameraRegistry,
         onBytes: (ByteArray, PhotoAngle) -> Unit,
         onDenied: () -> Unit,
+        openImageStream: ((android.net.Uri) -> InputStream?)? = null,
         width: Dp = 360.dp,
         fontScale: Float = 1f,
     ) {
@@ -208,6 +316,7 @@ class PhotoCaptureTest {
                             selectedAngle = PhotoAngle.BACK,
                             onPhotoBytesReceived = onBytes,
                             onPermissionDenied = onDenied,
+                            openImageStream = openImageStream,
                         )
                     }
                 }

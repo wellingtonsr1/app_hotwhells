@@ -1,24 +1,65 @@
 package br.com.diecastcollector.feature.recognition
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import android.os.Looper
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.ActivityOptionsCompat
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import br.com.diecastcollector.domain.error.DomainResult
+import br.com.diecastcollector.domain.model.Condition
+import br.com.diecastcollector.domain.model.ExemplarStatus
 import br.com.diecastcollector.domain.model.RecognitionSource
+import br.com.diecastcollector.domain.model.SearchFilterOptions
+import br.com.diecastcollector.domain.model.SearchFilters
+import br.com.diecastcollector.domain.model.SearchResultItem
+import br.com.diecastcollector.domain.recognition.RecognitionApplication
 import br.com.diecastcollector.domain.recognition.RecognitionField
+import br.com.diecastcollector.domain.recognition.RecognitionInput
 import br.com.diecastcollector.domain.recognition.RecognitionProposal
+import br.com.diecastcollector.domain.recognition.RecognitionProvider
 import br.com.diecastcollector.domain.recognition.RecognitionSuggestion
+import br.com.diecastcollector.domain.repository.RecognitionRepository
+import br.com.diecastcollector.domain.repository.SearchRepository
 import br.com.diecastcollector.domain.usecase.CatalogMatch
+import br.com.diecastcollector.domain.usecase.FindCatalogMatchesUseCase
+import br.com.diecastcollector.domain.usecase.RecordRecognitionResultUseCase
 import br.com.diecastcollector.testing.WindowSizeFrame
 import br.com.diecastcollector.testing.WindowSizeFrameTags
 import br.com.diecastcollector.ui.theme.DiecastTheme
 import androidx.compose.ui.unit.dp
+import java.io.ByteArrayInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -181,6 +222,143 @@ class BarcodeScanScreenTest {
     }
 
     @Test
+    fun leituraDeImagemMostraIndicadorEErroLocal() {
+        composeRule.setContent {
+            DiecastTheme {
+                BarcodeScanContent(
+                    state = RecognitionViewModel.State(typedCode = "HKC25"),
+                    cameraDenied = false,
+                    reading = true,
+                    readFailed = false,
+                    onBack = {},
+                    onTypedCodeChange = {},
+                    onReadTypedCode = {},
+                    onUseCamera = {},
+                    onReview = {},
+                    onSaveReading = {},
+                    onSelectMatch = {},
+                    onUseVariant = {},
+                    onCreateManual = {},
+                    onDismissFailure = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Lendo imagem…").assertIsDisplayed()
+        composeRule.onNodeWithText("Ler código digitado").assertIsNotEnabled()
+    }
+
+    @Test
+    fun falhaAoLerImagemTemMensagemPropriaSemFalhaDeReconhecimento() {
+        composeRule.setContent {
+            DiecastTheme {
+                BarcodeScanContent(
+                    state = RecognitionViewModel.State(typedCode = "HKC25"),
+                    cameraDenied = false,
+                    reading = false,
+                    readFailed = true,
+                    onBack = {},
+                    onTypedCodeChange = {},
+                    onReadTypedCode = {},
+                    onUseCamera = {},
+                    onReview = {},
+                    onSaveReading = {},
+                    onSelectMatch = {},
+                    onUseVariant = {},
+                    onCreateManual = {},
+                    onDismissFailure = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Não foi possível ler a imagem", substring = true)
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Ler código digitado").assertIsEnabled()
+    }
+
+    /**
+     * T632/SC-607: a leitura pela câmera acontece fora da main, mostra o indicador local e
+     * entrega os bytes lidos ao ViewModel.
+     */
+    @Test
+    fun leituraDaCameraCarregaForaDaMainEEntregaBytesAoViewModel() {
+        val provider = RecordingProvider()
+        val viewModel = recognitionViewModel(provider)
+        val release = CountDownLatch(1)
+        val readThread = AtomicReference<Thread>()
+        val bytes = byteArrayOf(1, 2, 3, 4, 5)
+
+        composeRule.setContent {
+            DiecastTheme {
+                ScannerHost(
+                    openImageStream = {
+                        readThread.set(Thread.currentThread())
+                        release.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                        ByteArrayInputStream(bytes)
+                    },
+                ) {
+                    BarcodeScanScreen(
+                        onBack = {},
+                        onUseVariant = {},
+                        onCreateManual = {},
+                        openImageStream = it,
+                        viewModel = viewModel,
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Usar câmera").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("Lendo imagem…").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Ler código digitado").assertIsNotEnabled()
+
+        assertNotNull("a leitura nem chegou a acontecer", readThread.get())
+        assertFalse(
+            "a imagem foi lida na main thread",
+            readThread.get() === Looper.getMainLooper().thread,
+        )
+
+        release.countDown()
+        composeRule.waitUntil(TIMEOUT_MS) { provider.images.size == 1 }
+        assertTrue(provider.images.single().contentEquals(bytes))
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("Lendo imagem…").fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    /** T632: falha de leitura não chega ao ViewModel e mostra a mensagem própria da leitura. */
+    @Test
+    fun falhaDaCameraNaoChegaAoViewModelEMostraMensagem() {
+        val provider = RecordingProvider()
+        val viewModel = recognitionViewModel(provider)
+
+        composeRule.setContent {
+            DiecastTheme {
+                ScannerHost(openImageStream = { throw IOException("origem sumiu") }) { reader ->
+                    BarcodeScanScreen(
+                        onBack = {},
+                        onUseVariant = {},
+                        onCreateManual = {},
+                        openImageStream = reader,
+                        viewModel = viewModel,
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Usar câmera").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("Não foi possível ler a imagem", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+
+        assertTrue(provider.images.isEmpty())
+        composeRule.onNodeWithText("Usar câmera").assertIsEnabled()
+    }
+
+    @Test
     fun cameraNegadaMantemOCodigoDigitadoUtilizavel() {
         composeRule.setContent {
             DiecastTheme {
@@ -205,5 +383,90 @@ class BarcodeScanScreenTest {
         composeRule.onNodeWithText("Sem permissão de câmera", substring = true)
             .assertIsDisplayed()
         composeRule.onNodeWithText("Ler código digitado").assertIsDisplayed()
+    }
+
+    /** Injeta a permissão concedida e o resultado da câmera, sem tocar no estado do aparelho. */
+    @Composable
+    private fun ScannerHost(
+        openImageStream: (android.net.Uri) -> InputStream?,
+        content: @Composable ((android.net.Uri) -> InputStream?) -> Unit,
+    ) {
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        CompositionLocalProvider(
+            LocalContext provides PermissionContext(base, granted = true),
+            LocalActivityResultRegistryOwner provides RegistryOwner(FakeCameraRegistry()),
+        ) {
+            content(openImageStream)
+        }
+    }
+
+    private fun recognitionViewModel(provider: RecordingProvider): RecognitionViewModel =
+        RecognitionViewModel(
+            barcodeProvider = provider,
+            findCatalogMatches = FindCatalogMatchesUseCase(EmptySearchRepository()),
+            recordRecognitionResult = RecordRecognitionResultUseCase(NoopRecognitionRepository()),
+        )
+
+    private class RecordingProvider : RecognitionProvider {
+        override val source: RecognitionSource = RecognitionSource.BARCODE
+        val images: MutableList<ByteArray> = mutableListOf()
+
+        override suspend fun recognize(input: RecognitionInput): RecognitionProposal {
+            if (input is RecognitionInput.Image) images += input.bytes
+            return RecognitionProposal.unidentified(source, "fake")
+        }
+    }
+
+    private class EmptySearchRepository : SearchRepository {
+        override fun observeResults(filters: SearchFilters): Flow<List<SearchResultItem>> =
+            flowOf(emptyList())
+
+        override fun observeOptions(): Flow<SearchFilterOptions> = flowOf(SearchFilterOptions())
+
+        override suspend fun variantIds(query: String, limit: Int): List<String> = emptyList()
+
+        override suspend fun rebuild(): DomainResult<Unit> = Result.success(Unit)
+    }
+
+    private class NoopRecognitionRepository : RecognitionRepository {
+        override suspend fun record(
+            proposal: RecognitionProposal,
+            applied: RecognitionApplication,
+            exemplarId: String?,
+            draftId: String?,
+        ): String = "rec-1"
+    }
+
+    private class PermissionContext(
+        base: Context,
+        granted: Boolean,
+    ) : ContextWrapper(base) {
+        private val answer: Int =
+            if (granted) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
+
+        override fun checkSelfPermission(permission: String): Int = answer
+
+        override fun checkPermission(permission: String, pid: Int, uid: Int): Int = answer
+    }
+
+    private class RegistryOwner(
+        private val registry: ActivityResultRegistry,
+    ) : ActivityResultRegistryOwner {
+        override val activityResultRegistry: ActivityResultRegistry get() = registry
+    }
+
+    private class FakeCameraRegistry : ActivityResultRegistry() {
+        override fun <I, O> onLaunch(
+            requestCode: Int,
+            contract: ActivityResultContract<I, O>,
+            input: I,
+            options: ActivityOptionsCompat?,
+        ) {
+            dispatchResult(requestCode, contract.parseResult(Activity.RESULT_OK, null))
+        }
+    }
+
+    private companion object {
+        const val TIMEOUT_MS = 10_000L
     }
 }

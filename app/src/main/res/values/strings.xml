@@ -666,7 +666,7 @@
     <string name="backup_restored_title">Restauração concluída</string>
     <string name="backup_restored_body">Para continuar, o app precisa ser reaberto.</string>
     <string name="backup_merged_title">Backups mesclados</string>
-    <string name="backup_merged_body">Nada foi sobrescrito: itens novos entraram e os que já existiam foram mantidos. As decisões ficaram registradas no histórico; reabra o app para ver a coleção atualizada.</string>
+    <string name="backup_merged_body">Os dados mesclados aparecem depois de reiniciar o aplicativo.</string>
     <string name="backup_restart">Reabrir o app</string>
     <string name="backup_error_title">Não foi possível concluir</string>
     <string name="backup_dismiss">Fechar</string>
@@ -758,6 +758,10 @@
     <string name="import_busy">Lendo o arquivo…</string>
     <string name="import_preview_title">Pré-visualização</string>
     <string name="import_preview_summary">Total: %1$d · Válidas: %2$d · Inválidas: %3$d · Duplicatas: %4$d</string>
+    <string name="import_preview_creations">Serão criados: %1$d fabricantes · %2$d modelos · %3$d variantes · %4$d cores</string>
+    <string name="import_preview_creations_aux">%1$d séries · %2$d coleções · %3$d marcas · %4$d veículos reais · %5$d localizações</string>
+    <string name="media_reading_image">Lendo imagem…</string>
+    <string name="media_read_error">Não foi possível ler a imagem. Tente escolher o arquivo novamente.</string>
     <string name="import_save_errors">Salvar relatório de erros</string>
     <string name="import_apply">Importar válidas</string>
     <string name="import_result_title">Importação concluída</string>

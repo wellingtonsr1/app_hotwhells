@@ -10,6 +10,12 @@ public enum class ImportErrorCode(public val code: String) {
     TEXT_TOO_LONG("E006"),
     INVALID_LOCATION_HIERARCHY("E007"),
     NEGATIVE_MONEY("E008"),
+
+    /** Dado de aquisição sem `data_aquisicao` (FR-612, D-03). */
+    INCOMPLETE_ACQUISITION("E009"),
+
+    /** `veiculo_real` sem marca + modelo, ou ano sem veículo real (FR-618, D-04). */
+    INCOMPLETE_REAL_VEHICLE("E010"),
 }
 
 /** Um problema de validação de uma linha, com o código e o valor que o originou. */

@@ -26,6 +26,10 @@ public interface ManufacturerDao {
     @Query("SELECT * FROM manufacturer WHERE name = :name COLLATE NOCASE LIMIT 1")
     public suspend fun findByName(name: String): ManufacturerEntity?
 
+    /** Snapshot da importação: uma consulta por lote, sem N+1 (NFR-603). */
+    @Query("SELECT * FROM manufacturer WHERE archived_at IS NULL")
+    public suspend fun allActive(): List<ManufacturerEntity>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     public suspend fun insert(entity: ManufacturerEntity)
 
@@ -42,6 +46,10 @@ public interface BrandDao {
     @Query("SELECT * FROM brand WHERE manufacturer_id = :manufacturerId AND archived_at IS NULL ORDER BY name COLLATE NOCASE")
     public fun observeByManufacturer(manufacturerId: String): Flow<List<BrandEntity>>
 
+    /** Snapshot da importação: só marcas ativas, sem consulta por linha. */
+    @Query("SELECT * FROM brand WHERE archived_at IS NULL")
+    public suspend fun allActive(): List<BrandEntity>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     public suspend fun insert(entity: BrandEntity)
 
@@ -54,6 +62,9 @@ public interface RealVehicleDao {
 
     @Query("SELECT * FROM real_vehicle ORDER BY make, model")
     public fun observeAll(): Flow<List<RealVehicleEntity>>
+
+    @Query("SELECT * FROM real_vehicle")
+    public suspend fun all(): List<RealVehicleEntity>
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     public suspend fun insert(entity: RealVehicleEntity)
@@ -70,6 +81,9 @@ public interface ColorDao {
 
     @Query("SELECT * FROM color WHERE name = :name COLLATE NOCASE LIMIT 1")
     public suspend fun findByName(name: String): ColorEntity?
+
+    @Query("SELECT * FROM color")
+    public suspend fun all(): List<ColorEntity>
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     public suspend fun insert(entity: ColorEntity)
@@ -119,6 +133,10 @@ public interface CarModelDao {
     @Query("SELECT * FROM car_model WHERE id = :id")
     public suspend fun findById(id: String): CarModelEntity?
 
+    /** Snapshot da importação: identidade (fabricante, nome, escala) já resolvida. */
+    @Query("SELECT * FROM car_model WHERE archived_at IS NULL")
+    public suspend fun allActive(): List<CarModelEntity>
+
     @Query(
         """
         SELECT * FROM car_model
@@ -148,6 +166,10 @@ public interface SeriesDao {
 
     @Query("SELECT * FROM series WHERE parent_id = :parentId AND archived_at IS NULL")
     public suspend fun findChildren(parentId: String): List<SeriesEntity>
+
+    /** Snapshot da importação: a coluna `serie` cria/usa a raiz do fabricante. */
+    @Query("SELECT * FROM series WHERE parent_id IS NULL AND archived_at IS NULL")
+    public suspend fun allActiveRoots(): List<SeriesEntity>
 
     @Query("SELECT * FROM series WHERE id = :id")
     public suspend fun findById(id: String): SeriesEntity?

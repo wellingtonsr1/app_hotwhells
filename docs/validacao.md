@@ -1006,3 +1006,74 @@ Falhas encontradas, todas **fora da feature**:
   a recriação de configuração está automatizada em T525.
 - Capturas manuais do `quickstart.md`.
 - Aparelho físico: as metas de NFR-504/NFR-505 seguem medidas só no emulador.
+
+## 15. Spec 008 — execução de 2026-11-29
+
+Execução da T652/T653 no emulador `hw_test` (Android 16 / API 36, x86_64, renderização por
+software), JDK 17 local. Cobre o estado em que a feature 008 ficou após a retomada: as
+pendências de teste instrumentado foram escritas e executadas, o Lint foi comparado ao
+baseline de 23 avisos e a preservação de esquema/manifesto/dependências foi conferida.
+
+### 15.1 Comandos e resultados
+
+```bash
+export JAVA_HOME="$PWD/.tools/jdk-17"
+./gradlew :core:data:cleanTestDebugUnitTest :core:data:testDebugUnitTest --no-build-cache
+./gradlew :app:testDebugUnitTest
+./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=...
+./gradlew :app:assembleDebug :app:lintDebug
+```
+
+| Comando | Resultado |
+|---|---|
+| `:core:data:testDebugUnitTest` (sem cache) | **226 testes, 0 falhas** |
+| `:app:testDebugUnitTest` | **130 testes, 0 falhas** |
+| `:app:connectedDebugAndroidTest` — `PhotoCaptureTest` | **9 testes, 0 falhas** (3 novos: thread, carregamento, falha de leitura) |
+| `:app:connectedDebugAndroidTest` — `BarcodeScanScreenTest` | **8 testes, 0 falhas** (2 novos: leitura com bytes e falha local) |
+| `:app:connectedDebugAndroidTest` — `DialogInsetsResponsiveTest` | **2 testes, 0 falhas** (compacta 360 dp/fonte 200% e expandida 1.000×600) |
+| `:app:connectedDebugAndroidTest` — `MlKitLargeImageTest` | **2 testes, 0 falhas** (12 MP + 100 repetições) |
+| `:app:connectedDebugAndroidTest` — `SearchPhotoReactivityTest` | **2 testes, 0 falhas** (troca < 300 ms e duas buscas) |
+| `:app:connectedDebugAndroidTest` — pacote `feature.transfer` | **5 testes, 0 falhas** |
+| `:app:connectedDebugAndroidTest` — `TransferWorkerTest` (reexecução) | **2 testes, 0 falhas** (inclui inspeção inválida com cache vazio) |
+| `:app:assembleDebug` + `:app:lintDebug` | **BUILD SUCCESSFUL**; **23 avisos**, mesmo total do baseline |
+| `git diff --stat` de `core/data/schemas`, `AppDatabase.kt`, `AndroidManifest.xml`, `app/build.gradle.kts`, `libs.versions.toml` | **vazio** |
+
+O `DialogInsetsResponsiveTest` foi corrigido: o `Dialog` cria um segundo root de semântica,
+então a comparação com `onRoot()` era ambígua. O critério agora é o botão fechar estar
+**exibido** na janela do diálogo (`assertIsDisplayed` reprova nó recortado/fora da tela) e
+com área tocável de 40 dp — sem altura fixa nem dependência do listener da Activity.
+
+### 15.2 Ponto de injeção para os testes de leitura
+
+`ContentResolver.openInputStream` é `final` e não pode ser falsificado. Para provar thread e
+falha sem tocar no estado do aparelho, `readImageBytes` ganhou o parâmetro opcional
+`openImageStream` (`null` em produção, quando o caminho é sempre
+`resolver.openInputStream`), exposto como parâmetro opcional de `PhotoCaptureActions` e
+`BarcodeScanScreen`. A leitura continua em `withContext(Dispatchers.IO)`; os testes só
+trocam a origem do fluxo. Nenhum comportamento de produção muda com o parâmetro omitido.
+O código de barras do teste de 12 MP é um EAN-13 sintético (`5901234123457`) desenhado pelo
+próprio teste, então o valor lido é conferido literalmente e não depende de rede.
+
+### 15.3 Matriz de critérios
+
+| Critério | Evidência | Limitação |
+|---|---|---|
+| SC-601 | `CsvImportServiceTest` cobre as 30 colunas em CSV e XLSX (verde) | Capturas manuais do detalhe não foram refeitas |
+| SC-602 | `CsvImportContractTest` com `E009`/`E010` e mensagens literais (verde) | — |
+| SC-603 | Testes de fingerprint com série e cores secundárias (verde) | — |
+| SC-604 | Reimportação sem duplicar em `CsvImportServiceTest`/`CsvImportPersistenceTest` (verde) | — |
+| SC-605 | Falha forçada no lote desfaz tudo (`CsvImportServiceTest`, verde) | — |
+| SC-606 | `ImportScaleTest`: 900 linhas auxiliares dentro do limite existente (< 10 s) | As 10.000 linhas não foram medidas nesta execução |
+| SC-607 | `PhotoCaptureTest` e `BarcodeScanScreenTest` provam leitura fora da main, indicador visível e falha local | Sem gravação de frames (`gfxinfo`) |
+| SC-608 | `MlKitLargeImageTest`: 12 MP lido, bitmap ≤ 1.280 px (via `BitmapSampling.decode`), 100 repetições sem crescimento > 64 MB | Medição de memória nativa no emulador; não é PSS |
+| SC-609 | `RestoreCacheTest` (recente preservado, antigo removido, idempotência) + `TransferWorkerTest.inspect` inválido deixa `backup-restore-*` vazio | Caminho de dispensar coberto pelo helper, não por tela instrumentada |
+| SC-610 | `BackupServiceTest` prova reemissão do `Flow` após MERGE; cartão só com **Reiniciar app** em `BackupScreenTest` | Reinício real do app não foi executado nesta rodada |
+| SC-611 | `DialogInsetsResponsiveTest` em 360 dp/fonte 200% e 1.000×600: fechar exibido e tocável | Modos de navegação (gestos/três botões) e tema escuro não foram alternados no aparelho |
+| SC-612 | `SearchDaoPhotoReactivityTest` + `SearchPhotoReactivityTest`: troca medida em < 300 ms, fallback para a próxima foto, “Sem foto” e duas buscas atualizando juntas | Latência medida no emulador com renderização por software |
+| SC-613 | `git diff --stat` vazio nos cinco caminhos de preservação | — |
+| SC-614 | 226 + 130 testes de unidade e 29 instrumentados executados, 0 falhas | A suíte instrumentada completa do app não foi reexecutada; só os afetados/pacote de transferência |
+| SC-615 | Lint com 23 avisos (baseline); sem `InternalInsetResource`, `DiscouragedApi`, `ModifierFactoryExtensionFunction` ou `HardcodedText`; único `ModifierParameter` fica em `BarcodeScanContent` (pré-existente) | Capturas por janela/tema e TalkBack não foram anexadas |
+
+Nenhum critério acima foi marcado como verificado apenas por inspeção: cada linha cita o
+teste/comando que produziu a saída. O que não foi executado está declarado na coluna de
+limitações e não deve ser lido como aprovado.

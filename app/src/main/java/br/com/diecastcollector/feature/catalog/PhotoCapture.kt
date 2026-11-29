@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,9 +34,11 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import br.com.diecastcollector.R
 import br.com.diecastcollector.domain.model.PhotoAngle
+import br.com.diecastcollector.feature.media.readImageBytes
 import br.com.diecastcollector.feature.photoeditor.PhotoEditorDialog
 import br.com.diecastcollector.feature.photoeditor.PhotoReviewDialog
 import java.io.File
+import java.io.InputStream
 
 /** Captura em memória aguardando a decisão da revisão (FR-201). */
 private data class PendingCapture(
@@ -58,22 +63,25 @@ public fun PhotoCaptureActions(
     onPhotoBytesReceived: (ByteArray, PhotoAngle) -> Unit,
     onPermissionDenied: () -> Unit,
     modifier: Modifier = Modifier,
+    openImageStream: ((Uri) -> InputStream?)? = null,
 ) {
     val context = LocalContext.current
     var pending by remember { mutableStateOf<PendingCapture?>(null) }
     var editing by remember { mutableStateOf<PendingCapture?>(null) }
     var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
     var tempCameraFile by remember { mutableStateOf<File?>(null) }
+    // A leitura do conteúdo é assíncrona: o callback só guarda a URI (T629).
+    var pendingUri by remember { mutableStateOf<Uri?>(null) }
+    var reading by remember { mutableStateOf(false) }
+    var readFailed by remember { mutableStateOf(false) }
 
     // Launcher do Photo Picker do Android (não exige permissões especiais)
     val pickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri: Uri? ->
         uri?.let {
-            val bytes = context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() }
-            if (bytes != null && bytes.isNotEmpty()) {
-                pending = PendingCapture(bytes, fromCamera = false)
-            }
+            readFailed = false
+            pendingUri = it
         }
     }
 
@@ -83,15 +91,14 @@ public fun PhotoCaptureActions(
     ) { success: Boolean ->
         val uri = tempCameraUri
         if (success && uri != null) {
-            val bytes = context.contentResolver.openInputStream(uri)?.use { stream -> stream.readBytes() }
-            if (bytes != null && bytes.isNotEmpty()) {
-                pending = PendingCapture(bytes, fromCamera = true)
-            }
+            readFailed = false
+            pendingUri = uri
+        } else {
+            // Sem captura não há o que ler: o temporário sai agora.
+            tempCameraFile?.delete()
+            tempCameraFile = null
+            tempCameraUri = null
         }
-        // O temporário existe só para a câmera gravar: os bytes já estão em memória.
-        tempCameraFile?.delete()
-        tempCameraFile = null
-        tempCameraUri = null
     }
 
     // Solicitação de permissão de câmera
@@ -128,6 +135,27 @@ public fun PhotoCaptureActions(
         pickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
+    LaunchedEffect(pendingUri) {
+        val uri = pendingUri ?: return@LaunchedEffect
+        reading = true
+        readFailed = false
+        try {
+            val bytes = readImageBytes(context.contentResolver, uri, openImageStream)
+            pending = PendingCapture(bytes, fromCamera = uri == tempCameraUri)
+        } catch (_: Exception) {
+            readFailed = true
+        } finally {
+            // O arquivo temporário só existe para a câmera gravar; a leitura já aconteceu.
+            if (uri == tempCameraUri) {
+                tempCameraFile?.delete()
+                tempCameraFile = null
+                tempCameraUri = null
+            }
+            pendingUri = null
+            reading = false
+        }
+    }
+
     val galleryLabel = stringResource(R.string.photo_gallery)
     val cameraLabel = stringResource(R.string.photo_camera)
 
@@ -146,18 +174,52 @@ public fun PhotoCaptureActions(
 
         if (required > constraints.maxWidth) {
             Column(verticalArrangement = Arrangement.spacedBy(PhotoButtonSpacing)) {
-                GalleryButton(modifier = Modifier.fillMaxWidth(), onClick = { launchGallery() })
-                CameraButton(modifier = Modifier.fillMaxWidth(), onClick = { launchCamera() })
+                GalleryButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !reading,
+                    onClick = { launchGallery() },
+                )
+                CameraButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !reading,
+                    onClick = { launchCamera() },
+                )
             }
         } else {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(PhotoButtonSpacing),
             ) {
-                GalleryButton(modifier = Modifier.weight(1f), onClick = { launchGallery() })
-                CameraButton(modifier = Modifier.weight(1f), onClick = { launchCamera() })
+                GalleryButton(
+                    modifier = Modifier.weight(1f),
+                    enabled = !reading,
+                    onClick = { launchGallery() },
+                )
+                CameraButton(
+                    modifier = Modifier.weight(1f),
+                    enabled = !reading,
+                    onClick = { launchCamera() },
+                )
             }
         }
+    }
+
+    if (reading) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            Text(stringResource(R.string.media_reading_image))
+        }
+    }
+    if (readFailed) {
+        Text(
+            text = stringResource(R.string.media_read_error),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 
     pending?.let { capture ->
@@ -205,15 +267,15 @@ private val PhotoButtonSpacing = 8.dp
 private val PhotoButtonPadding = 48.dp
 
 @Composable
-private fun GalleryButton(modifier: Modifier, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = modifier) {
+private fun GalleryButton(modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
+    Button(onClick = onClick, enabled = enabled, modifier = modifier) {
         Text(stringResource(R.string.photo_gallery))
     }
 }
 
 @Composable
-private fun CameraButton(modifier: Modifier, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = modifier) {
+private fun CameraButton(modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier) {
         Text(stringResource(R.string.photo_camera))
     }
 }
