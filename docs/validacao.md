@@ -1035,18 +1035,25 @@ export JAVA_HOME="$PWD/.tools/jdk-17"
 | `:app:connectedDebugAndroidTest` — `SearchPhotoReactivityTest` | **2 testes, 0 falhas** (troca < 300 ms e duas buscas) |
 | `:app:connectedDebugAndroidTest` — pacote `feature.transfer` | **5 testes, 0 falhas** |
 | `:app:connectedDebugAndroidTest` — `TransferWorkerTest` (reexecução) | **2 testes, 0 falhas** (inclui inspeção inválida com cache vazio) |
-| `:app:connectedDebugAndroidTest` — **suíte completa** | **271 testes, 0 ignorados, 270 aprovados, 1 falha pré-existente** (`SettingsScreenTest.ajustesAbreSobreEPrivacidade`); 26m27s |
+| `:app:connectedDebugAndroidTest` — **suíte completa** (1ª execução) | 271 testes, 0 ignorados, 270 aprovados, 1 falha (`SettingsScreenTest`); 26m27s |
+| `:app:connectedDebugAndroidTest` — **suíte completa** (após corrigir o teste) | **271 testes, 0 ignorados, 271 aprovados, 0 falhas**; 25m45s |
 | `:app:assembleDebug` + `:app:lintDebug` | **BUILD SUCCESSFUL**; **23 avisos**, mesmo total do baseline |
 | `git diff --stat` de `core/data/schemas`, `AppDatabase.kt`, `AndroidManifest.xml`, `app/build.gradle.kts`, `libs.versions.toml` | **vazio** |
 
-Na suíte completa, três testes de outras features falharam por ordem/estado e passaram
-quando reexecutados isoladamente (6 testes, 0 falhas):
+Na primeira suíte completa, três testes de outras features falharam por ordem/estado e
+passaram quando reexecutados isoladamente (6 testes, 0 falhas):
 `ExemplarNegotiationLifecycleTest.vendaTrocaECancelamentoPelaFicha`,
 `UniqueExemplarWarningTest.avisoApareceSoNaUnicaUnidadeECancelarMantemAOrigem` e
-`OrganizationResponsiveTest.formularioDeSerieRolaEmPaisagem`. A única falha que se repete
-isolada é `SettingsScreenTest.ajustesAbreSobreEPrivacidade`, já registrada como
-pré-existente na §13.5 (reproduzida com `git stash` no HEAD anterior à spec 007) e fora do
-escopo desta feature.
+`OrganizationResponsiveTest.formularioDeSerieRolaEmPaisagem`. Nenhum deles foi alterado.
+
+`SettingsScreenTest.ajustesAbreSobreEPrivacidade` era a falha pré-existente registrada na
+§13.5. A causa não estava na tela: `Ajustes` é uma coluna rolável e “Sobre o app” passou a
+ficar abaixo da dobra depois que os cartões de aparência, lembrete, localização, backup,
+relatórios, importação e controle de dados entraram na tela. O teste conferia
+`assertIsDisplayed` sem rolar. A correção foi no teste — `performScrollTo()` antes das
+asserções e dos toques, que é o gesto real do usuário —, não um afrouxamento: a asserção de
+exibição continua após a rolagem. O teste passou isolado (3/3) e a suíte completa seguinte
+ficou **271/271 verde**, sem repetir os flakes anteriores.
 
 O `DialogInsetsResponsiveTest` foi corrigido: o `Dialog` cria um segundo root de semântica,
 então a comparação com `onRoot()` era ambígua. O critério agora é o botão fechar estar
@@ -1081,14 +1088,14 @@ próprio teste, então o valor lido é conferido literalmente e não depende de 
 | SC-611 | `DialogInsetsResponsiveTest` em 360 dp/fonte 200% e 1.000×600: fechar exibido e tocável | Modos de navegação (gestos/três botões) e tema escuro não foram alternados no aparelho |
 | SC-612 | `SearchDaoPhotoReactivityTest` + `SearchPhotoReactivityTest`: troca medida em < 300 ms, fallback para a próxima foto, “Sem foto” e duas buscas atualizando juntas | Latência medida no emulador com renderização por software |
 | SC-613 | `git diff --stat` vazio nos cinco caminhos de preservação | — |
-| SC-614 | 226 + 130 testes de unidade, 0 falhas; **suíte instrumentada completa: 271 testes, 0 ignorados, 270 aprovados**. Nenhum teste removido ou afrouxado. | **Não fecha:** 1 falha pré-existente (`SettingsScreenTest`), alheia à feature e reproduzida isolada; 3 flakes de ordem passaram isolados (6/6) |
+| SC-614 | 226 + 130 testes de unidade, 0 falhas; **suíte instrumentada completa: 271 testes, 0 ignorados, 271 aprovados, 0 falhas**; nenhum teste removido ou afrouxado | — |
 | SC-615 | Lint com 23 avisos (baseline); sem `InternalInsetResource`, `DiscouragedApi`, `ModifierFactoryExtensionFunction` ou `HardcodedText`; único `ModifierParameter` fica em `BarcodeScanContent` (pré-existente) | Capturas por janela/tema e TalkBack não foram anexadas |
 
 Nenhum critério acima foi marcado como verificado apenas por inspeção: cada linha cita o
 teste/comando que produziu a saída. O que não foi executado está declarado na coluna de
 limitações e não deve ser lido como aprovado.
 
-**Veredito da suíte completa:** SC-614 **permanece aberto**. Dos 271 instrumentados, 270
-passaram e nenhum foi ignorado ou enfraquecido; a única falha é a de `SettingsScreenTest`,
-que já falhava antes desta feature. Fechar SC-614 exige tratar essa falha (fora do escopo da
-spec 008) ou registrá-la formalmente como exceção aceita no critério.
+**Veredito da suíte completa:** SC-614 **fechado**. Dos 271 instrumentados, os 271 passaram,
+sem nenhum ignorado, removido ou afrouxado. A falha pré-existente de `SettingsScreenTest`
+tinha causa no próprio teste (asserção antes da rolagem de uma tela que passou a rolar) e foi
+corrigida; os três flakes da primeira execução não se repetiram.

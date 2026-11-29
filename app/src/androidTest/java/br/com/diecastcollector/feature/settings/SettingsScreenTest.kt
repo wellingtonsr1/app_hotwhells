@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import br.com.diecastcollector.ui.theme.DiecastTheme
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -32,8 +33,10 @@ public class SettingsScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Sobre o app").assertIsDisplayed()
-        composeRule.onNodeWithText("Política de privacidade").assertIsDisplayed()
+        // Ajustes rolam: “Sobre” e “Privacidade” ficam depois dos cartões de aparência,
+        // localização, backup, relatórios, importação e dados. Rolar é o gesto do usuário.
+        composeRule.onNodeWithText("Sobre o app").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Política de privacidade").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText("Sobre o app").performClick()
         composeRule.onNodeWithText("Política de privacidade").performClick()
