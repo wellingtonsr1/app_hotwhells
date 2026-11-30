@@ -32,4 +32,4 @@
 ## Notes
 
 - Implementação concluída em 2026-11-30; ver `analysis.md`.
-- Testes de UI em emulador não executados neste ambiente.
+- Testes de UI executados no emulador `hw_test` (API 36): 5/5 verdes.

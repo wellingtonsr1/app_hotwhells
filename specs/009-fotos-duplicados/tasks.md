@@ -32,6 +32,7 @@
 - [X] T709 [US2] Teste `grupo sem foto fica com caminho nulo` em `DuplicateQueryTest.kt`
 - [X] T710 [US1] Compilar `:app:compileDebugKotlin` e executar `:core:data:testDebugUnitTest --tests DuplicateQueryTest`
 - [X] T711 [US3] Confirmar que `DuplicatesContent` continua compilando para os testes de responsividade existentes (`DuplicatesResponsiveTest`)
+- [X] T712 [US3] Executar no emulador `hw_test` (API 36) `DuplicatesResponsiveTest`, `DuplicatesFlowTest` e `DuplicatesUnchangedTest` — 5 testes, 0 falhas
 
 ## Dependencies & Execution Order
 
@@ -44,4 +45,4 @@
 
 - Nenhuma migração de banco foi criada; a foto já existe em `photo`.
 - Nenhuma regra de identificação de duplicados foi tocada.
-- Testes instrumentados de UI (emulador) não foram executados neste ambiente; os critérios de layout/tema permanecem verificáveis por `DuplicatesResponsiveTest` e inspeção.
+- Testes instrumentados de UI executados no emulador `hw_test` (API 36): 5/5 verdes, incluindo responsividade, fluxo de negociação e preservação de duplicados.

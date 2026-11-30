@@ -29,12 +29,13 @@
 | Variantes diferentes do mesmo modelo | Consulta agrupa por `variant_id`; foto é por variante | Preservado |
 | Carregamento e rolagem | `AsyncImage` do `ItemThumbnail`; sem consulta por linha | Preservado |
 | Tema claro e escuro | Cores vêm do `MaterialTheme`; nenhuma cor fixa inserida | Preservado |
-| Responsividade | `AdaptiveGrid` 320 dp; texto com `weight(1f)` | Preservado; teste de emulador não executado |
+| Responsividade | `AdaptiveGrid` 320 dp; texto com `weight(1f)` | Preservado; `DuplicatesResponsiveTest` verde no emulador |
 | Disponibilidade e Negociar | `DuplicateRow` inalterado | Preservado |
 
 ## Lacunas e limitações
 
-- Não há emulador/dispositivo neste ambiente: os testes instrumentados de UI (`DuplicatesResponsiveTest`, `DuplicatesUnchangedTest`, `DuplicatesFlowTest`) não foram executados. A verificação feita foi compilação de `:app` e teste de consulta em `:core:data`.
+- Os testes instrumentados de UI foram executados no emulador `hw_test` (API 36): `DuplicatesResponsiveTest`, `DuplicatesFlowTest` e `DuplicatesUnchangedTest` — 5 testes, 0 falhas.
+- Não há teste de UI dedicado a comparar o pixel da miniatura de Duplicados com o do Catálogo; a igualdade da origem é garantida pela mesma subconsulta e o teste de consulta cobre o caminho retornado.
 - O marcador sem foto é o mesmo componente do Catálogo, já coberto pelos testes de aparência existentes.
 
 ## Conclusão
