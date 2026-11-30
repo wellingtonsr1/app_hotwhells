@@ -27,6 +27,9 @@ public class RealVehicleRepositoryImpl @Inject constructor(
     override fun observeAll(): Flow<List<RealVehicle>> =
         database.realVehicleDao().observeAll().map { rows -> rows.map { it.toDomain() } }
 
+    override suspend fun findById(id: String): RealVehicle? =
+        database.realVehicleDao().findById(id)?.toDomain()
+
     override suspend fun add(
         make: String,
         model: String,

@@ -6,14 +6,20 @@ import br.com.diecastcollector.data.db.AppDatabase
 import br.com.diecastcollector.data.db.AuditLogWriter
 import br.com.diecastcollector.data.db.TransactionRunner
 import br.com.diecastcollector.domain.error.DomainError
+import br.com.diecastcollector.domain.model.CarModel
 import br.com.diecastcollector.domain.model.MissingField
 import br.com.diecastcollector.domain.model.Variant
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -240,6 +246,34 @@ public class CarModelRepositoryTest {
         assertThat(vehicles.add("Plymouth", "", 1970, null).isFailure).isTrue()
         assertThat(vehicles.add("Plymouth", "Road Runner", 1800, null).isFailure).isTrue()
         assertThat(vehicles.add("Plymouth", "Road Runner", 1970, null).isSuccess).isTrue()
+    }
+
+    @Test
+    fun `observeById acompanha o nome novo apos update`() = runBlocking {
+        val manufacturer = manufacturerRepository.add("Mattel", "EUA").getOrThrow()
+        val model = modelRepository.add(manufacturer.id, "Twin Mill", "1:64").getOrThrow()
+        val emissions = mutableListOf<CarModel?>()
+        val job = launch { modelRepository.observeById(model.id).take(2).toList(emissions) }
+        withTimeout(5_000) {
+            while (emissions.isEmpty()) delay(10)
+        }
+
+        modelRepository.update(model.id, "Twin Mill GT", "1:64").getOrThrow()
+
+        withTimeout(5_000) { job.join() }
+        assertThat(emissions.map { it?.name })
+            .containsExactly("Twin Mill", "Twin Mill GT").inOrder()
+    }
+
+    @Test
+    fun `observeById le modelo arquivado sem filtro`() = runBlocking {
+        val manufacturer = manufacturerRepository.add("Mattel", "EUA").getOrThrow()
+        val model = modelRepository.add(manufacturer.id, "Twin Mill", "1:64").getOrThrow()
+
+        modelRepository.archive(model.id)
+
+        assertThat(modelRepository.observeById(model.id).first()?.id).isEqualTo(model.id)
+        assertThat(modelRepository.observeActive().first().map { it.id }).doesNotContain(model.id)
     }
 
     @Test

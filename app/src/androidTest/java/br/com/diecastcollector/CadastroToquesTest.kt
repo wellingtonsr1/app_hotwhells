@@ -27,9 +27,9 @@ import org.junit.runner.RunWith
  * escondesse uma ação atrás de menu ou exigisse um passo extra, a contagem subiria (ou o
  * nó não existiria e o teste falharia antes de contar).
  *
- * A contagem inclui o toque no campo de texto antes de digitar — é o gesto que o usuário
- * faz — e o toque no cartão da variante, que abre o cadastro rápido para repetir o
- * exemplar (FR-039).
+      * A contagem inclui o toque no campo de texto antes de digitar — é o gesto que o usuário
+     * faz —, o toque no cartão da variante, que abre a tela do modelo (D-07), e o toque em
+     * «+ Exemplar», que abre o cadastro rápido para repetir o exemplar (FR-039).
  */
 @RunWith(AndroidJUnit4::class)
 class CadastroToquesTest {
@@ -96,8 +96,11 @@ class CadastroToquesTest {
         tocar("Salvar variante e exemplar")
         waitForText("1 exemplar", substring = true)
 
-        // 6. O cartão da variante abre o cadastro rápido do segundo exemplar.
+        // 6. O cartão abre a tela do modelo (D-07); «+ Exemplar» abre o cadastro rápido
+        // do segundo exemplar.
         tocar("Twin Mill")
+        waitForText("Aberta do acervo")
+        tocar("+ Exemplar")
         waitForText("Esta variante já tem 1 exemplar(es).")
 
         // 7. Repetir a variante avisa, mas não bloqueia (FR-039).
@@ -121,8 +124,8 @@ class CadastroToquesTest {
     }
 
     private companion object {
-        /** Roteiro do cadastro: 2 navegações + 2 campos + 4 ações de salvar/abrir. */
-        const val TOQUES_ESPERADOS = 8
+        /** Roteiro do cadastro: 3 navegações + 2 campos + 4 ações de salvar/abrir. */
+        const val TOQUES_ESPERADOS = 9
         const val EMPTY_CATALOG = "Nenhuma miniatura ainda"
         const val TIMEOUT_MS = 10_000L
     }

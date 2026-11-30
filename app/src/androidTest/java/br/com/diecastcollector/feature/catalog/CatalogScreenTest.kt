@@ -24,11 +24,13 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import br.com.diecastcollector.domain.model.VariantSummary
+import br.com.diecastcollector.navigation.Destination
 import br.com.diecastcollector.testing.WindowSizeFrame
 import br.com.diecastcollector.ui.theme.DiecastTheme
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -232,9 +234,14 @@ class CatalogScreenTest {
         assertFalse("O subtítulo partiu uma palavra ao quebrar linha", brokenWord)
     }
 
+    /**
+     * Spec 010 / FR-802 e FR-833: o toque entrega **modelo e variante** no mesmo gesto.
+     * A asserção é mais forte que a anterior (que só via o id da variante), nunca mais
+     * fraca: o destino precisa dos dois para abrir a tela do modelo com o destaque.
+     */
     @Test
-    fun cartaoComFotoContinuaAbrindoOCadastroRapido() {
-        var clicked: String? = null
+    fun cartaoDoAcervoEntregaModeloEVarianteNoMesmoToque() {
+        var clicked: VariantSummary? = null
         show(
             variants = listOf(variant("v1", "Twin Mill", photo = "images/ex-1/front.jpg")),
             onVariantClick = { clicked = it },
@@ -244,7 +251,22 @@ class CatalogScreenTest {
         // ampliação como alvo próprio (decisão de 2026-11-23).
         composeRule.onNodeWithText("Twin Mill").performClick()
 
-        assertEquals("v1", clicked)
+        assertEquals("v1", clicked?.variantId)
+        assertEquals("m1", clicked?.modelId)
+    }
+
+    /**
+     * FR-805 e FR-828: a rota de leitura e a do formulário convivem no mesmo prefixo sem
+     * que o NavHost resolva uma pela outra.
+     */
+    @Test
+    fun rotaDeLeituraDoModeloNaoColideComADoFormulario() {
+        assertNotEquals(Destination.ModelForm.route, Destination.ModelDetail.route)
+        assertEquals(
+            "catalog/model/m1/detail?variantId=v1",
+            Destination.ModelDetail.routeFor("m1", "v1"),
+        )
+        assertEquals("catalog/model/m1", Destination.ModelForm.routeFor("m1"))
     }
 
     /**
@@ -284,7 +306,7 @@ class CatalogScreenTest {
 
     private fun show(
         variants: List<VariantSummary>,
-        onVariantClick: (String) -> Unit = {},
+        onVariantClick: (VariantSummary) -> Unit = {},
         onOpenExemplars: (String) -> Unit = {},
         fontScale: Float = 1f,
     ) {
@@ -331,6 +353,7 @@ class CatalogScreenTest {
         releaseYear = year,
         exemplarCount = count,
         primaryPhotoPath = photo,
+        modelId = "m1",
     )
 
     private companion object {

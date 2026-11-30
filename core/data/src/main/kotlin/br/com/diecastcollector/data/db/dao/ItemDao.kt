@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 /** Projeção da lista: o que a tela mostra, contado na consulta (Art. I.2). */
 public data class VariantSummaryRow(
     @ColumnInfo(name = "variant_id") val variantId: String,
+    @ColumnInfo(name = "model_id") val modelId: String,
     @ColumnInfo(name = "model_name") val modelName: String,
     @ColumnInfo(name = "manufacturer_name") val manufacturerName: String,
     @ColumnInfo(name = "color_name") val colorName: String?,
@@ -49,12 +50,16 @@ public data class IncompleteVariantRow(
     @ColumnInfo(name = "missing_release_year") val missingReleaseYear: Boolean,
 )
 
-@Dao
-public interface VariantDao {
-
-    @Query(
-        """
+/**
+ * Trecho comum das duas projeções de resumo de variante (Spec 010, T804).
+ *
+ * `model_id` é o modelo dono da variante: o acervo o usa para abrir a tela do modelo
+ * (D-03) e a lista por modelo filtra por ele. Um único texto garante que a subconsulta
+ * de foto e a contagem `OWNED` não divirjam entre as consultas.
+ */
+private const val VARIANT_SUMMARY_SELECT = """
         SELECT v.id AS variant_id,
+               m.id AS model_id,
                m.name AS model_name,
                mf.name AS manufacturer_name,
                c.name AS color_name,
@@ -70,11 +75,26 @@ public interface VariantDao {
         JOIN car_model m ON m.id = v.model_id
         JOIN manufacturer mf ON mf.id = m.manufacturer_id
         LEFT JOIN color c ON c.id = v.primary_color_id
-        WHERE v.archived_at IS NULL
-        ORDER BY mf.name COLLATE NOCASE, m.name COLLATE NOCASE, v.created_at
-        """,
+        """
+
+@Dao
+public interface VariantDao {
+
+    @Query(
+        "$VARIANT_SUMMARY_SELECT WHERE v.archived_at IS NULL " +
+            "ORDER BY mf.name COLLATE NOCASE, m.name COLLATE NOCASE, v.created_at",
     )
     public fun observeSummaries(): Flow<List<VariantSummaryRow>>
+
+    /**
+     * Variantes ativas de um modelo, com a mesma projeção do acervo (FR-811, SC-803).
+     * A ordem é a de criação: é a ordem em que o colecionador cadastrou (D-02).
+     */
+    @Query(
+        "$VARIANT_SUMMARY_SELECT WHERE v.archived_at IS NULL AND v.model_id = :modelId " +
+            "ORDER BY v.created_at",
+    )
+    public fun observeSummariesByModel(modelId: String): Flow<List<VariantSummaryRow>>
 
     /**
      * Variantes ativas sem cor principal ou sem ano — cadastro que não dá para reconhecer
@@ -105,6 +125,7 @@ public interface VariantDao {
 
     @Query("SELECT * FROM variant WHERE model_id = :modelId AND archived_at IS NULL ORDER BY created_at")
     public fun observeByModel(modelId: String): Flow<List<VariantEntity>>
+
 
     @Query("SELECT * FROM variant WHERE id = :id")
     public suspend fun findById(id: String): VariantEntity?

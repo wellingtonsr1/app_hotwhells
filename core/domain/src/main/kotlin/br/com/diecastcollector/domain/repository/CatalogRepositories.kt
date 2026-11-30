@@ -29,6 +29,7 @@ public interface BrandRepository {
 
 public interface RealVehicleRepository {
     public fun observeAll(): Flow<List<RealVehicle>>
+    public suspend fun findById(id: String): RealVehicle?
     public suspend fun add(make: String, model: String, year: Int?, country: String?): DomainResult<RealVehicle>
 }
 
@@ -40,6 +41,9 @@ public interface ColorRepository {
 /** Modelo e escala (FR-033–FR-036). */
 public interface CarModelRepository {
     public fun observeActive(): Flow<List<CarModel>>
+
+    /** Modelo por `id`, arquivado inclusive: quem lê decide como exibi-lo (D-04). */
+    public fun observeById(id: String): Flow<CarModel?>
     public fun observeByManufacturer(manufacturerId: String): Flow<List<CarModel>>
     public suspend fun findById(id: String): CarModel?
 
@@ -97,6 +101,9 @@ public interface SeriesRepository {
 public interface VariantRepository {
     /** Lista de leitura: modelo, fabricante, cor, ano e contagem de exemplares. */
     public fun observeSummaries(): Flow<List<VariantSummary>>
+
+    /** As mesmas colunas do acervo, restritas às variantes ativas de um modelo (FR-811). */
+    public fun observeSummariesByModel(modelId: String): Flow<List<VariantSummary>>
 
     public fun observeByModel(modelId: String): Flow<List<Variant>>
     public suspend fun findById(id: String): Variant?

@@ -3,6 +3,7 @@ package br.com.diecastcollector.data.repository
 import br.com.diecastcollector.data.db.AuditLogWriter
 import br.com.diecastcollector.data.db.AppDatabase
 import br.com.diecastcollector.data.db.TransactionRunner
+import br.com.diecastcollector.data.db.dao.VariantSummaryRow
 import br.com.diecastcollector.data.db.entity.LocationEntity
 import br.com.diecastcollector.data.db.entity.MovementEntity
 import br.com.diecastcollector.data.db.entity.VariantEntity
@@ -43,19 +44,23 @@ public class VariantRepositoryImpl @Inject constructor(
 ) : VariantRepository {
 
     override fun observeSummaries(): Flow<List<VariantSummary>> =
-        database.variantDao().observeSummaries().map { rows ->
-            rows.map {
-                VariantSummary(
-                    variantId = it.variantId,
-                    modelName = it.modelName,
-                    manufacturerName = it.manufacturerName,
-                    colorName = it.colorName,
-                    releaseYear = it.releaseYear,
-                    exemplarCount = it.exemplarCount,
-                    primaryPhotoPath = it.primaryPhotoPath,
-                )
-            }
-        }
+        database.variantDao().observeSummaries().map { rows -> rows.map { it.toSummary() } }
+
+    override fun observeSummariesByModel(modelId: String): Flow<List<VariantSummary>> =
+        database.variantDao().observeSummariesByModel(modelId)
+            .map { rows -> rows.map { it.toSummary() } }
+
+    /** Um único mapeamento de linha para a lista, usado pelas duas consultas (II.5). */
+    private fun VariantSummaryRow.toSummary(): VariantSummary = VariantSummary(
+        variantId = variantId,
+        modelName = modelName,
+        manufacturerName = manufacturerName,
+        colorName = colorName,
+        releaseYear = releaseYear,
+        exemplarCount = exemplarCount,
+        primaryPhotoPath = primaryPhotoPath,
+        modelId = modelId,
+    )
 
     override fun observeByModel(modelId: String): Flow<List<Variant>> =
         database.variantDao().observeByModel(modelId).map { rows ->

@@ -19,4 +19,9 @@ public data class VariantSummary(
     val exemplarCount: Int,
     /** Caminho relativo da foto principal de um dos exemplares, para a miniatura da lista. */
     val primaryPhotoPath: String? = null,
+    /**
+     * Modelo dono da variante — origem da navegação do cartão do acervo para a tela do
+     * modelo (D-03). Nulo só quando a linha vem de uma fonte que não projetou o modelo.
+     */
+    val modelId: String? = null,
 )

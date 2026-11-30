@@ -124,6 +124,7 @@ public class CreateModelUseCaseTest {
         private val items = mutableListOf<CarModel>()
 
         override fun observeActive(): Flow<List<CarModel>> = flowOf(items)
+        override fun observeById(id: String): Flow<CarModel?> = flowOf(items.find { it.id == id })
         override fun observeByManufacturer(manufacturerId: String): Flow<List<CarModel>> =
             flowOf(items.filter { it.manufacturerId == manufacturerId })
         override suspend fun findById(id: String): CarModel? = items.find { it.id == id }

@@ -115,6 +115,8 @@ private class MergeSplitVariantRepository(initial: List<Variant>) : VariantRepos
     var lastMerge: Pair<String, String>? = null
 
     override fun observeSummaries(): Flow<List<VariantSummary>> = flowOf(emptyList())
+    override fun observeSummariesByModel(modelId: String): Flow<List<VariantSummary>> =
+        flowOf(emptyList())
     override fun observeByModel(modelId: String): Flow<List<Variant>> =
         flowOf(variants.values.filter { it.modelId == modelId })
 

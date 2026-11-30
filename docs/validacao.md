@@ -1099,3 +1099,270 @@ limitações e não deve ser lido como aprovado.
 sem nenhum ignorado, removido ou afrouxado. A falha pré-existente de `SettingsScreenTest`
 tinha causa no próprio teste (asserção antes da rolagem de uma tela que passou a rolar) e foi
 corrigida; os três flakes da primeira execução não se repetiram.
+
+## 16. Spec 010 — Fase 1 (T801–T802), execução de 2026-11-30
+
+**Ambiente**: Windows, Git Bash; `JAVA_HOME=C:/Users/wellingtonrodrigues/AppData/Local/Android/Jdk/jdk-17.0.21+9`; wrapper `./gradlew` do repositório. Emulador não utilizado nesta fase. Logs brutos: `build-logs/t801-baseline.log` e `build-logs/t802-lint.log` (diretório ignorado pelo git).
+
+### T801 — Baseline antes de qualquer alteração
+
+`git status --short` no início da execução (HEAD `81944e4`):
+
+```text
+ D "docs/dica de resolver o problema de edição"
+ M specs/007-negociar-qualquer-exemplar/tasks.md
+ M specs/010-tela-modelo/checklists/requirements.md
+ M specs/010-tela-modelo/spec.md
+?? "docs/dica de resolver o problema de edição.txt"
+?? specs/007-negociar-qualquer-exemplar/tasks.md.backup
+?? specs/010-tela-modelo/tasks.md
+```
+
+Nenhum arquivo de produção estava alterado: as pendências são documentais (spec 010, checklist, tasks da 007 e um documento renomeado em `docs/`).
+
+| Comando | Saída | Situação |
+|---|---|---|
+| `./gradlew :app:assembleDebug` | `BUILD SUCCESSFUL in 4m 7s` | verde |
+| `./gradlew :core:domain:test` | `BUILD SUCCESSFUL in 22s` — 82 testes, 0 falhas | verde |
+| `./gradlew :app:testDebugUnitTest` | `BUILD SUCCESSFUL in 45s` — 130 testes, 0 falhas | verde |
+| `./gradlew :core:data:testDebugUnitTest` | `228 tests completed, 4 failed` → `BUILD FAILED in 1m 17s` | 4 falhas **pré-existentes** |
+
+Falhas de `:core:data`, todas anteriores a esta feature e idênticas às registradas no T501 da spec 007 (ambiente Robolectric, não regra de produto):
+
+- `DataControlRepositoryTest > contagem reflete o acervo e zera depois da exclusao`
+- `DataControlRepositoryTest > exclusao remove as fotos do disco`
+- `DataControlRepositoryTest > banco continua utilizavel depois de excluir e aceita o mesmo fingerprint`
+- `RestorePerformanceTest > restauraMilExemplaresEDoisMilFotosEmMenosDeCincoMinutos`
+
+### T802 — Textos pt-BR da tela de modelo
+
+| Verificação | Saída |
+|---|---|
+| `./gradlew :app:lintDebug` | `BUILD SUCCESSFUL in 3m 25s`, `EXIT_LINT=0`, relatório com `0 errors, 37 warnings` |
+| `HardcodedText` no relatório | 0 ocorrências |
+| Chaves novas | 14 (`grep -c 'name="model_detail_'` = 14: 12 `<string>` + 2 `<plurals>`) |
+| Chaves duplicadas no arquivo | nenhuma (`uniq -d` vazio) |
+| XML bem formado | `ElementTree.parse` → `XML OK` |
+
+As 14 chaves novas aparecem como `UnusedResources` (14 das 37 advertências), o que é esperado enquanto a tela não existe: passam a ser consumidas a partir de T811. As outras 23 advertências são o baseline anterior de lint, sem acréscimo de categoria nova.
+
+**Limitações declaradas**: nenhum teste instrumentado foi executado nesta fase (não há tela nova ainda); as massas A–D da spec 007 não são pré-requisito da 010. O baseline de `:core:data` segue com 4 falhas ambientais já conhecidas — não foram mascaradas nem corrigidas aqui.
+
+## 17. Spec 010 — Fase 2 (T803–T809), execução de 2026-11-30
+
+**Alinhamentos prévios do `plan.md`** (documentação apenas, sem build): a árvore de testes passou de 7 para 10 arquivos (`ModelDetailEditFlowTest.kt`, `ModelDetailActionsTest.kt` e `ModelDetailAccessibilityTest.kt` acrescentados, na ordem das tarefas) e «duas assinaturas de leitura» passou a «três assinaturas de leitura» (`VariantRepository.observeSummariesByModel`, `CarModelRepository.observeById`, `RealVehicleRepository.findById`).
+
+### Compilação do bloco
+
+| Comando | Saída |
+|---|---|
+| `./gradlew :core:domain:compileKotlin :core:data:compileDebugKotlin :app:compileDebugKotlin` | `BUILD SUCCESSFUL in 41s`, `EXIT=0` |
+
+Log: `build-logs/t803-t809-compile.log`. O KSP/Room **aceitou** a concatenação de `VARIANT_SUMMARY_SELECT` (const privada) nas duas anotações `@Query`; não foi preciso repetir o SQL. A única advertência foi a depreciação pré-existente de `Icons.Filled.ViewList` em `AppNavHost.kt:318`.
+
+### Testes
+
+| Comando | Saída |
+|---|---|
+| `./gradlew :core:domain:test` | `BUILD SUCCESSFUL` — 82 testes, 0 falhas, 0 erros (13 classes) |
+| `./gradlew :core:data:testDebugUnitTest --tests '*VariantRepositoryTest*' --tests '*CarModelRepositoryTest*'` | `BUILD SUCCESSFUL in 17s`, `EXIT=0` |
+
+Log: `build-logs/t803-t808-testes3.log`. Resultados XML: `VariantRepositoryTest` → `tests="13" skipped="0" failures="0" errors="0"` (3 casos novos); `CarModelRepositoryTest` → `tests="11" skipped="0" failures="0" errors="0"` (2 casos novos).
+
+**Iterações registradas, não mascaradas**:
+- `build-logs/t803-t808-testes.log` → `BUILD FAILED`, `EXIT=1`: `:core:domain:compileTestKotlin` acusou 5 fakes sem os novos membros (`observeById` em `CreateCatalogEntryUseCaseTest`, `CreateModelUseCaseTest` e `CreateVariantUseCaseTest`; `observeSummariesByModel` em `CreateVariantUseCaseTest` e `VariantMergeSplitTest`). Os fakes foram completados e a suíte voltou a verde.
+- `build-logs/t803-t808-testes2.log` → `BUILD FAILED`, `EXIT=1`: `CarModelRepositoryTest.kt:255` com `MutableList<String?>` incompatível com `Flow<CarModel?>.toList`; a coleta passou a usar `MutableList<CarModel?>` e o nome é extraído na asserção.
+
+### O que ficou implementado
+
+- `VariantSummary.modelId` como último campo, default `null`; `VariantSummaryRow.modelId` (`model_id`) e `observeSummariesByModel` com a mesma projeção do acervo (`VARIANT_SUMMARY_SELECT`) mais `AND v.model_id = :modelId`, `ORDER BY v.created_at`. A anotação de `observeSummaries()` também passou a ser montada a partir dessa const — o texto-fonte mudou e o SQL executado acrescenta apenas `m.id AS model_id`, mantendo projeção, subconsulta de foto, contagem `OWNED` e ordenação.
+- `CarModelDao.observeById` (sem filtro de arquivamento) e `RealVehicleDao.findById`.
+- As três leituras no domínio e suas implementações; `VariantSummaryRow.toSummary()` único usado pelas duas consultas.
+- `Destination.ModelDetail` (`catalog/model/{modelId}/detail?variantId={variantId}`) com `routeFor(modelId, highlightVariantId = null)`.
+
+### Suíte de app
+
+| Comando | Saída |
+|---|---|
+| `./gradlew :app:testDebugUnitTest` | `BUILD SUCCESSFUL in 52s`, `EXIT=0` — 130 testes, 0 falhas, 0 erros (18 classes) |
+
+Log: `build-logs/t803-t809-app-testes.log`. Os 5 arquivos de teste de app com fakes de repositório passaram a implementar os membros novos (`FakeVariantRepository` ×2, `FakeVariants`, `FakeVariantLookup`, `FakeCarModelRepository`, `FakeCarModels`, `FakeModelLookup`, `FakeRealVehicles`); sem isso a compilação de `:app:compileDebugUnitTestKotlin` falharia.
+
+**Limitações declaradas**: nenhum teste instrumentado foi executado (não há tela para esta fase, e a T809 exercita a colisão de rotas apenas em T814); a suíte completa de `:core:data` não foi rodada nesta etapa — só os dois filtros da T808 —, portanto as 4 falhas ambientais de Robolectric do baseline (T801) não foram reexecutadas aqui.
+
+## 18. Spec 010 — Fase 3 (T810–T814), execução de 2026-11-30
+
+### Compilação do bloco
+
+| Comando | Saída |
+|---|---|
+| `./gradlew :app:compileDebugKotlin` | `BUILD SUCCESSFUL in 19s`, `EXIT=0` |
+| `./gradlew :app:compileDebugAndroidTestKotlin` | `BUILD SUCCESSFUL` (dentro de `t810-t814-testes2.log`) |
+
+Log principal: `build-logs/t810-t812-compile.log`.
+
+### T810 — ViewModel
+
+| Comando | Saída |
+|---|---|
+| `./gradlew :app:testDebugUnitTest --tests '*ModelDetailViewModelTest*'` | `BUILD SUCCESSFUL in 20s`, `EXIT=0` |
+
+Log: `build-logs/t810-testes3.log`. XML: `tests="6" skipped="0" failures="0" errors="0"`.
+
+**Iterações registradas**:
+- `build-logs/t810-t814-testes.log` → `BUILD FAILED`, `EXIT=1`: `Manufacturer` exige `createdAt`/`updatedAt` no fake do teste.
+- No run seguinte, 4 dos 6 casos falharam com `loading` ainda `true`: o estado é `stateIn(WhileSubscribed)` e, sem coletor, o fluxo não inicia. O teste passou a coletar em `backgroundScope` com `UnconfinedTestDispatcher`, como a tela faz; resultado acima.
+
+### T813/T814 — Tela e cartão do acervo, no emulador
+
+Emulador `hw_test` iniciado sem janela (`-no-snapshot-save`); `sys.boot_completed = 1` após ~45 s.
+
+| Comando | Saída |
+|---|---|
+| `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=...ModelDetailScreenTest,...CatalogScreenTest` | `Starting 19 tests on hw_test(AVD) - 16`; `19/19 completed. (0 skipped) (0 failed)`; `BUILD SUCCESSFUL in 2m 24s`, `EXIT=0` |
+
+Log: `build-logs/t813-t814-connected.log`. XML consolidado (`app/build/outputs/androidTest-results/connected/debug/`): `<testsuite ... tests="19" failures="0" errors="0" skipped="0">`, com 8 casos de `ModelDetailScreenTest` e 11 de `CatalogScreenTest`.
+
+### O que ficou implementado
+
+- `ModelDetailViewModel` (`ModelDetailUiState`, totais derivados, `flatMapLatest` para fabricante/veículo real, `notFound`/`archived`, destaque do `SavedStateHandle`).
+- `ModelDetailScreen`/`ModelDetailContent`: grade adaptativa com cabeçalho de largura total, lista com miniatura, contagem e selo, estados vazio/ausente/arquivado, ações fora da área clicável.
+- `CatalogScreen`/`CatalogContent` entregam `VariantSummary` (`onVariantClick`); o `NavHost` navega para `ModelDetail.routeFor(modelId, variantId)` só quando `modelId != null`, e registra `Destination.ModelDetail` com `variantId` opcional.
+- `CatalogScreenTest` ajustado (modelo + variante no mesmo toque, `Ver exemplares` preservado, rotas sem colisão) e `ModelDetailScreenTest` criado.
+
+**Limitações declaradas**: o teste instrumentado cobre as duas classes com dados de tela/estado (sem banco real nem Hilt); a mensagem de confirmação da edição (T815) ainda não existe, então nada foi provado sobre ela. O emulador foi iniciado só para estas duas classes; as demais suítes instrumentadas não foram executadas nesta fase.
+
+## 19. Spec 010 — Fase 4 (T815–T818), execução de 2026-11-30
+
+### Compilação do bloco
+
+| Comando | Saída |
+|---|---|
+| `./gradlew :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin` | `BUILD SUCCESSFUL in 36s`, `EXIT=0` |
+
+Log: `build-logs/t815-t818-compile.log`.
+
+### T815/T816 — «Editar modelo» com retorno e confirmação
+
+Dados criados pelo fluxo real do app (Hilt, `Room`, navegação): acervo → cartão → tela do modelo → «Editar modelo» → nome alterado → salvar → volta.
+
+| Comando | Saída |
+|---|---|
+| `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=...ModelDetailEditFlowTest,...ExemplarNegotiationResponsiveTest` | `Starting 5 tests on hw_test(AVD) - 16`; `BUILD SUCCESSFUL in 45s`, `EXIT=0` |
+
+Log: `build-logs/t816-t818-connected2.log`. XML (`app/build/outputs/androidTest-results/connected/debug/`): `<testsuite ... tests="5" failures="0" errors="0" skipped="0">` — 1 caso de `ModelDetailEditFlowTest` e 4 de `ExemplarNegotiationResponsiveTest`.
+
+**Iterações registradas**:
+- `build-logs/t816-t818-connected.log` → `BUILD FAILED`, `EXIT=1`: (a) o teste de edição esperava «Modelo atualizado» sem o ponto final, e a string real é «Modelo atualizado.»; (b) o alvo de «Disponibilidade» mediu 83 px contra 126 px mínimos em 360 dp com fonte 200%, porque o cartão ficou parcialmente fora da janela com o cabeçalho maior. Correções: espera pela string completa e `performScrollTo()` antes de medir o alvo.
+
+### T817 — Ações por linha
+
+| Comando | Saída |
+|---|---|
+| `./gradlew :app:compileDebugKotlin` | `BUILD SUCCESSFUL in 36s`, `EXIT=0` |
+
+As ações existem desde T811 (botões em `FlowRow`, fora da área `clickable`). **Fechada em 2026-11-30**: a prova comportamental exigida por T819–T821 está no §20 (11 testes verdes, `EXIT=0`).
+
+### T818 — «Ver modelo» na lista de exemplares
+
+- `ExemplarListScreen`/`ExemplarListContent` ganharam `onOpenModel`, com «Ver modelo» ao lado de «Editar modelo» (o de edição não foi removido nem movido); o `NavHost` liga ao mesmo `Destination.ModelDetail` criado em T812.
+- `ExemplarNegotiationResponsiveTest` ganhou `listaMostraVerModeloEEditarModeloEmTodasAsJanelas` (5 janelas, incluindo fonte 200%), além de fornecer `modelId`/`modelName` ao estado da lista.
+
+**Limitações declaradas**: os testes instrumentados desta fase usam o app real, mas não há evidência manual de TalkBack; o emulador foi iniciado só para estas duas classes e encerrado ao fim.
+
+## 20. Spec 010 — Fase 5 (T817–T821), execução de 2026-11-30
+
+### Compilação do bloco
+
+| Comando | Saída |
+|---|---|
+| `./gradlew :app:compileDebugAndroidTestKotlin` | `BUILD SUCCESSFUL in 22s`, `EXIT=0` |
+
+Log: `build-logs/t819-t821-compile2.log`.
+
+### Execução (T819, T820, T821)
+
+| Comando | Saída |
+|---|---|
+| `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=...ModelDetailActionsTest,...ModelDetailResponsiveTest,...ModelDetailAccessibilityTest` | `Starting 11 tests on hw_test(AVD) - 16`; `BUILD SUCCESSFUL in 1m 5s`, `EXIT=0` |
+
+Log: `build-logs/t819-t821-connected8.log`. XML (`app/build/outputs/androidTest-results/connected/debug/`): `<testsuite ... tests="11" failures="0" errors="0" skipped="0">` — 4 de `ModelDetailActionsTest`, 1 de `ModelDetailResponsiveTest` e 6 de `ModelDetailAccessibilityTest`.
+
+- **T819**: editar a variante abre a edição daquela variante; «+ Exemplar» abre o cadastro rápido e o toque não abre os exemplares; tocar a linha abre os exemplares; ao voltar do cadastro só a contagem daquela variante aumenta; ao editar cor/ano a linha reflete o novo estado; recriação da janela preserva modelo e variante destacada.
+- **T820**: 16 combinações de largura (360/700/1.000 dp e paisagem 640 × 360 dp), fonte (100%/200%) e tema (claro/escuro): coluna única na compacta, colunas da média em diante, cabeçalho com largura de leitura limitada, ações alcançáveis, sem corte ou sobreposição e sem rolagem horizontal.
+- **T821**: miniatura com descrição derivada de modelo/cor/ano; os quatro botões com rótulo e alvo ≥ 48×48 dp; selo de destaque como texto (não só cor); cabeçalho antes da lista no foco.
+
+### Iterações registradas
+
+1. `build-logs/t819-t821-connected.log` → `4 failure(s)`, `EXIT=1`: os testes procuravam o texto «Adicionar exemplar», mas o rótulo real é `exemplars_add` («+ Exemplar»); `cabecalhoVemAntesDaListaESeloEDestaqueSaoTexto` e a responsiva falhavam por dois nós «Editar variante» (dois cartões); a recriação usava `setContent` numa activity Hilt que já define o conteúdo.
+2. `build-logs/t819-t821-connected2.log` → `2 failure(s)`: a responsiva ainda usava o rótulo antigo; a ordem do cartão destacado comparava a ação do primeiro cartão com o selo do segundo.
+3. `build-logs/t819-t821-connected3.log` → `1 failure(s)`: a compacta em 360 dp empilha cartões com a **mesma** borda esquerda; a asserção exigia bordas esquerdas diferentes.
+4. `build-logs/t819-t821-connected4.log` → `BUILD FAILED` na compilação: `first.left` já é `Float`, e o `.value` não existe.
+5. `build-logs/t819-t821-connected5.log` → `1 failure(s)`: em 640 × 360 dp a lista ficava em **uma** coluna. Isso não era problema do teste: com `minItemSize = 320.dp`, a largura útil de 608 dp comporta uma coluna só, contra FR-822. Correção de produto em `ModelDetailScreen.kt`: 320 dp na compacta e 240 dp da média em diante, pela `LocalWindowSizeClass`. Nota registrada em T811.
+6. `build-logs/t819-t821-connected6.log` → `1 failure(s)`: o estado de rolagem sobrevive à troca de tamanho do `WindowSizeFrame`, e o cabeçalho já não estava composto.
+7. `build-logs/t819-t821-connected7.log` → `1 failure(s)`: o cabeçalho era medido **depois** de rolar até as ações; a medição passou para o topo, logo após `performScrollToIndex(0)`.
+8. `build-logs/t819-t821-connected8.log` → `BUILD SUCCESSFUL in 1m 5s`, `EXIT=0`, 11/11 verdes.
+
+**Decisões de teste registradas**: a recriação de janela foi movida de `ModelDetailResponsiveTest` para `ModelDetailActionsTest`, porque `createAndroidComposeRule<MainActivity>` não aceita `setContent` e o `WindowSizeFrame` precisa de uma composição própria (`createComposeRule`). As duas provas continuam no mesmo XML e no mesmo comando.
+
+**Limitações declaradas**: a responsiva usa dados de estado (sem banco) e o `WindowSizeFrame` substitui o redimensionamento real da janela; não houve verificação manual com TalkBack, apenas semântica e alvos medidos pelo Compose. O emulador foi iniciado só para estas três classes e encerrado ao fim.
+
+## 21. Spec 010 — Fase 6/7 (T822–T824), execução de 2026-11-30
+
+### T822 — lint e suítes de unidade
+
+| Comando | Saída |
+|---|---|
+| `./gradlew :app:lintDebug :core:domain:test :app:testDebugUnitTest --rerun` | `BUILD SUCCESSFUL in 47s`, `EXIT=0` |
+| `./gradlew :app:lintDebug :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest` | `233 tests completed, 4 failed`; `BUILD FAILED in 2m 44s`, `EXIT=1` |
+
+Logs: `build-logs/t822-lint-unit2.log` (lint + domain + app) e `build-logs/t822-lint-unit.log` (rodada com `:core:data`). Relatório de lint: `app/build/reports/lint-results-debug.txt` → `0 errors, 24 warnings`, `HardcodedText` com 0 ocorrências e nenhuma chave `model_detail_*` em `UnusedResources` (as 37 advertências de T802 incluíam as 14 chaves então não usadas).
+
+| Módulo | Resultado |
+|---|---|
+| `:app:lintDebug` | 0 erros, 24 avisos |
+| `:core:domain:test` | 82 testes, 0 falhas |
+| `:app:testDebugUnitTest` | 136 testes, 0 falhas |
+| `:core:data:testDebugUnitTest` | 233 testes, 4 falhas — **as mesmas da baseline da Fase 1**: `DataControlRepositoryTest` ×3 e `RestorePerformanceTest.restauraMilExemplaresEDoisMilFotosEmMenosDeCincoMinutos` |
+| `MigrationTest` (dentro de `:core:data`) | 10 testes, 0 falhas |
+
+### T824 — abertura com 50 variantes
+
+| Comando | Saída |
+|---|---|
+| `./gradlew :app:compileDebugAndroidTestKotlin` | `BUILD SUCCESSFUL in 42s`, `EXIT=0` |
+| `./gradlew :app:connectedDebugAndroidTest -P...class=...ModelDetailPerformanceTest` | `Starting 1 tests`; `BUILD SUCCESSFUL in 23s`, `EXIT=0`; XML `tests="1" failures="0"` |
+
+Logs: `build-logs/t824-compile.log` e `build-logs/t824-connected2.log`. Números lidos do logcat do `hw_test(AVD) - 16` (Android 16, x86_64, emulador por software), 2026-11-30:
+
+```
+NFR-801/SC-803: consulta única de 50 variantes em 6ms
+NFR-801: abertura da tela com 50 variantes em 609ms (meta provisória < 1000ms) — CUMPRIDA
+```
+
+Detalhes da medição (`ModelDetailPerformanceTest`): massa de 1 modelo, 50 variantes e 1 exemplar cada, inserida por uma segunda conexão ao banco do app; a consulta é a primeira emissão de `observeSummariesByModel` (a mesma leitura da tela, uma consulta para lista + foto + contagem — SC-803); a abertura vai do toque no cartão do acervo até a lista aparecer, com aquecimento antes. **Limitações**: emulador por software não é aparelho de referência; a medida inclui composição; os dois números são de uma execução.
+
+### T823 — regressão e escopo
+
+| Comando | Saída |
+|---|---|
+| `./gradlew :app:connectedDebugAndroidTest` | `Starting 300 tests on hw_test(AVD) - 16`; `Tests on hw_test(AVD) - 16 failed: There was 2 failure(s).`; `BUILD FAILED in 18m 45s`, `EXIT=1` |
+
+Log: `build-logs/t823-connected-full2.log`. Resultado: **298 de 300 verdes, 0 falhas nas telas e fluxos da spec 010** (`ModelDetailScreenTest`, `ModelDetailEditFlowTest`, `ModelDetailActionsTest`, `ModelDetailResponsiveTest`, `ModelDetailAccessibilityTest`, `ModelDetailPerformanceTest`, `CatalogScreenTest`, `ExemplarNegotiationResponsiveTest`) e 2 falhas em `br.com.diecastcollector.ui.components.DialogInsetsResponsiveTest` (`fecharFicaDentroDaJanelaCompactaComFonteDobrada` e `fecharFicaDentroDaJanelaExpandidaEmPaisagem`), com a mesma mensagem e as mesmas medidas:
+
+```
+java.lang.AssertionError: Fechar ficou sem área tocável:
+DpRect(left=359.2381.dp, top=60.95238.dp, right=399.2381.dp, bottom=100.95238.dp)
+```
+
+**Diagnóstico**: o nó mede exatamente 40,0 × 40,0 dp (399,2381 − 359,2381) e a asserção exige `>= 40f`; a subtração em `Float` dá 39,99999… e reprova. O caso é pré-existente (`git diff HEAD -- app/.../ui` vazio, teste de 2026-11-29) e se reproduz isolado (`build-logs/t823-dialog-connected.log`, `Starting 2 tests`, 2 falhas). Causa real, confirmada na correção: o `IconButton` do Material 3 mede **40 dp por padrão**, então o botão nunca teve alvo de 48 dp; o `padding(8.dp)` no próprio botão não mudava isso (a primeira tentativa, `build-logs/t823-dialog-fix.log`, manteve os mesmos 40 dp).
+
+**Correção (causa, não tolerância)**: em `MediaDialogScaffold.kt` o afastamento passou para um `Box` invólucro e o `IconButton` recebeu `Modifier.size(48.dp)` — alvo mínimo de toque de VII.10/SC-611. Nenhum teste foi alterado. `DialogInsetsResponsiveTest` isolado: `Starting 2 tests`, `BUILD SUCCESSFUL in 34s`, `EXIT=0` (`build-logs/t823-dialog-fix2.log`).
+
+**Correções de regressão feitas na fase** (consequência direta de D-07/FR-802, que trocou o destino do cartão do acervo): `CatalogFlowTest`, `CatalogFlowExpandedTest`, `CadastroToquesTest` (contagem 8 → 9 toques) e `DemoRecordingTest` passaram a clicar «+ Exemplar» na tela do modelo antes de abrir o cadastro rápido, e o teste de vídeo volta ao acervo por «voltar». Antes: `7 failure(s)` na suíte completa (`build-logs/t823-connected-full.log`) e 1 em `build-logs/t823-fix-connected3.log`; depois: verdes (`build-logs/t823-demo-connected.log`, `Starting 1 tests`, `EXIT=0`).
+
+**Escopo (FR-828, FR-829, SC-807)**: `git status --short` de `app/build.gradle.kts`, `gradle/libs.versions.toml`, `app/src/main/AndroidManifest.xml` e `AppDatabase.kt` → vazio (sem alteração); nenhuma permissão, chamada externa ou telemetria nova. `core/domain` mudou só em `VariantSummary.modelId` e nas três assinaturas de leitura (`RealVehicleRepository.findById`, `CarModelRepository.observeById`, `VariantRepository.observeSummariesByModel`); as demais entradas do `git diff` em `core/domain` são testes que passam o novo parâmetro. `git diff --stat` completo em `build-logs/t823-diff-stat.txt`.
+
+**Suíte completa depois da correção**: `Starting 300 tests on hw_test(AVD) - 16`, `BUILD SUCCESSFUL in 18m 35s`, `EXIT=0`; XML consolidado `tests="300" failures="0" errors="0" skipped="0"` e `0` linhas `FAILED` (log `build-logs/t823-connected-full3.log`). T823 fechada com essa saída.
+
+**Limitações**: a suíte completa roda em emulador por software (não é aparelho de referência); a verificação visual do botão fechar em 48 dp não foi feita por captura de tela, apenas por medida no teste de semântica.

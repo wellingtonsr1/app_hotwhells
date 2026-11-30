@@ -107,6 +107,8 @@ private class FakeRealVehicles : RealVehicleRepository {
 
     override fun observeAll(): Flow<List<RealVehicle>> = flowOf(emptyList())
 
+    override suspend fun findById(id: String): RealVehicle? = null
+
     override suspend fun add(
         make: String,
         model: String,
@@ -125,6 +127,7 @@ private class FakeCarModels(initial: CarModel) : CarModelRepository {
     var lastBodyType: String? = null
 
     override fun observeActive(): Flow<List<CarModel>> = flowOf(listOf(model))
+    override fun observeById(id: String): Flow<CarModel?> = flowOf(model.takeIf { it.id == id })
     override fun observeByManufacturer(manufacturerId: String): Flow<List<CarModel>> =
         flowOf(emptyList())
 

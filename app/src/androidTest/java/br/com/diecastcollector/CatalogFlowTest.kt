@@ -69,8 +69,10 @@ class CatalogFlowTest {
         composeRule.onNodeWithText("Salvar variante e exemplar").performScrollTo().performClick()
         waitForText("1 exemplar", substring = true)
 
-        // 6. O cartão da variante é o outro caminho de entrada do exemplar.
+        // 6. O cartão abre a tela do modelo (D-07) e «+ Exemplar» é a entrada do exemplar.
         composeRule.onNodeWithText("Twin Mill").performScrollTo().performClick()
+        waitForText("Aberta do acervo")
+        composeRule.onNodeWithText("+ Exemplar").performScrollTo().performClick()
         waitForText("Esta variante já tem 1 exemplar(es).")
 
         // 7. Repetir a variante avisa, mas não bloqueia (FR-039).

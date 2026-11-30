@@ -293,6 +293,9 @@ class ExemplarListNegotiationTest {
 private class FakeVariantLookup : VariantRepository {
     override fun observeSummaries(): Flow<List<VariantSummary>> = flowOf(emptyList())
 
+    override fun observeSummariesByModel(modelId: String): Flow<List<VariantSummary>> =
+        flowOf(emptyList())
+
     override fun observeByModel(modelId: String): Flow<List<Variant>> = flowOf(emptyList())
 
     override suspend fun findById(id: String): Variant? =
@@ -322,6 +325,8 @@ private class FakeVariantLookup : VariantRepository {
  */
 private class FakeModelLookup : CarModelRepository {
     override fun observeActive(): Flow<List<CarModel>> = flowOf(emptyList())
+
+    override fun observeById(id: String): Flow<CarModel?> = flowOf(null)
 
     override fun observeByManufacturer(manufacturerId: String): Flow<List<CarModel>> =
         flowOf(emptyList())

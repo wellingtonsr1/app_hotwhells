@@ -54,13 +54,14 @@ public object CatalogTags {
 /**
  * Entrada do app: as variantes do acervo.
  *
- * Tocar numa variante abre o cadastro rápido de exemplar — é o caminho que a US1
- * pressupõe ("adicionar exemplar a uma variante já cadastrada"). Quando existe modelo
- * sem variante, o cabeçalho mostra o atalho para completá-lo (FR-029).
+ * Tocar no cartão abre a tela do modelo (spec 010, D-07): o cartão entrega a variante
+ * inteira, porque o destino precisa do modelo e da variante de origem no mesmo toque.
+ * Quando existe modelo sem variante, o cabeçalho mostra o atalho para completá-lo
+ * (FR-029).
  */
 @Composable
 public fun CatalogScreen(
-    onVariantClick: (variantId: String) -> Unit,
+    onVariantClick: (VariantSummary) -> Unit,
     onOpenExemplars: (variantId: String) -> Unit,
     onCreateEntry: () -> Unit,
     onOpenIncomplete: () -> Unit,
@@ -89,7 +90,7 @@ public fun CatalogScreen(
 @Composable
 internal fun CatalogContent(
     state: CatalogUiState,
-    onVariantClick: (String) -> Unit,
+    onVariantClick: (VariantSummary) -> Unit,
     onOpenExemplars: (String) -> Unit,
     onCreateEntry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -181,7 +182,7 @@ internal fun CatalogContent(
                     items(state.variants, key = { it.variantId }) { variant ->
                         VariantCard(
                             variant = variant,
-                            onClick = { onVariantClick(variant.variantId) },
+                            onClick = { onVariantClick(variant) },
                             onOpenExemplars = { onOpenExemplars(variant.variantId) },
                         )
                     }

@@ -86,8 +86,11 @@ class DemoRecordingTest {
         waitForText("1 exemplar", substring = true)
         composeRule.onNodeWithText("Twin Mill").assertExists()
 
-        // 8. A variante já tem exemplar: tocar nela abre o novo exemplar com preço.
+        // 8. A variante já tem exemplar: o cartão abre a tela do modelo (D-07) e
+        // «+ Exemplar» abre o novo exemplar com preço.
         composeRule.onNodeWithText("Twin Mill").performScrollTo().performClick()
+        waitForText("Aberta do acervo")
+        composeRule.onNodeWithText("+ Exemplar").performScrollTo().performClick()
         waitForText("Esta variante já tem 1 exemplar(es).")
 
         // 9. Preço pago digitado e salvo.
@@ -96,8 +99,12 @@ class DemoRecordingTest {
         composeRule.onNodeWithText("Salvar exemplar").performScrollTo().performClick()
         waitForText("2 exemplares", substring = true)
 
-        // 10. Volta ao catálogo para confirmação.
-        composeRule.onNodeWithText("Catálogo").performClick()
+        // 10. Salvar volta à tela do modelo (D-07); «voltar» devolve ao acervo para a
+        // confirmação da contagem.
+        composeRule.runOnUiThread {
+            composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        waitForText("Catálogo")
         waitForText("Twin Mill")
         composeRule.onNodeWithText("2 exemplares", substring = true).assertExists()
     }

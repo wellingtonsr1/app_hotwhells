@@ -622,6 +622,27 @@
     <string name="incomplete_edit_variant">Editar variante</string>
     <string name="incomplete_variant_updated">Variante completada.</string>
     <string name="incomplete_model_updated">Modelo atualizado.</string>
+    <!-- Tela de modelo (Spec 010, FR-807–FR-821). -->
+    <string name="model_detail_manufacturer">Fabricante</string>
+    <string name="model_detail_not_informed">não informado</string>
+    <string name="model_detail_edit_variant">Editar variante</string>
+    <string name="model_detail_empty_title">Nenhuma variante ainda</string>
+    <string name="model_detail_empty_hint">Crie a primeira variante para começar a registrar exemplares deste modelo.</string>
+    <string name="model_detail_create_variant">Criar variante</string>
+    <string name="model_detail_not_found">Modelo não encontrado</string>
+    <string name="model_detail_not_found_hint">Ele pode ter sido removido. Volte ao acervo para escolher outro.</string>
+    <string name="model_detail_archived">Modelo arquivado — somente leitura.</string>
+    <string name="model_detail_highlight">Aberta do acervo</string>
+    <string name="model_detail_view_model">Ver modelo</string>
+    <string name="model_detail_back">Voltar</string>
+    <plurals name="model_detail_variant_count">
+        <item quantity="one">%1$d variante</item>
+        <item quantity="other">%1$d variantes</item>
+    </plurals>
+    <plurals name="model_detail_exemplar_count">
+        <item quantity="one">%1$d exemplar</item>
+        <item quantity="other">%1$d exemplares</item>
+    </plurals>
     <!-- Backup manual (T119/T120, FR-140–FR-145). -->
     <string name="transfer_notification_channel">Transferências</string>
     <string name="transfer_notification_running">Continuando em segundo plano; você pode fechar a tela.</string>

@@ -50,6 +50,7 @@ import br.com.diecastcollector.feature.catalog.CreateCatalogEntryScreen
 import br.com.diecastcollector.feature.catalog.ExemplarDetailScreen
 import br.com.diecastcollector.feature.catalog.ExemplarListScreen
 import br.com.diecastcollector.feature.catalog.IncompleteEntriesScreen
+import br.com.diecastcollector.feature.catalog.ModelDetailScreen
 import br.com.diecastcollector.feature.catalog.ModelFormScreen
 import br.com.diecastcollector.feature.catalog.VariantEditScreen
 import br.com.diecastcollector.feature.catalog.VariantFormScreen
@@ -134,6 +135,23 @@ public sealed class Destination(public val route: String) {
     /** Edição do modelo e do veículo real que ele representa (T043). */
     public data object ModelForm : Destination("catalog/model/{${RouteArgs.MODEL_ID}}") {
         public fun routeFor(modelId: String): String = "catalog/model/$modelId"
+    }
+
+    /**
+     * Leitura do modelo (Spec 010, FR-805): cabeçalho, variantes e ações do nível «modelo».
+     *
+     * `variantId` é opcional e destaca a variante de origem do toque no acervo (D-01).
+     * Ele vive na rota — nada é guardado em memória entre telas (FR-812, FR-827).
+     */
+    public data object ModelDetail : Destination(
+        "catalog/model/{${RouteArgs.MODEL_ID}}/detail?${RouteArgs.VARIANT_ID}={${RouteArgs.VARIANT_ID}}",
+    ) {
+        public fun routeFor(modelId: String, highlightVariantId: String? = null): String =
+            if (highlightVariantId.isNullOrBlank()) {
+                "catalog/model/$modelId/detail"
+            } else {
+                "catalog/model/$modelId/detail?${RouteArgs.VARIANT_ID}=${Uri.encode(highlightVariantId)}"
+            }
     }
 
     /**
@@ -390,8 +408,15 @@ public fun AppNavHost(
                 }
                 composable(Destination.Catalog.route) {
                     CatalogScreen(
-                        onVariantClick = { variantId ->
-                            navController.navigate(Destination.AddExemplar.routeFor(variantId))
+                        // O cartão abre o modelo e leva a variante de origem para o
+                        // destaque (spec 010, D-07); sem modelo projetado não se inventa
+                        // destino e o toque não navega.
+                        onVariantClick = { variant ->
+                            variant.modelId?.let { modelId ->
+                                navController.navigate(
+                                    Destination.ModelDetail.routeFor(modelId, variant.variantId),
+                                )
+                            }
                         },
                         onOpenExemplars = { variantId ->
                             navController.navigate(Destination.ExemplarList.routeFor(variantId))
@@ -536,6 +561,52 @@ public fun AppNavHost(
                         },
                     )
                 }
+                // Leitura do modelo (spec 010). A rota tem sufixo próprio porque
+                // `catalog/model/{modelId}` já é o formulário: duas rotas com o mesmo
+                // padrão fariam o NavHost resolver uma pela outra.
+                composable(
+                    route = Destination.ModelDetail.route,
+                    arguments = listOf(
+                        navArgument(RouteArgs.MODEL_ID) { type = NavType.StringType },
+                        navArgument(RouteArgs.VARIANT_ID) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+                ) { entry ->
+                    // A confirmação da edição volta pela entrada que abriu o formulário:
+                    // a tela que salvou sai antes de a mensagem ser lida (D-09).
+                    val editedMessages = remember(entry) {
+                        entry.savedStateHandle.getStateFlow<String?>(
+                            RouteArgs.INCOMPLETE_MESSAGE,
+                            null,
+                        )
+                    }
+                    val editedMessage by editedMessages.collectAsState()
+                    ModelDetailScreen(
+                        onBack = { navController.popBackStack() },
+                        editedMessage = editedMessage,
+                        onEditedMessageShown = {
+                            entry.savedStateHandle[RouteArgs.INCOMPLETE_MESSAGE] = null
+                        },
+                        onEditModel = { modelId ->
+                            navController.navigate(Destination.ModelForm.routeFor(modelId))
+                        },
+                        onEditVariant = { variantId ->
+                            navController.navigate(Destination.VariantEdit.routeFor(variantId))
+                        },
+                        onAddExemplar = { variantId ->
+                            navController.navigate(Destination.AddExemplar.routeFor(variantId))
+                        },
+                        onOpenExemplars = { variantId ->
+                            navController.navigate(Destination.ExemplarList.routeFor(variantId))
+                        },
+                        onCreateVariant = { modelId ->
+                            navController.navigate(Destination.VariantForm.routeFor(modelId))
+                        },
+                    )
+                }
                 composable(
                     route = Destination.CreateEntry.route,
                     arguments = listOf(
@@ -606,6 +677,11 @@ public fun AppNavHost(
                         },
                         onEditModel = { modelId ->
                             navController.navigate(Destination.ModelForm.routeFor(modelId))
+                        },
+                        // Reaproveita a entrada criada em T812: sem destino novo e sem
+                        // argumento novo (D-08).
+                        onOpenModel = { modelId ->
+                            navController.navigate(Destination.ModelDetail.routeFor(modelId))
                         },
                         editedMessage = message,
                         onEditedMessageShown = {

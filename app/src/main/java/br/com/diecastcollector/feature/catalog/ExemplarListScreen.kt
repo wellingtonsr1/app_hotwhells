@@ -63,6 +63,7 @@ public fun ExemplarListScreen(
     modifier: Modifier = Modifier,
     onOpenNegotiation: (exemplarId: String) -> Unit = {},
     onEditModel: (modelId: String) -> Unit = {},
+    onOpenModel: (modelId: String) -> Unit = {},
     editedMessage: String? = null,
     onEditedMessageShown: () -> Unit = {},
     viewModel: ExemplarListViewModel = hiltViewModel(),
@@ -109,6 +110,7 @@ public fun ExemplarListScreen(
         onCancelUniqueWarning = viewModel::onCancelUniqueWarning,
         onNegotiate = viewModel::onNegotiate,
         onEditModel = onEditModel,
+        onOpenModel = onOpenModel,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
     )
@@ -127,6 +129,7 @@ internal fun ExemplarListContent(
     onCancelUniqueWarning: () -> Unit = {},
     onNegotiate: (String) -> Unit = {},
     onEditModel: (String) -> Unit = {},
+    onOpenModel: (String) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
@@ -157,9 +160,16 @@ internal fun ExemplarListContent(
                 )
                 // Atalho permanente da edição do modelo: antes ela só existia em
                 // Incompletos, e sumia quando o cadastro deixava de estar incompleto.
+                // «Ver modelo» entra ao lado de «Editar modelo», que não é removido nem
+                // deslocado (FR-803): a leitura do modelo passa a ser alcançável daqui.
                 state.modelId?.let { modelId ->
-                    TextButton(onClick = { onEditModel(modelId) }) {
-                        Text(stringResource(R.string.incomplete_edit_model))
+                    Row {
+                        TextButton(onClick = { onOpenModel(modelId) }) {
+                            Text(stringResource(R.string.model_detail_view_model))
+                        }
+                        TextButton(onClick = { onEditModel(modelId) }) {
+                            Text(stringResource(R.string.incomplete_edit_model))
+                        }
                     }
                 }
             }

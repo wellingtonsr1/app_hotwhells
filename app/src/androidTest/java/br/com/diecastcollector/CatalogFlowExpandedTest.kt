@@ -73,8 +73,11 @@ class CatalogFlowExpandedTest {
         composeRule.onNodeWithText("Salvar variante e exemplar").performScrollTo().performClick()
         waitForText("1 exemplar", substring = true)
 
-        // 6. O cartão da variante abre o exemplar e a repetição é permitida com aviso.
+        // 6. O cartão abre a tela do modelo (D-07), «+ Exemplar» abre o exemplar e a
+        // repetição é permitida com aviso.
         composeRule.onNodeWithText("Twin Mill").performScrollTo().performClick()
+        waitForText("Aberta do acervo")
+        composeRule.onNodeWithText("+ Exemplar").performScrollTo().performClick()
         waitForText("Esta variante já tem 1 exemplar(es).")
         composeRule.onNodeWithText("Salvar exemplar").performScrollTo().performClick()
         waitForText("2 exemplares", substring = true)

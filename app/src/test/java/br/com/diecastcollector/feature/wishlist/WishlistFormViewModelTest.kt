@@ -223,6 +223,9 @@ private class FakeVariantRepository : VariantRepository {
 
     override fun observeSummaries(): Flow<List<VariantSummary>> = flowOf(emptyList())
 
+    override fun observeSummariesByModel(modelId: String): Flow<List<VariantSummary>> =
+        flowOf(emptyList())
+
     override fun observeByModel(modelId: String): Flow<List<Variant>> = flowOf(emptyList())
 
     override suspend fun findById(id: String): Variant? = null

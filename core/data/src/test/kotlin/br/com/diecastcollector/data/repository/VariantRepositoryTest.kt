@@ -336,6 +336,62 @@ public class VariantRepositoryTest {
         assertThat(summary.exemplarCount).isEqualTo(0)
     }
 
+    @Test
+    public fun `lista por modelo cobre so o modelo pedido com foto principal e contagem de possuidos`() =
+        runBlocking {
+            val manufacturer = manufacturers.add("Mattel", "EUA").getOrThrow()
+            val modelA = models.add(manufacturer.id, "Twin Mill", "1:64").getOrThrow()
+            val modelB = models.add(manufacturer.id, "Bone Shaker", "1:64").getOrThrow()
+            val variantA = newVariant(modelA.id, "fp-modelo-a")
+            val variantB = newVariant(modelB.id, "fp-modelo-b")
+            variants.create(variantA).getOrThrow()
+            variants.create(variantB).getOrThrow()
+            database.exemplarDao().insert(newExemplar("ex-a", variantA.id))
+            // Vendido não conta, mas continua existindo para a miniatura.
+            database.exemplarDao().insert(newExemplar("ex-vendido-a", variantA.id, status = "SOLD"))
+            database.exemplarDao().insert(newExemplar("ex-b", variantB.id))
+            database.photoDao().insert(
+                newPhoto("p-comum", "ex-a", "images/modelo-a/comum.jpg", 0),
+            )
+            database.photoDao().insert(
+                newPhoto("p-principal", "ex-a", "images/modelo-a/principal.jpg", 1, primary = true),
+            )
+            database.photoDao().insert(
+                newPhoto("p-b", "ex-b", "images/modelo-b/front.jpg", 0),
+            )
+
+            val summaries = variants.observeSummariesByModel(modelA.id).first()
+
+            assertThat(summaries.map { it.variantId }).containsExactly(variantA.id)
+            val row = summaries.single()
+            assertThat(row.modelId).isEqualTo(modelA.id)
+            assertThat(row.primaryPhotoPath).isEqualTo("images/modelo-a/principal.jpg")
+            assertThat(row.exemplarCount).isEqualTo(1)
+        }
+
+    @Test
+    public fun `modelo sem variante devolve lista vazia`() = runBlocking {
+        val manufacturer = manufacturers.add("Mattel", "EUA").getOrThrow()
+        val model = models.add(manufacturer.id, "Twin Mill", "1:64").getOrThrow()
+
+        assertThat(variants.observeSummariesByModel(model.id).first()).isEmpty()
+    }
+
+    @Test
+    public fun `variante arquivada sai da lista do modelo`() = runBlocking {
+        val manufacturer = manufacturers.add("Mattel", "EUA").getOrThrow()
+        val model = models.add(manufacturer.id, "Twin Mill", "1:64").getOrThrow()
+        val variant = newVariant(model.id, "fp-arquivada")
+        variants.create(variant).getOrThrow()
+
+        assertThat(variants.observeSummariesByModel(model.id).first()).hasSize(1)
+
+        variants.archive(variant.id).getOrThrow()
+
+        assertThat(variants.observeSummariesByModel(model.id).first()).isEmpty()
+        assertThat(variants.findById(variant.id)?.archivedAt).isNotNull()
+    }
+
     private fun newExemplar(
         id: String,
         variantId: String,

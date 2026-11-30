@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-30
 
-**Status**: Draft
+**Status**: Aprovada em 2026-11-30 — D-01 decidida (o toque no cartão do acervo abre a tela do modelo)
 
 **Input**: User description: "Uma tela de modelo (nome, escala, veículo real) com a lista das suas variantes, cada uma com 'Editar' e 'Adicionar exemplar'. Resolve a descoberta do 'Editar modelo', dá contexto ao catálogo e cria o nível de navegação que hoje não existe. É uma feature maior, com rota/tela/testes próprios."
 
@@ -12,14 +12,30 @@
 
 > **Âmbito**: uma tela de leitura do modelo, que reúne o cabeçalho do modelo e a lista das suas variantes e encaminha para as telas de edição e de exemplares **já existentes**. Nenhum requisito cria esquema, coluna, migração, dependência, regra de identificação ou formulário novo. A tela não cria nem arquiva modelo; isso continua no fluxo do `+ Mini` e no formulário de modelo.
 
+## Decisões registradas
+
+### D-01 — Tocar no cartão do acervo abre a tela do modelo (decidida em 2026-11-30)
+
+**Decisão**: tocar num cartão do acervo abre a **tela de leitura do modelo** daquela variante, com a variante tocada identificada na lista. O atalho «Ver exemplares» do cartão permanece funcionando com o mesmo destino de antes, e «Adicionar exemplar» continua disponível a um toque na linha da variante (FR-802, FR-814, FR-815).
+
+**Por quê**: o toque no cartão era a única entrada do acervo e levava direto ao cadastro de exemplar, o que (a) abria um formulário de cadastro quando o usuário queria contexto do modelo, (b) escondia a edição do modelo atrás da lista de exemplares ou da lista de incompletos e (c) mantinha o modelo sem nível de navegação próprio, objetivo central desta feature (FR-801).
+
+**Consequências aceitas**:
+
+- o caminho do acervo até «adicionar exemplar» passa de 1 para 2 toques (cartão → linha da variante → «Adicionar exemplar»), troca considerada aceitável por dar contexto antes do cadastro;
+- a tela do catálogo passa a entregar a variante (modelo + variante) ao chamador da navegação (FR-802), e o teste do catálogo passa a verificar os dois dados no mesmo toque — asserção mais forte, nunca mais fraca (FR-833);
+- a tela do modelo é o único destino novo; nenhuma rota existente muda de nome ou de argumento (FR-805, FR-828).
+
+**Alternativa conservadora (documentada e não adotada)**: manter o toque atual abrindo o cadastro de exemplar e expor «Ver modelo» como ação explícita no cartão do acervo. Preserva o caminho de cadastro em 1 toque, mas deixa o nível «modelo» fora do gesto principal e acrescenta mais um botão a cada cartão, o que adia o objetivo da feature; por isso foi preterida. Reverter é local: o toque do cartão volta a apontar para `AddExemplar` e «Ver modelo» permanece como ação no cartão, sem migração, dado ou rota a desfazer.
+
 ## Contexto e análise dos componentes existentes
 
 | Área | Situação verificada no código | Reaproveitamento |
 |---|---|---|
 | Nível de navegação | O catálogo lista **variantes**; o cartão abre `AddExemplar` e o atalho «Ver exemplares» abre `ExemplarList`. Não existe destino que represente o **modelo**; ele só é alcançável pelo formulário de edição (`catalog/model/{modelId}`), que é uma tela de edição | A tela nova passa a ser o nível «modelo» entre o acervo e a variante |
 | Dados do modelo | `CarModel` tem `name`, `scale`, `manufacturerId`, `realVehicleId`, `bodyType`, `material`, `countryOfManufacture` e `notes`; `RealVehicle` tem `make`, `model`, `year` e `country`; `ManufacturerRepository.findById` e `CarModelRepository.findById` já existem | Cabeçalho lê apenas o modelo pedido — não carrega o catálogo inteiro |
-| Variantes do modelo | `VariantRepository.observeByModel(modelId)` devolve entidades `Variant` **sem** foto principal e **sem** contagem de exemplares; a projeção com foto e contagem existe em `VariantDao.observeSummaries()`, mas para o catálogo inteiro | A lista por modelo passa a usar uma projeção equivalente, filtrada por `model_id`, com a mesma subconsulta de foto e a contagem no SQL |
-| Foto principal | `VariantDao.observeSummaries()` escolhe a foto com `ORDER BY (1 - p.is_primary), p.sort_order, p.captured_at LIMIT 1`; `ItemThumbnail` exibe e cai no marcador neutro | Mesma prioridade e mesmo componente, sem lógica nova |
+| Variantes do modelo | `VariantRepository.observeByModel(modelId)` devolve entidades `Variant` **sem** foto principal e **sem** contagem de exemplares; a projeção com foto e contagem existe em `ItemDao.observeSummaries()`, mas para o catálogo inteiro | A lista por modelo passa a usar uma projeção equivalente, filtrada por `model_id`, com a mesma subconsulta de foto e a contagem no SQL |
+| Foto principal | `ItemDao.observeSummaries()` escolhe a foto com `ORDER BY (1 - p.is_primary), p.sort_order, p.captured_at LIMIT 1`; `ItemThumbnail` exibe e cai no marcador neutro | Mesma prioridade e mesmo componente, sem lógica nova |
 | Edição | `Destination.VariantEdit` (`catalog/variant/{variantId}/edit`) e `Destination.ModelForm` (`catalog/model/{modelId}`) já existem e cobrem todos os campos; a confirmação de edição do modelo já volta por `SavedStateHandle` na lista de exemplares | A tela só navega; nenhuma regra de edição é duplicada |
 | Lista de exemplares | `ExemplarListScreen` já mostra o contexto da variante e o atalho permanente «Editar modelo» | A tela nova não remove nem esconde esse atalho |
 | Rota | `catalog/model/{modelId}` já pertence ao formulário de modelo; duas rotas idênticas fariam o NavHost resolver uma pela outra (o mesmo problema já documentado em `VariantEdit`) | A rota de detalhe precisa de sufixo próprio |
@@ -186,7 +202,7 @@ A tela funciona em janela compacta (a partir de 360 dp), média e expandida, em 
 
 ## Assumptions
 
-- **Mudança de destino do cartão**: hoje tocar num cartão do acervo abre o cadastro de exemplar. A spec assume que o toque passa a abrir a tela do modelo e que «Adicionar exemplar» continua a um toque na linha da variante. É a decisão de maior impacto da feature; a alternativa conservadora (manter o toque atual e expor «Ver modelo» como ação explícita no cartão) fica registrada aqui, mas não é o comportamento especificado.
+- **Destino do cartão do acervo**: **decidido** em D-01 (2026-11-30). Hoje tocar num cartão abre o cadastro de exemplar; o toque passa a abrir a tela do modelo e «Adicionar exemplar» continua a um toque na linha da variante. É a decisão de maior impacto da feature, já aprovada; a alternativa conservadora (manter o toque atual e expor «Ver modelo» como ação explícita no cartão) permanece documentada em D-01 como **não adotada**, com o caminho de reversão.
 - **A tela é de leitura e navegação**: criação de modelo continua no `+ Mini`, edição continua no formulário de modelo, criação de variante continua no formulário de variante e edição de variante continua em `VariantEdit`. Nada disso é reimplementado.
 - **Rótulos**: a ação da variante usa «Editar variante» (e não apenas «Editar»), para não competir com «Editar modelo» na mesma tela; é a terminologia já usada no restante do app.
 - **Escopo de variantes**: apenas variantes ativas aparecem; arquivadas permanecem invisíveis, como no catálogo. A tela não oferece arquivar nem excluir.

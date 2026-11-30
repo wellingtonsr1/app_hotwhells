@@ -100,6 +100,9 @@ public class CarModelRepositoryImpl @Inject constructor(
     override fun observeActive(): Flow<List<CarModel>> =
         database.carModelDao().observeActive().map { rows -> rows.map { it.toDomain() } }
 
+    override fun observeById(id: String): Flow<CarModel?> =
+        database.carModelDao().observeById(id).map { it?.toDomain() }
+
     override fun observeByManufacturer(manufacturerId: String): Flow<List<CarModel>> =
         database.carModelDao().observeByManufacturer(manufacturerId)
             .map { rows -> rows.map { it.toDomain() } }

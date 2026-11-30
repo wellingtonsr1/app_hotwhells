@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -71,6 +72,8 @@ class ExemplarNegotiationResponsiveTest {
                     ExemplarListContent(
                         state = ExemplarListUiState(
                             variantId = "variant-a",
+                            modelId = "m1",
+                            modelName = "Twin Mill",
                             exemplars = listOf(exemplar()),
                             offers = mapOf("e1" to offer(DuplicateAvailability.BOTH, 1_234_500L)),
                             loading = false,
@@ -89,7 +92,10 @@ class ExemplarNegotiationResponsiveTest {
             listOf("Disponibilidade", "Negociar").forEach { acao ->
                 // O enquadramento pode ser mais largo que a tela do teste (700/1.000 dp):
                 // o que se prova é que o nó existe, tem alvo de 48 dp e cabe na largura.
-                compose.onNodeWithText(acao).assertExists()
+                // Rola até a ação antes de medir: com o cabeçalho em duas linhas a
+                // primeira ficha pode ficar parcialmente fora da janela, e a medida
+                // recortada pelo LazyColumn não diria nada sobre o alvo real.
+                compose.onNodeWithText(acao).performScrollTo().assertExists()
                 alvoDeToque(acao, alvo.nome)
                 val bounds = compose.onNodeWithText(acao).getUnclippedBoundsInRoot()
                 assertTrue(
@@ -98,6 +104,51 @@ class ExemplarNegotiationResponsiveTest {
                 )
             }
             compose.onNodeWithText("Troca e venda").assertExists()
+        }
+    }
+
+    /**
+     * T818/FR-803: «Ver modelo» entra ao lado de «Editar modelo» sem afastar nem esconder o
+     * botão de edição — os dois precisam estar visíveis e acionáveis em todas as janelas.
+     */
+    @Test
+    fun listaMostraVerModeloEEditarModeloEmTodasAsJanelas() {
+        var config by mutableStateOf(configs.first())
+        compose.setContent {
+            DiecastTheme {
+                WindowSizeFrame(
+                    width = config.width,
+                    height = config.height,
+                    fontScale = config.fontScale,
+                ) {
+                    ExemplarListContent(
+                        state = ExemplarListUiState(
+                            variantId = "variant-a",
+                            modelId = "m1",
+                            modelName = "Twin Mill",
+                            exemplars = listOf(exemplar()),
+                            loading = false,
+                        ),
+                        onAddExemplar = {},
+                        onOpenExemplar = {},
+                    )
+                }
+            }
+        }
+
+        configs.forEach { alvo ->
+            compose.runOnUiThread { config = alvo }
+            compose.waitForIdle()
+
+            listOf("Ver modelo", "Editar modelo").forEach { acao ->
+                compose.onNodeWithText(acao).assertHasClickAction()
+                alvoDeToque(acao, alvo.nome)
+                val bounds = compose.onNodeWithText(acao).getUnclippedBoundsInRoot()
+                assertTrue(
+                    "«$acao» saiu da largura em ${alvo.nome}: ${bounds.right} > ${alvo.width}",
+                    bounds.right.value <= alvo.width.value + 1f,
+                )
+            }
         }
     }
 

@@ -63,6 +63,9 @@ public interface RealVehicleDao {
     @Query("SELECT * FROM real_vehicle ORDER BY make, model")
     public fun observeAll(): Flow<List<RealVehicleEntity>>
 
+    @Query("SELECT * FROM real_vehicle WHERE id = :id")
+    public suspend fun findById(id: String): RealVehicleEntity?
+
     @Query("SELECT * FROM real_vehicle")
     public suspend fun all(): List<RealVehicleEntity>
 
@@ -102,6 +105,10 @@ public interface CarModelDao {
 
     @Query("SELECT * FROM car_model WHERE archived_at IS NULL ORDER BY name COLLATE NOCASE")
     public fun observeActive(): Flow<List<CarModelEntity>>
+
+    /** Sem filtro de arquivamento: o modelo arquivado é exibido em modo somente leitura (D-04). */
+    @Query("SELECT * FROM car_model WHERE id = :id")
+    public fun observeById(id: String): Flow<CarModelEntity?>
 
     /**
      * Modelos ativos sem nenhuma variante ativa.

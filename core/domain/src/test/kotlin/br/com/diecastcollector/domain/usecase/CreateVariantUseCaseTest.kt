@@ -125,6 +125,7 @@ public class CreateVariantUseCaseTest {
         private val items = mutableListOf<CarModel>()
 
         override fun observeActive(): Flow<List<CarModel>> = flowOf(items)
+        override fun observeById(id: String): Flow<CarModel?> = flowOf(items.find { it.id == id })
         override fun observeByManufacturer(manufacturerId: String): Flow<List<CarModel>> = flowOf(items)
         override suspend fun findById(id: String): CarModel? = items.find { it.id == id }
         override suspend fun findByIdentity(manufacturerId: String, name: String, scale: String): CarModel? =
@@ -168,6 +169,8 @@ public class CreateVariantUseCaseTest {
         private val items = mutableListOf<Variant>()
 
         override fun observeSummaries(): Flow<List<VariantSummary>> = flowOf(emptyList())
+        override fun observeSummariesByModel(modelId: String): Flow<List<VariantSummary>> =
+            flowOf(emptyList())
         override fun observeByModel(modelId: String): Flow<List<Variant>> =
             flowOf(items.filter { it.modelId == modelId })
         override suspend fun findById(id: String): Variant? = items.find { it.id == id }

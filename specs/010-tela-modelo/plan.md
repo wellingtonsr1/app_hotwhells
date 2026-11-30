@@ -14,7 +14,7 @@ A spec pede um nível de navegação que hoje não existe: a **tela do modelo**.
 
 Quatro frentes, todas verificadas no código:
 
-1. **Dados**: uma projeção de variantes **filtrada por modelo** com foto principal e contagem de exemplares possuídos, no mesmo SQL do catálogo (`VariantDao.observeSummaries`), e leitura reativa do modelo por id (`CarModelDao.observeById`). O cabeçalho precisa de fabricante e veículo real: duas leituras pontuais (`findById`), não do catálogo inteiro.
+1. **Dados**: uma projeção de variantes **filtrada por modelo** com foto principal e contagem de exemplares possuídos, no mesmo SQL do catálogo (`ItemDao.observeSummaries`), e leitura reativa do modelo por id (`CarModelDao.observeById`). O cabeçalho precisa de fabricante e veículo real: duas leituras pontuais (`findById`), não do catálogo inteiro.
 2. **Navegação**: destino `catalog/model/{modelId}/detail` (o sufixo `/detail` é obrigatório — `catalog/model/{modelId}` já é o formulário de modelo), com `variantId` opcional para identificar a variante de origem. O cartão do acervo passa a abrir a tela do modelo; a lista de exemplares ganha «Ver modelo» sem perder «Editar modelo».
 3. **Tela**: `ModelDetailScreen` + `ModelDetailViewModel` em `app/feature/catalog`, com cabeçalho de leitura e lista adaptativa de variantes; cada linha oferece «Editar variante», «Adicionar exemplar» e toque para abrir os exemplares. Nenhum formulário é reimplementado.
 4. **Verificação**: teste de consulta em `core:data` (uma consulta por modelo, foto e contagem corretas, arquivadas fora), testes JVM do ViewModel e testes instrumentados de tela, responsividade e acessibilidade.
@@ -39,7 +39,7 @@ Quatro frentes, todas verificadas no código:
 
 **Constraints**: offline (VI.10); pt-BR com textos em `strings.xml` (IV.1, FR-832); sem esquema, migração, backup, `applicationId` ou dependência (FR-828); suíte existente verde sem afrouxar testes (FR-833, V.4); classes de janela compacta/média/expandida (VII.2, VII.14); toque mínimo 48 dp e TalkBack (IV.6, VII.10)
 
-**Scale/Scope**: 33 FRs, 4 NFRs, 7 SCs; **11 arquivos de produção** (6 alterados em `core:data`, 1 em `core:domain`, 8 em `app` — dos quais **2 novos**: `ModelDetailScreen.kt` e `ModelDetailViewModel.kt`) e **7 arquivos de teste** novos ou estendidos. `core:domain` muda em **duas assinaturas de leitura** (`VariantRepository.observeSummariesByModel`, `CarModelRepository.observeById`, `RealVehicleRepository.findById`) e **um campo de projeção** (`VariantSummary.modelId`). Nenhuma regra de escrita muda
+**Scale/Scope**: 33 FRs, 4 NFRs, 7 SCs; **13 arquivos de produção** (2 em `core:domain`, 5 em `core:data` e 6 em `app` — dos quais **2 novos**: `ModelDetailScreen.kt` e `ModelDetailViewModel.kt`); `ExemplarListViewModel.kt` aparece na estrutura apenas como referência, sem alteração (D-08). **10 arquivos de teste** novos ou estendidos. `core:domain` muda em **três assinaturas de leitura** (`VariantRepository.observeSummariesByModel`, `CarModelRepository.observeById`, `RealVehicleRepository.findById`) e **um campo de projeção** (`VariantSummary.modelId`). Nenhuma regra de escrita muda
 
 ## Constitution Check
 
@@ -111,7 +111,10 @@ app/src/test/java/br/com/diecastcollector/feature/catalog/
 └── ModelDetailViewModelTest.kt           # NOVO: cabeçalho, ausências, vazio, não encontrado
 app/src/androidTest/java/br/com/diecastcollector/feature/catalog/
 ├── ModelDetailScreenTest.kt              # NOVO: conteúdo, ações distintas, marcador, destaque
+├── ModelDetailEditFlowTest.kt            # NOVO: editar modelo pela tela, confirmação e volta
+├── ModelDetailActionsTest.kt             # NOVO: ações por linha e contagem após adicionar
 ├── ModelDetailResponsiveTest.kt          # NOVO: 360/700/1.000 dp, fonte 200%, temas, rotação
+├── ModelDetailAccessibilityTest.kt       # NOVO: semântica, alvos ≥ 48 dp, ordem de foco
 ├── CatalogScreenTest.kt                  # ajustado: toque entrega modelo + variante
 └── ExemplarNegotiationResponsiveTest.kt  # ajustado: «Ver modelo» presente, «Editar modelo» mantido
 ```
@@ -139,7 +142,7 @@ public data object ModelDetail :
 
 ### D-02 — Projeção de variantes por modelo no SQL
 
-`VariantDao.observeByModel` devolve entidades sem foto e sem contagem; a projeção completa só existe para o catálogo inteiro. A tela precisa da mesma projeção **filtrada por `model_id`**, em uma única consulta reativa (SC-803):
+`ItemDao.observeByModel` devolve entidades sem foto e sem contagem; a projeção completa só existe para o catálogo inteiro. A tela precisa da mesma projeção **filtrada por `model_id`**, em uma única consulta reativa (SC-803):
 
 - `VariantSummaryRow` ganha `@ColumnInfo(name = "model_id") modelId: String` — a coluna já é necessária para o cartão do acervo saber qual modelo abrir.
 - Nova consulta `observeSummariesByModel(modelId)` com o **mesmo** corpo de `observeSummaries` (junções, subconsulta de foto com `ORDER BY (1 - p.is_primary), p.sort_order, p.captured_at LIMIT 1`, contagem `status = 'OWNED'`) e `AND v.model_id = :modelId`.
@@ -217,7 +220,7 @@ O padrão já usado por `Incomplete` e `ExemplarList`: `ModelForm` escreve em `p
 
 ### D-10 — Layout por classe de janela
 
-Tudo dentro de um único `LazyVerticalGrid` adaptativo (`AdaptiveGrid`, `minItemSize = 320.dp`), com o cabeçalho como item de largura total (`item(span = { GridItemSpan(maxLineSpan) })`):
+Tudo dentro de um único `LazyVerticalGrid` adaptativo (`AdaptiveGrid`, `minItemSize = 320.dp` na compacta e 240.dp da média em diante, decidido pela `LocalWindowSizeClass`: com 320 dp fixos, 600–651 dp continuavam em coluna única e contrariavam FR-822), com o cabeçalho como item de largura total (`item(span = { GridItemSpan(maxLineSpan) })`):
 
 | Classe | Largura | Comportamento |
 |---|---|---|

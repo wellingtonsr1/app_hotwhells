@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
@@ -53,18 +54,26 @@ public fun MediaDialogScaffold(
                     .dialogInsetsPadding(),
             ) {
                 content()
-                IconButton(
-                    onClick = onDismiss,
+                // O afastamento fica no invólucro, e não no botão, para não encolher o
+                // alvo de toque (SC-611).
+                Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(8.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.common_close),
-                        // Fundo é o scrim (quase preto) nos dois temas: branco sempre lê.
-                        tint = Color.White,
-                    )
+                    // O `IconButton` do Material 3 mede 40 dp por padrão; 48 dp é o alvo
+                    // mínimo de toque (SC-611, VII.10).
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.common_close),
+                            // Fundo é o scrim (quase preto) nos dois temas: branco sempre lê.
+                            tint = Color.White,
+                        )
+                    }
                 }
             }
         }
