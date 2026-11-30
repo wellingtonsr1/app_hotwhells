@@ -18,6 +18,7 @@ public data class DuplicateExemplarRow(
     @ColumnInfo(name = "manufacturer_name") public val manufacturerName: String,
     @ColumnInfo(name = "model_name") public val modelName: String,
     @ColumnInfo(name = "color_name") public val colorName: String?,
+    @ColumnInfo(name = "primary_photo_path") public val primaryPhotoPath: String?,
     @Embedded(prefix = "offer_") public val offer: DuplicateOfferEntity?,
     @Embedded(prefix = "active_") public val activeNegotiation: NegotiationEntity?,
 )
@@ -38,6 +39,12 @@ public interface DuplicateDao {
                mf.name AS manufacturer_name,
                cm.name AS model_name,
                c.name AS color_name,
+               (SELECT p.path
+                FROM photo p
+                JOIN exemplar pe ON pe.id = p.exemplar_id
+                WHERE pe.variant_id = v.id
+                ORDER BY (1 - p.is_primary), p.sort_order, p.captured_at
+                LIMIT 1) AS primary_photo_path,
                o.id AS offer_id,
                o.exemplar_id AS offer_exemplar_id,
                o.availability AS offer_availability,

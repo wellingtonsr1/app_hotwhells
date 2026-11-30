@@ -52,6 +52,13 @@ public data class DuplicateGroup(
     val modelName: String,
     val colorName: String?,
     val exemplars: List<DuplicateExemplar>,
+    /**
+     * Caminho relativo da foto principal da variante, a mesma que o Catálogo exibe.
+     *
+     * Vem da mesma consulta de prioridade (`is_primary`, `sort_order`, `captured_at`),
+     * para as duas telas mostrarem exatamente a mesma imagem (FR-065, VII.14).
+     */
+    val primaryPhotoPath: String? = null,
 ) {
     val count: Int get() = exemplars.size
 }

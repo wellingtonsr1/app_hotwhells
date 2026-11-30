@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +35,7 @@ import br.com.diecastcollector.domain.model.DuplicateExemplar
 import br.com.diecastcollector.domain.model.DuplicateGroup
 import br.com.diecastcollector.feature.catalog.labelRes
 import br.com.diecastcollector.ui.components.AdaptiveGrid
+import br.com.diecastcollector.ui.components.ItemThumbnail
 import br.com.diecastcollector.ui.format.formatMoneyPtBr
 
 /**
@@ -181,23 +184,38 @@ private fun DuplicateGroupCard(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = listOfNotNull(
-                    group.manufacturerName,
-                    group.modelName,
-                    group.colorName,
-                ).joinToString(" · "),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = pluralStringResource(
-                    R.plurals.duplicates_count,
-                    group.count,
-                    group.count,
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            // Miniatura à esquerda, identificação à direita — a mesma composição do
+            // cartão do Catálogo, com o mesmo `ItemThumbnail` e o mesmo caminho de foto
+            // principal. Sem foto, o marcador neutro mantém o cartão legível.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ItemThumbnail(
+                    photoPath = group.primaryPhotoPath,
+                    contentDescription = groupPhotoDescription(group),
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = listOfNotNull(
+                            group.manufacturerName,
+                            group.modelName,
+                            group.colorName,
+                        ).joinToString(" · "),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.duplicates_count,
+                            group.count,
+                            group.count,
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
 
             group.exemplars.forEach { duplicate ->
                 DuplicateRow(
@@ -250,6 +268,16 @@ private fun DuplicateRow(
         }
     }
 }
+
+/**
+ * Descrição da miniatura para o leitor de tela: modelo e cor, como no Catálogo.
+ */
+@Composable
+private fun groupPhotoDescription(group: DuplicateGroup): String =
+    stringResource(
+        R.string.catalog_thumbnail_photo,
+        listOfNotNull(group.modelName, group.colorName).joinToString(" · "),
+    )
 
 @Composable
 private fun offerLine(duplicate: DuplicateExemplar): String {

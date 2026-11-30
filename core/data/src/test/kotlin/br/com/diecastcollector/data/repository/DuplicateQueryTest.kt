@@ -7,6 +7,7 @@ import br.com.diecastcollector.data.db.TransactionRunner
 import br.com.diecastcollector.data.db.entity.CarModelEntity
 import br.com.diecastcollector.data.db.entity.ExemplarEntity
 import br.com.diecastcollector.data.db.entity.ManufacturerEntity
+import br.com.diecastcollector.data.db.entity.PhotoEntity
 import br.com.diecastcollector.data.db.entity.VariantEntity
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.domain.model.DuplicateAvailability
@@ -99,6 +100,29 @@ public class DuplicateQueryTest {
         assertThat(offered.offer?.condition).isEqualTo(Condition.LOOSE)
         assertThat(offered.offer?.askingPrice).isEqualTo(MoneyCents(4_500))
         assertThat(group.exemplars.single { it.exemplar.id == "e1" }.offer).isNull()
+    }
+
+    @Test
+    public fun `grupo carrega a foto principal da variante`(): Unit = runBlocking {
+        seed()
+        database.photoDao().insert(
+            photo("p1", "e1", "images/e1/front.jpg", primary = false, sortOrder = 0),
+        )
+        database.photoDao().insert(
+            photo("p2", "e2", "images/e2/back.jpg", primary = true, sortOrder = 1),
+        )
+
+        val group = repository.observeGroups().first().single()
+
+        // Mesma prioridade do Catálogo: a marcada como principal vence a menor ordem.
+        assertThat(group.primaryPhotoPath).isEqualTo("images/e2/back.jpg")
+    }
+
+    @Test
+    public fun `grupo sem foto fica com caminho nulo`(): Unit = runBlocking {
+        seed()
+
+        assertThat(repository.observeGroups().first().single().primaryPhotoPath).isNull()
     }
 
     @Test
@@ -220,6 +244,26 @@ public class DuplicateQueryTest {
         assertThat(after.condition).isEqualTo(Condition.SEALED)
         assertThat(after.notes).isEqualTo("Na caixa")
     }
+
+    private fun photo(
+        id: String,
+        exemplarId: String,
+        path: String,
+        primary: Boolean,
+        sortOrder: Int,
+    ): PhotoEntity = PhotoEntity(
+        id = id,
+        exemplarId = exemplarId,
+        angle = "FRONT",
+        path = path,
+        checksum = "checksum-$id",
+        isPrimary = primary,
+        sortOrder = sortOrder,
+        width = null,
+        height = null,
+        bytes = null,
+        capturedAt = null,
+    )
 
     private suspend fun seed() {
         val t = 0L

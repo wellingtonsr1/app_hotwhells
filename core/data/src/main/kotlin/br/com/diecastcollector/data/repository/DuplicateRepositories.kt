@@ -54,6 +54,7 @@ public class DuplicateRepositoryImpl @Inject constructor(
                     manufacturerName = first.manufacturerName,
                     modelName = first.modelName,
                     colorName = first.colorName,
+                    primaryPhotoPath = first.primaryPhotoPath,
                     exemplars = groupRows.map { row ->
                         DuplicateExemplar(
                             exemplar = row.exemplar.toDomain(),
