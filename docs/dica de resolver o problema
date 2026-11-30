@@ -1,0 +1,71 @@
+Análise do problema (sem alterar código)
+
+Investiguei o fluxo de edição do app. O diagnóstico central é que a edição hoje é tratada como “remediação de cadastro incompleto”, não como uma capacidade permanente de corrigir dados. Os três casos que você citou são sintomas diferentes da mesma lacuna.
+
+Como o app está hoje
+
+┌──────────────────────────────────────────────────────────────────────────────┬──────────────────────────────────┬──────────────────────────────────────────────────────────────────┐
+│ O que                                                                        │ Existe?                          │ Como se chega                                                    │
+├──────────────────────────────────────────────────────────────────────────────┼──────────────────────────────────┼──────────────────────────────────────────────────────────────────┤
+│ Editar modelo (nome, escala, carroceria, material, país, observações,        │ Sim, tela dedicada               │ Incompletos → “Editar modelo”; ou Catálogo → “Ver exemplares” →  │
+│ veículo real)                                                                │ ModelFormScreen                  │ “Editar modelo” no cabeçalho                                     │
+│ Editar variante (cor principal, cores secundárias, ano, série, código do     │ Sim, VariantEditScreen           │ Somente em Incompletos → “Editar variante”                       │
+│ fabricante, rodas, base, decoração)                                          │ reaproveita o formulário         │                                                                  │
+│ Gerenciar cores (renomear, mesclar)                                          │ Não                              │ ColorRepository só tem observeAll e findOrCreate; não há tela de │
+│                                                                              │                                  │ cores                                                            │
+│ Gerenciar séries                                                             │ Sim (SeriesScreen)               │ Serve de referência para o que falta em cores                    │
+└──────────────────────────────────────────────────────────────────────────────┴──────────────────────────────────┴──────────────────────────────────────────────────────────────────┘
+
+Evidências principais:
+-  IncompleteEntriesScreen  só oferece “Editar variante” para entradas da consulta de incompletos, que por definição são variantes sem cor principal ou sem ano ( observeIncompleteVariants ).
+-  ExemplarListScreen  ganhou um “Editar modelo” permanente no cabeçalho, mas não ganhou o equivalente “Editar variante”.
+- O cartão do Catálogo abre o cadastro rápido de exemplar; “Ver exemplares” leva à lista. Não há entrada de edição de variante pelo Catálogo.
+-  VariantEditScreen  já carrega e salva todos os campos, inclusive  manufacturerCode  e a cor; o bloqueio é de navegação, não de funcionalidade.
+-  color.name  tem índice único; a correção de “Toxo” não tem caminho de renomear.
+- O fingerprint da variante inclui  primaryColorId  e  manufacturerCode , mas não o nome da cor.
+
+Por que cada caso falha
+
+1. Nome do modelo errado — já é corrigível. O  ModelFormScreen  é uma tela própria de modelo, porém ela é alcançada “por salto” (via exemplares). O que falta é o nível modelo no catálogo: uma tela que mostre o modelo e suas variantes, com ações de edição. Isso é exatamente o que o documento  docs/Untitled Document 1  já apontou como evolução estrutural.
+2. Código do fabricante esquecido — o campo pertence à variante, não ao modelo. Como a variante “completa” (com cor e ano) não aparece em Incompletos, não existe hoje nenhum caminho de UI para adicioná-lo. A tela de edição já sabe gravá-lo; falta o botão que leva até ela.
+3. “Toxo” em vez de “Roxo” — aqui há duas correções possíveis, com efeitos diferentes:
+- Reapontar a variante para “Roxo” (via edição de variante): funciona, mas cria/reaproveita outra cor e deixa “Toxo” órfã no catálogo, pronta para ser reutilizada por engano. Além disso, muda o  primaryColorId  e, portanto, o fingerprint.
+- Renomear a cor “Toxo” para “Roxo”: é a correção semanticamente certa de um erro de digitação. Preserva o id da cor e o fingerprint, e corrige todas as variantes que usam essa cor de uma vez. Hoje não existe nem no domínio nem na UI.
+
+Sugestões, em ordem de custo/benefício
+
+A. Curto prazo — entrada permanente “Editar variante” (menor esforço, resolve dois casos)
+- Adicionar “Editar variante” no cabeçalho de  ExemplarListScreen , ao lado de “Editar modelo”, navegando para  Destination.VariantEdit  (rota já existe).
+- Ajustar o texto  variant_edit_hint , que hoje diz “Complete a cor principal e o ano”, para algo como “Corrija os dados da variante. Ela mantém o mesmo identificador e os exemplares.”
+- Resolve código do fabricante e permite trocar a cor. Não resolve a cor órfã nem a renomeação global.
+- Risco: se o novo fingerprint colidir com outra variante ativa, a gravação é recusada (regra atual). A mensagem precisa explicar isso.
+
+B. Médio prazo — gestão de cores com renomear e mesclar (resolve o “Toxo” de verdade)
+- Tela análoga a  SeriesScreen : listar cores, renomear e mesclar.
+- Renomear =  UPDATE color SET name = ... , sem tocar no id → fingerprints e vínculos permanecem válidos e todas as variantes passam a mostrar o nome correto.
+- Se o nome de destino já existir (índice único), oferecer mesclar: repontar  variant.primary_color_id  e  variant_secondary_color  para a cor de destino e remover a de origem.
+- Não exige mudança de esquema; a coluna e o índice único já existem.
+- Esse é o caminho correto para erro de digitação, e evita a cor órfã.
+
+C. Estrutural — tela de modelo
+- Uma tela de modelo (nome, escala, veículo real) com a lista das suas variantes, cada uma com “Editar” e “Adicionar exemplar”.
+- Resolve a descoberta do “Editar modelo”, dá contexto ao catálogo e cria o nível de navegação que hoje não existe. É uma feature maior, com rota/tela/testes próprios — combina com o que já está registrado em  docs/Untitled Document 1 .
+
+D. Opcional — affordance no cartão do Catálogo
+- Menu de contexto (toque longo) ou ação “Editar” no cartão da variante, em vez de um botão visível por linha. Menor prioridade; não substitui A nem B.
+
+Recomendação de sequência
+
+1. A agora: uma entrada permanente de edição de variante resolve o código esquecido e dá saída imediata para a cor.
+2. B em seguida: renomear/mesclar cores é o que realmente corrige “Toxo” sem deixar lixo e sem mudar identidade.
+3. C quando houver apetite para um ciclo de feature: tela de modelo, que organiza a edição em todos os níveis.
+
+Pontos de atenção
+
+- Fingerprint: alterar cor (id) ou código do fabricante altera a identidade da variante e pode colidir com outra ativa. É regra de negócio legítima, mas a UI precisa de mensagem clara e, se fizer sentido, de um caminho de “mesclar variantes” (já existe  MergeVariantsUseCase ).
+- Nome de cor único: renomear para um nome existente exige operação de merge, não um simples  UPDATE .
+- Busca: o índice FTS inclui  manufacturer_code  e é reindexado por trigger no  UPDATE  da variante, então adicionar o código reflete na busca automaticamente. O nome da cor não está no FTS, então renomear cor não exige reconstrução.
+- Sem mudança de esquema em A e B: a tabela  color  já tem  name  e índice único.
+- Backups/importação: como não há migração, pacotes existentes seguem compatíveis; a importação continuará criando cores por nome e pode reintroduzir variantes da mesma cor — o merge ajuda a consolidar depois.
+
+Não alterei nenhum arquivo nesta etapa; foi apenas análise.

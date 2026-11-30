@@ -338,3 +338,119 @@ git commit -m "wip: implementação parcial da feature 008"
 
 Não inclua  docs/Untitled Document 1  nem  docs/avaliacao-app.md , que já estavam soltos antes.
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# SPEC — EXIBIÇÃO DE FOTOGRAFIAS NA TELA DUPLICADOS
+
+## Objetivo
+
+Adicionar fotografias das miniaturas na tela Duplicados do Diecast Collector, seguindo o padrão visual e o comportamento já utilizado na tela Catálogo.
+
+## 1. Auditoria inicial
+
+Antes de implementar:
+
+1. Inspecionar a tela Catálogo e identificar como as fotografias são carregadas e exibidas.
+2. Identificar qual fotografia é considerada principal para cada miniatura, variante ou exemplar.
+3. Verificar como a tela Duplicados obtém os dados dos modelos, variantes e exemplares.
+4. Identificar componentes visuais reutilizáveis.
+5. Verificar o comportamento quando não existe fotografia cadastrada.
+
+Não presumir a estrutura do banco de dados. Utilizar a arquitetura existente.
+
+## 2. Requisitos funcionais
+
+- Exibir uma fotografia representativa na identificação de cada grupo de duplicados.
+- Priorizar a fotografia principal já cadastrada e utilizada pelo Catálogo.
+- Reutilizar o mecanismo de carregamento, cache e apresentação de imagens existente.
+- Preservar os dados atuais:
+  - Fabricante;
+  - Modelo;
+  - Variante;
+  - Cor;
+  - Quantidade de exemplares;
+  - Identificação individual dos exemplares;
+  - Estado de conservação;
+  - Disponibilidade;
+  - Ação de negociação.
+
+## 3. Requisitos visuais
+
+- Posicionar a fotografia à esquerda da identificação do grupo.
+- Apresentar as informações do modelo e da variante à direita.
+- Manter a quantidade de exemplares em destaque.
+- Preservar a identificação e as ações individuais de cada exemplar.
+- Utilizar dimensões, proporções, cantos e comportamento de imagem compatíveis com o Catálogo.
+- Adaptar a composição a diferentes tamanhos de tela.
+- Evitar que a fotografia prejudique a leitura ou provoque sobreposição de informações.
+
+## 4. Ausência de fotografia
+
+Quando não existir fotografia:
+
+- Exibir o mesmo placeholder utilizado no Catálogo, se aplicável.
+- Não apresentar espaços vazios ou imagens quebradas.
+- Não impedir a exibição dos duplicados.
+
+## 5. Requisitos técnicos
+
+- Priorizar a reutilização dos componentes existentes.
+- Não duplicar desnecessariamente a lógica de carregamento de imagens.
+- Evitar consultas individuais excessivas ao banco de dados.
+- Preservar o desempenho da tela.
+- Não modificar o banco de dados sem necessidade comprovada.
+- Não alterar as regras de identificação de duplicados.
+
+## 6. Testes e critérios de aceitação
+
+Verificar:
+
+1. Grupo de duplicados com fotografia cadastrada.
+2. Grupo sem fotografia.
+3. Grupo com vários exemplares.
+4. Diferentes variantes do mesmo modelo.
+5. Carregamento e rolagem da lista.
+6. Compatibilidade com tema claro e escuro.
+7. Responsividade em diferentes tamanhos de tela.
+8. Funcionamento das ações Disponibilidade e Negociar.
+
+A implementação não poderá alterar a identificação dos duplicados nem comprometer qualquer funcionalidade existente.
+
+## 7. Processo Spec Kit
+
+Executar o fluxo:
+
+- Specify;
+- Plan;
+- Tasks;
+- Analyze;
+- Implement;
+- Testes e validação de regressão.
+
+Antes de implementar, apresentar a análise dos componentes existentes e explicar como será feita a reutilização do padrão do Catálogo.
+
+Realizar somente as alterações necessárias para esta funcionalidade.
+
+Minha recomendação: não criar um mecanismo novo de fotografias para Duplicados. Se o Catálogo já mostra a foto principal corretamente, a tela Duplicados deve aproveitar exatamente a mesma origem e o mesmo padrão. Isso mantém a identidade visual e evita manutenção duplicada.
+
