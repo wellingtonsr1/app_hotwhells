@@ -6,7 +6,9 @@
 
 **Testes**: obrigatórios (V.1, V.2, V.4). Cada tarefa de interface declara a verificação por classe de janela (V.10) quando aplicável.
 
-**Estado nesta fase**: documento apenas. Nenhum arquivo de produção foi alterado.
+**Estado (2026-11-30)**: 19 de 31 tarefas concluídas — Fases 1–4 entregues no commit `d4fca14` (T502–T520, com evidência em cada tarefa e em `docs/validacao.md` §12–§14). Abertas: T501 (baseline/massas A–D) e Fases 5–8 (T521–T531). Nenhuma tarefa aberta altera esquema, migração, rota, dependência, `applicationId` ou `app_name`.
+
+**Revisão 3 (2026-11-30)**: `/speckit-tasks` revalidou o documento contra `spec.md` — FR-501…FR-528 e SC-501…SC-513 rastreados (FR-508 citado em T508; FR-517 coberto pela faixa FR-516–FR-519 em T526), 31 tarefas no formato exigido, sem IDs duplicados. Nenhuma tarefa foi renumerada ou removida.
 
 **Revisão 2 (2026-11-27)**: fecha as lacunas C6–C11 do `/speckit-analyze` — estabilidade a recriação/duas janelas (T525), SC-506 pelas origens novas (T519), FR-524 (T521), FR-509 (T511), FR-512 (T513) e diff de dependências (T531). Tarefas de T525 em diante renumeradas.
 
