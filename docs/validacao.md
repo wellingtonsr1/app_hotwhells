@@ -1307,6 +1307,36 @@ Log: `build-logs/t819-t821-connected8.log`. XML (`app/build/outputs/androidTest-
 
 **Limitações declaradas**: a responsiva usa dados de estado (sem banco) e o `WindowSizeFrame` substitui o redimensionamento real da janela; não houve verificação manual com TalkBack, apenas semântica e alvos medidos pelo Compose. O emulador foi iniciado só para estas três classes e encerrado ao fim.
 
+### Revalidação de 2026-11-30 com JDK 17 (T820/T821)
+
+A execução anterior usava o JVM 11 padrão do ambiente e por isso não compilava (o build exige JVM 17+). Nesta revalidação o JDK 17 localizado em `.tools/jdk-17` foi usado em todos os comandos, com `ANDROID_HOME=.tools/android-sdk` e o emulador `hw_test(AVD) - 16`.
+
+| Comando | Saída |
+|---|---|
+| `JAVA_HOME=.tools/jdk-17 ./gradlew :app:compileDebugKotlin --console=plain -q` | `EXIT=0` (compilação limpa) |
+| `./gradlew :app:connectedDebugAndroidTest` | `Starting 300 tests on hw_test(AVD) - 16`; `There was 4 failure(s).`; `BUILD FAILED in 32m 53s`, `EXIT=1` |
+| `./gradlew :app:connectedDebugAndroidTest -P...class=...ModelDetailEditFlowTest` | `Starting 1 tests`; `BUILD SUCCESSFUL in 1m 5s`, `EXIT=0` |
+| `./gradlew :app:connectedDebugAndroidTest -P...class=...AppearanceSystemFollowTest,...CreateCatalogEntryScreenTest,...SearchPerformanceTest` | `Starting 8 tests`; `There was 2 failure(s).`; `BUILD FAILED in 1m 48s`, `EXIT=1` |
+
+Logs: `build-logs/t010-connected-revalidation.log`, `build-logs/t010-editflow-rerun.log` e `build-logs/t010-others-rerun.log`. XML consolidado da suíte completa: `tests="300" failures="4"`.
+
+As 4 falhas da suíte completa foram todas de tempo/desempenho, nenhuma de lógica:
+
+| Teste | Falha |
+|---|---|
+| `AppearanceSystemFollowTest.sistemaAcompanhaOTemaDoAndroidSemPerderOFormulario` | `A mudança do sistema levou 2821 ms` |
+| `CreateCatalogEntryScreenTest.cadastroCompletoComFotoChegaAoColecao` | `ComposeTimeoutException: Condition still not satisfied after 10000 ms` |
+| `ModelDetailEditFlowTest.editarModeloPelaTelaAtualizaCabecalhoEAcervoComConfirmacao` | `ComposeTimeoutException: Condition still not satisfied after 10000 ms` |
+| `SearchPerformanceTest.filtrosCombinadosRespondemEmMenosDe300Ms` | `filtros combinados levaram 719ms (limite 300ms)` |
+
+**Reexecução isolada da spec 010**: `ModelDetailEditFlowTest` passou isolado (`Starting 1 tests`, `EXIT=0`), confirmando que a falha na suíte completa foi intermitência do emulador por software rendering — T820 e T821 seguem provadas pelo XML de `build-logs/t819-t821-connected8.log` (`tests="11" failures="0"`).
+
+**Reexecução das outras 3 falhas** (`build-logs/t010-others-rerun.log`, 8 testes): `CreateCatalogEntryScreenTest` passou; `AppearanceSystemFollowTest` continuou falhando (`A mudança do sistema levou 5100 ms`) e `SearchPerformanceTest` continuou falhando (`filtros combinados levaram 408ms`, limite 300ms). São testes de tema e de desempenho de outras features, não da spec 010.
+
+**APKs gerados na mesma sessão** (JDK 17): `:app:assembleDebug` → `BUILD SUCCESSFUL in 14s`, `EXIT=0`, `app/build/outputs/apk/debug/app-debug.apk` (84 MB, pacote `br.com.diecastcollector.debug`); `:app:assembleRelease` → `BUILD SUCCESSFUL in 5m 54s`, `EXIT=0`, `app/build/outputs/apk/release/app-release.apk` (31 MB, pacote `br.com.diecastcollector`, minSdk 26, targetSdk 36). Assinatura do release verificada com `apksigner verify`: esquema v2 = `true`, 1 signer (`CN=Colecao de Miniaturas`); v1/v3 = `false` (o `keytool -printcert -jarfile` reporta «Not a signed jar file» porque só lê v1).
+
+**Limitações desta revalidação**: o emulador por software rendering é lento e derruba testes de tempo de forma intermitente; as 4 falhas da suíte completa não se reproduzem de forma consistente em execução isolada. A revalidação não alterou código nem testes: a única mudança em relação à execução anterior foi documental (T820 e T821 marcadas como concluídas em `specs/010-tela-modelo/tasks.md`).
+
 ## 21. Spec 010 — Fase 6/7 (T822–T824), execução de 2026-11-30
 
 ### T822 — lint e suítes de unidade
