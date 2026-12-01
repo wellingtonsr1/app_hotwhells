@@ -423,7 +423,7 @@ public fun AppNavHost(
                         },
                         onCreateEntry = { navController.navigate(Destination.CreateEntry.routeFor()) },
                         onOpenIncomplete = { navController.navigate(Destination.Incomplete.route) },
-                        onOpenSearch = { navController.navigate(Destination.Search.route) },
+                        onAdvancedSearch = { navController.navigate(Destination.Search.route) },
                         onOpenCollections = { navController.navigate(Destination.Collections.route) },
                         onOpenDuplicates = { navController.navigate(Destination.Duplicates.route) },
                         onOpenBarcode = { navController.navigate(Destination.BarcodeScan.route) },

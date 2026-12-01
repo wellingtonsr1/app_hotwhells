@@ -1396,3 +1396,165 @@ DpRect(left=359.2381.dp, top=60.95238.dp, right=399.2381.dp, bottom=100.95238.dp
 **Suíte completa depois da correção**: `Starting 300 tests on hw_test(AVD) - 16`, `BUILD SUCCESSFUL in 18m 35s`, `EXIT=0`; XML consolidado `tests="300" failures="0" errors="0" skipped="0"` e `0` linhas `FAILED` (log `build-logs/t823-connected-full3.log`). T823 fechada com essa saída.
 
 **Limitações**: a suíte completa roda em emulador por software (não é aparelho de referência); a verificação visual do botão fechar em 48 dp não foi feita por captura de tela, apenas por medida no teste de semântica.
+
+## 22. Spec 011 — Fase 1 (T901–T902), execução de 2026-12-01
+
+**T901 (baseline antes de qualquer alteração)**. Ambiente: `JAVA_HOME=C:/Users/wellingtonrodrigues/AppData/Local/Android/Jdk/jdk-17.0.21+9`, HEAD `3ff3ba6`, `git status --short` inicial apenas com `specs/011-pesquisa-integrada-catalogo/spec.md` (M) e `analysis.md` (??) — nenhum arquivo de produção alterado. Log `build-logs/t901-baseline.log`.
+
+| Comando | Saída | XML de resultado |
+|---|---|---|
+| `:app:assembleDebug` | `BUILD SUCCESSFUL in 2m 30s`, `EXIT_ASSEMBLE=0` (7 executadas de 84) | — |
+| `:core:domain:test` | 1º disparo `UP-TO-DATE` em 1s; re-execução forçada `--rerun-tasks` → `BUILD SUCCESSFUL in 13s`, `EXIT_DOMAIN_RERUN=0` | `tests=82 skipped=0 failures=0 errors=0` (30/11 10:25 → 01/12 10:12) |
+| `:app:testDebugUnitTest` | `BUILD SUCCESSFUL in 46s`, `EXIT_APPUNIT=0` | `tests=136 skipped=0 failures=0 errors=0` |
+| `:core:data:testDebugUnitTest --tests '*SearchRepositoryTest*'` | `BUILD SUCCESSFUL in 33s`, `EXIT_DATA_SEARCH=0` | `tests=11 failures=0 errors=0` |
+
+O domínio veio cacheado no primeiro disparo (XML de 30/11), então foi refeito com `--rerun-tasks` para que a evidência fosse execução real: `build-logs/t901-domain-rerun.log`.
+
+**T902 (textos pt-BR)**. Cinco chaves novas em `app/src/main/res/values/strings.xml`, no bloco do Catálogo: `catalog_search_clear` («Limpar pesquisa»), `catalog_search_close` («Encerrar pesquisa»), `catalog_search_advanced` («Busca avançada»), `catalog_search_empty_title` («Nenhum item encontrado») e `catalog_search_empty_hint` («Ajuste o termo ou limpe a pesquisa.»). Reutilizadas sem reescrever: `search_hint`, `search_open`, `catalog_title`, `catalog_empty_title`, `catalog_empty_hint`, `catalog_open_exemplars`.
+
+- `:app:lintDebug` → `BUILD SUCCESSFUL in 3m 32s`, `EXIT_LINT=0` (`build-logs/t902-lint.log`).
+- `app/build/reports/lint-results-debug.txt`: **0** linhas `Error:`, **29** linhas `Warning:` e `HardcodedText` com **0** ocorrências.
+- `grep -c 'name="catalog_search_'` = **5**; `uniq -d` das chaves do arquivo vazio (nenhuma duplicada); `xml.dom.minidom.parse` → `XML OK`.
+- As 5 chaves aparecem como `UnusedResources` — esperado até T906/T907/T910 as consumirem, mesma situação de T802 na spec 010; as 29 advertências são as do baseline, nenhuma nova.
+
+**Limitações**: a suíte completa de `:core:data` não foi reexecutada nesta fase (o recorte de T901 é `SearchRepositoryTest`); as 4 falhas ambientais (`DataControlRepositoryTest` ×3 e `RestorePerformanceTest`) seguem registradas nas specs 007 e 010 e serão reconferidas em T921. Nenhum teste instrumentado foi executado na Fase 1 — as tarefas desta fase não o exigem e o emulador não foi iniciado.
+
+### Fase 2 — Foundational (T903–T904), 2026-12-01
+
+**T903 (estado e pipeline)**. `CatalogViewModel.kt`: `query`/`searchOpen` em `MutableStateFlow` (sem `SavedStateHandle`), `isEmpty` exigindo termo em branco, `noResults` para lista vazia com termo, `shareIn(replay = 1)` numa única coleta de `observeSummaries()`, `matchingIds` com `debounce` de 150 ms (`0L` para branco), `distinctUntilChanged`, `flatMapLatest` e `variantIds(term, 20_000)`, `combine` de cinco fluxos e as ações `onOpenSearch`/`onQueryChange`/`onClearSearch`/`onCloseSearch`. `@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)`.
+
+| Comando | Saída |
+|---|---|
+| `:app:compileDebugKotlin` | `BUILD SUCCESSFUL in 15s`, `EXIT_COMPILE_MAIN=0` |
+| `:app:testDebugUnitTest` | `BUILD SUCCESSFUL in 48s`, `EXIT_APPUNIT=0`, XML `tests=136 skipped=0 failures=0 errors=0` |
+
+`grep -c 'SavedStateHandle'` = 0; `git status --short core/` vazio (nenhum SQL, DAO, repositório, esquema ou migração); `git diff --numstat` do ViewModel: `97	4` (+97/−4). A contagem de 136 testes é a mesma de T901 porque a Fase 2 não acrescenta teste — `CatalogSearchViewModelTest` é T905.
+
+**T904 (dublês)**. `app/src/test/java/br/com/diecastcollector/feature/catalog/CatalogSearchFakes.kt` com `FakeCatalogVariantRepository` (`MutableStateFlow<List<VariantSummary>>` emissível), `FakeCatalogCarModelRepository` (`observeIncomplete` = `flowOf(emptyList())`) e `FakeCatalogSearchRepository` (mapa `termo → ids`, `queries`, `callsByTerm` e `callCount`). `:app:compileDebugUnitTestKotlin` → `BUILD SUCCESSFUL in 44s`, `EXIT_COMPILE_TEST=0`.
+
+**Desvio de nome, com causa**: o primeiro disparo reprovou com `Redeclaration` nas linhas 29 e 60 do arquivo novo — o pacote de teste `feature.catalog` já tem `private class FakeVariantRepository` (linha 414) e `FakeCarModelRepository` (linha 364) em `VariantFormViewModelTest.kt`, e classes de topo privadas do mesmo pacote colidem. Como FR-927 proíbe alterar testes existentes, os dublês foram prefixados com `Catalog`. A saída da tentativa reprovada foi lida no terminal e **não** ficou arquivada; o log `build-logs/t903-t904.log` é da execução verde.
+
+**Limitações da fase**: nenhum comportamento de tela foi exercitado — a Fase 2 entrega estado, pipeline e dublês; campo, ações e estados visuais começam em T906. Nenhum teste instrumentado foi executado.
+
+### Fase 3 — US1, bloco T905–T906 (2026-12-01)
+
+**T905 (`CatalogSearchViewModelTest.kt`, 18 casos)**. Testes JVM com os dublês de T904, `StandardTestDispatcher` como `Main`, coleta em `backgroundScope` (o `stateIn` só liga com assinante) e `advanceTimeBy` para o `debounce` — nenhum `Thread.sleep`.
+
+| Comando | Saída |
+|---|---|
+| `:app:testDebugUnitTest --tests '*CatalogSearchViewModelTest*'` | `BUILD SUCCESSFUL in 34s`, `EXIT_T905=0`, XML `tests=18 skipped=0 failures=0 errors=0` |
+| `:app:testDebugUnitTest` (suíte) | `BUILD SUCCESSFUL in 25s`, `EXIT_APPUNIT=0`, XML consolidado `tests=154 skipped=0 failures=0 errors=0` |
+
+Casos do XML: `pesquisaFiltraNoPrimeiroCaractere`, `cadaCaractereRefina`, `apagarAmplia`, `semEnterAtualizaAoDigitar`, `limparRestauraListaEMantemCampoAberto`, `encerrarEscondeEClara`, `termoSemCorrespondenciaViraNoResults`, `acervoVazioComTermoMostraNoResults`, `acervoVazioSemTermoMantemEmpty`, `naoConsultaComTermoVazio`, `debounceLimitaConsultas`, `preservaOrdemDoCatalogo`, `semResultadosNaoZeraContagemDeIncompletos`, `termoSoComEspacosTratadoComoVazio`, `termoSemTokenNaoQuebra`, `termoMuitoLongoNaoQuebra`, `itemForaDaListaNaoEReintroduzido`, `processoEncerradoVoltaAoEstadoNormal` — os 18 exigidos, nenhum `@Ignore`.
+
+`debounceLimitaConsultas` prova uma única consulta para `t`/`tw`/`twin` em 80 ms (`queries == ["twin"]`); `naoConsultaComTermoVazio` e `termoSoComEspacosTratadoComoVazio` usam `callCount == 0`; `preservaOrdemDoCatalogo` faz a busca devolver `[v3, v1]` e exige `[v1, v3]`; `itemForaDaListaNaoEReintroduzido` devolve uma variante arquivada que não volta; `semResultadosNaoZeraContagemDeIncompletos` usa um `IncompleteEntry` no dublê e exige `incompleteCount == 1` com lista vazia.
+
+**T906 (campo inline em `CatalogScreen.kt`, +110/−16)**. `CatalogSearchField` substitui a linha do título quando `searchOpen`: `[← encerrar] [OutlinedTextField weight(1f)] [X limpar]`, `singleLine`, placeholder `search_hint`, sem `label`, linha com `widthIn(max = 720.dp)`, `FocusRequester` no campo pedindo foco ao abrir, `keyboard?.hide()` + `FocusRequester` na lupa devolvendo o foco ao encerrar, e o botão de limpar só com termo digitado. `CatalogContent` ganhou `onCloseSearch`, `onClearSearch` e `onQueryChange` com default `{}` — nenhum teste existente precisou mudar.
+
+| Comando | Saída |
+|---|---|
+| `:app:compileDebugKotlin` | `BUILD SUCCESSFUL in 14s`, `EXIT_COMPILE_MAIN=0` |
+| `:app:lintDebug` | `BUILD SUCCESSFUL in 2m 36s`, `EXIT_LINT=0`; `0 Error:`, `27 Warning:` (eram 29 em T902), `HardcodedText` = 0 |
+
+As duas advertências a menos são `catalog_search_clear` e `catalog_search_close`, agora consumidas; seguem `UnusedResources` apenas `catalog_search_empty_title`/`_hint` (T907) e `catalog_search_advanced` (T910).
+
+**Limitações daquele bloco (histórico)**: naquele momento T907–T909 ainda não existiam — a tela mostrava o estado vazio antigo quando o termo não tinha correspondência e o campo não estava ligado ao ViewModel; nenhum teste instrumentado havia rodado.
+
+### Fase 3 — US1, bloco T907–T909 (2026-12-01)
+
+**T907 (nenhum resultado)** e **T908 (ligação das ações)** em `CatalogScreen.kt` (+164/−17 no total do arquivo). O `when` passou a testar `state.noResults` **antes** de `state.isEmpty`; `NoResults` é um `Column` centralizado com `verticalScroll`, título e dica num nó de semântica mesclada e `TextButton` «Limpar pesquisa» com rótulo próprio. `CatalogScreen` repassa `viewModel::onOpenSearch`, `onCloseSearch`, `onClearSearch` e `onQueryChange`; a grade segue `AdaptiveGrid` + `VariantCard`.
+
+| Comando | Saída |
+|---|---|
+| `:app:compileDebugKotlin` | `BUILD SUCCESSFUL in 15s`, `EXIT_COMPILE_MAIN=0` |
+| `:app:compileDebugAndroidTestKotlin` | `BUILD SUCCESSFUL in 49s`, `EXIT_COMPILE_ANDROIDTEST=0` |
+| `:app:testDebugUnitTest` | `BUILD SUCCESSFUL in 52s`, `EXIT_APPUNIT=0`, XML `tests=154 skipped=0 failures=0 errors=0` |
+| `:app:lintDebug` | `BUILD SUCCESSFUL in 1m 2s`, `EXIT_LINT=0`; `0 Error:`, `25 Warning:`, `HardcodedText` = 0 |
+
+As advertências caíram de 27 para 25 (`catalog_search_empty_title`/`_hint` agora consumidas); `catalog_search_advanced` segue `UnusedResources` até T910. Log `build-logs/t907-t908.log`.
+
+**Pendência declarada em T908**: o parâmetro de navegação `onOpenSearch` de `CatalogScreen` fica sem uso até T910/T911, quando vira `onAdvancedSearch` e passa a abrir a Busca existente.
+
+**T909 (`CatalogSearchScreenTest.kt`, 12 casos, instrumentado)**. `CatalogContent` dirigido por estado hoisted, sem ViewModel nem Hilt, em `WindowSizeFrame(360.dp)`.
+
+| Execução | Resultado |
+|---|---|
+| 1ª | `Starting 12 tests`, 1 falha: `limparMantemCampoVisivel` — `AssertionError: The component is not displayed!` |
+| 2ª | 1 falha na mesma prova: `expected:<2> but was:<1>` |
+| 3ª | `Starting 12 tests on hw_test(AVD) - 16`, `BUILD SUCCESSFUL in 1m 9s`, `EXIT_T909_RERUN2=0`, XML `tests=12 failures=0 errors=0 skipped=0` |
+
+As duas falhas foram do teste, não da tela: (1) em 360 dp a grade é de uma coluna e o segundo cartão fica abaixo da dobra, então `assertIsDisplayed` foi trocado por contagem de cartões com `CatalogTags.CARD` — asserção mais forte e independente de rolagem; (2) o fixture atualizava só o termo no `onClearSearch` e mantinha a lista filtrada, enquanto o ViewModel reemite a lista inteira, então o fixture passou a filtrar de verdade (`matching(term)`). Nenhuma exigência foi afrouxada e nenhum código de produção mudou para o teste passar.
+
+Casos do XML: `lupaAbreCampoEFoca`, `listaFiltradaEApresentada`, `refinoEAmpliacaoSaoRenderizados`, `semBotaoDeConfirmacao`, `limparMantemCampoVisivel`, `encerrarEscondeCampo`, `semResultadosMostraMensagemPropria`, `acervoVazioSemTermoMantemEstadoVazio`, `resultadoUsaCartaoDoCatalogo`, `itemAbreDestinoDoCatalogo`, `digitacaoRapidaNaoPerdeCaracteres`, `toqueDuploNaLupaNaoDuplicaCampoNemHistorico`.
+
+Emulador `hw_test` (API 36) iniciado para esta execução e encerrado com `adb -s emulator-5554 emu kill`. Logs `build-logs/t909-emulador.log` e `build-logs/t909-connected.log`.
+
+**Limitações daquele bloco (histórico)**: naquele momento a «Busca avançada» ainda não existia e a lupa seguia navegando para a Busca até T911. A avaliação visual da tela não foi feita: o que se verificou foi o comportamento por semântica no emulador, não aparência.
+
+### Fase 4 — US2, bloco T910–T911 (2026-12-01)
+
+**Contexto**: T908 ligou a lupa ao campo inline; sem uma ação nova, a tela Busca — com filtros, ordenação e modos — ficaria sem ponto de entrada (FR-922).
+
+**T910 («Busca avançada»)**. `IconButton` com `Icons.Filled.FilterList` e content description `catalog_search_advanced` dentro de `CatalogSearchField`, depois do botão de limpar. `CatalogContent` ganhou `onAdvancedSearch: () -> Unit = {}`; a assinatura de `CatalogScreen` trocou o parâmetro de navegação `onOpenSearch` por `onAdvancedSearch` (o nome `onOpenSearch` fica só para a ação do ViewModel que abre o campo).
+
+**T911 (navegação)**. Uma linha em `AppNavHost.kt:426`: `onOpenSearch = { navController.navigate(Destination.Search.route) }` → `onAdvancedSearch = { … }`, confirmado por `git diff` e pelo `--numstat` `1 1`. `Destination.Search`, a rota `catalog/search` e a tela Busca não mudaram.
+
+| Comando | Saída |
+|---|---|
+| `git diff --numstat` (CatalogScreen / AppNavHost) | `178 18` / `1 1` |
+| `:app:compileDebugKotlin` | `BUILD SUCCESSFUL in 31s`, `EXIT_COMPILE_MAIN=0` |
+| `:app:compileDebugAndroidTestKotlin` | `BUILD SUCCESSFUL in 25s`, `EXIT_COMPILE_ANDROIDTEST=0` |
+| `:app:testDebugUnitTest` | `BUILD SUCCESSFUL in 52s`, `EXIT_APPUNIT=0`, XML `tests=154 failures=0 errors=0` |
+| `:app:lintDebug` | `BUILD SUCCESSFUL in 1m 39s`, `EXIT_LINT=0`; `0 Error:`, `24 Warning:`, `HardcodedText` = 0, **nenhuma** `catalog_search_*` em `UnusedResources` |
+| `:app:connectedDebugAndroidTest …CatalogSearchScreenTest` | `Starting 12 tests`, `BUILD SUCCESSFUL in 1m 30s`, `EXIT_INSTRUMENTADO_RERUN=0`, XML `tests=12 failures=0 errors=0 skipped=0` |
+
+**Execução inválida declarada**: a primeira rodada instrumentada terminou com `Starting 0 tests` e `Process crashed` antes de qualquer caso — `logcat -b crash` vazio e UTP apenas com `shortMsg=Process crashed.`, sem alteração de código entre ela e a reexecução; classificada como instabilidade do emulador recém-iniciado, e a reexecução idêntica passou 12/12.
+
+**Limitações daquele bloco (histórico)**: T912, T913 e T914 ainda estavam abertos. Emulador encerrado com `adb -s emulator-5554 emu kill`. Log `build-logs/t910-t911.log`.
+
+### Fase 4 — US2, bloco T912–T914 (2026-12-01)
+
+**T912 (`consultaRefeitaQuandoAcervoMuda`)**. Pesquisa `t` → 1 consulta e `[v1, v2]`; emite novo `List<VariantSummary>` no `FakeCatalogVariantRepository` → exige `queries == ["t", "t"]` e lista `[v1]`. Primeiro disparo não compilou (`Unresolved reference 'twinMill'`, linha 366) porque o teste do ViewModel usa `summary(...)`, não os campos do teste de tela — corrigido o teste novo, produção intocada. Depois: `:app:testDebugUnitTest --tests '*CatalogSearchViewModelTest*'` → `BUILD SUCCESSFUL in 49s`, `EXIT_T912_RERUN=0`, XML `tests=19 failures=0 errors=0`; suíte `tests=155 failures=0`.
+
+**T913 (cinco casos de US2 na tela)**. `buscaAvancadaDisparaCallback`, `catalogoNaoTemControlesDeFiltro`, `resultadoNaoUsaCartaoDaBusca`, `mensagemDeNenhumResultadoTemSemantica` (título + dica num único nó via `hasText(…) and hasText(…)`, ação com `hasClickAction()`) e `resultadosMantemDescricaoSemantica`.
+
+**T914 (regressão da Busca)**. `SearchScreenTest` instrumentado e `SearchRepositoryTest` de unidade, sem edição de nenhum arquivo da Busca.
+
+| Comando | Saída |
+|---|---|
+| `:app:connectedDebugAndroidTest …CatalogSearchScreenTest` | `Starting 17 tests`, `BUILD SUCCESSFUL in 3m 6s`, `EXIT_T913=0`, XML `tests=17 failures=0 errors=0 skipped=0` |
+| `:app:connectedDebugAndroidTest …SearchScreenTest` | `Starting 12 tests`, `BUILD SUCCESSFUL in 2m`, `EXIT_T914_SCREEN=0`, XML `tests=12 failures=0 errors=0` (só `…feature.search.SearchScreenTest`) |
+| `:core:data:testDebugUnitTest --tests '*SearchRepositoryTest*'` | 1º `BUILD SUCCESSFUL in 2s` com `UP-TO-DATE`; com `--rerun-tasks` → `BUILD SUCCESSFUL in 1m 7s`, `EXIT_T914_REPO_RERUN=0`, XML `tests=11 failures=0 errors=0` (11:55) |
+
+O `--rerun-tasks` foi usado porque a primeira execução de `SearchRepositoryTest` veio do cache (XML de 10:05) e cache não é prova de execução. Emulador `hw_test` (API 36) encerrado ao fim. Log `build-logs/t913-t914.log`; cópias dos XML em `build-logs/t913-result.xml` e `build-logs/t914-screen-result.xml`.
+
+**Limitações daquele bloco (histórico)**: US3, US4 e o Polish ainda estavam pendentes. A verificação é por semântica no emulador, não visual.
+
+### Fase 5 — US3, T915–T916 (2026-12-01)
+
+**T915 (`CatalogSearchFlowTest.kt`, pacote raiz)**. `createAndroidComposeRule<MainActivity>()` + `freshInstallRule()`, como os demais fluxos: cria Mattel/Twin Mill de verdade (variante + exemplar), abre a lupa, digita «Twin» e exercita os quatro caminhos.
+
+| Caso | O que prova |
+|---|---|
+| `resultadoAbreODetalheDoCatalogo` | toque no resultado chega ao detalhe do modelo («Aberta do acervo»), mesmo destino do cartão fora da pesquisa |
+| `voltarPreservaTermoEResultados` | depois do «voltar», `EditableText == "Twin"` e o cartão continua visível |
+| `navegacaoInferiorVisivelDuranteAPesquisa` | `AppShellTags.NAVIGATION_BAR` e aba «Catálogo» visíveis com a pesquisa aberta |
+| `trocarDeAbaNaoDuplicaEntradasNoHistorico` | Painel → Catálogo preserva o termo, há **1** `CatalogTags.CARD` e um único «voltar» sai do Catálogo |
+
+**T916 (duas provas na tela)**. `rolagemPreservadaAoRefinar` — 40 variantes, `performScrollToIndex(30)`, refino para `many.subList(25, 36)` mantendo «Modelo 30» visível. `listaNaoPiscaAoTrocarTermo` — termo trocado com o conjunto anterior na tela não produz `catalog_search_empty_title`.
+
+| Comando | Saída |
+|---|---|
+| `:app:compileDebugAndroidTestKotlin :app:compileDebugKotlin` | `BUILD SUCCESSFUL in 22s`, `EXIT_COMPILE=0` |
+| `:app:connectedDebugAndroidTest …CatalogSearchScreenTest` | `Starting 19 tests`, `BUILD SUCCESSFUL in 1m 50s`, `EXIT_T916_RERUN=0`, XML `tests=19 failures=0 errors=0 skipped=0` |
+| `:app:connectedDebugAndroidTest …CatalogSearchFlowTest` | `Starting 4 tests`, `BUILD SUCCESSFUL in 1m 13s`, `EXIT_T915_RERUN2=0`, XML `tests=4 failures=0 errors=0 skipped=0` |
+
+**Falhas registradas e suas causas**:
+
+1. T916, 1ª rodada: `Starting 0 tests` + `Process crashed` (emulador recém-iniciado, mesmo padrão de T911) — reexecução idêntica passou 19/19.
+2. T915, 1ª rodada: `AssertionError: Failed: assertDoesNotExist … found '1' node` — a asserção corria antes de a navegação assentar.
+3. T915, 2ª rodada: `ComposeTimeoutException: Condition still not satisfied after 10000 ms` — causa real: `Espresso.pressBack()` fechava a **IME**, não a tela, porque o campo estava focado com o teclado aberto. Corrigido com `Espresso.closeSoftKeyboard()` antes do «voltar» e espera explícita; nenhuma asserção enfraquecida.
+
+Emulador `hw_test` (API 36) encerrado ao fim. Logs `build-logs/t915-emulador.log`, `build-logs/t915-t916.log`, `build-logs/t915-t916-run.log`, `build-logs/t915-t916-run2.log`; XML em `build-logs/t915-result.xml` e `build-logs/t916-result.xml`.
+
+**Limitações**: US4 (T917–T920) e o Polish (T921–T924) seguem abertos — janelas 360/700/1.000 dp, fonte 200%, paisagem e alvos de 48 dp não foram exercitados, e a medição de desempenho com 10.000 exemplares (T923) não existe. A verificação é por semântica no emulador; nenhuma avaliação visual foi feita.

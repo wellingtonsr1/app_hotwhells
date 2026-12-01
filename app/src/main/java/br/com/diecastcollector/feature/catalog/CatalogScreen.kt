@@ -2,6 +2,7 @@ package br.com.diecastcollector.feature.catalog
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,24 +13,37 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -65,7 +79,7 @@ public fun CatalogScreen(
     onOpenExemplars: (variantId: String) -> Unit,
     onCreateEntry: () -> Unit,
     onOpenIncomplete: () -> Unit,
-    onOpenSearch: () -> Unit,
+    onAdvancedSearch: () -> Unit,
     onOpenCollections: () -> Unit,
     onOpenDuplicates: () -> Unit,
     onOpenBarcode: () -> Unit,
@@ -79,10 +93,14 @@ public fun CatalogScreen(
         onOpenExemplars = onOpenExemplars,
         onCreateEntry = onCreateEntry,
         onOpenIncomplete = onOpenIncomplete,
-        onOpenSearch = onOpenSearch,
+        onOpenSearch = viewModel::onOpenSearch,
         onOpenCollections = onOpenCollections,
         onOpenDuplicates = onOpenDuplicates,
         onOpenBarcode = onOpenBarcode,
+        onCloseSearch = viewModel::onCloseSearch,
+        onClearSearch = viewModel::onClearSearch,
+        onQueryChange = viewModel::onQueryChange,
+        onAdvancedSearch = onAdvancedSearch,
         modifier = modifier,
     )
 }
@@ -99,6 +117,10 @@ internal fun CatalogContent(
     onOpenCollections: () -> Unit = {},
     onOpenDuplicates: () -> Unit = {},
     onOpenBarcode: () -> Unit = {},
+    onCloseSearch: () -> Unit = {},
+    onClearSearch: () -> Unit = {},
+    onQueryChange: (String) -> Unit = {},
+    onAdvancedSearch: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -114,25 +136,50 @@ internal fun CatalogContent(
                 .padding(padding)
                 .padding(horizontal = 16.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.catalog_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(top = 12.dp, bottom = 4.dp),
+            // Aberta a pesquisa, o campo toma o lugar da linha do título (D-06): empilhar
+            // as duas linhas tiraria altura da lista justamente com o teclado aberto.
+            val magnifierFocus = remember { FocusRequester() }
+            var searchWasOpen by remember { mutableStateOf(false) }
+            LaunchedEffect(state.searchOpen) {
+                if (state.searchOpen) {
+                    searchWasOpen = true
+                } else if (searchWasOpen) {
+                    searchWasOpen = false
+                    magnifierFocus.requestFocus()
+                }
+            }
+            if (state.searchOpen) {
+                CatalogSearchField(
+                    query = state.query,
+                    onQueryChange = onQueryChange,
+                    onClearSearch = onClearSearch,
+                    onCloseSearch = onCloseSearch,
+                    onAdvancedSearch = onAdvancedSearch,
+                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
                 )
-                IconButton(
-                    onClick = onOpenSearch,
-                    modifier = Modifier.padding(top = 12.dp),
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        Icons.Filled.Search,
-                        contentDescription = stringResource(R.string.search_open),
+                    Text(
+                        text = stringResource(R.string.catalog_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(top = 12.dp, bottom = 4.dp),
                     )
+                    IconButton(
+                        onClick = onOpenSearch,
+                        modifier = Modifier
+                            .padding(top = 12.dp)
+                            .focusRequester(magnifierFocus),
+                    ) {
+                        Icon(
+                            Icons.Filled.Search,
+                            contentDescription = stringResource(R.string.search_open),
+                        )
+                    }
                 }
             }
             // Atalhos numa linha própria: no cabeçalho eles não cabiam e «Duplicados»
@@ -170,6 +217,9 @@ internal fun CatalogContent(
             }
 
             when {
+                // Nenhum resultado é estado próprio (D-07): o campo e o termo continuam
+                // acima, e a mensagem ocupa o lugar da grade, não o do acervo vazio.
+                state.noResults -> NoResults(onClearSearch = onClearSearch)
                 state.isEmpty -> EmptyCatalog()
                 else -> AdaptiveGrid(
                     // Cartão do acervo tem miniatura e três linhas de texto: 280 dp de
@@ -188,6 +238,71 @@ internal fun CatalogContent(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Campo de pesquisa inline (spec 011, FR-901–FR-905, D-06).
+ *
+ * Só existe enquanto `searchOpen`: encerrar devolve o cabeçalho normal, limpar esvazia o
+ * termo e mantém o campo aberto. A linha não passa de 720 dp para a leitura não se espalhar
+ * em média/expandida (FR-919).
+ */
+@Composable
+private fun CatalogSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClearSearch: () -> Unit,
+    onCloseSearch: () -> Unit,
+    onAdvancedSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val fieldFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) { fieldFocus.requestFocus() }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .widthIn(max = 720.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(
+            onClick = {
+                keyboard?.hide()
+                onCloseSearch()
+            },
+        ) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.catalog_search_close),
+            )
+        }
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier
+                .weight(1f)
+                .focusRequester(fieldFocus),
+            singleLine = true,
+            placeholder = { Text(stringResource(R.string.search_hint)) },
+        )
+        // O botão só existe com termo digitado; limpar não fecha nem tira o foco do campo.
+        if (query.isNotEmpty()) {
+            IconButton(onClick = onClearSearch) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.catalog_search_clear),
+                )
+            }
+        }
+        // «Busca avançada» (FR-938): único caminho para filtros, ordenação e modos da
+        // tela Busca desde que a lupa passou a abrir o campo inline (D-02, FR-922).
+        IconButton(onClick = onAdvancedSearch) {
+            Icon(
+                Icons.Filled.FilterList,
+                contentDescription = stringResource(R.string.catalog_search_advanced),
+            )
         }
     }
 }
@@ -317,6 +432,51 @@ private fun variantPhotoDescription(variant: VariantSummary): String =
             variant.releaseYear?.toString(),
         ).joinToString(" · "),
     )
+
+/**
+ * Nenhum resultado para o termo (spec 011, FR-917, D-07).
+ *
+ * Rola dentro de si para continuar alcançável com o teclado aberto e em altura reduzida.
+ * Título e dica ficam num nó só para o leitor de tela; a ação de limpar tem rótulo próprio.
+ */
+@Composable
+private fun NoResults(onClearSearch: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(24.dp),
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+            ) {
+                Text(
+                    text = stringResource(R.string.catalog_search_empty_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = stringResource(R.string.catalog_search_empty_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            TextButton(
+                onClick = onClearSearch,
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                Text(stringResource(R.string.catalog_search_clear))
+            }
+        }
+    }
+}
 
 @Composable
 private fun EmptyCatalog() {

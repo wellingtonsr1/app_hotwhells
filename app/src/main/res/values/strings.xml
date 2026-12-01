@@ -67,6 +67,12 @@
         <item quantity="other">%1$d exemplares</item>
     </plurals>
     <string name="catalog_empty_hint">Toque em + Mini para cadastrar a primeira. Depois, toque na variante para registrar um exemplar.</string>
+    <!-- Pesquisa integrada ao Catálogo (spec 011, FR-904, FR-912, FR-938). -->
+    <string name="catalog_search_clear">Limpar pesquisa</string>
+    <string name="catalog_search_close">Encerrar pesquisa</string>
+    <string name="catalog_search_advanced">Busca avançada</string>
+    <string name="catalog_search_empty_title">Nenhum item encontrado</string>
+    <string name="catalog_search_empty_hint">Ajuste o termo ou limpe a pesquisa.</string>
     <string name="create_entry_title">Nova miniatura</string>
     <string name="create_entry_hint">Só fabricante e modelo são obrigatórios. Na próxima tela você informa a variante, o exemplar e as fotos.</string>
     <string name="create_entry_manufacturer">Fabricante</string>
