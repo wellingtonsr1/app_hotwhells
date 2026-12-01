@@ -67,7 +67,7 @@ O comportamento desejado é o oposto: a lupa revela um campo de pesquisa **na pr
 
 ### D-04 — Pesquisa dinâmica: filtra a cada caractere, sem confirmação
 
-**Decisão**: a pesquisa é **incremental e em tempo real**. A filtragem começa no primeiro caractere e a listagem é recalculada a cada novo caractere ou remoção, sem Enter, botão de pesquisar ou confirmação. O mecanismo de debounce existente pode ser reutilizado, mas apenas se necessário para preservar o desempenho; o intervalo deve ser curto o bastante para a atualização ser percebida como imediata. A lista deve evitar piscadas e, quando possível, preservar a posição de rolagem.
+**Decisão**: a pesquisa é **incremental e em tempo real**. A filtragem começa no primeiro caractere e a listagem é recalculada a cada novo caractere ou remoção, sem Enter, botão de pesquisar ou confirmação. O mecanismo de debounce existente é reutilizado com intervalo de **no máximo 150 ms**, ajustável para baixo por medição (FR-936). A lista MUST NOT passar por estado intermediário entre dois termos e MUST preservar a rolagem em **100% dos refinos em que o primeiro item visível continuar no conjunto filtrado**; quando ele deixar de existir, a lista volta ao topo sem animação (FR-937).
 
 **Por quê**: RF13–RF20 e CA13–CA17 pedem resposta a cada caractere, termos parciais e sensação de fluidez. Consultar a cada tecla sem cuidado pode gerar consultas excessivas; ignorar o debounce existente pode duplicar a lógica. A decisão equilibra as duas exigências.
 
@@ -173,7 +173,7 @@ A pesquisa integrada funciona em janela compacta (a partir de 360 dp), média e 
 - Processo encerrado em segundo plano: ao reabrir, o Catálogo volta ao estado normal; o termo não é persistido entre sessões.
 - Toque duplo na lupa: o campo não abre duas vezes nem empilha entradas de navegação.
 - Voltar do detalhe: o Catálogo mantém a pesquisa; voltar novamente a partir do Catálogo não cria ciclo.
-- Rolagem: ao refinar a lista, a posição de rolagem é preservada quando possível; se o item atual deixar de existir, a lista volta ao topo sem piscar.
+- Rolagem: ao refinar a lista, a posição de rolagem é preservada em 100% dos casos em que o primeiro item visível continua no conjunto filtrado; se ele deixar de existir, a lista volta ao topo sem animação e sem estado intermediário.
 - Teclado aberto em janela compacta: o campo não fica coberto; a lista permanece rolável e o teclado continua disponível.
 - TalkBack/D-pad: o foco entra no campo ao abrir, as ações têm rótulo e o foco volta à lupa ao encerrar.
 
@@ -204,15 +204,15 @@ A pesquisa integrada funciona em janela compacta (a partir de 360 dp), média e 
 ### Pesquisa dinâmica e incremental (Live Search)
 
 - **FR-928**: A filtragem MUST começar assim que o usuário digitar o primeiro caractere (RF13).
-- **FR-929**: Cada novo caractere digitado MUST atualizar imediatamente os resultados apresentados (RF14).
+- **FR-929**: Cada novo caractere digitado MUST atualizar imediatamente os resultados apresentados, na própria tela e sem ação adicional (RF14; ver FR-908 e FR-932).
 - **FR-930**: A lista MUST ser progressivamente reduzida conforme o termo aumenta e os critérios são refinados (RF15).
 - **FR-931**: A remoção de caracteres MUST recalcular e ampliar novamente os resultados correspondentes (RF16).
 - **FR-932**: A pesquisa MUST funcionar sem pressionar Enter, tocar em pesquisar ou confirmar a operação (RF17).
-- **FR-933**: A atualização MUST ocorrer na própria tela Catálogo, sem navegação para outra tela (RF18).
+- **FR-933**: A atualização MUST ocorrer na própria tela Catálogo, sem navegação para outra tela em momento algum da pesquisa (RF18; ver FR-901 e FR-902).
 - **FR-934**: A pesquisa MUST aceitar termos parciais, sem exigir correspondência exata (RF19).
-- **FR-935**: A pesquisa MUST respeitar os critérios de busca já existentes no aplicativo (RF20).
-- **FR-936**: O debounce existente MUST ser reutilizado ou ajustado apenas se necessário para preservar o desempenho, sem prejudicar a percepção de resposta imediata; consultas desnecessárias ou excessivas ao banco MUST ser evitadas.
-- **FR-937**: A atualização MUST evitar piscadas e atualizações visuais desnecessárias; a posição de rolagem MUST ser preservada quando possível e o teclado MUST permanecer disponível enquanto o usuário digita.
+- **FR-935**: A correspondência textual MUST ser a mesma já usada pela tela Busca — termo parcial, sem acento, prefixo —, sem critério de busca próprio da feature (RF20; ver FR-907).
+- **FR-936**: O debounce MUST ser de **no máximo 150 ms** — valor inicial, curto o bastante para a atualização ser percebida como imediata e longo o bastante para agrupar teclas rápidas — e MUST ser reduzido ou removido quando a medição de NFR-901/SC-909 indicar latência acima da meta. Dentro da janela do debounce MUST NOT haver consulta por caractere, e a consulta anterior MUST ser cancelada quando um novo termo chega (NFR-905).
+- **FR-937**: A atualização MUST evitar piscadas: **0 estados intermediários** de carregamento, de lista vazia ou de «nenhum resultado» entre dois termos — a lista anterior permanece até o novo conjunto chegar. A rolagem MUST ser preservada em **100% dos refinos em que o primeiro item visível continuar no conjunto filtrado**; quando ele deixar de existir, a lista MUST voltar ao topo **sem animação** e sem estado intermediário. O campo MUST manter o foco e o teclado disponível em **100% das digitações** (Art. IV.7).
 
 ### Interface, acessibilidade e adaptação
 
@@ -237,11 +237,11 @@ A pesquisa integrada funciona em janela compacta (a partir de 360 dp), média e 
 ### Requisitos não funcionais
 
 - **NFR-901**: Os resultados MUST aparecer em até 300 ms para o volume de referência de 10.000 exemplares, sem bloquear a thread principal (meta provisória de R.7, a confirmar com medição).
-- **NFR-902**: A digitação MUST NOT causar perda de caracteres, travamento perceptível ou atualização da lista em saltos que escondam o campo.
+- **NFR-902**: A digitação MUST NOT causar perda de caracteres, travamento perceptível ou atualização da lista em saltos que escondam o campo. Critério verificável: a inserção contínua de **20 caracteres** MUST resultar no termo completo no campo (**0 caracteres perdidos**), com **0 passagens por estado vazio ou de carregamento** e **nenhum bloqueio da thread principal superior a 100 ms** durante a digitação.
 - **NFR-903**: Tudo MUST funcionar offline, sem permissão nova e sem telemetria (Art. VI.10).
 - **NFR-904**: Abrir, limpar e encerrar a pesquisa MUST NOT criar entradas adicionais no histórico de navegação.
 - **NFR-905**: O número de consultas durante uma digitação MUST ser limitado (por debounce ou cancelamento de consultas anteriores), sem consultas por caractere quando o mecanismo existente já as evita.
-- **NFR-906**: A interface MUST permanecer fluida durante a digitação contínua, sem piscadas, saltos de rolagem desnecessários ou perda do foco do campo.
+- **NFR-906**: A interface MUST permanecer fluida durante a digitação contínua: **0 piscadas** (nenhum estado intermediário), **0 saltos de rolagem** quando o primeiro item visível continua no conjunto e **0 perdas de foco** do campo; o bloqueio da thread principal MUST NOT exceder 100 ms por caractere (NFR-902).
 
 ### Key Entities
 
@@ -275,8 +275,8 @@ A pesquisa integrada funciona em janela compacta (a partir de 360 dp), média e 
 - **SC-912**: Ao digitar caracteres adicionais, os resultados são atualizados progressivamente em 100% dos casos (CA14).
 - **SC-913**: Ao apagar caracteres, os resultados são recalculados e ampliados em 100% dos casos (CA15).
 - **SC-914**: A pesquisa funciona sem pressionar Enter em 100% dos casos (CA16).
-- **SC-915**: A interface permanece fluida durante a digitação contínua, sem travar ou perder caracteres (CA17).
-- **SC-916**: A atualização evita piscadas, preserva a rolagem quando possível e mantém o teclado disponível durante a digitação.
+- **SC-915**: Em digitação contínua de 20 caracteres, **0 caracteres perdidos**, **0 estados vazios ou de carregamento intermediários** e nenhum bloqueio da thread principal acima de 100 ms (CA17, NFR-902).
+- **SC-916**: **100%** dos refinos preservam a rolagem quando o primeiro item visível continua no conjunto filtrado; quando ele deixa de existir, a lista volta ao topo sem animação; **0 piscadas**; o campo mantém foco e teclado em **100%** das digitações (FR-937, NFR-906).
 - **SC-917**: 100% dos acionamentos de «Busca avançada» abrem a tela Busca existente a partir do Catálogo, com filtros, ordenação e modos de visualização disponíveis, e 0 regressões no comportamento dessa tela (FR-938, FR-922).
 
 ## Assumptions
@@ -300,7 +300,7 @@ A pesquisa integrada funciona em janela compacta (a partir de 360 dp), média e 
 | Consultas excessivas a cada tecla | Desempenho e consumo | Reutilizar o debounce/cancelamento existente; limitar consultas e medir (FR-936, NFR-905) |
 | Debounce longo demais | Sensação de atraso e perda do tempo real | Intervalo curto, ajustado por medição; teste de percepção (D-04, SC-915) |
 | O Catálogo lista variantes e o mecanismo de busca devolve correspondências por exemplar/variante | Resultado com formato diferente do item do Catálogo | Mapear as correspondências para os itens da listagem existente, sem criar cartão novo (D-03, FR-911) |
-| Atualização da lista a cada caractere | Piscadas e saltos de rolagem | Atualização estável, preservação de rolagem quando possível (FR-937, SC-916) |
+| Atualização da lista a cada caractere | Piscadas e saltos de rolagem | Atualização estável: 0 estados intermediários e rolagem preservada em 100% dos refinos com o primeiro item visível mantido (FR-937, SC-916) |
 | Foco e teclado em janela compacta | Campo coberto ou lista inacessível | Teste instrumentado com teclado/IME e insets (FR-921) |
 | Recriação de janela/rotação | Termo e resultados perdidos | Estado preservado e teste de recriação (FR-905) |
 | Alteração no cabeçalho do Catálogo | Regressão visual fora da pesquisa | Campo só visível durante a pesquisa; testes de regressão da tela normal (FR-925) |
@@ -326,7 +326,7 @@ A pesquisa integrada funciona em janela compacta (a partir de 360 dp), média e 
 3. **Consulta**: restringir a listagem de variantes pelas correspondências do mecanismo de busca, reutilizando a consulta existente; quando não houver termo, manter o caminho atual sem alteração. Não acrescentar filtros, ordenação ou modos de visualização ao Catálogo.
 4. **Tempo real**: reutilizar o debounce/cancelamento existente, ajustando o intervalo apenas se necessário; garantir atualização a cada caractere (inclusive o primeiro), refino progressivo e ampliação ao apagar, sem Enter.
 5. **Interface**: integrar o campo à área superior do Catálogo, com limpar e encerrar, foco, rótulos e alvos de 48 dp; manter a listagem e o item existentes.
-6. **Estabilidade visual**: evitar piscadas, preservar a rolagem quando possível e manter o teclado disponível durante a digitação.
+6. **Estabilidade visual**: 0 estados intermediários entre termos, rolagem preservada em 100% dos refinos com o primeiro item visível mantido (ao desaparecer, topo sem animação) e teclado disponível durante toda a digitação (FR-937).
 7. **Estados**: mensagem de nenhum resultado distinta do acervo vazio; restaurar a listagem ao limpar; esconder o campo ao encerrar.
 8. **Preservação**: manter a tela Busca e suas rotas, com filtros, ordenação e modos de visualização intactos; remover apenas a navegação da lupa do Catálogo para ela.
 9. **Testes**: ativação, primeiro caractere, digitação/refino, remoção/ampliação, ausência de Enter, nenhum resultado, limpeza, restauração, abertura de detalhe, navegação inferior, temas, classes de janela, recriação e regressão da Busca.
