@@ -45,14 +45,15 @@ O comportamento desejado é o oposto: a lupa revela um campo de pesquisa **na pr
 
 **Se o produto quiser filtros no Catálogo**: é uma decisão de escopo separada, que deve ser registrada e especificada antes de implementar; esta spec não a presume. Se o Catálogo vier a ter filtros ativos, o termo deve ser combinado com eles.
 
-### D-02 — A lupa alterna o campo; limpar e encerrar são ações distintas
+### D-02 — A lupa alterna o campo; limpar, encerrar e «Busca avançada» são ações distintas
 
-**Decisão**: tocar na lupa **revela** o campo de pesquisa na área superior do Catálogo e coloca o foco nele. O campo tem duas ações separadas:
+**Decisão**: tocar na lupa **revela** o campo de pesquisa na área superior do Catálogo e coloca o foco nele. O campo tem três ações separadas:
 
 - **Limpar** apaga o termo e devolve a listagem normal, mantendo o campo aberto e o teclado disponível;
-- **Encerrar** (fechar/voltar) esconde o campo, encerra a pesquisa e devolve o cabeçalho normal do Catálogo.
+- **Encerrar** (fechar/voltar) esconde o campo, encerra a pesquisa e devolve o cabeçalho normal do Catálogo;
+- **Busca avançada** (FR-938) abre a tela Busca existente, com filtros, ordenação e modos de visualização intactos, para quem precisa desses recursos.
 
-**Por quê**: RF07/RF12 e CA07/CA12 pedem limpar e encerrar como comportamentos distintos. Uma única ação ambígua faria o usuário perder o campo ao limpar o texto.
+**Por quê**: RF07/RF12 e CA07/CA12 pedem limpar e encerrar como comportamentos distintos. Uma única ação ambígua faria o usuário perder o campo ao limpar o texto. Como a lupa deixa de ser o ponto de entrada da tela Busca (FR-901, FR-902), «Busca avançada» é o caminho explícito para os recursos que a pesquisa integrada não oferece, sem os duplicar no Catálogo (FR-910, FR-922).
 
 **Alternativa documentada e não adotada**: campo de pesquisa sempre visível no Catálogo. Rejeitada por acrescentar altura permanente e alterar a aparência normal da tela fora da pesquisa.
 
@@ -105,7 +106,7 @@ O colecionador pesquisa no Catálogo e vê os resultados na grade de itens que j
 
 **Why this priority**: o pedido exige preservar filtros, ordenação e modos de visualização; como esses recursos vivem na tela Busca, preservá-los significa mantê-los lá e não recriá-los no Catálogo. Duplicá-los ampliaria o escopo e criaria duas superfícies concorrentes.
 
-**Independent Test**: conferir que os resultados do Catálogo usam a grade e o cartão do Catálogo; abrir a tela Busca e conferir que filtros, ordenação e modos de visualização continuam funcionando; conferir que o Catálogo não ganhou controles de filtro/ordenação/modo.
+**Independent Test**: conferir que os resultados do Catálogo usam a grade e o cartão do Catálogo; acionar «Busca avançada» e conferir que a tela Busca existente abre; abrir a tela Busca e conferir que filtros, ordenação e modos de visualização continuam funcionando; conferir que o Catálogo não ganhou controles de filtro/ordenação/modo.
 
 **Acceptance Scenarios**:
 
@@ -114,6 +115,7 @@ O colecionador pesquisa no Catálogo e vê os resultados na grade de itens que j
 3. **Given** o Catálogo após a feature, **When** o usuário procura controles de filtro, ordenação ou modo de visualização, **Then** eles não foram acrescentados ao Catálogo; continuam na tela Busca.
 4. **Given** uma pesquisa em andamento, **When** o usuário limpa o termo, **Then** a listagem normal do Catálogo volta; se o Catálogo vier a ter filtros ativos, eles devem ser respeitados.
 5. **Given** um item adicionado, editado, arquivado ou excluído durante a pesquisa, **When** a listagem é atualizada, **Then** o novo estado aparece sem recarregar manualmente.
+6. **Given** o campo de pesquisa aberto, **When** o usuário aciona «Busca avançada», **Then** a tela Busca existente é aberta e seus filtros, ordenação e modos de visualização continuam disponíveis e intactos (FR-938).
 
 ---
 
@@ -230,6 +232,7 @@ A pesquisa integrada funciona em janela compacta (a partir de 360 dp), média e 
 - **FR-925**: As funcionalidades existentes do Catálogo MUST permanecer intactas: exibição de miniaturas, imagens, informações, navegação para detalhes, atualização após inclusão/edição/exclusão, temas claro e escuro e navegação inferior. Os filtros, a ordenação e os modos de visualização existentes MUST permanecer na tela Busca.
 - **FR-926**: Todo texto visível MUST estar em pt-BR nos recursos de texto localizáveis do aplicativo, sem texto de interface fixo no código.
 - **FR-927**: Os testes existentes MUST continuar verdes; nenhum teste MUST ser removido, ignorado ou afrouxado (Art. V.4).
+- **FR-938**: Como a lupa deixa de navegar para a tela Busca (FR-901, FR-902), o campo de pesquisa do Catálogo MUST oferecer uma ação explícita de **«Busca avançada»** que abre a tela Busca existente, de modo que seus filtros, ordenação e modos de visualização permaneçam alcançáveis a partir do Catálogo (FR-910, FR-922); essa ação MUST NOT alterar o estado, os controles ou o comportamento da tela Busca e MUST ter rótulo semântico e alvo de toque de no mínimo 48 dp (Art. IV.6).
 
 ### Requisitos não funcionais
 
@@ -274,13 +277,14 @@ A pesquisa integrada funciona em janela compacta (a partir de 360 dp), média e 
 - **SC-914**: A pesquisa funciona sem pressionar Enter em 100% dos casos (CA16).
 - **SC-915**: A interface permanece fluida durante a digitação contínua, sem travar ou perder caracteres (CA17).
 - **SC-916**: A atualização evita piscadas, preserva a rolagem quando possível e mantém o teclado disponível durante a digitação.
+- **SC-917**: 100% dos acionamentos de «Busca avançada» abrem a tela Busca existente a partir do Catálogo, com filtros, ordenação e modos de visualização disponíveis, e 0 regressões no comportamento dessa tela (FR-938, FR-922).
 
 ## Assumptions
 
 - **Entrada**: a lupa da tela Catálogo é o único ponto de entrada da pesquisa no Catálogo; não há outro campo de busca embutido hoje.
 - **Formato dos itens**: o Catálogo lista variantes; os resultados da pesquisa continuam sendo itens do Catálogo (variantes), não uma lista de exemplares como a da tela Busca.
 - **Controles**: o Catálogo não tem filtros, ordenação nem modos de visualização hoje; esses recursos permanecem na tela Busca e não são duplicados (D-01).
-- **Campo**: o campo aparece na área superior do Catálogo, alternado pela lupa, com ações separadas de limpar e encerrar (D-02).
+- **Campo**: o campo aparece na área superior do Catálogo, alternado pela lupa, com ações separadas de limpar e encerrar (D-02) e com «Busca avançada» (FR-938).
 - **Estado**: o termo é estado de sessão; sobrevive a rotação/recriação de janela, mas não é persistido entre sessões do aplicativo.
 - **Tela Busca**: permanece no aplicativo e em suas rotas para os demais fluxos; apenas a lupa do Catálogo deixa de navegar para ela.
 - **Navegação de resultados**: tocar num resultado mantém o destino de detalhe já usado pelo Catálogo (a tela do modelo); nenhuma rota nova é criada.
@@ -312,6 +316,7 @@ A pesquisa integrada funciona em janela compacta (a partir de 360 dp), média e 
 | FR-928–FR-937 | Art. II.5, IV.4, VII.10, R.7 | Testes de primeiro caractere, refino, remoção, ausência de Enter, parcial, fluidez, debounce e rolagem |
 | FR-915–FR-921 | Art. VII.5, VII.7, VII.8, VII.10 | Testes responsivos e de acessibilidade nas classes de janela |
 | FR-922–FR-927 | Art. II.5, V.4, V.10 | Suíte de regressão do Catálogo e da Busca; `git diff` |
+| FR-938 | Art. II.5, IV.6, VII.10 | Teste instrumentado da ação «Busca avançada» e da abertura da tela Busca; `SearchScreenTest` verde |
 | NFR-901–NFR-906 | R.7, V.8 | Medição reproduzível registrada |
 
 ## Plano preliminar de implementação *(detalhamento na fase `/speckit-plan`)*

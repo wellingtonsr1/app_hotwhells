@@ -39,7 +39,7 @@ Quatro frentes, todas verificadas no código:
 
 **Constraints**: offline (VI.10); pt-BR com textos em `strings.xml` (IV.1, FR-926); sem esquema, migração, `applicationId` ou dependência (FR-924); suíte existente verde sem afrouxar testes (FR-927, V.4); classes de janela compacta/média/expandida (VII.2, VII.14); toque mínimo 48 dp e TalkBack (IV.6, VII.10); estado preservado em rotação/recriação de janela, mas não entre sessões (FR-905 e edge case de processo encerrado)
 
-**Scale/Scope**: 37 FRs, 6 NFRs, 16 SCs; **3 arquivos de produção** (`CatalogViewModel.kt`, `CatalogScreen.kt`, `AppNavHost.kt`) + `strings.xml`; **2 arquivos de teste** novos/estendidos (`CatalogSearchViewModelTest.kt` em JVM e `CatalogSearchScreenTest.kt` instrumentado); `SearchScreen.kt`, `SearchViewModel.kt`, `SearchRepository*` e o banco **não mudam**
+**Scale/Scope**: 37 FRs, 6 NFRs, 16 SCs; **3 arquivos de produção** (`CatalogViewModel.kt`, `CatalogScreen.kt`, `AppNavHost.kt`) + `strings.xml`; **4 arquivos de teste** novos/estendidos — `CatalogSearchViewModelTest.kt` em JVM e `CatalogSearchScreenTest.kt`, `CatalogSearchFlowTest.kt` e `CatalogSearchPerformanceTest.kt` instrumentados — mais os dublês em `CatalogSearchFakes.kt`; `SearchScreen.kt`, `SearchViewModel.kt`, `SearchRepository*` e o banco **não mudam**
 
 ## Constitution Check
 
@@ -90,10 +90,14 @@ app/src/main/java/br/com/diecastcollector/
 ├── navigation/AppNavHost.kt  # lupa deixa de navegar; + onAdvancedSearch para a rota existente
 app/src/main/res/values/strings.xml  # + textos do campo, ações e nenhum resultado
 app/src/test/java/br/com/diecastcollector/feature/catalog/
-└── CatalogSearchViewModelTest.kt    # NOVO: filtro, debounce, limpar/encerrar, reatividade
-app/src/androidTest/java/br/com/diecastcollector/feature/catalog/
-├── CatalogSearchScreenTest.kt       # NOVO: campo, ações, nenhum resultado, classes de janela
-└── CatalogScreenTest.kt             # inalterado na assinatura; cobre a regressão do estado fechado
+├── CatalogSearchViewModelTest.kt    # NOVO: filtro, debounce, limpar/encerrar, reatividade
+└── CatalogSearchFakes.kt            # NOVO: FakeVariantRepository, FakeCarModelRepository, FakeSearchRepository
+app/src/androidTest/java/br/com/diecastcollector/
+├── CatalogSearchFlowTest.kt         # NOVO: resultado → detalhe, volta preservando termo, navegação inferior
+└── feature/catalog/
+    ├── CatalogSearchScreenTest.kt       # NOVO: campo, ações, nenhum resultado, classes de janela
+    ├── CatalogSearchPerformanceTest.kt  # NOVO: medição de NFR-901 com 10.000 exemplares
+    └── CatalogScreenTest.kt             # inalterado na assinatura; cobre a regressão do estado fechado
 ```
 
 **Structure Decision**: mantém a arquitetura atual (II.1–II.4, VII.13). A feature fica no módulo de feature já existente (`feature/catalog`), porque compartilha estado, listagem e navegação com o Catálogo. Nenhum módulo, rota ou tela nova. A tela Busca e o mecanismo de busca permanecem onde estão.
@@ -122,7 +126,7 @@ com `CATALOG_SEARCH_LIMIT = 20_000` — acima do volume de referência de 10.000
 
 **Fato verificado no código (2026-12-01)**: a lupa do Catálogo é o **único** ponto de entrada da tela Busca em produção (`AppNavHost.kt:426`); não há aba, atalho ou outro `navigate(Destination.Search.route)`. Se a lupa passar a abrir o campo inline e essa navegação for simplesmente removida, a tela Busca — com filtros, ordenação e modos de visualização — fica inalcançável. Isso contraria FR-922 e a própria justificativa da D-01 da spec.
 
-**Decisão**: o campo inline ganha uma ação **«Busca avançada»** (ícone `Icons.Filled.FilterList`, content description `catalog_search_advanced`). Ela chama `onAdvancedSearch`, que o `AppNavHost` liga à rota existente `Destination.Search.route`. A tela Busca, seu ViewModel, seus filtros, sua ordenação e seus modos **não mudam**.
+**Decisão**: o campo inline ganha uma ação **«Busca avançada»** — **FR-938**, requisito de primeira classe na spec — (ícone `Icons.Filled.FilterList`, já disponível por `material-icons-extended`, content description `catalog_search_advanced`). Ela chama `onAdvancedSearch`, que o `AppNavHost` liga à rota existente `Destination.Search.route`. A tela Busca, seu ViewModel, seus filtros, sua ordenação e seus modos **não mudam**.
 
 **Por que essa é a menor alteração**: um `IconButton` de 48 dp no campo, um callback e uma string. Não move filtros para o Catálogo, não duplica controles e não cria rota. Preserva o comportamento atual da Busca e dá ao usuário um caminho explícito para os recursos que a busca inline não oferece.
 
@@ -418,7 +422,7 @@ variants + incomplete + query + searchOpen + ids
 |---|---|---|
 | `catalog_search_clear` | Limpar pesquisa | nova |
 | `catalog_search_close` | Encerrar pesquisa | nova |
-| `catalog_search_advanced` | Busca avançada | nova |
+| `catalog_search_advanced` | Busca avançada | nova (FR-938) |
 | `catalog_search_empty_title` | Nenhum item encontrado | nova |
 | `catalog_search_empty_hint` | Ajuste o termo ou limpe a pesquisa. | nova |
 | `search_hint` | Nome, série, coleção ou código | reutilizada (placeholder) |
@@ -449,6 +453,11 @@ Nenhum texto literal em Composable (FR-926).
 | `consultaRefeitaQuandoAcervoMuda` | US2/edge: a lista reemite e o conjunto de ids é recalculado |
 | `preservaOrdemDoCatalogo` | FR-911: a lista filtrada mantém a ordem relativa original |
 | `semResultadosNaoZeraContagemDeIncompletos` | FR-925: `incompleteCount` continua disponível |
+| `termoSoComEspacosTratadoComoVazio` | Edge case/FR-909: `"   "` é branco, a lista completa volta e `noResults` fica `false` |
+| `termoSemTokenNaoQuebra` | FR-934/FR-936: termo só de pontuação (`-*`) dá lista vazia com `noResults`, sem exceção |
+| `termoMuitoLongoNaoQuebra` | Edge case: 500 caracteres produzem estado válido, sem quebrar a tela nem a consulta |
+| `itemForaDaListaNaoEReintroduzido` | FR-913: id de variante arquivada devolvido pelo fake não é reintroduzido na listagem |
+| `processoEncerradoVoltaAoEstadoNormal` | Edge case/D-03: novo `CatalogViewModel` nasce com `query` vazia e `searchOpen = false`; o termo não persiste entre sessões |
 
 Fakes: `FakeVariantRepository` com `MutableStateFlow<List<VariantSummary>>`, `FakeCarModelRepository` com `flowOf(emptyList())` e `FakeSearchRepository` com mapa `termo → ids` e contador de chamadas. Usar `runTest`, `Dispatchers.setMain(StandardTestDispatcher)` e coleta em `backgroundScope` para ativar o `stateIn`.
 
@@ -457,21 +466,50 @@ Fakes: `FakeVariantRepository` com `MutableStateFlow<List<VariantSummary>>`, `Fa
 | Teste | Cobre |
 |---|---|
 | `lupaAbreCampoEFoca` | FR-901/FR-916: campo visível, título oculto, foco no campo |
+| `listaFiltradaEApresentada` | FR-911: com estado filtrado, a grade apresenta só os itens correspondentes (o filtro em si é provado em `CatalogSearchViewModelTest`) |
+| `refinoEAmpliacaoSaoRenderizados` | FR-911: listas menores e maiores são apresentadas corretamente (o refino e a ampliação são provados em `CatalogSearchViewModelTest`) |
+| `semBotaoDeConfirmacao` | FR-932: o campo não expõe botão nem gesto de confirmação — digitar já apresenta o resultado |
 | `limparMantemCampoVisivel` | FR-904: X limpa e o campo continua |
 | `encerrarEscondeCampo` | FR-904: ← fecha e o título volta |
-| `buscaAvancadaDisparaCallback` | FR-922/D-02: ação abre a tela Busca existente |
+| `buscaAvancadaDisparaCallback` | FR-938/FR-922/D-02: ação abre a tela Busca existente sem alterar seu estado |
+| `catalogoNaoTemControlesDeFiltro` | FR-910/FR-938: filtros/ordenação/modos continuam só na Busca, alcançáveis por «Busca avançada» |
 | `semResultadosMostraMensagemPropria` | FR-912: texto novo, distinto de `catalog_empty_title` |
 | `acervoVazioSemTermoMantemEstadoVazio` | Regressão do estado vazio |
 | `resultadoUsaCartaoDoCatalogo` | FR-911: `CatalogTags.CARD` e nome do modelo; sem cartão da Busca |
+| `resultadoNaoUsaCartaoDaBusca` | FR-911/D-03: nenhuma apresentação da tela Busca na listagem |
 | `itemAbreDestinoDoCatalogo` | FR-914: callback recebe a variante correta |
-| `acoesTemAlvoDe48Dp` | FR-916: limites dos ícones |
+| `acoesTemAlvoDe48DpEFocoVoltaALupa` | FR-916: limites dos alvos e foco de volta à lupa ao encerrar |
 | `rolagemPreservadaAoRefinar` | FR-937/SC-916: rolar até um item e filtrar mantendo-o visível |
-| `compactaMediaExpandidaSemCorte` | FR-918/SC-908: 360/700/1.000 dp, sem rolagem horizontal |
+| `listaNaoPiscaAoTrocarTermo` | FR-937/SC-916: a lista anterior permanece até o novo conjunto chegar |
+| `compactaMediaExpandidaSemCorte` | FR-918/FR-919/SC-908: 360/700/1.000 dp, sem rolagem horizontal; campo ≤ 720 dp |
 | `fonteDobradaETemaEscuro` | FR-920: campo, ícones e mensagem legíveis |
 | `paisagemComTecladoMantemListaAlcancavel` | FR-921: altura reduzida; campo e resultados alcançáveis |
+| `digitacaoRapidaNaoPerdeCaracteres` | NFR-902: 20 caracteres em sequência, termo completo no campo, sem caractere perdido |
+| `toqueDuploNaLupaNaoDuplicaCampoNemHistorico` | FR-901/edge: uma única abertura do campo, sem entrada extra de histórico |
+| `mensagemDeNenhumResultadoTemSemantica` | FR-917: título e dica em semântica mesclada; «Limpar pesquisa» com rótulo próprio |
+| `resultadosMantemDescricaoSemantica` | FR-917: cada cartão preserva `catalog_thumbnail_photo`/`catalog_thumbnail_no_photo` durante a pesquisa |
 | `CatalogScreenTest` (existente) | Regressão: título, lupa, cartões e «Ver exemplares» no estado fechado |
 
 O teste de teclado/IME fica declarado como **não executado** se o emulador não permitir insets reais; nesse caso, a verificação é feita por `WindowSizeFrame` com altura reduzida e `performScrollTo`.
+
+### Fluxo e navegação (`:app`, instrumentado — `br.com.diecastcollector.CatalogSearchFlowTest`, pacote raiz)
+
+| Teste | Cobre |
+|---|---|
+| `resultadoAbreODetalheDoCatalogo` | FR-914: tocar no resultado abre `Destination.ModelDetail` daquele item |
+| `voltarPreservaTermoEResultados` | FR-905/FR-914: ao voltar, termo e resultados continuam |
+| `navegacaoInferiorVisivelDuranteAPesquisa` | FR-906/SC-906: a navegação inferior permanece visível e funcional |
+| `trocarDeAbaNaoDuplicaEntradasNoHistorico` | FR-906/NFR-904: alternar abas não empilha entradas |
+
+Usa o `AppNavHost` real (nenhuma rota nova) e cobre US3 de ponta a ponta; se o `AppNavHost` exigir Hilt, segue o padrão dos testes de fluxo já existentes no projeto.
+
+### Desempenho (NFR-901, SC-909 — `CatalogSearchPerformanceTest.kt`)
+
+| Teste | Cobre |
+|---|---|
+| `respostaDaPesquisaComDezMilExemplares` | NFR-901: consulta `variantIds` + atualização da lista com 10.000 exemplares em até 300 ms |
+
+Medição no emulador de referência (`hw_test`, API 36), com número, aparelho e data registrados; se a meta não for atingida, o valor de `SEARCH_DEBOUNCE_MS`/o pipeline é ajustado **por medição**, e se não houver medição a meta é declarada **não verificada** (V.8).
 
 ### Comandos
 
@@ -480,6 +518,10 @@ JAVA_HOME=.tools/jdk-17 ./gradlew :app:testDebugUnitTest --tests '*CatalogSearch
 JAVA_HOME=.tools/jdk-17 ./gradlew :app:compileDebugKotlin
 JAVA_HOME=.tools/jdk-17 ./gradlew :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=br.com.diecastcollector.feature.catalog.CatalogSearchScreenTest
+JAVA_HOME=.tools/jdk-17 ./gradlew :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=br.com.diecastcollector.CatalogSearchFlowTest
+JAVA_HOME=.tools/jdk-17 ./gradlew :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=br.com.diecastcollector.feature.catalog.CatalogSearchPerformanceTest
 JAVA_HOME=.tools/jdk-17 ./gradlew :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=br.com.diecastcollector.feature.catalog.CatalogScreenTest
 JAVA_HOME=.tools/jdk-17 ./gradlew :app:connectedDebugAndroidTest \
