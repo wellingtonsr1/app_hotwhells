@@ -1557,4 +1557,34 @@ O `--rerun-tasks` foi usado porque a primeira execução de `SearchRepositoryTes
 
 Emulador `hw_test` (API 36) encerrado ao fim. Logs `build-logs/t915-emulador.log`, `build-logs/t915-t916.log`, `build-logs/t915-t916-run.log`, `build-logs/t915-t916-run2.log`; XML em `build-logs/t915-result.xml` e `build-logs/t916-result.xml`.
 
-**Limitações**: US4 (T917–T920) e o Polish (T921–T924) seguem abertos — janelas 360/700/1.000 dp, fonte 200%, paisagem e alvos de 48 dp não foram exercitados, e a medição de desempenho com 10.000 exemplares (T923) não existe. A verificação é por semântica no emulador; nenhuma avaliação visual foi feita.
+**Limitações daquele bloco (histórico)**: naquele momento US4 e o Polish seguiam abertos. A verificação é por semântica no emulador; nenhuma avaliação visual foi feita.
+
+### Fase 6 — US4, T917–T920 (2026-12-01)
+
+Quatro casos novos em `CatalogSearchScreenTest.kt`, com o fixture parametrizado por largura, altura, `fontScale` e tema (o `show()` antes fixava 360 dp).
+
+| Tarefa | Caso | Estado |
+|---|---|---|
+| T917 | `compactaMediaExpandidaSemCorte` — 360/700/1.000 dp, `assertWindowWidthClass`, 1/2/3 colunas, ações dentro da moldura, linha do campo ≤ 720 dp | **verde** |
+| T918 | `fonteDobradaETemaEscuro` — `fontScale = 2f` + `ThemeMode.DARK`, campo, termo, mensagem e alvos de 48 dp | **verde** |
+| T919 | `paisagemComTecladoMantemListaAlcancavel` — 700×360 dp, campo visível e `performScrollToIndex(6)` | **verde** (IME real declarado não executado) |
+| T920 | `acoesTemAlvoDe48DpEFocoVoltaALupa` — alvos de 48×48 dp e foco devolvido à lupa no encerrar | **verde** |
+
+**Dois defeitos reais encontrados pelos testes e corrigidos na tela**:
+
+1. Os `IconButton` mediam **40×40 dp** (padrão do Material 3), abaixo do alvo mínimo — passaram a `Modifier.size(48.dp)`. É o mesmo defeito já visto na spec 010, agora na barra de pesquisa.
+2. `Modifier.fillMaxWidth().widthIn(max = 720.dp)` **anulava** o limite de leitura: a linha do campo media **968 dp** numa janela de 1.000 dp. A ordem foi invertida (`widthIn` antes de `fillMaxWidth`) e o limite passou a valer.
+
+**Terceiro defeito real, e a causa do foco não voltar**: o retorno de foco à lupa falhava com `AssertionError: Failed to assert the following: (Focused = 'true')` no nó `ContentDescription = '[Buscar no acervo]'`, com `Focused = 'false'`. O diagnóstico que fechou o caso foi pedir foco **por ação de semântica** (`SemanticsActions.RequestFocus`) no mesmo nó e ver que também não focava: não era o momento do pedido nem o `FocusRequester`, era o alvo. O `IconButton` do Material 3 não entra na árvore de foco em **modo toque**, então o `FocusRequester` apontava para um nó que o dono do foco não reconhecia. Correção: `Modifier.focusRequester(magnifierFocus).focusable()` na lupa, com o pedido feito dentro do ramo em que ela existe. O mecanismo que ficou sem efeito foi removido: `withFrameNanos` (1 e 2 frames), pedido duplicado e `LocalFocusManager.clearFocus()` no encerrar — este último descartado com a classe verde sem ele. Nenhuma asserção foi afrouxada.
+
+| Comando | Saída |
+|---|---|
+| `:app:compileDebugAndroidTestKotlin` | `BUILD SUCCESSFUL in 29s`, `EXIT_COMPILE=0` |
+| `:app:connectedDebugAndroidTest …CatalogSearchScreenTest` (execução final, após T920) | `Starting 23 tests`, `BUILD SUCCESSFUL in 1m 58s`, `EXIT_US4_FINAL3=0`, XML `tests=23 failures=0 errors=0 skipped=0` |
+| `:app:connectedDebugAndroidTest …CatalogSearchScreenTest#acoesTemAlvoDe48DpEFocoVoltaALupa` | `Starting 1 tests`, `BUILD SUCCESSFUL in 55s`, `EXIT_FOCUSABLE=0` |
+
+**Execuções inválidas/prévias declaradas**: a 1ª rodada caiu com `Starting 0 tests` + `Process crashed` (emulador recém-iniciado, padrão já visto em T911/T916); a 2ª teve 3 falhas (40 dp e asserção de «exibido» em moldura maior que a tela física — trocada por posição dentro da moldura); a 3ª teve 2 falhas (47,999996 dp e posição relativa à raiz em vez da moldura); as rodadas 4–9 atacaram o foco e a ordem do `widthIn`, com duas execuções de diagnóstico do foco (uma com `Starting 0 tests` + `Process crashed` de emulador recém-iniciado, repetida) e a execução final verde registrada acima. Nenhuma delas foi contada como aprovação.
+
+Emulador `hw_test` (API 36) encerrado com `adb -s emulator-5554 emu kill`. Logs `build-logs/t917-emulador.log`, `build-logs/t917-t920.log`, `build-logs/t917-t920-run.log`; XML em `build-logs/t917-t920-result.xml`.
+
+**Limitações**: o caso de IME real em T919 não foi executado; o Polish (T921–T924) continua pendente — lint global, suíte instrumentada completa, medição com 10.000 exemplares e `git diff` de escopo. Nenhuma avaliação visual foi feita.

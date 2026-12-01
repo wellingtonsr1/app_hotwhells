@@ -1,6 +1,7 @@
 package br.com.diecastcollector.feature.catalog
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.items
@@ -140,12 +142,13 @@ internal fun CatalogContent(
             // as duas linhas tiraria altura da lista justamente com o teclado aberto.
             val magnifierFocus = remember { FocusRequester() }
             var searchWasOpen by remember { mutableStateOf(false) }
+            var returnFocusToMagnifier by remember { mutableStateOf(false) }
             LaunchedEffect(state.searchOpen) {
                 if (state.searchOpen) {
                     searchWasOpen = true
                 } else if (searchWasOpen) {
                     searchWasOpen = false
-                    magnifierFocus.requestFocus()
+                    returnFocusToMagnifier = true
                 }
             }
             if (state.searchOpen) {
@@ -158,6 +161,14 @@ internal fun CatalogContent(
                     modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
                 )
             } else {
+                // O pedido de foco mora aqui, e não no efeito do `searchOpen`: só neste ramo
+                // a lupa existe na composição, então o alvo já está posicionado (FR-916).
+                LaunchedEffect(returnFocusToMagnifier) {
+                    if (returnFocusToMagnifier) {
+                        magnifierFocus.requestFocus()
+                        returnFocusToMagnifier = false
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -171,9 +182,16 @@ internal fun CatalogContent(
                     )
                     IconButton(
                         onClick = onOpenSearch,
+                        // 48 dp explícitos: o IconButton do Material 3 mede 40 dp por padrão,
+                        // abaixo do alvo mínimo de toque (FR-916, VII.10).
+                        // `focusable()` explícito: em modo toque o `IconButton` do Material não
+                        // entra na árvore de foco, e sem isso o foco não volta para a lupa ao
+                        // encerrar a pesquisa (FR-916).
                         modifier = Modifier
                             .padding(top = 12.dp)
-                            .focusRequester(magnifierFocus),
+                            .size(48.dp)
+                            .focusRequester(magnifierFocus)
+                            .focusable(),
                     ) {
                         Icon(
                             Icons.Filled.Search,
@@ -262,9 +280,11 @@ private fun CatalogSearchField(
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { fieldFocus.requestFocus() }
     Row(
+        // `widthIn` antes de `fillMaxWidth`: na ordem inversa o `fillMaxWidth` fixa a largura
+        // do pai e o limite de 720 dp é ignorado (FR-919).
         modifier = modifier
-            .fillMaxWidth()
-            .widthIn(max = 720.dp),
+            .widthIn(max = 720.dp)
+            .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(
@@ -272,6 +292,7 @@ private fun CatalogSearchField(
                 keyboard?.hide()
                 onCloseSearch()
             },
+            modifier = Modifier.size(48.dp),
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
@@ -289,7 +310,7 @@ private fun CatalogSearchField(
         )
         // O botão só existe com termo digitado; limpar não fecha nem tira o foco do campo.
         if (query.isNotEmpty()) {
-            IconButton(onClick = onClearSearch) {
+            IconButton(onClick = onClearSearch, modifier = Modifier.size(48.dp)) {
                 Icon(
                     Icons.Filled.Close,
                     contentDescription = stringResource(R.string.catalog_search_clear),
@@ -298,7 +319,7 @@ private fun CatalogSearchField(
         }
         // «Busca avançada» (FR-938): único caminho para filtros, ordenação e modos da
         // tela Busca desde que a lupa passou a abrir o campo inline (D-02, FR-922).
-        IconButton(onClick = onAdvancedSearch) {
+        IconButton(onClick = onAdvancedSearch, modifier = Modifier.size(48.dp)) {
             Icon(
                 Icons.Filled.FilterList,
                 contentDescription = stringResource(R.string.catalog_search_advanced),

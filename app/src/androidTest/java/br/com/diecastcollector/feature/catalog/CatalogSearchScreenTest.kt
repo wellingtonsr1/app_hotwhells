@@ -5,8 +5,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -15,14 +18,20 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import br.com.diecastcollector.domain.model.VariantSummary
 import br.com.diecastcollector.testing.WindowSizeFrame
+import br.com.diecastcollector.testing.WindowSizeFrameTags
+import br.com.diecastcollector.testing.assertWindowWidthClass
+import kotlin.math.roundToInt
 import br.com.diecastcollector.ui.theme.DiecastTheme
+import br.com.diecastcollector.ui.theme.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -43,6 +52,10 @@ class CatalogSearchScreenTest {
     val composeRule = createComposeRule()
 
     private var state by mutableStateOf(CatalogUiState())
+    private var windowWidth by mutableStateOf(360.dp)
+    private var windowHeight by mutableStateOf(800.dp)
+    private var fontScale by mutableStateOf(1f)
+    private var darkTheme by mutableStateOf(false)
 
     private var openCalls = 0
     private var closeCalls = 0
@@ -285,6 +298,91 @@ class CatalogSearchScreenTest {
         composeRule.onNodeWithText("Twin Mill").assertIsDisplayed()
     }
 
+    /**
+     * FR-918/FR-919: campo e ações íntegros em compacta, média e expandida, com a grade em
+     * coluna única em 360 dp e mais colunas acima disso; a linha do campo não passa de 720 dp.
+     */
+    @Test
+    fun compactaMediaExpandidaSemCorte() {
+        assertWindowWidthClass(360.dp, WindowWidthSizeClass.Compact)
+        assertWindowWidthClass(700.dp, WindowWidthSizeClass.Medium)
+        assertWindowWidthClass(1000.dp, WindowWidthSizeClass.Expanded)
+
+        show(state = open(query = "modelo", variants = manyVariants), width = 360.dp)
+        assertEquals("Colunas em 360 dp", 1, columns())
+        campoEAcoesNaJanela(360.dp)
+        semTransbordoHorizontal(360.dp)
+
+        composeRule.runOnIdle { windowWidth = 700.dp }
+        assertEquals("Colunas em 700 dp", 2, columns())
+        campoEAcoesNaJanela(700.dp)
+        semTransbordoHorizontal(700.dp)
+        assertTrue("Linha do campo passou de 720 dp: ${rowWidth()}", rowWidth() <= 721.dp)
+
+        composeRule.runOnIdle { windowWidth = 1000.dp }
+        assertEquals("Colunas em 1.000 dp", 3, columns())
+        campoEAcoesNaJanela(1000.dp)
+        assertTrue("Linha do campo passou de 720 dp: ${rowWidth()}", rowWidth() <= 721.dp)
+    }
+
+    /** FR-920: fonte 200% no tema escuro mantém campo, termo, ações e mensagem legíveis. */
+    @Test
+    fun fonteDobradaETemaEscuro() {
+        show(
+            state = open(query = "zzz", variants = emptyList()),
+            scale = 2f,
+            dark = true,
+        )
+
+        composeRule.onNode(hasSetTextAction()).assertIsDisplayed()
+        assertEquals("zzz", termoDigitado())
+        composeRule.onNodeWithText(EMPTY_TITLE).assertIsDisplayed()
+        composeRule.onNodeWithText(EMPTY_HINT).assertIsDisplayed()
+        assertTarget(CLOSE)
+        assertTarget(CLEAR)
+        assertTarget(ADVANCED)
+    }
+
+    /**
+     * FR-921: em altura reduzida (paisagem) campo e resultados continuam alcançáveis.
+     *
+     * O teclado real (IME) não é exercitado aqui — o que se mede é a altura de 360 dp. O caso
+     * com IME aberto fica declarado **não executado**, não aprovado por analogia.
+     */
+    @Test
+    fun paisagemComTecladoMantemListaAlcancavel() {
+        show(
+            state = open(query = "", variants = manyVariants),
+            width = 700.dp,
+            height = 360.dp,
+        )
+
+        composeRule.onNode(hasSetTextAction()).assertIsDisplayed()
+        composeRule.onNodeWithText("Modelo 0").assertIsDisplayed()
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(6)
+        composeRule.onNodeWithText("Modelo 6").assertIsDisplayed()
+    }
+
+    /** FR-916: alvos de 48 dp e o foco voltando à lupa ao encerrar a pesquisa. */
+    @Test
+    fun acoesTemAlvoDe48DpEFocoVoltaALupa() {
+        show(state = closed(allVariants))
+        assertTarget(OPEN)
+
+        composeRule.onNodeWithContentDescription(OPEN).performClick()
+        composeRule.onNode(hasSetTextAction()).assertIsFocused()
+        assertTarget(CLOSE)
+        assertTarget(ADVANCED)
+
+        // O botão de limpar só existe com termo digitado.
+        composeRule.runOnIdle { state = state.copy(query = "t") }
+        assertTarget(CLEAR)
+
+        composeRule.onNodeWithContentDescription(CLOSE).performClick()
+
+        composeRule.onNode(hasContentDescription(OPEN) and hasClickAction()).assertIsFocused()
+    }
+
     @Test
     fun toqueDuploNaLupaNaoDuplicaCampoNemHistorico() {
         show(state = closed(allVariants))
@@ -303,11 +401,19 @@ class CatalogSearchScreenTest {
     private fun show(
         state: CatalogUiState,
         onVariantClick: (VariantSummary) -> Unit = {},
+        width: Dp = 360.dp,
+        height: Dp = 800.dp,
+        scale: Float = 1f,
+        dark: Boolean = false,
     ) {
         this.state = state
+        windowWidth = width
+        windowHeight = height
+        fontScale = scale
+        darkTheme = dark
         composeRule.setContent {
-            DiecastTheme {
-                WindowSizeFrame(width = 360.dp) {
+            DiecastTheme(mode = if (darkTheme) ThemeMode.DARK else ThemeMode.LIGHT) {
+                WindowSizeFrame(width = windowWidth, height = windowHeight, fontScale = fontScale) {
                     CatalogContent(
                         state = this@CatalogSearchScreenTest.state,
                         onVariantClick = onVariantClick,
@@ -349,6 +455,86 @@ class CatalogSearchScreenTest {
             }
         }
     }
+
+    /** Número de colunas da grade: posições horizontais distintas entre os cartões compostos. */
+    private fun columns(): Int = composeRule.onAllNodesWithTag(CatalogTags.CARD)
+        .fetchSemanticsNodes()
+        .map { it.boundsInRoot.left }
+        .distinct()
+        .size
+
+    /**
+     * Campo e ações existem e ficam dentro da moldura pedida.
+     *
+     * Em 700/1.000 dp a moldura é maior que a tela física do emulador, então «exibido» não
+     * seria a pergunta certa: o que se mede é a posição dentro da janela.
+     */
+    private fun campoEAcoesNaJanela(widthDp: Dp) {
+        composeRule.onNode(hasSetTextAction()).assertExists()
+        val close = composeRule.onNode(hasContentDescription(CLOSE) and hasClickAction())
+        val advanced = composeRule.onNode(hasContentDescription(ADVANCED) and hasClickAction())
+        close.assertExists()
+        advanced.assertExists()
+        // Posições relativas à moldura: acima da largura da tela ela é centralizada na raiz.
+        val frameLeft = frameBounds().left
+        val closeLeft = close.getUnclippedBoundsInRoot().left - frameLeft
+        val advancedRight = advanced.getUnclippedBoundsInRoot().right - frameLeft
+        assertTrue(
+            "Ação antes da borda esquerda em $widthDp: $closeLeft",
+            closeLeft >= 0.dp,
+        )
+        assertTrue(
+            "Ação além da borda direita em $widthDp: $advancedRight",
+            advancedRight <= widthDp + 1.dp,
+        )
+    }
+
+    /** Largura da linha do campo, do botão de encerrar ao de busca avançada. */
+    private fun rowWidth(): Dp {
+        val close = composeRule.onNode(hasContentDescription(CLOSE) and hasClickAction())
+            .getUnclippedBoundsInRoot()
+        val advanced = composeRule.onNode(hasContentDescription(ADVANCED) and hasClickAction())
+            .getUnclippedBoundsInRoot()
+        return advanced.right - close.left
+    }
+
+    private fun semTransbordoHorizontal(widthDp: Dp) {
+        val frame = frameBounds()
+        val limit = frame.left + widthDp + 1.dp
+        val density = composeRule.density
+        val overflowing = composeRule.onAllNodesWithTag(CatalogTags.CARD)
+            .fetchSemanticsNodes()
+            .filter { with(density) { it.boundsInRoot.right.toDp() } > limit }
+        assertTrue(
+            "Cartões passaram da janela de $widthDp",
+            overflowing.isEmpty(),
+        )
+    }
+
+    private fun frameBounds() = composeRule.onNodeWithTag(WindowSizeFrameTags.FRAME)
+        .getUnclippedBoundsInRoot()
+
+    /** Alvo de toque medido em dp, com a folga de `Float` já usada na spec 010. */
+    private fun assertTarget(label: String) {
+        val bounds = composeRule.onNode(hasContentDescription(label) and hasClickAction())
+            .getUnclippedBoundsInRoot()
+        // A medida em dp carrega ruído de Float (48 dp mede 47,999996); a comparação é feita
+        // no dp inteiro mais próximo — o mesmo tamanho físico, sem afrouxar o critério.
+        val width = (bounds.right - bounds.left).value.roundToInt()
+        val height = (bounds.bottom - bounds.top).value.roundToInt()
+        assertTrue(
+            "Alvo «$label» com ${width}x$height dp, abaixo de 48 dp",
+            width >= 48 && height >= 48,
+        )
+    }
+
+    private fun termoDigitado(): String = composeRule
+        .onNode(hasSetTextAction())
+        .fetchSemanticsNode()
+        .config[SemanticsProperties.EditableText]
+        .text
+
+    private val manyVariants = (0 until 12).map { variant("m$it", "Modelo $it") }
 
     /** Correspondência do fixture: termo vazio devolve o acervo inteiro. */
     private fun matching(term: String): List<VariantSummary> = when {
