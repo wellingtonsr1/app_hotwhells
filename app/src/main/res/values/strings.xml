@@ -893,4 +893,25 @@
     <string name="photo_review_cancel">Cancelar</string>
     <string name="photo_edit_action">Editar foto</string>
     <string name="photo_edit_edited_badge">Editada</string>
+    <!-- Central de ajuda (spec 012, T1003): rótulos de interface em pt-BR. Nenhum texto do manual aqui (FR-1011). -->
+    <string name="help_entry_title">Ajuda e Manual</string>
+    <string name="help_entry_subtitle">Manual completo, busca e ajuda por tela — funciona offline</string>
+    <string name="help_title">Ajuda e Manual</string>
+    <string name="help_search_hint">Pesquisar no manual</string>
+    <string name="help_search_empty_title">Nenhum resultado</string>
+    <string name="help_search_empty_hint">Tente outra palavra ou confira a escrita.</string>
+    <string name="help_clear_search">Limpar</string>
+    <string name="help_back_to_index">Voltar ao índice</string>
+    <string name="help_faq_title">Perguntas frequentes</string>
+    <string name="help_troubleshooting_title">Solução de problemas</string>
+    <string name="help_history_title">Continuar de onde parei</string>
+    <string name="help_history_clear">Limpar histórico</string>
+    <string name="help_history_clear_confirm">Limpar o histórico de leitura?</string>
+    <string name="help_field_action">Ajuda sobre %1$s</string>
+    <string name="help_context_action">Ajuda desta tela</string>
+    <string name="help_close">Fechar ajuda</string>
+    <string name="help_version_line">Manual %1$s · %2$s · app %3$s</string>
+    <string name="help_package_error">Não foi possível abrir a ajuda. Código: %1$s</string>
+    <string name="help_result_count">%1$d resultado(s)</string>
+
 </resources>

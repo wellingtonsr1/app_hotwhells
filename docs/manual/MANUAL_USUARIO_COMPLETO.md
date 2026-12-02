@@ -58,6 +58,11 @@ posteriores, registradas no fim do capítulo 35)
 
 # 1. Navegação principal
 
+<!-- help
+assunto: true
+-->
+
+
 > **Tela**: todas as telas de primeiro nível · **Acesso**: barra inferior · **Capturas**: `capturas/01-painel-vazio.png`, `capturas/05b-painel-com-dados.png`
 
 <div class="fig-row">
@@ -144,6 +149,11 @@ visível, agora com números no resumo.
 ---
 
 # 2. Antes de começar
+
+<!-- help
+assunto: true
+-->
+
 
 > **Tela**: introdução · **Acesso**: abertura do app · **Capturas**: `capturas/01-painel-vazio.png`
 
@@ -241,6 +251,11 @@ aquisição de R$ 19,90 + R$ 4,50 de frete e avaliação de R$ 45,00.
 ---
 
 # 3. Primeiros passos
+
+<!-- help
+assunto: true
+-->
+
 
 > **Tela**: roteiro completo · **Acesso**: abertura do app · **Capturas**: `capturas/01-painel-vazio.png` a `capturas/29b-backup-criado.png`
 
@@ -375,6 +390,11 @@ passo 10; `25-financeiro.png`, o passo 11; e `29b-backup-criado.png`, o passo 12
 
 # 4. Estrutura do domínio
 
+<!-- help
+assunto: true
+-->
+
+
 > **Tela**: conceitual · **Acesso**: leitura · **Capturas**: `diagramas/dominio.svg`
 
 ### Finalidade
@@ -448,6 +468,11 @@ O diagrama `diagramas/dominio.svg` resume os relacionamentos.
 ---
 
 # 5. Painel
+
+<!-- help
+tela: dashboard
+-->
+
 
 > **Tela**: `dashboard` · **Arquivo**: `feature/dashboard/DashboardScreen.kt` · **Acesso**: aba **Painel** · **Capturas**: `capturas/01-painel-vazio.png`, `capturas/05b-painel-com-dados.png`
 
@@ -554,6 +579,11 @@ guarda a data em ISO e o aplicativo só formata na tela.
 
 # 6. Catálogo
 
+<!-- help
+tela: catalog
+-->
+
+
 > **Tela**: `catalog` · **Arquivo**: `feature/catalog/CatalogScreen.kt` · **Acesso**: aba **Catálogo** · **Capturas**: `capturas/02-catalogo-vazio.png`, `capturas/07-catalogo-com-miniatura.png`, `capturas/02b-catalogo-com-incompleto.png`
 
 <div class="fig-row">
@@ -655,6 +685,12 @@ Após o roteiro do capítulo 3, o catálogo mostra «Nissan Skyline GT-R R34» c
 ---
 
 # 7. Busca
+
+<!-- help
+assunto: true
+historico: true
+-->
+
 
 > **Tela aposentada (spec 011, decisão de 2026-12-01).** A pesquisa passou a acontecer na
 > própria tela Catálogo e a rota `catalog/search` não existe mais; filtros, ordenação e
@@ -759,6 +795,11 @@ Busque `Skyline` e o app lista as duas unidades do exemplo. Filtre **Condição*
 
 # 8. Cadastro inicial
 
+<!-- help
+tela: catalog/create
+-->
+
+
 > **Tela**: `catalog/create` · **Arquivo**: `feature/catalog/CreateCatalogEntryScreen.kt` · **Acesso**: **+ Mini** no Catálogo · **Capturas**: `capturas/03-cadastro-inicial.png`, `capturas/04-cadastro-preenchido.png`
 
 <div class="fig-row">
@@ -851,6 +892,11 @@ Captura `04-cadastro-preenchido.png`: fabricante `Hot Wheels`, modelo
 ---
 
 # 9. Formulário de variante e primeiro exemplar
+
+<!-- help
+tela: catalog/variant/{modelId}
+-->
+
 
 > **Tela**: `catalog/variant/{modelId}` · **Arquivo**: `feature/catalog/VariantFormScreen.kt` · **Acesso**: após **Salvar miniatura**; item de **Incompletos** · **Capturas**: `capturas/05-formulario-variante-vazio.png`, `capturas/06-formulario-variante-preenchido.png`
 
@@ -958,6 +1004,11 @@ Cor principal `Azul`, ano `2025`, condição `Lacrado`; o catálogo passa a most
 
 # 10. Incompletos
 
+<!-- help
+tela: catalog/incomplete
+-->
+
+
 > **Tela**: `catalog/incomplete` · **Arquivo**: `feature/catalog/IncompleteEntriesScreen.kt` · **Acesso**: **Incompletos (N)** no Catálogo · **Capturas**: `capturas/10b-incompletos-com-item.png`
 
 <div class="fig-row">
@@ -1035,6 +1086,11 @@ Título **Cadastros incompletos**. Cada item mostra nome do modelo, fabricante e
 ---
 
 # 11. Edição de modelo
+
+<!-- help
+tela: catalog/model/{modelId}
+-->
+
 
 > **Tela**: `catalog/model/{modelId}` · **Arquivo**: `feature/catalog/ModelFormScreen.kt` · **Acesso**: **Editar modelo** em Incompletos · **Capturas**: `capturas/11-edicao-modelo.png`
 
@@ -1121,6 +1177,11 @@ ano `1999`.
 
 # 12. Edição de variante
 
+<!-- help
+tela: catalog/variant/{variantId}/edit
+-->
+
+
 > **Tela**: `catalog/variant/{variantId}/edit` · **Arquivo**: `feature/catalog/VariantFormScreen.kt` (`VariantEditScreen`) · **Acesso**: **Editar variante** em Incompletos · **Capturas**: `capturas/12-edicao-variante.png`
 
 <div class="fig-row">
@@ -1199,6 +1260,11 @@ Variante cadastrada sem ano: preencha `2025` e salve; o item sai dos incompletos
 ---
 
 # 13. Adicionar exemplar
+
+<!-- help
+tela: exemplar/add/{variantId}
+-->
+
 
 > **Tela**: `exemplar/add/{variantId}` · **Arquivo**: `feature/catalog/AddExemplarScreen.kt` · **Acesso**: toque na variante no Catálogo; **+ Exemplar** na lista · **Capturas**: `capturas/13-adicionar-exemplar.png`
 
@@ -1286,6 +1352,11 @@ O catálogo passa a mostrar «2 exemplares».
 
 # 14. Lista de exemplares
 
+<!-- help
+tela: catalog/variant/{variantId}/exemplars
+-->
+
+
 > **Tela**: `catalog/variant/{variantId}/exemplars` · **Arquivo**: `feature/catalog/ExemplarListScreen.kt` · **Acesso**: **Ver exemplares** no Catálogo · **Capturas**: `capturas/14-lista-exemplares.png`, `capturas/14c-lista-dois-exemplares.png`
 
 <div class="fig-row">
@@ -1367,6 +1438,11 @@ segundo exemplar apareceu antes de ser movido; em `14c` o primeiro já está na 
 ---
 
 # 15. Detalhe do exemplar
+
+<!-- help
+tela: exemplar/{exemplarId}
+-->
+
 
 > **Tela**: `exemplar/{exemplarId}` · **Arquivo**: `feature/catalog/ExemplarDetailScreen.kt` · **Acesso**: lista de exemplares · **Capturas**: `capturas/15-detalhe-exemplar.png` a `capturas/15e-detalhe-exemplar-movido.png`
 
@@ -1500,6 +1576,11 @@ fonte `colecionador` → «Valor estimado atual: R$ 45,00»; movimentação
 
 # 16. Coleções
 
+<!-- help
+tela: catalog/collections
+-->
+
+
 > **Tela**: `catalog/collections` · **Arquivo**: `feature/organization/CollectionsScreen.kt` · **Acesso**: **Coleções** no Catálogo · **Capturas**: `capturas/16-colecoes-vazio.png`, `capturas/16b-colecoes-com-uma.png`
 
 <div class="fig-row">
@@ -1576,6 +1657,11 @@ Título **Coleções**, ação **Séries** no topo, lista de coleções com perc
 ---
 
 # 17. Detalhe de coleção
+
+<!-- help
+tela: collections/{collectionId}
+-->
+
 
 > **Tela**: `collections/{collectionId}` · **Arquivo**: `feature/organization/CollectionDetailScreen.kt` · **Acesso**: item da lista de coleções · **Capturas**: `capturas/17-detalhe-colecao-vazio.png`, `capturas/17b-adicionar-item-colecao.png`, `capturas/17c-detalhe-colecao-com-item.png`
 
@@ -1669,6 +1755,11 @@ estão na estante.».
 
 # 18. Formulário de coleção
 
+<!-- help
+tela: collections/form
+-->
+
+
 > **Tela**: `collections/form` · **Arquivo**: `feature/organization/CollectionFormScreen.kt` · **Acesso**: **+ Coleção**; **Editar** no detalhe · **Capturas**: `capturas/18-formulario-colecao.png`
 
 <div class="fig-row">
@@ -1736,6 +1827,11 @@ botões **Salvar coleção** e **Cancelar**.
 ---
 
 # 19. Séries
+
+<!-- help
+tela: catalog/series
+-->
+
 
 > **Tela**: `catalog/series` · **Arquivo**: `feature/organization/SeriesScreen.kt` · **Acesso**: **Séries** em Coleções · **Capturas**: `capturas/19-series.png`
 
@@ -1809,6 +1905,11 @@ Fabricante `Hot Wheels`, série `Mainline 2025`, sem série superior.
 ---
 
 # 20. Leitura de código de barras
+
+<!-- help
+tela: catalog/barcode
+-->
+
 
 > **Tela**: `catalog/barcode` · **Arquivo**: `feature/recognition/BarcodeScanScreen.kt` · **Acesso**: **Código de barras** no Catálogo · **Capturas**: `capturas/20-codigo-barras.png`
 
@@ -1895,6 +1996,11 @@ manualmente**; a sugestão traz o próprio código em **Sugestões da leitura**.
 ---
 
 # 21. Duplicados
+
+<!-- help
+tela: duplicates
+-->
+
 
 > **Tela**: `duplicates` · **Arquivo**: `feature/duplicates/DuplicatesScreen.kt` · **Acesso**: **Duplicados** no Catálogo · **Capturas**: `capturas/21-duplicados.png`, `capturas/21b-duplicados-com-grupo.png`, `capturas/21c-disponibilidade.png`
 
@@ -1985,6 +2091,11 @@ variante» e, por unidade, código, condição, disponibilidade e **Negociar**.
 ---
 
 # 22. Negociação
+
+<!-- help
+tela: duplicates/{exemplarId}/negotiation
+-->
+
 
 > **Tela**: `duplicates/{exemplarId}/negotiation` · **Arquivo**: `feature/duplicates/NegotiationScreen.kt` · **Acesso**: **Negociar** em Duplicados, na lista de exemplares ou na ficha · **Capturas**: `capturas/22-negociacao.png`, `capturas/22b-ultimo-exemplar.png`, `capturas/22c-negociar-na-ficha.png`
 
@@ -2094,6 +2205,11 @@ explica a saída do acervo e não impede a venda nem a troca.
 
 # 23. Lista de desejos
 
+<!-- help
+tela: wishlist
+-->
+
+
 > **Tela**: `wishlist` · **Arquivo**: `feature/wishlist/WishlistScreen.kt` · **Acesso**: aba **Desejos** · **Capturas**: `capturas/23-desejos-vazio.png`, `capturas/23b-desejos-com-item.png`
 
 <div class="fig-row">
@@ -2178,6 +2294,11 @@ valores e ações **Comprei**, **Abrir link** e **Desistir**.
 
 # 24. Formulário de desejo
 
+<!-- help
+tela: wishlist/form
+-->
+
+
 > **Tela**: `wishlist/form` · **Arquivo**: `feature/wishlist/WishlistFormScreen.kt` · **Acesso**: **Novo desejo**; cartão da lista · **Capturas**: `capturas/24-formulario-desejo.png`
 
 <div class="fig-row">
@@ -2254,6 +2375,11 @@ prioridade, valores, loja, link, observações e **Salvar desejo**.
 ---
 
 # 25. Financeiro
+
+<!-- help
+tela: finance
+-->
+
 
 > **Tela**: `finance` · **Arquivo**: `feature/finance/FinanceScreen.kt` · **Acesso**: aba **Financeiro** · **Capturas**: `capturas/25-financeiro.png`
 
@@ -2336,6 +2462,11 @@ Gastos por fabricante: `Hot Wheels R$ 44,30`.
 ---
 
 # 26. Localizações
+
+<!-- help
+tela: locations
+-->
+
 
 > **Tela**: `locations` · **Arquivo**: `feature/locations/LocationsScreen.kt` · **Acesso**: Ajustes → Localizações · **Capturas**: `capturas/26-localizacoes-vazio.png`, `capturas/26b-localizacao-nova.png`, `capturas/26c-localizacoes-com-caixa.png`
 
@@ -2425,6 +2556,11 @@ Título **Localizações**, **Voltar**, árvore com nome, tipo, contagem e açõ
 
 # 27. Conteúdo da localização
 
+<!-- help
+tela: locations/{locationId}
+-->
+
+
 > **Tela**: `locations/{locationId}` · **Arquivo**: `feature/locations/LocationContentsScreen.kt` · **Acesso**: item da árvore de Localizações · **Capturas**: `capturas/27-inventario-localizacao.png`
 
 <div class="fig-row">
@@ -2490,6 +2626,11 @@ variante e «código · localização · condição» e **Voltar**.
 ---
 
 # 28. Ajustes
+
+<!-- help
+tela: settings
+-->
+
 
 > **Tela**: `settings` · **Arquivo**: `feature/settings/SettingsScreen.kt` · **Acesso**: aba **Ajustes** · **Capturas**: `capturas/28-ajustes.png`, `capturas/28b-aparencia-escuro.png`
 
@@ -2589,6 +2730,11 @@ e 28.2 — o cartão **Aparência** mostra a opção marcada e a troca é imedia
 ---
 
 # 29. Backup e restauração
+
+<!-- help
+tela: settings/backup
+-->
+
 
 > **Tela**: `settings/backup` · **Arquivo**: `feature/transfer/BackupScreen.kt` · **Acesso**: Ajustes → Backup e restauração · **Capturas**: `capturas/29-backup.png`, `capturas/29b-backup-criado.png`, `capturas/29c-salvar-backup.png`, `capturas/29d-escolher-backup.png`, `capturas/29e-restaurar-opcoes.png`, `capturas/29f-restauracao-concluida.png`
 
@@ -2718,6 +2864,11 @@ painel voltou com os mesmos 6 exemplares — confirmando que o pacote leva banco
 
 # 30. Relatórios
 
+<!-- help
+tela: settings/reports
+-->
+
+
 > **Tela**: `settings/reports` · **Arquivo**: `feature/reports/ReportsScreen.kt` · **Acesso**: Ajustes → Relatórios · **Capturas**: `capturas/30-relatorios.png`, `capturas/30b-salvar-relatorio.png`, `capturas/30c-relatorio-gerado.png`, `capturas/30d-relatorio-csv.png`, `capturas/30e-relatorio-xlsx.png`
 
 <div class="fig-row">
@@ -2839,6 +2990,11 @@ Os três arquivos gerados nesta sessão estão preservados em `exemplos/inventar
 ---
 
 # 31. Importação
+
+<!-- help
+tela: settings/import
+-->
+
 
 > **Tela**: `settings/import` · **Arquivo**: `feature/transfer/ImportScreen.kt` · **Acesso**: Ajustes → Importar planilha · **Capturas**: `capturas/31-importacao.png`, `capturas/31b-previa-com-erros.png`, `capturas/31c-importacao-concluida.png`
 
@@ -2972,6 +3128,11 @@ Os arquivos usados estão em `exemplos/importacao-com-erros.csv` (entrada) e
 
 # 32. Dados da coleção
 
+<!-- help
+tela: settings/data
+-->
+
+
 > **Tela**: `settings/data` · **Arquivo**: `feature/settings/DataControlScreen.kt` · **Acesso**: Ajustes → Dados da coleção · **Capturas**: `capturas/32-dados-da-colecao.png`
 
 <div class="fig-row">
@@ -3054,6 +3215,11 @@ Exportação do exemplo: «Pacote de 478 KB gravado no local escolhido. Guarde-o
 
 # 33. Sobre
 
+<!-- help
+tela: settings/about
+-->
+
+
 > **Tela**: `settings/about` · **Arquivo**: `feature/settings/AboutScreen.kt` · **Acesso**: Ajustes → Sobre o app · **Capturas**: `capturas/33-sobre.png`
 
 <div class="fig-row">
@@ -3117,6 +3283,11 @@ Título **Sobre**, texto de apresentação, «Versão X (build Y)», «Compilado
 
 # 34. Privacidade
 
+<!-- help
+tela: settings/privacy
+-->
+
+
 > **Tela**: `settings/privacy` · **Arquivo**: `feature/settings/PrivacyPolicyScreen.kt` · **Acesso**: Ajustes → Política de privacidade · **Capturas**: `capturas/34-privacidade.png`
 
 <div class="fig-row">
@@ -3177,6 +3348,11 @@ você escolhe tirar ou anexar uma foto.
 ---
 
 # 35. Exemplo completo: Nissan Skyline GT-R R34
+
+<!-- help
+assunto: true
+-->
+
 
 > **Tela**: exemplo transversal · **Acesso**: capítulos 8–15 e 25 · **Capturas**: `capturas/07-catalogo-com-miniatura.png`, `capturas/15b-detalhe-exemplar-aquisicao.png`, `capturas/17c-detalhe-colecao-com-item.png`, `capturas/05b-painel-com-dados.png`, `capturas/25-financeiro.png`
 

@@ -1,3 +1,7 @@
+import groovy.json.JsonSlurper
+import org.gradle.api.artifacts.Configuration
+import java.io.File
+import java.security.MessageDigest
 import java.time.Instant
 import java.util.Properties
 
@@ -98,6 +102,9 @@ android {
         buildConfig = true
     }
 
+    // Pacote da central de ajuda gerado no build (spec 012, T1004): nunca versionado.
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/manual/assets"))
+
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
@@ -128,7 +135,107 @@ afterEvaluate {
     android.buildTypes.getByName("nonMinifiedRelease").ndk.abiFilters.add("x86_64")
 }
 
+/**
+ * Central de ajuda embarcada (spec 012, T1004).
+ *
+ * `:tools:manualgen` é ferramenta de build: entra por uma configuração própria, não pelo
+ * runtime do app. `generateManualHelp` escreve o pacote em `build/generated/manual/assets`,
+ * que o asset source set acima empacota.
+ */
+val manualgenRuntime: Configuration by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+
+val manualSource = rootProject.layout.projectDirectory.file("docs/manual/MANUAL_USUARIO_COMPLETO.md")
+val manualCaptures = rootProject.layout.projectDirectory.dir("docs/manual/capturas")
+val manualAssetsDir = layout.buildDirectory.dir("generated/manual/assets")
+// O pacote vive em `assets/manual/`: o app lê `manual/manifest.json` (contrato §1).
+val manualPackageDir = layout.buildDirectory.dir("generated/manual/assets/manual")
+// Provider simples (sem vir da task de geração): verifyManualHelp não pode regenerar (ADR-007 §5).
+val manualManifest = layout.buildDirectory.file("generated/manual/assets/manual/manifest.json")
+
+val gitShortCommit: Provider<String> = providers.exec {
+    commandLine("git", "rev-parse", "--short", "HEAD")
+    workingDir(rootProject.projectDir)
+}.standardOutput.asText.map { it.trim() }
+
+val generateManualHelp = tasks.register<JavaExec>("generateManualHelp") {
+    group = "manual"
+    description = "Gera o pacote de ajuda (spec 012) a partir de docs/manual."
+    classpath = manualgenRuntime
+    mainClass.set("br.com.diecastcollector.manualgen.MainKt")
+    args(
+        "--source", manualSource.asFile.absolutePath,
+        "--output", manualPackageDir.get().asFile.absolutePath,
+        "--app-version",
+        "${android.defaultConfig.versionName} (versionCode ${android.defaultConfig.versionCode})",
+    )
+    // Relatório em pt-BR legível no log, mesmo com console em cp1252.
+    jvmArgs("-Dfile.encoding=UTF-8")
+    inputs.file(manualSource)
+    inputs.dir(manualCaptures)
+    outputs.dir(manualAssetsDir)
+}
+
+/**
+ * Confere o pacote **empacotado** contra a fonte atual e o `HEAD`, sem regenerar: se
+ * regenerasse antes de comparar, passaria sempre (FR-1012, SC-1012).
+ */
+val verifyManualHelp = tasks.register("verifyManualHelp") {
+    group = "manual"
+    description = "Confere manual.sha256 e stamp.commit do pacote contra a fonte e o HEAD, sem regenerar."
+    inputs.file(manualSource)
+    val manifestFile = manualManifest
+    val sourceFile = manualSource
+    val head = gitShortCommit
+    doLast {
+        // SHA-256 calculado aqui dentro: uma função do script capturaria o script e o
+        // configuration cache recusaria serializar a task.
+        fun sha256Of(file: File): String = MessageDigest.getInstance("SHA-256")
+            .digest(file.readBytes())
+            .joinToString("") { "%02x".format(it) }
+
+        val manifest = manifestFile.get().asFile
+        if (!manifest.isFile) {
+            throw GradleException(
+                "Pacote de ajuda ausente em ${manifest.parentFile.path}. " +
+                    "Rode :app:generateManualHelp antes de verificar.",
+            )
+        }
+        val root = JsonSlurper().parse(manifest) as Map<*, *>
+        val declaredSha = (root["manual"] as Map<*, *>)["sha256"] as? String
+        val declaredCommit = (root["stamp"] as Map<*, *>)["commit"] as? String
+        val actualSha = sha256Of(sourceFile.asFile)
+        val actualCommit = head.get()
+        if (declaredSha != actualSha) {
+            throw GradleException(
+                "O pacote de ajuda não corresponde à fonte: manual.sha256=$declaredSha, " +
+                    "fonte atual=$actualSha. Regenere com :app:generateManualHelp.",
+            )
+        }
+        if (declaredCommit != actualCommit) {
+            throw GradleException(
+                "O pacote de ajuda é de outro commit: stamp.commit=$declaredCommit, HEAD=$actualCommit. " +
+                    "Regenere com :app:generateManualHelp.",
+            )
+        }
+        println("Pacote de ajuda confere com a fonte ($actualSha) e o commit $actualCommit.")
+    }
+}
+
+// T1014: o pacote entra no APK pelo merge de assets e a verificação faz parte do `check`.
+// `check` roda `verifyManualHelp`, que não regenera — se a fonte mudar sem regenerar, o
+// build falha nomeando hash ou commit (ADR-007 §5).
+listOf("mergeDebugAssets", "mergeReleaseAssets", "mergeBenchmarkAssets").forEach { name ->
+    tasks.matching { it.name == name }.configureEach { dependsOn(generateManualHelp) }
+}
+// Ordem quando as duas rodam juntas: verificar nunca regenera, só espera a geração.
+verifyManualHelp.configure { mustRunAfter(generateManualHelp) }
+tasks.named("check") { dependsOn(generateManualHelp, verifyManualHelp) }
+
 dependencies {
+    manualgenRuntime(project(":tools:manualgen"))
     baselineProfile(project(":benchmark"))
 
     implementation(project(":core:domain"))
