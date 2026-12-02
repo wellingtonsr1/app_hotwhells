@@ -33,6 +33,16 @@ O comportamento desejado é o oposto: a lupa revela um campo de pesquisa **na pr
 
 ## Decisões registradas
 
+### D-12 — Tela Busca aposentada (decisão posterior à entrega, 2026-12-01)
+
+**Decisão do produto**: depois da entrega das fases 1–7, a tela Busca foi **removida** do aplicativo. A pesquisa passa a existir **somente** no Catálogo, por termo, em tempo real. A rota `catalog/search`, `SearchScreen`, `SearchViewModel`, os filtros, a ordenação, os modos de visualização, o resultado por exemplar e a ação «Busca avançada» deixaram de existir.
+
+**O que permanece**: `SearchRepository`, `SearchRepositoryImpl`, a tabela FTS4 `search_index`, `SearchIndexDao`, `variantIds` e o pipeline do `CatalogViewModel` (debounce de 50 ms medido em T923, `flatMapLatest`, filtro em memória na ordem do acervo). O repositório também é usado por `FindCatalogMatchesUseCase` e pela leitura de código de barras, então `core/domain` e `core:data` não foram alterados.
+
+**Efeito nos requisitos**: **FR-922**, **FR-938** e **SC-917** ficam **revogados**; o cenário 6 de US2 deixa de se aplicar. Nenhum requisito desta spec foi reescrito para “fazer o código atual passar”: a remoção é registro de uma mudança de escopo do produto, não de uma correção de implementação.
+
+**Efeito nos testes**: `SearchScreenTest` e `SearchPhotoReactivityTest` foram removidos junto com a tela. Em `CatalogSearchScreenTest`, o caso `buscaAvancadaDisparaCallback` e as medições do ícone removido saíram; as demais asserções (termo, limpar, encerrar, foco, alvos de 48 dp, estados vazios, janelas, fonte, paisagem) continuam intactas — nenhuma foi afrouxada. `SearchRepositoryTest` (11 casos, inclui `variantIds`) permanece verde, porque protege a busca que ficou.
+
 ### D-01 — A pesquisa integrada é por termo; filtros, ordenação e modos de visualização continuam na tela Busca
 
 **Fato verificado no código (2026-12-01)**: a tela Catálogo não possui filtros, ordenação nem modos de visualização. Ela lista as variantes numa grade adaptativa, com os atalhos de incompletos, coleções, duplicados e código de barras. Filtros, ordenação e os modos lista/grade/galeria pertencem à tela Busca.
@@ -226,13 +236,13 @@ A pesquisa integrada funciona em janela compacta (a partir de 360 dp), média e 
 
 ### Preservação e restrições técnicas
 
-- **FR-922**: A tela Busca existente MUST permanecer disponível para os demais fluxos; seus pontos de entrada, filtros, ordenação, modos de visualização e comportamento MUST NOT ser removidos ou alterados por esta feature.
+- **FR-922** (**revogado por D-12**): A tela Busca existente MUST permanecer disponível para os demais fluxos; seus pontos de entrada, filtros, ordenação, modos de visualização e comportamento MUST NOT ser removidos ou alterados por esta feature.
 - **FR-923**: A feature MUST reutilizar o mecanismo de pesquisa existente e a listagem/apresentação do Catálogo; MUST NOT criar uma segunda implementação de pesquisa, consultas duplicadas ou regras de negócio paralelas (Art. II.5).
 - **FR-924**: A feature MUST NOT alterar esquema de banco, migração, dados existentes, regras de negócio, `applicationId`, nome do aplicativo, permissões ou dependências.
 - **FR-925**: As funcionalidades existentes do Catálogo MUST permanecer intactas: exibição de miniaturas, imagens, informações, navegação para detalhes, atualização após inclusão/edição/exclusão, temas claro e escuro e navegação inferior. Os filtros, a ordenação e os modos de visualização existentes MUST permanecer na tela Busca.
 - **FR-926**: Todo texto visível MUST estar em pt-BR nos recursos de texto localizáveis do aplicativo, sem texto de interface fixo no código.
 - **FR-927**: Os testes existentes MUST continuar verdes; nenhum teste MUST ser removido, ignorado ou afrouxado (Art. V.4).
-- **FR-938**: Como a lupa deixa de navegar para a tela Busca (FR-901, FR-902), o campo de pesquisa do Catálogo MUST oferecer uma ação explícita de **«Busca avançada»** que abre a tela Busca existente, de modo que seus filtros, ordenação e modos de visualização permaneçam alcançáveis a partir do Catálogo (FR-910, FR-922); essa ação MUST NOT alterar o estado, os controles ou o comportamento da tela Busca e MUST ter rótulo semântico e alvo de toque de no mínimo 48 dp (Art. IV.6).
+- **FR-938** (**revogado por D-12**): Como a lupa deixa de navegar para a tela Busca (FR-901, FR-902), o campo de pesquisa do Catálogo MUST oferecer uma ação explícita de **«Busca avançada»** que abre a tela Busca existente, de modo que seus filtros, ordenação e modos de visualização permaneçam alcançáveis a partir do Catálogo (FR-910, FR-922); essa ação MUST NOT alterar o estado, os controles ou o comportamento da tela Busca e MUST ter rótulo semântico e alvo de toque de no mínimo 48 dp (Art. IV.6).
 
 ### Requisitos não funcionais
 
@@ -277,7 +287,7 @@ A pesquisa integrada funciona em janela compacta (a partir de 360 dp), média e 
 - **SC-914**: A pesquisa funciona sem pressionar Enter em 100% dos casos (CA16).
 - **SC-915**: Em digitação contínua de 20 caracteres, **0 caracteres perdidos**, **0 estados vazios ou de carregamento intermediários** e nenhum bloqueio da thread principal acima de 100 ms (CA17, NFR-902).
 - **SC-916**: **100%** dos refinos preservam a rolagem quando o primeiro item visível continua no conjunto filtrado; quando ele deixa de existir, a lista volta ao topo sem animação; **0 piscadas**; o campo mantém foco e teclado em **100%** das digitações (FR-937, NFR-906).
-- **SC-917**: 100% dos acionamentos de «Busca avançada» abrem a tela Busca existente a partir do Catálogo, com filtros, ordenação e modos de visualização disponíveis, e 0 regressões no comportamento dessa tela (FR-938, FR-922).
+- **SC-917** (**revogado por D-12**): 100% dos acionamentos de «Busca avançada» abrem a tela Busca existente a partir do Catálogo, com filtros, ordenação e modos de visualização disponíveis, e 0 regressões no comportamento dessa tela (FR-938, FR-922).
 
 ## Assumptions
 

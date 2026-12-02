@@ -60,14 +60,12 @@ class CatalogSearchScreenTest {
     private var openCalls = 0
     private var closeCalls = 0
     private var clearCalls = 0
-    private var advancedCalls = 0
 
     @Before
     fun resetCounters() {
         openCalls = 0
         closeCalls = 0
         clearCalls = 0
-        advancedCalls = 0
     }
 
     @Test
@@ -204,17 +202,6 @@ class CatalogSearchScreenTest {
     }
 
     @Test
-    fun buscaAvancadaDisparaCallback() {
-        show(state = open(query = "twin", variants = listOf(twinMill)))
-
-        composeRule.onNodeWithContentDescription(ADVANCED).performClick()
-
-        assertEquals(1, advancedCalls)
-        // O campo continua aberto: a ação abre a Busca, não fecha a pesquisa.
-        composeRule.onNode(hasSetTextAction()).assertIsDisplayed()
-    }
-
-    @Test
     fun catalogoNaoTemControlesDeFiltro() {
         show(state = open(query = "twin", variants = listOf(twinMill)))
 
@@ -340,7 +327,6 @@ class CatalogSearchScreenTest {
         composeRule.onNodeWithText(EMPTY_HINT).assertIsDisplayed()
         assertTarget(CLOSE)
         assertTarget(CLEAR)
-        assertTarget(ADVANCED)
     }
 
     /**
@@ -372,7 +358,6 @@ class CatalogSearchScreenTest {
         composeRule.onNodeWithContentDescription(OPEN).performClick()
         composeRule.onNode(hasSetTextAction()).assertIsFocused()
         assertTarget(CLOSE)
-        assertTarget(ADVANCED)
 
         // O botão de limpar só existe com termo digitado.
         composeRule.runOnIdle { state = state.copy(query = "t") }
@@ -449,7 +434,6 @@ class CatalogSearchScreenTest {
                                     variants = matching(typed),
                                 )
                         },
-                        onAdvancedSearch = { advancedCalls += 1 },
                     )
                 }
             }
@@ -472,30 +456,28 @@ class CatalogSearchScreenTest {
     private fun campoEAcoesNaJanela(widthDp: Dp) {
         composeRule.onNode(hasSetTextAction()).assertExists()
         val close = composeRule.onNode(hasContentDescription(CLOSE) and hasClickAction())
-        val advanced = composeRule.onNode(hasContentDescription(ADVANCED) and hasClickAction())
         close.assertExists()
-        advanced.assertExists()
         // Posições relativas à moldura: acima da largura da tela ela é centralizada na raiz.
         val frameLeft = frameBounds().left
         val closeLeft = close.getUnclippedBoundsInRoot().left - frameLeft
-        val advancedRight = advanced.getUnclippedBoundsInRoot().right - frameLeft
+        val fieldRight = composeRule.onNode(hasSetTextAction()).getUnclippedBoundsInRoot().right -
+            frameLeft
         assertTrue(
             "Ação antes da borda esquerda em $widthDp: $closeLeft",
             closeLeft >= 0.dp,
         )
         assertTrue(
-            "Ação além da borda direita em $widthDp: $advancedRight",
-            advancedRight <= widthDp + 1.dp,
+            "Campo além da borda direita em $widthDp: $fieldRight",
+            fieldRight <= widthDp + 1.dp,
         )
     }
 
-    /** Largura da linha do campo, do botão de encerrar ao de busca avançada. */
+    /** Largura da linha do campo, do botão de encerrar ao fim do campo de texto. */
     private fun rowWidth(): Dp {
         val close = composeRule.onNode(hasContentDescription(CLOSE) and hasClickAction())
             .getUnclippedBoundsInRoot()
-        val advanced = composeRule.onNode(hasContentDescription(ADVANCED) and hasClickAction())
-            .getUnclippedBoundsInRoot()
-        return advanced.right - close.left
+        val field = composeRule.onNode(hasSetTextAction()).getUnclippedBoundsInRoot()
+        return field.right - close.left
     }
 
     private fun semTransbordoHorizontal(widthDp: Dp) {
@@ -575,7 +557,6 @@ class CatalogSearchScreenTest {
         const val OPEN = "Buscar no acervo"
         const val CLOSE = "Encerrar pesquisa"
         const val CLEAR = "Limpar pesquisa"
-        const val ADVANCED = "Busca avançada"
         const val NO_PHOTO = "Sem foto do carrinho"
         const val HINT = "Nome, série, coleção ou código"
         const val EMPTY_TITLE = "Nenhum item encontrado"

@@ -11,7 +11,7 @@ Cada ligação aponta para a âncora do capítulo no documento principal.
 |---|---|---|---|
 | 5 | Painel | `dashboard` | [5. Painel](MANUAL_USUARIO_COMPLETO.md#5-painel) |
 | 6 | Catálogo | `catalog` | [6. Catálogo](MANUAL_USUARIO_COMPLETO.md#6-catalogo) |
-| 7 | Busca | `catalog/search` | [7. Busca](MANUAL_USUARIO_COMPLETO.md#7-busca) |
+| 7 | Busca (**aposentada** na spec 011) | — | [7. Busca](MANUAL_USUARIO_COMPLETO.md#7-busca) |
 | 8 | Cadastro inicial | `catalog/create` | [8. Cadastro inicial](MANUAL_USUARIO_COMPLETO.md#8-cadastro-inicial) |
 | 9 | Formulário de variante e primeiro exemplar | `catalog/variant/{modelId}` | [9. Formulário de variante e primeiro exemplar](MANUAL_USUARIO_COMPLETO.md#9-formulario-de-variante-e-primeiro-exemplar) |
 | 10 | Incompletos | `catalog/incomplete` | [10. Incompletos](MANUAL_USUARIO_COMPLETO.md#10-incompletos) |

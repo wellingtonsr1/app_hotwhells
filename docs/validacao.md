@@ -1588,3 +1588,95 @@ Quatro casos novos em `CatalogSearchScreenTest.kt`, com o fixture parametrizado 
 Emulador `hw_test` (API 36) encerrado com `adb -s emulator-5554 emu kill`. Logs `build-logs/t917-emulador.log`, `build-logs/t917-t920.log`, `build-logs/t917-t920-run.log`; XML em `build-logs/t917-t920-result.xml`.
 
 **Limitações**: o caso de IME real em T919 não foi executado; o Polish (T921–T924) continua pendente — lint global, suíte instrumentada completa, medição com 10.000 exemplares e `git diff` de escopo. Nenhuma avaliação visual foi feita.
+
+### Fase 7 — Polish, T921/T923/T924 (2026-12-01)
+
+Ambiente: `JAVA_HOME` local em `.tools/jdk-17`, emulador `hw_test` (API 36), SDK em `.tools/android-sdk`.
+
+**T921 (lint + unidades)**. Um único disparo:
+
+| Comando | Saída |
+|---|---|
+| `./gradlew :app:lintDebug :core:domain:test :app:testDebugUnitTest :core:data:testDebugUnitTest` | `BUILD SUCCESSFUL in 4m 39s`, `EXIT_T921=0` (`build-logs/t921.log`) |
+
+| Suíte | XML de resultado | Timestamp |
+|---|---|---|
+| `:app:lintDebug` | **0** erros, **24** advertências, `HardcodedText` = 0, nenhuma `catalog_search_*` em `UnusedResources` | 21:23 |
+| `:core:domain:test` | `tests=82 failures=0 errors=0 skipped=0` | 21:20 |
+| `:app:testDebugUnitTest` | `tests=155 failures=0 errors=0 skipped=0` | 21:22 |
+| `:core:data:testDebugUnitTest` | `tests=233 failures=0 errors=0 skipped=0` | 21:21 |
+
+**As 4 falhas ambientais esperadas não se reproduziram** nesta execução: `DataControlRepositoryTest` ×3 e `RestorePerformanceTest` simplesmente não falharam (nada neles foi tocado). Registrado como «não reproduzidas nesta execução», nunca como corrigidas.
+
+**T923 (medição com 10.000 exemplares)**. Novo `app/src/androidTest/java/br/com/diecastcollector/feature/catalog/CatalogSearchPerformanceTest.kt`: 200 variantes com 50 exemplares cada (10.000), consulta `variantIds` medida em mediana de 3 após aquecimento, e atualização da lista medida como o usuário percebe (digitar até o resultado aparecer), com aquecimento + mediana de 3 rodadas.
+
+| Execução | Resultado |
+|---|---|
+| 1ª | falha de preparação: `SQLiteConstraintException: NOT NULL constraint failed: exemplar.updated_at` — 8 placeholders, 7 argumentos ligados; corrigido no teste |
+| 2ª | `378 ms` (amostra única, debounce 150 ms) — medição descartada por ser primeira passada |
+| 3ª | `900 ms` (amostra única, debounce 50 ms) — mesmo ruído |
+| 4ª/5ª | `ComposeTimeoutException` de 60 s esperando «Modelo 000» após limpar — a grade ancora pela chave do item; a espera passou a usar a contagem de cartões |
+| 6ª | `284 ms` (mediana de 3, aquecida), debounce 50 ms |
+| 150 ms (comparação) | `352 ms` — **NAO CUMPRIDA** (`build-logs/t923-debounce150.log`) |
+| final (50 ms) | `Starting 1 tests`, `Finished 1 tests`, `BUILD SUCCESSFUL in 43s`, `EXIT_T923_FINAL=0`; **294 ms** (`build-logs/t923-final.log`) |
+
+Números do logcat, da execução final: `NFR-901: consulta variantIds com 10000 exemplares em 1ms … CUMPRIDA`; `NFR-901: lista do Catálogo atualizada em 294ms (mediana de 3, aquecida) … CUMPRIDA`; `NFR-901: medido em Google sdk_gphone64_x86_64 (API 36), 2026-12-01 21:43`.
+
+**Ajuste por medição (FR-936, NFR-901)**: `SEARCH_DEBOUNCE_MS` passou de `150L` para `50L` em `CatalogViewModel.kt`, com o motivo registrado no código — 352 ms com 150 ms contra 284/294 ms com 50 ms. Não foi suposição. Depois do ajuste, `:app:testDebugUnitTest` → `BUILD SUCCESSFUL in 25s`, `tests=155 failures=0`, e `debounceLimitaConsultas` continua provando uma única consulta para 3 teclas a 40 ms de intervalo.
+
+**T924 (escopo)**. `git diff --stat` de `app/build.gradle.kts`, `gradle/libs.versions.toml`, `app/src/main/AndroidManifest.xml`, `AppDatabase.kt`, `core/domain` e `core/data` → **saída vazia** (`build-logs/t924-diff-stat.txt`, 0 linhas). `MigrationTest` → `tests=10 failures=0 errors=0` (21:20). O diff completo contra o baseline `3ff3ba6` toca apenas a tela/ViewModel do Catálogo, uma linha de `AppNavHost.kt`, `strings.xml`, os testes da feature, `ResponsiveCapturesTest.kt` (justificado em T922) e a documentação.
+
+**T922 (suíte instrumentada completa)**. Emulador `hw_test` (API 36).
+
+| Execução | Resultado |
+|---|---|
+| 1ª, `./gradlew :app:connectedDebugAndroidTest` | `Starting 328 tests`, **6 falhas** — `ResponsiveCapturesTest` ×4, `AppearanceSystemFollowTest`, `ExemplarNegotiationLifecycleTest` (`build-logs/t922.log`) |
+| `ResponsiveCapturesTest` isolado, após correção | `Starting 8 tests`, `Finished 8 tests`, `EXIT_CAPTURES=0` (`build-logs/t922-captures.log`) |
+| 2ª completa, depois da correção | `Starting 328 tests`, **327 verdes, 3 falhas, 0 erros, 0 ignorados**, `BUILD FAILED in 30m 48s` (`build-logs/t922-run2.log`) |
+| Lote das 9 classes que tocam o Catálogo/Busca | `Starting 57 tests`, `Finished 57 tests`, `EXIT_FLUXOS=0`, XML `tests=57 failures=0 errors=0 skipped=0` (`build-logs/t922-fluxos-result.xml`) |
+
+**Correção no teste de captura, justificada pela feature**: `ResponsiveCapturesTest.capturarTudo` usava a lupa para chegar à tela Busca; com a spec 011 a lupa abre o campo inline e o `voltar()` seguinte encerrava a atividade (o Catálogo é aba de topo). A captura da Busca passou a usar `catalog_search_advanced` (FR-938) e, depois de voltar, a encerrar o campo por `catalog_search_close`. Nenhuma asserção foi removida ou afrouxada — o teste é uma caminhada de captura sem asserção sobre navegação.
+
+**As 3 falhas restantes, todas fora da feature e com arquivo intocado**:
+
+1. `AppearanceSystemFollowTest#sistemaAcompanhaOTemaDoAndroidSemPerderOFormulario` — `A mudança do sistema levou 2648 ms` contra limite de 2 s; **reproduz isolado** (2927 ms, `build-logs/t922-appearance.log`). Limite de relógio em emulador por software, pré-existente.
+2. `ModelDetailActionsTest#editarVarianteAbreAEdicaoEAoVoltarALinhaRefleteCorEAno` — `ComposeTimeoutException` de 10 s sob carga; **passa isolado**.
+3. `UniqueExemplarWarningTest#avisoApareceSoNaUnicaUnidadeECancelarMantemAOrigem` — nó `HW-0001` ausente sob carga; **passa isolado** (`build-logs/t922-isolados.log`, 5 testes verdes).
+
+**Contagem por classe do lote** (o XML da execução completa foi sobrescrito pelas reproduções isoladas; o registro daquela execução são as linhas `FAILED` do log): `CatalogSearchScreenTest` 23, `CatalogSearchFlowTest` 4, `CatalogSearchPerformanceTest` 1, `CatalogScreenTest` 11, `CatalogFlowTest` 1, `CatalogFlowExpandedTest` 1, `SearchScreenTest` 12, `CadastroToquesTest` 3, `DemoRecordingTest` 1 — **57 testes, 0 falhas**.
+
+**Limitações**: medição em emulador por software (não é aparelho de referência); a meta de 300 ms é a provisória de R.7 e foi medida no ambiente disponível, com folga pequena (294 ms). A suíte completa não fecha com 0 falhas neste ambiente por causa do teste de tema do sistema, sensível a relógio e pré-existente; nenhuma falha da feature, nenhum teste ignorado e nenhuma asserção enfraquecida.
+
+## 23. Spec 011 — Tela Busca aposentada (decisão do produto, 2026-12-01/02)
+
+**Decisão (D-12 em `specs/011-pesquisa-integrada-catalogo/spec.md`)**: a tela Busca foi **removida** do aplicativo. A pesquisa existe somente no Catálogo, por termo, em tempo real. **FR-922, FR-938 e SC-917 ficam revogados** por decisão de escopo; nenhum requisito foi reescrito para justificar o código.
+
+**Removido**
+- `app/src/main/java/br/com/diecastcollector/feature/search/` — `SearchScreen.kt`, `SearchViewModel.kt`, `SearchFilterState.kt`, `CatalogViews.kt`, `GroupedCatalogViews.kt`;
+- rota `Destination.Search` (`catalog/search`), o `composable` da tela e o `onAdvancedSearch` em `AppNavHost.kt`;
+- o ícone «Busca avançada» em `CatalogScreen.kt` (o campo inline ficou `[encerrar] [texto] [limpar]`);
+- testes `SearchScreenTest.kt`, `SearchPhotoReactivityTest.kt`;
+- 38 textos de `strings.xml` usados só pela Busca (filtros, ordenação, modos, contagem, preço) e `catalog_search_advanced`.
+
+**Mantido, sem alteração de comportamento**
+`SearchRepository`, `SearchRepositoryImpl`, `search_index` (FTS4), `SearchIndexDao`, `variantIds`, `FindCatalogMatchesUseCase` e o pipeline do `CatalogViewModel` (debounce de 50 ms medido, `flatMapLatest`, filtro em memória na ordem do acervo). `core/domain` e `core:data` **não foram tocados** — `git diff --stat` deles permanece vazio. `SearchRepositoryTest` (11 casos) segue válido e verde.
+
+**Testes ajustados, sem afrouxar asserção**
+- `CatalogSearchScreenTest`: sai o caso `buscaAvancadaDisparaCallback` e as medições do ícone removido em `fonteDobradaETemaEscuro`, `acoesTemAlvoDe48DpEFocoVoltaALupa`, `compactaMediaExpandidaSemCorte` (a checagem de borda passou a usar o campo de texto) e no `rowWidth()`. Os 22 casos restantes mantêm termo, limpar, encerrar, foco, alvos de 48 dp, estados vazios, janelas, fonte 200% e paisagem.
+- `ResponsiveCapturesTest`: a caminhada de capturas agora fotografa a **pesquisa inline** (`…-pesquisa`) e não a tela Busca; o passo que abria a rota e a função `capturarFiltros` saíram.
+
+**Verificação**
+
+| Comando | Saída |
+|---|---|
+| `:app:compileDebugKotlin :app:compileDebugAndroidTestKotlin :app:testDebugUnitTest` | `BUILD SUCCESSFUL in 18s`, `EXIT_COMPILE2=0`, XML `tests=155 failures=0 errors=0` |
+| `:app:lintDebug` | `BUILD SUCCESSFUL in 1m 40s`, `EXIT_LINT=0`, **0 erros**, **24 advertências**, `UnusedResources` = 0 |
+| `:app:connectedDebugAndroidTest` (9 classes do Catálogo) | `Starting 52 tests`, `Finished 52 tests`, **51 verdes + 1 falha**, XML `tests=52 failures=1` |
+| `CatalogSearchFlowTest` isolado | `Starting 4 tests`, `Finished 4 tests`, `EXIT_FLOW2=0` |
+| `DemoRecordingTest` isolado | `Starting 1 tests`, `Finished 1 tests`, `EXIT_DEMO=0` |
+
+**Falhas registradas e suas causas**
+1. Primeira rodada instrumentada: `CatalogSearchFlowTest#voltarPreservaTermoEResultados` e `#trocarDeAbaNaoDuplicaEntradasNoHistorico` falharam com `RootViewWithoutFocusException` (`has-window-focus=false`). **Causa diagnosticada no ambiente, não na feature**: `dumpsys window` mostrou `mCurrentFocus=Window{… Application Not Responding: com.android.systemui}` — um ANR do SystemUI roubava o foco e o `Espresso.pressBack()` desses dois casos é o único que exige janela com foco. Reproduzia isolado e continuou depois de reiniciar o emulador; resolvido com `settings put global hide_error_dialogs 1` e reinício. Depois disso, `CatalogSearchFlowTest` passou **4/4**.
+2. `DemoRecordingTest#painelComInvestidoEstimadoEDiferencaPreenchidos`: `ComposeTimeoutException` de 15 s ao preencher o Catálogo sob carga da gravação; **passa isolado**. Flake de carga, arquivo intocado.
+
+**Limitações**: a suíte completa não foi reexecutada depois da remoção (o recorte foi as 9 classes que tocam o Catálogo e a captura responsiva); a decisão suprime funcionalidades (filtros, ordenação, modos, resultado por exemplar) que existiam desde a spec 001 — é uma mudança de produto registrada em D-12, não uma regressão.

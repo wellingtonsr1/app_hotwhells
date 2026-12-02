@@ -599,7 +599,7 @@ o botão **+ Mini**.
 
 | Elemento | Tipo | Onde fica | O que faz | Resultado |
 |---|---|---|---|---|
-| **(ícone de lupa)** | ícone | barra superior, à direita | abre a busca | tela Busca |
+| **(ícone de lupa)** | ícone | barra superior, à direita | abre o campo de pesquisa na própria tela | lista filtrada no Catálogo |
 | **Incompletos (N)** | botão | topo, 1ª ação | abre cadastros pendentes | tela Cadastros incompletos |
 | **Coleções** | botão | topo | abre as coleções | tela Coleções |
 | **Duplicados** | botão | topo | abre os grupos de repetidos | tela Duplicados |
@@ -655,6 +655,14 @@ Após o roteiro do capítulo 3, o catálogo mostra «Nissan Skyline GT-R R34» c
 ---
 
 # 7. Busca
+
+> **Tela aposentada (spec 011, decisão de 2026-12-01).** A pesquisa passou a acontecer na
+> própria tela Catálogo e a rota `catalog/search` não existe mais; filtros, ordenação e
+> modos de visualização foram removidos com a tela. Esta seção fica como registro da
+> versão 0.1.0 documentada acima.
+>
+> Para a pesquisa atual, veja [6. Catálogo](#6-catalogo): a lupa abre o campo no topo e a
+> lista filtra a cada caractere.
 
 > **Tela**: `catalog/search` · **Arquivo**: `feature/search/SearchScreen.kt` · **Acesso**: ícone de lupa no Catálogo · **Capturas**: `capturas/07-busca.png`
 

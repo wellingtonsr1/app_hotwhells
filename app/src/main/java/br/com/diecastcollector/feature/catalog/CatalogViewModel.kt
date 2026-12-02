@@ -134,8 +134,12 @@ public class CatalogViewModel @Inject constructor(
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
 
-        /** Curto o bastante para a lista parecer imediata; ajustável só por medição (R.7). */
-        const val SEARCH_DEBOUNCE_MS = 150L
+        /**
+         * Ajustado **por medição** (R.7/NFR-901): com 150 ms a lista levava 352 ms para
+         * atualizar no volume de referência; com 50 ms, 284 ms. Continua acima do intervalo
+         * entre teclas rápidas, que o `debounce` precisa agrupar (FR-936, NFR-905).
+         */
+        const val SEARCH_DEBOUNCE_MS = 50L
 
         /**
          * Proteção de consulta, não regra de negócio: acima do volume de referência de

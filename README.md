@@ -95,10 +95,10 @@ instale o release e restaure o pacote em **Ajustes → Backup e restauração**.
   atual. A aba Financeiro mostra investido, estimado, diferença, custo médio e gastos por
   fabricante, série, coleção e mês, com intervalo livre. Falta só separar vendas/trocas
   (T097), que depende de US7.
-- **Busca e filtros (US4)**: tela própria (`catalog/search`) com busca textual tolerante
-  a acentos e ordem (índice FTS4), 13 dimensões de filtro combináveis, chips de filtros
-  ativos, contagem de resultados e visualizações em grade, lista, galeria fotográfica e
-  agrupadas por coleção, fabricante ou série.
+- **Pesquisa no Catálogo (spec 011)**: a lupa abre um campo na própria tela e a listagem
+  filtra a cada caractere, com busca textual tolerante a acentos e ordem (índice FTS4),
+  sem Enter, sem sair do Catálogo; limpar restaura a lista e encerrar devolve o cabeçalho.
+  A antiga tela Busca (`catalog/search`, com filtros, ordenação e modos) foi aposentada.
 - **Lista de desejos (US6)**: formulário com prioridade, valores máximo e encontrado,
   loja, link e observações; vínculo opcional com variante do catálogo; lista ordenada por
   status e prioridade. «Comprei» cria o exemplar e a aquisição quando há variante e

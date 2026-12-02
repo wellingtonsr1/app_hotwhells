@@ -145,12 +145,15 @@ class ResponsiveCapturesTest {
         abrirAba(rotuloCatalogo)
         capturar("$classe-catalogo")
 
-        // Busca (ícone no cabeçalho do catálogo)
+        // Pesquisa inline do Catálogo (spec 011): a lupa abre o campo na própria tela.
         composeRule.onNodeWithContentDescription(contexto.getString(R.string.search_open))
             .performClick()
         composeRule.waitForIdle()
-        capturar("$classe-busca")
-        voltar()
+        capturar("$classe-pesquisa")
+        // Devolve o cabeçalho normal antes das próximas capturas.
+        composeRule.onNodeWithContentDescription(contexto.getString(R.string.catalog_search_close))
+            .performClick()
+        composeRule.waitForIdle()
 
         // Criação: formulário do primeiro cadastro
         composeRule.onNode(hasText(contexto.getString(R.string.catalog_add)) and hasClickAction())
@@ -260,12 +263,6 @@ class ResponsiveCapturesTest {
         // Inventário de uma localização com exemplar dentro.
         rota(Destination.LocationContents.routeFor("loc1"), "$classe-local-conteudo")
 
-        // Busca com filtros abertos (folha).
-        irPara(Destination.Search.route)
-        esperar()
-        capturar("$classe-busca-com-dados")
-        capturarFiltros(classe)
-
         // Autocomplete do cadastro rápido.
         capturarAutocomplete(classe)
     }
@@ -348,16 +345,6 @@ class ResponsiveCapturesTest {
         }
         esperar(500)
         capturar("$classe-dialogo-arquivar", dialogo = true)
-        fecharDialogo()
-    }
-
-    private fun capturarFiltros(classe: String) {
-        val rotulo = InstrumentationRegistry.getInstrumentation().targetContext
-            .getString(R.string.search_filters)
-        if (!existe(rotulo, porDescricao = true)) return
-        tentar { composeRule.onNodeWithContentDescription(rotulo).performClick() }
-        esperar(700)
-        capturar("$classe-filtros", dialogo = true)
         fecharDialogo()
     }
 

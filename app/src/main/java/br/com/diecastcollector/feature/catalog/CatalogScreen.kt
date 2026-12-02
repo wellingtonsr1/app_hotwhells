@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -81,7 +80,6 @@ public fun CatalogScreen(
     onOpenExemplars: (variantId: String) -> Unit,
     onCreateEntry: () -> Unit,
     onOpenIncomplete: () -> Unit,
-    onAdvancedSearch: () -> Unit,
     onOpenCollections: () -> Unit,
     onOpenDuplicates: () -> Unit,
     onOpenBarcode: () -> Unit,
@@ -102,7 +100,6 @@ public fun CatalogScreen(
         onCloseSearch = viewModel::onCloseSearch,
         onClearSearch = viewModel::onClearSearch,
         onQueryChange = viewModel::onQueryChange,
-        onAdvancedSearch = onAdvancedSearch,
         modifier = modifier,
     )
 }
@@ -122,7 +119,6 @@ internal fun CatalogContent(
     onCloseSearch: () -> Unit = {},
     onClearSearch: () -> Unit = {},
     onQueryChange: (String) -> Unit = {},
-    onAdvancedSearch: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -157,7 +153,6 @@ internal fun CatalogContent(
                     onQueryChange = onQueryChange,
                     onClearSearch = onClearSearch,
                     onCloseSearch = onCloseSearch,
-                    onAdvancedSearch = onAdvancedSearch,
                     modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
                 )
             } else {
@@ -273,7 +268,6 @@ private fun CatalogSearchField(
     onQueryChange: (String) -> Unit,
     onClearSearch: () -> Unit,
     onCloseSearch: () -> Unit,
-    onAdvancedSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val fieldFocus = remember { FocusRequester() }
@@ -316,14 +310,6 @@ private fun CatalogSearchField(
                     contentDescription = stringResource(R.string.catalog_search_clear),
                 )
             }
-        }
-        // «Busca avançada» (FR-938): único caminho para filtros, ordenação e modos da
-        // tela Busca desde que a lupa passou a abrir o campo inline (D-02, FR-922).
-        IconButton(onClick = onAdvancedSearch, modifier = Modifier.size(48.dp)) {
-            Icon(
-                Icons.Filled.FilterList,
-                contentDescription = stringResource(R.string.catalog_search_advanced),
-            )
         }
     }
 }

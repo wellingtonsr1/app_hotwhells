@@ -65,7 +65,6 @@ import br.com.diecastcollector.feature.organization.CollectionFormScreen
 import br.com.diecastcollector.feature.organization.CollectionsScreen
 import br.com.diecastcollector.feature.organization.SeriesScreen
 import br.com.diecastcollector.feature.recognition.BarcodeScanScreen
-import br.com.diecastcollector.feature.search.SearchScreen
 import br.com.diecastcollector.feature.settings.AboutScreen
 import br.com.diecastcollector.feature.settings.DataControlRoute
 import br.com.diecastcollector.feature.settings.PrivacyPolicyScreen
@@ -97,7 +96,6 @@ public sealed class Destination(public val route: String) {
     public data object Catalog : Destination("catalog")
 
     /** Busca e filtros do acervo (US4): tela própria, aberta do cabeçalho do catálogo. */
-    public data object Search : Destination("catalog/search")
 
     /**
      * Primeiro passo da miniatura: fabricante, modelo e escala.
@@ -423,7 +421,6 @@ public fun AppNavHost(
                         },
                         onCreateEntry = { navController.navigate(Destination.CreateEntry.routeFor()) },
                         onOpenIncomplete = { navController.navigate(Destination.Incomplete.route) },
-                        onAdvancedSearch = { navController.navigate(Destination.Search.route) },
                         onOpenCollections = { navController.navigate(Destination.Collections.route) },
                         onOpenDuplicates = { navController.navigate(Destination.Duplicates.route) },
                         onOpenBarcode = { navController.navigate(Destination.BarcodeScan.route) },
@@ -493,14 +490,6 @@ public fun AppNavHost(
                 }
                 composable(Destination.Series.route) {
                     SeriesScreen(onBack = { navController.popBackStack() })
-                }
-                composable(Destination.Search.route) {
-                    SearchScreen(
-                        onBack = { navController.popBackStack() },
-                        onOpenExemplar = { exemplarId ->
-                            navController.navigate(Destination.ExemplarDetail.routeFor(exemplarId))
-                        },
-                    )
                 }
                 // Cadastro da miniatura em dois passos: o modelo é resolvido primeiro e a
                 // variante (com o primeiro exemplar e as fotos) vem em seguida.
