@@ -17,11 +17,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -69,35 +67,48 @@ public fun DashboardScreen(
     DashboardContent(state = state, modifier = modifier)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DashboardContent(
     state: DashboardUiState,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.dashboard_title)) },
-                actions = { HelpTopBarAction() },
-            )
-        },
-    ) { padding ->
-        val bodyModifier = Modifier
-            .padding(padding)
-            .fillMaxSize()
-        when (state) {
-            DashboardUiState.Loading -> Box(bodyModifier, contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+    Scaffold(modifier = modifier) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize(),
+        ) {
+            // Mesmo cabeçalho das demais telas (título em `headlineSmall` + ajuda à direita,
+            // recuos de 16/12 dp): o painel era a única tela com `TopAppBar`, que desenhava
+            // uma barra elevada e empurrava o «?» para a borda.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.dashboard_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                HelpTopBarAction()
             }
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                val bodyModifier = Modifier.fillMaxSize()
+                when (state) {
+                    DashboardUiState.Loading -> Box(bodyModifier, contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
 
-            is DashboardUiState.Error -> ErrorBody(bodyModifier, state)
+                    is DashboardUiState.Error -> ErrorBody(bodyModifier, state)
 
-            is DashboardUiState.Ready -> if (state.snapshot.isEmpty) {
-                EmptyBody(bodyModifier)
-            } else {
-                DashboardBody(bodyModifier, state.snapshot)
+                    is DashboardUiState.Ready -> if (state.snapshot.isEmpty) {
+                        EmptyBody(bodyModifier)
+                    } else {
+                        DashboardBody(bodyModifier, state.snapshot)
+                    }
+                }
             }
         }
     }

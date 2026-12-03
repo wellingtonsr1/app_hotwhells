@@ -663,18 +663,29 @@ public class FileBackupService @Inject constructor(
      * Desde a edição não destrutiva existem dois arquivos por foto editada: `path` (a
      * derivada exibida) e `original_path` (o original preservado). Backup que levasse só
      * `path` restauraria o app sem a foto original, contrariando FR-214/FR-225.
+     *
+     * A foto da lista de desejos **não passa por `photo`**: ela existe antes do exemplar e
+     * fica em `wishlist_item.photo_path` (FR-060). Sem essa coluna, a restauração devolvia o
+     * desejo apontando para um arquivo que não estava no pacote — a tela mostrava o ícone
+     * genérico no lugar da foto.
      */
     private fun readPhotoPaths(snapshot: File): List<String> =
         SQLiteDatabase.openDatabase(snapshot.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            db.rawQuery("SELECT path, original_path FROM photo", null).use { cursor ->
-                buildList {
+            buildList {
+                db.rawQuery("SELECT path, original_path FROM photo", null).use { cursor ->
                     while (cursor.moveToNext()) {
                         add(cursor.getString(0))
                         val original = if (cursor.isNull(1)) null else cursor.getString(1)
                         if (original != null && original != cursor.getString(0)) add(original)
                     }
-                }.distinct()
-            }
+                }
+                db.rawQuery(
+                    "SELECT photo_path FROM wishlist_item WHERE photo_path IS NOT NULL AND photo_path <> ''",
+                    null,
+                ).use { cursor ->
+                    while (cursor.moveToNext()) add(cursor.getString(0))
+                }
+            }.distinct()
         }
 
     /** `photo.path` é relativo a `filesDir` e sempre começa por `images/`. */

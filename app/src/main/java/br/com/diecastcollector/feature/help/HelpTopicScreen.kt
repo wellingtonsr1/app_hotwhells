@@ -2,6 +2,7 @@ package br.com.diecastcollector.feature.help
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,6 +37,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -264,33 +266,49 @@ internal fun blockIndex(topic: HelpTopic, blockId: String?): Int? {
 }
 
 /**
- * Tabela do manual. Mais de três colunas viram pares rótulo/valor para não exigir rolagem
- * horizontal (VII.5) — a fonte tem tabelas de até seis colunas, que não cabem legíveis em
- * nenhuma largura de celular; com três colunas ou menos, as células empilham por linha.
+ * Tabela do manual. Mais de três colunas viram pares rótulo/valor na **mesma linha** para não
+ * exigir rolagem horizontal (VII.5) — a fonte tem tabelas de até seis colunas, que não cabem
+ * legíveis em nenhuma largura de celular; com três colunas ou menos, as células empilham por
+ * linha. O par na mesma linha evita o bloco de texto solto («Tipo:» numa linha, o valor na
+ * seguinte) das tabelas «Elementos da tela».
  */
 @Composable
 private fun HelpTableView(block: HelpBlock.Table) {
     val compact = block.header.size > 3
+    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         block.rows.forEach { row ->
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 row.forEachIndexed { index, cell ->
                     if (compact) {
                         Text(
-                            text = "${block.header.getOrNull(index).orEmpty()}: ",
-                            style = MaterialTheme.typography.labelMedium,
+                            text = labelledCell(block.header.getOrNull(index).orEmpty(), cell, labelColor),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    } else {
+                        Text(
+                            text = inlineMarkdown(cell),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = if (index == 0) FontWeight.Medium else null,
                         )
                     }
-                    Text(
-                        text = inlineMarkdown(cell),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
                 }
             }
             HorizontalDivider()
         }
     }
 }
+
+/** «Rótulo: valor» numa única linha; o valor quebra abaixo, alinhado ao início do texto. */
+private fun labelledCell(label: String, cell: String, labelColor: Color): AnnotatedString =
+    buildAnnotatedString {
+        if (label.isNotEmpty()) {
+            withStyle(SpanStyle(color = labelColor, fontWeight = FontWeight.Medium)) {
+                append("$label: ")
+            }
+        }
+        append(inlineMarkdown(cell))
+    }
 
 @Composable
 private fun HelpFigureView(block: HelpBlock.Figure) {
@@ -307,17 +325,23 @@ private fun HelpFigureView(block: HelpBlock.Figure) {
                 )
             }
         } else {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data("file:///android_asset/manual/figures/${block.path}")
-                    .crossfade(false)
-                    .build(),
-                contentDescription = block.alt,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 120.dp, max = 480.dp),
-            )
+            // Teto de altura proporcional à largura da coluna, não um valor fixo em dp: com
+            // 480 dp fixos, uma captura retrato (1080 x 2340) ficava presa em ~222 dp de
+            // largura em qualquer tela — 68% da coluna no celular e 32% no tablet (VII.5).
+            // Agora ela ocupa a largura disponível e cresce junto com a janela.
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data("file:///android_asset/manual/figures/${block.path}")
+                        .crossfade(false)
+                        .build(),
+                    contentDescription = block.alt,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 120.dp, max = maxWidth * FIGURE_MAX_HEIGHT_RATIO),
+                )
+            }
         }
         Text(
             text = block.caption,
@@ -326,6 +350,13 @@ private fun HelpFigureView(block: HelpBlock.Figure) {
         )
     }
 }
+
+/**
+ * Altura máxima de uma figura em múltiplos da largura da coluna. Uma captura de celular tem
+ * proporção ~0,46 (1080 x 2340), então o teto de 2x a largura a deixa com ~92% da coluna —
+ * quase a largura toda — sem estourar a tela em tabelas e tablets.
+ */
+private const val FIGURE_MAX_HEIGHT_RATIO = 2f
 
 /**
  * Markdown inline limitado do manual (`**negrito**`, `*ênfase*`, `` `código` ``, links).

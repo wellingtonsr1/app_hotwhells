@@ -98,7 +98,9 @@ internal fun FinanceContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            // Mesmo topo do Painel e do Catálogo (12 dp): título no mesmo nível das
+            // outras abas.
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

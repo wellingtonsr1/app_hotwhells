@@ -95,25 +95,36 @@ internal fun WishlistContent(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            // Mesmo topo do Painel e do Catálogo (12 dp), para o título ficar no
+            // mesmo nível nas cinco telas das abas inferiores.
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Título com `weight`: a ação "Adicionar" fica inteira em 360 dp/F (T341).
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.wishlist_title),
-                style = MaterialTheme.typography.headlineSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            HelpTopBarAction()
-            Button(onClick = onAdd) {
-                Text(stringResource(R.string.wishlist_add))
+        // Cabeçalho em duas linhas: título e ajuda na primeira, ação na segunda.
+        // Na mesma linha, em 360 dp/F, o botão espremia o título, que quebrava em
+        // duas linhas e deixava o ícone de ajuda solto no meio (T341, FR-309).
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.wishlist_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                HelpTopBarAction()
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                Button(onClick = onAdd) {
+                    Text(stringResource(R.string.wishlist_add))
+                }
             }
         }
 

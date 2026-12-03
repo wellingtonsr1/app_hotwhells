@@ -1,6 +1,6 @@
 # Limitações da Documentação — Diecast Collector
 
-**Versão documentada**: 0.1.0 (versionCode 1) · **Commit**: `424e4fb`
+**Versão documentada**: 0.1.0 (versionCode 1) · **Carimbo de geração**: commit e data do `manifest.json` do pacote de ajuda (`:app:generateManualHelp`), o mesmo exibido na central e conferido por `:app:verifyManualHelp`
 **Data da apuração**: 22/11/2026 · **Ambiente**: emulador `diecast_test` (API 36, headless)
 
 Este documento declara o que **não** pôde ser comprovado por captura ou execução real. Nenhuma

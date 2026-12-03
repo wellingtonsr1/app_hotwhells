@@ -10,6 +10,7 @@ import br.com.diecastcollector.data.db.entity.ExemplarEntity
 import br.com.diecastcollector.data.db.entity.ManufacturerEntity
 import br.com.diecastcollector.data.db.entity.PhotoEntity
 import br.com.diecastcollector.data.db.entity.VariantEntity
+import br.com.diecastcollector.data.db.entity.WishlistItemEntity
 import br.com.diecastcollector.domain.backup.BackupException
 import br.com.diecastcollector.domain.backup.BackupFailure
 import br.com.diecastcollector.domain.backup.RestoreMode
@@ -315,6 +316,59 @@ public class BackupServiceTest {
         assertThat(entries).containsAtLeast(imagePath, originalPath)
         assertThat(manifest.getJSONObject("counts").getInt("images")).isEqualTo(2)
         assertThat(manifest.getInt("missing_images")).isEqualTo(0)
+    }
+
+    /**
+     * Foto da lista de desejos: ela não passa pela tabela `photo` e vive em
+     * `wishlist_item.photo_path`. Sem essa coluna no pacote, restaurar devolvia o desejo
+     * apontando para um arquivo ausente e a tela caía no ícone genérico.
+     */
+    @Test
+    public fun pacoteIncluiFotoDoDesejoERestauracaoAMantem() = runBlocking {
+        val wishPath = "images/wish-w1/front.jpg"
+        context.filesDir.resolve(wishPath).apply {
+            parentFile?.mkdirs()
+            writeBytes(ORIGINAL_IMAGE)
+        }
+        database.wishlistDao().insert(
+            WishlistItemEntity(
+                id = "w1",
+                modelId = null,
+                variantId = null,
+                freeText = "Pack Let's Race",
+                maxPriceCents = 6000,
+                foundPriceCents = null,
+                store = null,
+                referenceUrl = null,
+                notes = null,
+                photoPath = wishPath,
+                convertedExemplarId = null,
+                createdAt = 0,
+                updatedAt = 0,
+            ),
+        )
+
+        val packageFile = createPackage()
+        val manifest = JSONObject(readEntry(packageFile, "manifest.json").toString(Charsets.UTF_8))
+
+        assertThat(entryNames(packageFile)).contains(wishPath)
+        // A foto do exemplar (p1) + a do desejo.
+        assertThat(manifest.getJSONObject("counts").getInt("images")).isEqualTo(2)
+        assertThat(manifest.getInt("missing_images")).isEqualTo(0)
+
+        // Depois do backup, o usuário apaga o desejo e a foto, e restaura.
+        database.openHelper.writableDatabase.execSQL("DELETE FROM wishlist_item WHERE id = 'w1'")
+        context.filesDir.resolve(wishPath).delete()
+
+        service.restore(packageFile)
+
+        val restored = openDatabase()
+        try {
+            assertThat(restored.wishlistDao().findById("w1")?.photoPath).isEqualTo(wishPath)
+        } finally {
+            restored.close()
+        }
+        assertThat(context.filesDir.resolve(wishPath).readBytes()).isEqualTo(ORIGINAL_IMAGE)
     }
 
     private fun createPackage(): File {

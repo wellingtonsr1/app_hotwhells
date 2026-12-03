@@ -165,8 +165,12 @@ internal fun CatalogContent(
                         returnFocusToMagnifier = false
                     }
                 }
+                // O recuo do topo fica na linha, não em cada filho: aplicado só no botão da
+                // busca, ele descia 6 dp em relação ao botão de ajuda (T1055).
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -174,9 +178,8 @@ internal fun CatalogContent(
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(top = 12.dp, bottom = 4.dp),
+                            .padding(bottom = 4.dp),
                     )
-                    HelpTopBarAction()
                     IconButton(
                         onClick = onOpenSearch,
                         // 48 dp explícitos: o IconButton do Material 3 mede 40 dp por padrão,
@@ -185,7 +188,6 @@ internal fun CatalogContent(
                         // entra na árvore de foco, e sem isso o foco não volta para a lupa ao
                         // encerrar a pesquisa (FR-916).
                         modifier = Modifier
-                            .padding(top = 12.dp)
                             .size(48.dp)
                             .focusRequester(magnifierFocus)
                             .focusable(),
@@ -195,6 +197,8 @@ internal fun CatalogContent(
                             contentDescription = stringResource(R.string.search_open),
                         )
                     }
+                    // A lupa vem antes da ajuda: busca é a ação principal do cabeçalho.
+                    HelpTopBarAction()
                 }
             }
             // Atalhos numa linha própria: no cabeçalho eles não cabiam e «Duplicados»

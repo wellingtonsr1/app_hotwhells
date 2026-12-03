@@ -74,7 +74,8 @@ public class WishlistScreenTest {
 
     /**
      * T341/T343 (FR-309): em 360 dp com fonte 200% o título não invade a ação
-     * "Novo desejo" nem é cortado a uma letra.
+     * "Novo desejo" nem é cortado a uma letra. A ação fica na linha de baixo do
+     * cabeçalho, então o que não pode haver é sobreposição vertical.
      */
     @Test
     public fun cabecalhoMantemTituloEAcaoInteirosEm360ComFonteDobrada() {
@@ -96,9 +97,10 @@ public class WishlistScreenTest {
         val titulo = composeRule.onNodeWithText("Lista de desejos").getUnclippedBoundsInRoot()
         val acao = composeRule.onNodeWithText("Novo desejo").getUnclippedBoundsInRoot()
         assertTrue(
-            "Título (${titulo.right}) e ação (${acao.left}) se sobrepõem",
-            titulo.right.value <= acao.left.value,
+            "Ação (${acao.top}) invade o título (${titulo.bottom})",
+            titulo.bottom.value <= acao.top.value,
         )
+        assertTrue("Título saiu da tela: ${titulo.right}", titulo.right.value <= 360f)
         assertTrue("Ação saiu da tela: ${acao.right}", acao.right.value <= 360f)
     }
 

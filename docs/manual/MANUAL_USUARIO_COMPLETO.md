@@ -2,12 +2,13 @@
 <h1>Diecast Collector</h1>
 <p class="subtitle">Manual do Usuário</p>
 <p class="meta">Versão 0.1.0 (versionCode 1)<br>
-Árvore de trabalho — 28/11/2026<br>
+Carimbo de geração: commit e data do pacote de ajuda<br>
 Android 8.0 (API 26) ou superior<br>
 Português brasileiro</p>
 </div>
 **Versão documentada**: 0.1.0 (versionCode 1)
-**Referência**: árvore de trabalho em 2026-11-28, após a renomeação para **Diecast Collector**
+**Referência**: carimbo de geração do pacote de ajuda — commit e data do `manifest.json`
+(`:app:generateManualHelp`), o mesmo exibido na central e conferido por `:app:verifyManualHelp`
 (capturas regeradas em 22/11/2026 no emulador `diecast_test`; o texto acompanha as revisões
 posteriores, registradas no fim do capítulo 35)
 **Plataforma**: Android 8.0 (API 26) ou superior
@@ -3488,6 +3489,7 @@ O registro aparece como `Nissan Skyline GT-R R34` no catálogo, `HW-000001` no d
 
 | Data | O que mudou |
 |---|---|
+| 03/12/2026 | Capa e linha **Referência** passam a citar o carimbo de geração (commit e data do `manifest.json`) no lugar da data fixa «árvore de trabalho 28/11/2026» (DG-04). |
 | 28/11/2026 | *5*: datas exibidas em `dd/mm/aaaa`; *8*: campos abrem vazios, sugestões só depois de digitar e o cartão de sugestões fecha ao escolher; *13* e *15*: teclado numérico decimal em preço, frete e desconto; *15*, *21*, *22* e *28*: capturas regeradas com a Aparência (claro/escuro) e a negociação de qualquer exemplar; *5*, *8*, *9*, *11*, *12*, *13*, *18*, *24* e *26*: capturas do Painel e dos formulários regeradas com o layout atual. |
 | 22/11/2026 | Capturas regeradas após a renomeação para **Diecast Collector**. |
 
