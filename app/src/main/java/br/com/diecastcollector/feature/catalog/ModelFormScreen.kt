@@ -15,7 +15,6 @@ import br.com.diecastcollector.ui.components.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -29,6 +28,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
 import br.com.diecastcollector.ui.components.HelpFieldButton
 import br.com.diecastcollector.feature.help.HelpElementIds
+import br.com.diecastcollector.ui.components.BackTopBarAction
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.FormColumn
@@ -104,15 +104,16 @@ internal fun ModelFormContent(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            BackTopBarAction(
+                onClick = onBack,
+                contentDescription = stringResource(R.string.model_form_back),
+            )
             Text(
                 text = stringResource(R.string.model_form_title),
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f),
             )
             HelpTopBarAction()
-            TextButton(onClick = onBack) {
-                Text(stringResource(R.string.model_form_back))
-            }
         }
 
         if (state.loading) {

@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.BackTopBarAction
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.Series
 import br.com.diecastcollector.ui.components.AdaptiveGrid
@@ -115,21 +116,26 @@ internal fun SeriesContent(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = stringResource(R.string.series_title),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(top = 12.dp),
-            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BackTopBarAction(
+                    onClick = onBack,
+                    contentDescription = stringResource(R.string.collections_back),
+                )
+                Text(
+                    text = stringResource(R.string.series_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f).padding(top = 12.dp),
+                )
+                HelpTopBarAction()
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ManufacturerPicker(state, onSelectManufacturer)
-                HelpTopBarAction()
-                TextButton(onClick = onBack) {
-                    Text(stringResource(R.string.collections_back))
-                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(

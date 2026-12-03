@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.BackTopBarAction
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.LocationArchivePolicy
 import br.com.diecastcollector.domain.model.LocationType
@@ -113,20 +114,24 @@ internal fun LocationsContent(
                 .padding(padding)
                 .padding(horizontal = 16.dp),
         ) {
+            // T1059: o recuo de 12 dp vai na `Row`, não no título — no título ele cabia na
+            // altura do botão de 48 dp e sumia, e o cabeçalho subia em relação às telas
+            // de formulário (Backup, Relatórios), que já recuam 12 dp do topo.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                BackTopBarAction(
+                    onClick = onBack,
+                    contentDescription = stringResource(R.string.locations_back),
+                )
                 Text(
                     text = stringResource(R.string.locations_title),
                     style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+                    modifier = Modifier.weight(1f),
                 )
                 HelpTopBarAction()
-                TextButton(onClick = onBack, modifier = Modifier.padding(top = 12.dp)) {
-                    Text(stringResource(R.string.locations_back))
-                }
             }
 
             when {

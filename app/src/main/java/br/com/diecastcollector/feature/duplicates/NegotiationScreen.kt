@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.BackTopBarAction
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.Exemplar
 import br.com.diecastcollector.domain.model.Negotiation
@@ -88,15 +89,16 @@ public fun NegotiationScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                BackTopBarAction(
+                    onClick = onBack,
+                    contentDescription = stringResource(R.string.duplicates_back),
+                )
                 Text(
                     text = stringResource(R.string.negotiation_title),
                     style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+                    modifier = Modifier.weight(1f).padding(top = 12.dp, bottom = 4.dp),
                 )
                 HelpTopBarAction()
-                TextButton(onClick = onBack, modifier = Modifier.padding(top = 12.dp)) {
-                    Text(stringResource(R.string.duplicates_back))
-                }
             }
 
             Text(

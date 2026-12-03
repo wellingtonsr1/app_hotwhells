@@ -13,7 +13,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -25,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.BackTopBarAction
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.InventoryItem
 import br.com.diecastcollector.feature.catalog.labelRes
@@ -61,22 +61,24 @@ internal fun LocationContentsContent(
                 .padding(padding)
                 .padding(horizontal = 16.dp),
         ) {
+            // T1059: recuo de 12 dp na `Row`, como em Localizações e nas telas de formulário.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                BackTopBarAction(
+                    onClick = onBack,
+                    contentDescription = stringResource(R.string.locations_back),
+                )
                 Text(
                     text = state.name.ifBlank { stringResource(R.string.inventory_title) },
                     style = MaterialTheme.typography.headlineSmall,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(top = 12.dp, bottom = 4.dp),
+                    modifier = Modifier.weight(1f),
                 )
                 HelpTopBarAction()
-                TextButton(onClick = onBack, modifier = Modifier.padding(top = 12.dp)) {
-                    Text(stringResource(R.string.locations_back))
-                }
             }
 
             when {

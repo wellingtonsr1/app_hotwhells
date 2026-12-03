@@ -42,6 +42,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.BackTopBarAction
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.usecase.CatalogMatch
 import br.com.diecastcollector.feature.media.readImageBytes
@@ -191,15 +192,16 @@ internal fun BarcodeScanContent(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            BackTopBarAction(
+                onClick = onBack,
+                contentDescription = stringResource(R.string.recognition_back),
+            )
             Text(
                 text = stringResource(R.string.recognition_barcode_title),
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f),
             )
             HelpTopBarAction()
-            TextButton(onClick = onBack) {
-                Text(stringResource(R.string.recognition_back))
-            }
         }
 
         Text(

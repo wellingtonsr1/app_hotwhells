@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.BackTopBarAction
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.FormColumn
 import br.com.diecastcollector.domain.backup.BackupFailure
@@ -107,15 +108,16 @@ internal fun BackupContent(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            BackTopBarAction(
+                onClick = onBack,
+                contentDescription = stringResource(R.string.backup_back),
+            )
             Text(
                 text = stringResource(R.string.backup_title),
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f),
             )
             HelpTopBarAction()
-            TextButton(onClick = onBack) {
-                Text(stringResource(R.string.backup_back))
-            }
         }
 
         Text(
