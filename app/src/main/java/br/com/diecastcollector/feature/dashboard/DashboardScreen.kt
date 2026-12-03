@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.CollectionProgress
 import br.com.diecastcollector.domain.model.DashboardEntry
 import br.com.diecastcollector.domain.model.DashboardSnapshot
@@ -76,7 +77,12 @@ internal fun DashboardContent(
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.dashboard_title)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.dashboard_title)) },
+                actions = { HelpTopBarAction() },
+            )
+        },
     ) { padding ->
         val bodyModifier = Modifier
             .padding(padding)

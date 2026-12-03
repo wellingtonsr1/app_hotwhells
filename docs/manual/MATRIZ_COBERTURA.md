@@ -1,8 +1,8 @@
 # Matriz de Cobertura — Manual do Usuário
 
 **Versão documentada**: 0.1.0 (versionCode 1)
-**Commit**: `85564c8` — 2026-11-28
-**Conferência**: 28/11/2026 · 30 destinos · 0 órfãos
+**Carimbo de geração**: commit e data do `manifest.json` do pacote de ajuda (`:app:generateManualHelp`), o mesmo exibido na central e conferido por `:app:verifyManualHelp`
+**Conferência**: 2026-12-02 · 30 destinos · 0 órfãos
 
 Colunas conforme `specs/002-manual-usuario/contracts/coverage-contract.md`.
 `Elementos documentados` = `documentados / total` da tabela do capítulo.
@@ -16,6 +16,7 @@ Colunas conforme `specs/002-manual-usuario/contracts/coverage-contract.md`.
 | 5 | Formulário de variante e primeiro exemplar (`catalog/variant/{modelId}`) | destino | [9. Formulário de variante e primeiro exemplar](MANUAL_USUARIO_COMPLETO.md#9-formulario-de-variante-e-primeiro-exemplar) | 14/14 | `capturas/` (Apêndice A) | DOCUMENTADO | — |
 | 6 | Incompletos (`catalog/incomplete`) | destino | [10. Incompletos](MANUAL_USUARIO_COMPLETO.md#10-incompletos) | 6/6 | `capturas/` (Apêndice A) | DOCUMENTADO | — |
 | 7 | Edição de modelo (`catalog/model/{modelId}`) | destino | [11. Edição de modelo](MANUAL_USUARIO_COMPLETO.md#11-edicao-de-modelo) | 10/10 | `capturas/` (Apêndice A) | DOCUMENTADO | — |
+| 7b | Tela do modelo (`catalog/model/{modelId}/detail`) | destino | [36. Tela do modelo](MANUAL_USUARIO_COMPLETO.md#36-tela-do-modelo) | 14/14 | sem captura (posterior a 22/11/2026) | DOCUMENTADO | capítulo novo da spec 012 (DG-01) |
 | 8 | Edição de variante (`catalog/variant/{variantId}/edit`) | destino | [12. Edição de variante](MANUAL_USUARIO_COMPLETO.md#12-edicao-de-variante) | 7/7 | `capturas/12-edicao-variante.png` | DOCUMENTADO | acesso somente por **Incompletos** |
 | 9 | Adicionar exemplar (`exemplar/add/{variantId}`) | destino | [13. Adicionar exemplar](MANUAL_USUARIO_COMPLETO.md#13-adicionar-exemplar) | 9/9 | `capturas/` (Apêndice A) | DOCUMENTADO | — |
 | 10 | Lista de exemplares (`catalog/variant/{variantId}/exemplars`) | destino | [14. Lista de exemplares](MANUAL_USUARIO_COMPLETO.md#14-lista-de-exemplares) | 4/4 | `capturas/` (Apêndice A) | DOCUMENTADO | — |

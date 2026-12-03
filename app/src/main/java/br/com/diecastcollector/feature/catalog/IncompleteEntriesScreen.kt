@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.IncompleteEntry
 import br.com.diecastcollector.domain.model.MissingField
 
@@ -95,11 +96,16 @@ internal fun IncompleteEntriesContent(
                 .padding(padding)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Text(
-                text = stringResource(R.string.incomplete_entries_title),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(bottom = 12.dp),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.incomplete_entries_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(bottom = 12.dp),
+                )
+                HelpTopBarAction()
+            }
 
             when {
                 state.isEmpty -> Text(

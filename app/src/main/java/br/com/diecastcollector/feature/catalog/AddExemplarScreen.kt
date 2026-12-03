@@ -36,6 +36,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpFieldButton
+import br.com.diecastcollector.feature.help.HelpElementIds
+import br.com.diecastcollector.ui.components.HelpTopBarAction
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Row
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.ui.UiMessage
 import br.com.diecastcollector.ui.components.AdaptiveFieldPair
@@ -113,10 +118,14 @@ internal fun AddExemplarContent(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(
-                text = stringResource(R.string.add_exemplar_title),
-                style = MaterialTheme.typography.headlineSmall,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.add_exemplar_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                HelpTopBarAction()
+            }
 
             // Aviso de repetição: informa, não bloqueia (FR-039).
             state.duplicateNotice?.let { notice ->
@@ -127,10 +136,17 @@ internal fun AddExemplarContent(
                 )
             }
 
-            Text(
-                text = stringResource(R.string.add_exemplar_condition),
-                style = MaterialTheme.typography.labelLarge,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.add_exemplar_condition),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                HelpFieldButton(
+                    elementId = HelpElementIds.EXEMPLAR_ADD_CONDITION,
+                    label = stringResource(R.string.add_exemplar_condition),
+                )
+            }
             // As cinco condições num grupo que quebra linha: em 360 dp com fonte
             // ampliada os dois `Row` fixos empurravam a última condição para fora da
             // tela (T325, FR-313).
@@ -148,43 +164,55 @@ internal fun AddExemplarContent(
             // Digitar texto livre aqui criaria localização fantasma e quebraria FR-088.
             var locationMenuOpen by remember { mutableStateOf(false) }
             val selectedLocation = state.locations.firstOrNull { it.id == state.locationId }
-            ExposedDropdownMenuBox(
-                expanded = locationMenuOpen,
-                onExpandedChange = { locationMenuOpen = !locationMenuOpen },
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedTextField(
-                    value = selectedLocation?.name ?: stringResource(R.string.add_exemplar_no_location),
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(stringResource(R.string.add_exemplar_location)) },
-                    trailingIcon = {
-                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = locationMenuOpen)
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .menuAnchor(MenuAnchorType.PrimaryNotEditable),
-                )
-                ExposedDropdownMenu(
+                ExposedDropdownMenuBox(
                     expanded = locationMenuOpen,
-                    onDismissRequest = { locationMenuOpen = false },
+                    onExpandedChange = { locationMenuOpen = !locationMenuOpen },
+                    modifier = Modifier.weight(1f),
                 ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.add_exemplar_no_location)) },
-                        onClick = {
-                            onLocationChange(null)
-                            locationMenuOpen = false
+                    OutlinedTextField(
+                        value = selectedLocation?.name ?: stringResource(R.string.add_exemplar_no_location),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(R.string.add_exemplar_location)) },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = locationMenuOpen)
                         },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable),
                     )
-                    state.locations.forEach { location ->
+                    ExposedDropdownMenu(
+                        expanded = locationMenuOpen,
+                        onDismissRequest = { locationMenuOpen = false },
+                    ) {
                         DropdownMenuItem(
-                            text = { Text(location.name) },
+                            text = { Text(stringResource(R.string.add_exemplar_no_location)) },
                             onClick = {
-                                onLocationChange(location.id)
+                                onLocationChange(null)
                                 locationMenuOpen = false
                             },
                         )
+                        state.locations.forEach { location ->
+                            DropdownMenuItem(
+                                text = { Text(location.name) },
+                                onClick = {
+                                    onLocationChange(location.id)
+                                    locationMenuOpen = false
+                                },
+                            )
+                        }
                     }
                 }
+                // Localização é seletor: o botão fica ao lado do campo, sem disputar o
+                // `trailingIcon` que abre a lista nem alongar a coluna verticalmente.
+                HelpFieldButton(
+                    elementId = HelpElementIds.EXEMPLAR_ADD_LOCATION,
+                    label = stringResource(R.string.add_exemplar_location),
+                )
             }
             if (state.locations.isEmpty()) {
                 Text(
@@ -202,6 +230,12 @@ internal fun AddExemplarContent(
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                     keyboardType = KeyboardType.Decimal,
                 ),
+                trailingIcon = {
+                    HelpFieldButton(
+                        elementId = HelpElementIds.EXEMPLAR_ADD_PRICE,
+                        label = stringResource(R.string.add_exemplar_price),
+                    )
+                },
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -213,6 +247,12 @@ internal fun AddExemplarContent(
                         onValueChange = onShippingChange,
                         label = { Text(stringResource(R.string.add_exemplar_shipping)) },
                         singleLine = true,
+                        trailingIcon = {
+                            HelpFieldButton(
+                                elementId = HelpElementIds.EXEMPLAR_ADD_SHIPPING,
+                                label = stringResource(R.string.add_exemplar_shipping),
+                            )
+                        },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                             keyboardType = KeyboardType.Decimal,
                         ),
@@ -225,6 +265,12 @@ internal fun AddExemplarContent(
                         onValueChange = onDiscountChange,
                         label = { Text(stringResource(R.string.add_exemplar_discount)) },
                         singleLine = true,
+                        trailingIcon = {
+                            HelpFieldButton(
+                                elementId = HelpElementIds.EXEMPLAR_ADD_DISCOUNT,
+                                label = stringResource(R.string.add_exemplar_discount),
+                            )
+                        },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                             keyboardType = KeyboardType.Decimal,
                         ),
@@ -240,6 +286,12 @@ internal fun AddExemplarContent(
                         onValueChange = onDateChange,
                         label = { Text(stringResource(R.string.add_exemplar_date)) },
                         singleLine = true,
+                        trailingIcon = {
+                            HelpFieldButton(
+                                elementId = HelpElementIds.EXEMPLAR_ADD_PURCHASE_DATE,
+                                label = stringResource(R.string.add_exemplar_date),
+                            )
+                        },
                         modifier = fieldModifier,
                     )
                 },
@@ -249,6 +301,12 @@ internal fun AddExemplarContent(
                         onValueChange = onStoreChange,
                         label = { Text(stringResource(R.string.add_exemplar_store)) },
                         singleLine = true,
+                        trailingIcon = {
+                            HelpFieldButton(
+                                elementId = HelpElementIds.EXEMPLAR_ADD_STORE,
+                                label = stringResource(R.string.add_exemplar_store),
+                            )
+                        },
                         modifier = fieldModifier,
                     )
                 },
@@ -259,6 +317,12 @@ internal fun AddExemplarContent(
                 onValueChange = onNotesChange,
                 label = { Text(stringResource(R.string.add_exemplar_notes)) },
                 minLines = 2,
+                trailingIcon = {
+                    HelpFieldButton(
+                        elementId = HelpElementIds.EXEMPLAR_ADD_NOTES,
+                        label = stringResource(R.string.add_exemplar_notes),
+                    )
+                },
                 modifier = Modifier.fillMaxWidth(),
             )
 

@@ -150,18 +150,20 @@ internal fun parseArgs(args: List<String>): Options {
 }
 
 /** Grupo editorial do índice (D-07); não há agrupamento no Markdown, então vive aqui. */
-private data class GroupRange(val id: String, val title: String, val order: Int, val numbers: IntRange)
+private data class GroupRange(val id: String, val title: String, val order: Int, val numbers: Set<Int>)
 
 private val GROUP_RANGES = listOf(
-    GroupRange("introducao", "Introdução e primeiros passos", 1, 1..4),
-    GroupRange("acervo", "Acervo", 2, 5..15),
-    GroupRange("colecoes", "Coleções e séries", 3, 16..19),
-    GroupRange("consulta", "Código de barras e duplicados", 4, 20..22),
-    GroupRange("desejos", "Lista de desejos", 5, 23..24),
-    GroupRange("financeiro", "Financeiro", 6, 25..25),
-    GroupRange("localizacoes", "Localizações", 7, 26..27),
-    GroupRange("ajustes", "Ajustes, dados e privacidade", 8, 28..34),
-    GroupRange("exemplos", "Exemplo completo", 9, 35..36),
+    GroupRange("introducao", "Introdução e primeiros passos", 1, (1..4).toSet()),
+    // O capítulo 36 (tela do modelo) pertence a «Cadastro e edição» (D-07), não ao exemplo
+    // ponta a ponta do 35: por isso entra no grupo do acervo mesmo com número maior.
+    GroupRange("acervo", "Acervo", 2, (5..15).toSet() + 36),
+    GroupRange("colecoes", "Coleções e séries", 3, (16..19).toSet()),
+    GroupRange("consulta", "Código de barras e duplicados", 4, (20..22).toSet()),
+    GroupRange("desejos", "Lista de desejos", 5, (23..24).toSet()),
+    GroupRange("financeiro", "Financeiro", 6, setOf(25)),
+    GroupRange("localizacoes", "Localizações", 7, (26..27).toSet()),
+    GroupRange("ajustes", "Ajustes, dados e privacidade", 8, (28..34).toSet()),
+    GroupRange("exemplos", "Exemplo completo", 9, setOf(35)),
 )
 
 private fun repositoryRoot(source: File): File? {

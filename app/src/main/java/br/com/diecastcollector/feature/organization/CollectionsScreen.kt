@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.CollectionProgress
 import br.com.diecastcollector.ui.components.AdaptiveGrid
 import br.com.diecastcollector.ui.components.ItemThumbnail
@@ -107,6 +108,7 @@ internal fun CollectionsContent(
                     TextButton(onClick = onOpenSeries, modifier = Modifier.padding(top = 12.dp)) {
                         Text(stringResource(R.string.collections_series_action))
                     }
+                    HelpTopBarAction()
                     TextButton(onClick = onBack, modifier = Modifier.padding(top = 12.dp)) {
                         Text(stringResource(R.string.collections_back))
                     }

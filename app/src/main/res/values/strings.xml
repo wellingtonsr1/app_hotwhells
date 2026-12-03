@@ -908,10 +908,18 @@
     <string name="help_history_clear">Limpar histórico</string>
     <string name="help_history_clear_confirm">Limpar o histórico de leitura?</string>
     <string name="help_field_action">Ajuda sobre %1$s</string>
+    <string name="help_field_rule">Regra</string>
+    <string name="help_field_example">Exemplo</string>
+    <string name="help_field_error">Não foi possível abrir a ajuda deste campo.</string>
+    <string name="help_field_close">Fechar</string>
+    <string name="help_choose_topic">Escolha um capítulo no índice para ler aqui.</string>
     <string name="help_context_action">Ajuda desta tela</string>
     <string name="help_close">Fechar ajuda</string>
     <string name="help_version_line">Manual %1$s · %2$s · app %3$s</string>
     <string name="help_package_error">Não foi possível abrir a ajuda. Código: %1$s</string>
     <string name="help_result_count">%1$d resultado(s)</string>
+    <string name="help_full_manual">Manual completo</string>
+    <string name="help_next_topic">Próximo capítulo</string>
+    <string name="help_figure_missing">Figura indisponível: %1$s</string>
 
 </resources>

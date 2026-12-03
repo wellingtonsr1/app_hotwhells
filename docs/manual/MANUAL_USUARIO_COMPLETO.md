@@ -55,6 +55,7 @@ posteriores, registradas no fim do capítulo 35)
 33. [Sobre](#33-sobre)
 34. [Privacidade](#34-privacidade)
 35. [Exemplo completo: Nissan Skyline GT-R R34](#35-exemplo-completo-nissan-skyline-gt-r-r34)
+36. [Tela do modelo](#36-tela-do-modelo)
 
 # 1. Navegação principal
 
@@ -635,14 +636,15 @@ o botão **+ Mini**.
 | **Duplicados** | botão | topo | abre os grupos de repetidos | tela Duplicados |
 | **Código de barras** | botão | topo | abre a leitura | tela Código de barras |
 | **+ Mini** | botão flutuante | canto inferior direito | inicia o cadastro | tela Nova miniatura |
-| cartão da variante | item de lista | corpo | abre o cadastro de exemplar | tela Novo exemplar |
+| cartão da variante | item de lista | corpo | abre o modelo e destaca a variante de origem | tela do modelo |
 | **Ver exemplares** | botão | cartão | abre a lista de unidades | tela Exemplares |
 | «N exemplar(es)» | indicador | cartão | mostra a contagem de exemplares | — |
 
 ### Como utilizar
 
 1. Toque em **+ Mini** para cadastrar uma miniatura nova.
-2. Toque no cartão da variante para **adicionar outro exemplar** da mesma variante.
+2. Toque no cartão da variante para abrir a **tela do modelo**, com a variante de origem
+   destacada; de lá você cadastra outro exemplar ou edita a variante.
 3. Toque em **Ver exemplares** para listar, abrir ou mover as unidades existentes.
 4. Use **Incompletos** quando o botão aparecer, para completar cadastros parados.
 5. Use o ícone de busca para filtrar o acervo.
@@ -658,8 +660,10 @@ Após o roteiro do capítulo 3, o catálogo mostra «Nissan Skyline GT-R R34» c
 - O botão **Incompletos (N)** só aparece quando há pelo menos um cadastro pendente.
 - O cartão agrupa por **variante**; dois exemplares da mesma variante aparecem em um único
   cartão com a contagem.
-- Toque no cartão **não** abre o detalhe do exemplar; abre o cadastro de uma nova unidade.
-  Para o detalhe, use **Ver exemplares**.
+- Toque no cartão abre a **tela do modelo** (capítulo 36), não o detalhe do exemplar nem o
+  cadastro de uma nova unidade. Para o detalhe, use **Ver exemplares**; para cadastrar outro
+  exemplar da variante, use **+ Exemplar** na tela do modelo.
+- Variante sem modelo projetado não navega: o toque no cartão é ignorado.
 
 ### Mensagens e situações especiais
 
@@ -678,7 +682,7 @@ Após o roteiro do capítulo 3, o catálogo mostra «Nissan Skyline GT-R R34» c
 
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
-| Toquei na variante e abriu “Novo exemplar” | comportamento esperado | use **Ver exemplares** para o detalhe |
+| Toquei na variante e abriu a tela do modelo | comportamento esperado | use **+ Exemplar** para cadastrar, ou **Ver exemplares** para o detalhe |
 | Não vejo “Incompletos” | não há pendências | — |
 | A lista não atualiza após salvar | voltar de tela deve recarregar | se persistir, reabra o app |
 
@@ -797,6 +801,10 @@ Busque `Skyline` e o app lista as duas unidades do exemplo. Filtre **Condição*
 
 <!-- help
 tela: catalog/create
+elementos:
+  create-manufacturer: Fabricante
+  create-model: Modelo
+  create-scale: Escala
 -->
 
 
@@ -895,6 +903,11 @@ Captura `04-cadastro-preenchido.png`: fabricante `Hot Wheels`, modelo
 
 <!-- help
 tela: catalog/variant/{modelId}
+elementos:
+  variant-form-color: Cor principal
+  variant-form-year: Ano
+  variant-form-series: Série / Coleção
+  exemplar-form-condition: Condição do exemplar
 -->
 
 
@@ -1089,6 +1102,14 @@ Título **Cadastros incompletos**. Cada item mostra nome do modelo, fabricante e
 
 <!-- help
 tela: catalog/model/{modelId}
+elementos:
+  model-form-name: Nome do modelo
+  model-form-scale: Escala
+  model-form-body: Tipo de carroceria
+  model-form-material: Material
+  model-form-country: País de fabricação
+  model-form-notes: Observações
+  model-form-real-vehicle: Veículo real
 -->
 
 
@@ -1179,6 +1200,9 @@ ano `1999`.
 
 <!-- help
 tela: catalog/variant/{variantId}/edit
+elementos:
+  variant-edit-color: Cor principal
+  variant-edit-year: Ano
 -->
 
 
@@ -1263,6 +1287,15 @@ Variante cadastrada sem ano: preencha `2025` e salve; o item sai dos incompletos
 
 <!-- help
 tela: exemplar/add/{variantId}
+elementos:
+  exemplar-add-condition: Condição
+  exemplar-add-location: Localização
+  exemplar-add-price: Preço pago (R$)
+  exemplar-add-shipping: Frete (R$)
+  exemplar-add-discount: Desconto (R$)
+  exemplar-add-purchase-date: Data da compra
+  exemplar-add-store: Loja
+  exemplar-add-notes: Observações
 -->
 
 
@@ -3457,6 +3490,112 @@ O registro aparece como `Nissan Skyline GT-R R34` no catálogo, `HW-000001` no d
 |---|---|
 | 28/11/2026 | *5*: datas exibidas em `dd/mm/aaaa`; *8*: campos abrem vazios, sugestões só depois de digitar e o cartão de sugestões fecha ao escolher; *13* e *15*: teclado numérico decimal em preço, frete e desconto; *15*, *21*, *22* e *28*: capturas regeradas com a Aparência (claro/escuro) e a negociação de qualquer exemplar; *5*, *8*, *9*, *11*, *12*, *13*, *18*, *24* e *26*: capturas do Painel e dos formulários regeradas com o layout atual. |
 | 22/11/2026 | Capturas regeradas após a renomeação para **Diecast Collector**. |
+
+# 36. Tela do modelo
+
+<!-- help
+tela: catalog/model/{modelId}/detail
+-->
+
+
+> **Tela**: `catalog/model/{modelId}/detail` · **Arquivo**: `feature/catalog/ModelDetailScreen.kt` · **Acesso**: toque no cartão da variante no **Catálogo**; **Ver modelo** na lista de exemplares · **Capturas**: nenhuma (tela posterior às capturas de 22/11/2026, registrada em `LIMITACOES_DOCUMENTACAO.md`)
+
+### Finalidade
+
+Reunir, em uma tela só, tudo o que pertence ao **modelo** — a identidade do veículo — e as
+variantes que você coleciona dele, com os acessos para editar, criar variante e cadastrar
+exemplar sem passar pelo acervo inteiro.
+
+### Como acessar
+
+- No **Catálogo**, toque no cartão de uma variante: a tela abre com o modelo daquela variante
+  e destaca a variante de origem («Aberta do acervo»).
+- Na **lista de exemplares**, toque em **Ver modelo**.
+
+### Identificação visual
+
+No topo, o nome do modelo e o botão **Editar modelo** (ausente quando o modelo está
+arquivado). Abaixo, a linha de contagem («N variantes · N exemplares») e os dados do modelo:
+**Fabricante**, **Escala**, **Veículo real** e, quando informados, **Carroceria**, **Material**,
+**País de fabricação** e **Observações**. O corpo lista um cartão por variante.
+
+### Elementos da tela
+
+| Elemento | Tipo | Onde fica | O que faz | Resultado |
+|---|---|---|---|---|
+| nome do modelo | título | topo | identifica o modelo aberto | — |
+| **Editar modelo** | botão | topo, ao lado do nome | abre a edição do modelo | tela Edição de modelo |
+| «N variantes · N exemplares» | indicador | topo, sob o nome | mostra quantas variantes e quantos exemplares o modelo tem | — |
+| «Modelo arquivado — somente leitura.» | aviso | topo | informa que o modelo está arquivado | nenhuma ação de escrita aparece |
+| **Fabricante**, **Escala**, **Veículo real** | linha de dado | topo | mostram o dado cadastrado | «não informado» quando vazio |
+| **Carroceria**, **Material**, **País de fabricação**, **Observações** | linha de dado | topo | aparecem só quando há dado | — |
+| cartão da variante | item de lista | corpo | abre a lista de exemplares da variante | tela Exemplares |
+| miniatura da variante | imagem | cartão | mostra a foto principal, quando existe | — |
+| cor da variante | título do cartão | cartão | identifica a variante | «não informado» quando vazia |
+| «Aberta do acervo» | marcador | cartão | indica a variante que veio do Catálogo | — |
+| **Editar variante** | botão | cartão | abre a edição da variante | tela Edição de variante |
+| **+ Exemplar** | botão | cartão | inicia o cadastro de uma unidade | tela Adicionar exemplar |
+| **Criar variante** | botão | corpo, quando não há variante | inicia o cadastro de variante | tela Formulário de variante |
+
+### Como utilizar
+
+1. Toque no cartão de uma variante no **Catálogo** para chegar ao modelo dela.
+2. Use **Editar modelo** para corrigir fabricante, escala, veículo real ou observações.
+3. Toque no corpo do cartão de uma variante para abrir os exemplares dela.
+4. Use **Editar variante** para corrigir cor, série, ano e demais dados da variante.
+5. Use **+ Exemplar** para registrar uma unidade nova daquela variante.
+6. Sem nenhuma variante, use **Criar variante** para começar.
+
+### Exemplos
+
+No roteiro do capítulo 3, tocar no cartão «Nissan Skyline GT-R R34 · Azul · 2025» no Catálogo
+abre a tela do modelo com a linha «1 variante · 1 exemplar» (ou mais, conforme as unidades
+registradas) e o cartão da variante «Azul» marcado com «Aberta do acervo».
+
+### Regras e validações
+
+- A variante de origem só é destacada quando a tela foi aberta pelo cartão do Catálogo; aberta
+  por **Ver modelo**, nenhum cartão recebe o marcador.
+- Modelo arquivado é somente leitura: **Editar modelo**, **Editar variante** e **+ Exemplar**
+  não aparecem, e o aviso de arquivamento fica visível.
+- Campo opcional vazio aparece como «não informado», nunca em branco.
+- Abrir o corpo do cartão leva à lista de exemplares; os botões do cartão têm alvos próprios e
+  não disparam essa navegação.
+- Modelo ausente (removido enquanto a tela estava aberta) mostra «Modelo não encontrado» com o
+  caminho de volta.
+
+### Mensagens e situações especiais
+
+| Mensagem | Quando aparece | O que fazer |
+|---|---|---|
+| «Nenhuma variante ainda» | modelo sem variante | toque em **Criar variante** |
+| «Modelo arquivado — somente leitura.» | modelo arquivado | desarquive antes de editar |
+| «Modelo não encontrado» | o modelo não existe mais | volte ao acervo e escolha outro |
+| «Aberta do acervo» | cartão da variante de origem | — |
+| «não informado» | campo opcional vazio | preencha na edição, se quiser |
+
+### Dicas
+
+- A tela do modelo é o atalho para trabalhar uma variante por vez sem voltar ao Catálogo.
+- **Ver modelo** na lista de exemplares evita procurar o cartão no acervo.
+
+### Problemas comuns
+
+| Sintoma | Causa provável | O que fazer |
+|---|---|---|
+| Não encontro **Editar modelo** | modelo arquivado | desarquive o modelo e volte |
+| O cartão apertado abriu a lista de exemplares | toquei no corpo do cartão | use os botões do cartão para editar ou cadastrar |
+| Nenhum cartão está marcado | abri por **Ver modelo** | o destaque só existe vindo do Catálogo |
+
+### Assuntos relacionados
+
+- [6. Catálogo](#6-catalogo)
+- [11. Edição de modelo](#11-edicao-de-modelo)
+- [12. Edição de variante](#12-edicao-de-variante)
+- [13. Adicionar exemplar](#13-adicionar-exemplar)
+- [14. Lista de exemplares](#14-lista-de-exemplares)
+
+---
 
 ## Apêndice A — Registro de evidências
 

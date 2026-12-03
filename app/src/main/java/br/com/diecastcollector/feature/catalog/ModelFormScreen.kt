@@ -27,6 +27,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpFieldButton
+import br.com.diecastcollector.feature.help.HelpElementIds
+import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.FormColumn
 
@@ -106,6 +109,7 @@ internal fun ModelFormContent(
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f),
             )
+            HelpTopBarAction()
             TextButton(onClick = onBack) {
                 Text(stringResource(R.string.model_form_back))
             }
@@ -116,53 +120,96 @@ internal fun ModelFormContent(
             return@FormColumn
         }
 
-        OutlinedTextField(
+                OutlinedTextField(
             value = state.modelName,
             onValueChange = onNameChange,
             label = { Text(stringResource(R.string.model_form_name)) },
             singleLine = true,
+            trailingIcon = {
+                HelpFieldButton(
+                    elementId = HelpElementIds.MODEL_FORM_NAME,
+                    label = stringResource(R.string.model_form_name),
+                )
+            },
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
+                OutlinedTextField(
             value = state.scale,
             onValueChange = onScaleChange,
             label = { Text(stringResource(R.string.model_form_scale)) },
             singleLine = true,
+            trailingIcon = {
+                HelpFieldButton(
+                    elementId = HelpElementIds.MODEL_FORM_SCALE,
+                    label = stringResource(R.string.model_form_scale),
+                )
+            },
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
+                OutlinedTextField(
             value = state.bodyType,
             onValueChange = onBodyTypeChange,
             label = { Text(stringResource(R.string.model_form_body)) },
             singleLine = true,
+            trailingIcon = {
+                HelpFieldButton(
+                    elementId = HelpElementIds.MODEL_FORM_BODY,
+                    label = stringResource(R.string.model_form_body),
+                )
+            },
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
+                OutlinedTextField(
             value = state.material,
             onValueChange = onMaterialChange,
             label = { Text(stringResource(R.string.model_form_material)) },
             singleLine = true,
+            trailingIcon = {
+                HelpFieldButton(
+                    elementId = HelpElementIds.MODEL_FORM_MATERIAL,
+                    label = stringResource(R.string.model_form_material),
+                )
+            },
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
+                OutlinedTextField(
             value = state.countryOfManufacture,
             onValueChange = onCountryChange,
             label = { Text(stringResource(R.string.model_form_country)) },
             singleLine = true,
+            trailingIcon = {
+                HelpFieldButton(
+                    elementId = HelpElementIds.MODEL_FORM_COUNTRY,
+                    label = stringResource(R.string.model_form_country),
+                )
+            },
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
+                OutlinedTextField(
             value = state.notes,
             onValueChange = onNotesChange,
             label = { Text(stringResource(R.string.model_form_notes)) },
             minLines = 2,
+            trailingIcon = {
+                HelpFieldButton(
+                    elementId = HelpElementIds.MODEL_FORM_NOTES,
+                    label = stringResource(R.string.model_form_notes),
+                )
+            },
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Text(
-            text = stringResource(R.string.model_form_real_vehicle),
-            style = MaterialTheme.typography.titleMedium,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.model_form_real_vehicle),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            HelpFieldButton(
+                elementId = HelpElementIds.MODEL_FORM_REAL_VEHICLE,
+                label = stringResource(R.string.model_form_real_vehicle),
+            )
+        }
         Text(
             text = stringResource(R.string.model_form_real_vehicle_hint),
             style = MaterialTheme.typography.bodySmall,

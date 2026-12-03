@@ -32,6 +32,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpTopBarAction
+import androidx.compose.ui.Alignment
 import br.com.diecastcollector.ui.components.FormColumn
 import br.com.diecastcollector.ui.components.MenuMaxHeight
 
@@ -97,16 +99,20 @@ internal fun CollectionFormContent(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(
-                    if (state.editing) {
-                        R.string.collection_form_edit_title
-                    } else {
-                        R.string.collection_form_title
-                    },
-                ),
-                style = MaterialTheme.typography.headlineSmall,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(
+                        if (state.editing) {
+                            R.string.collection_form_edit_title
+                        } else {
+                            R.string.collection_form_title
+                        },
+                    ),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                HelpTopBarAction()
+            }
 
             OutlinedTextField(
                 value = state.name,

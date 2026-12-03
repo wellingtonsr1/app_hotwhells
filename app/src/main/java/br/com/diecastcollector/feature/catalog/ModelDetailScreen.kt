@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.RealVehicle
 import br.com.diecastcollector.domain.model.VariantSummary
 import br.com.diecastcollector.ui.components.AdaptiveGrid
@@ -188,6 +189,7 @@ private fun ModelHeader(
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f),
             )
+            HelpTopBarAction()
             // Modelo arquivado é leitura pura: nenhuma ação de escrita aparece (D-11).
             if (!state.archived) {
                 TextButton(onClick = onEditModel) {

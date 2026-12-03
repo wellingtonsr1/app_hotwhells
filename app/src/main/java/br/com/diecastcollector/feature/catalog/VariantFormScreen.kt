@@ -35,6 +35,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpFieldButton
+import br.com.diecastcollector.feature.help.HelpElementIds
+import br.com.diecastcollector.ui.components.HelpTopBarAction
+import androidx.compose.ui.Alignment
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.domain.model.PhotoAngle
 import br.com.diecastcollector.ui.components.AdaptiveFieldPair
@@ -210,16 +214,20 @@ internal fun VariantFormContent(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(
-                text = stringResource(
-                    if (showExemplarSection) {
-                        R.string.variant_form_title
-                    } else {
-                        R.string.variant_edit_title
-                    },
-                ),
-                style = MaterialTheme.typography.headlineSmall,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(
+                        if (showExemplarSection) {
+                            R.string.variant_form_title
+                        } else {
+                            R.string.variant_edit_title
+                        },
+                    ),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                HelpTopBarAction()
+            }
             Text(
                 text = stringResource(
                     if (showExemplarSection) {
@@ -241,6 +249,16 @@ internal fun VariantFormContent(
                         onValueChange = onPrimaryColorChange,
                         label = { Text(stringResource(R.string.create_entry_color)) },
                         singleLine = true,
+                        trailingIcon = {
+                            HelpFieldButton(
+                                elementId = if (showExemplarSection) {
+                                    HelpElementIds.VARIANT_FORM_COLOR
+                                } else {
+                                    HelpElementIds.VARIANT_EDIT_COLOR
+                                },
+                                label = stringResource(R.string.create_entry_color),
+                            )
+                        },
                         modifier = fieldModifier,
                     )
                 },
@@ -251,6 +269,16 @@ internal fun VariantFormContent(
                         label = { Text(stringResource(R.string.create_entry_year)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
+                        trailingIcon = {
+                            HelpFieldButton(
+                                elementId = if (showExemplarSection) {
+                                    HelpElementIds.VARIANT_FORM_YEAR
+                                } else {
+                                    HelpElementIds.VARIANT_EDIT_YEAR
+                                },
+                                label = stringResource(R.string.create_entry_year),
+                            )
+                        },
                         modifier = fieldModifier,
                     )
                 },
@@ -297,6 +325,12 @@ internal fun VariantFormContent(
                         onValueChange = onSeriesChange,
                         label = { Text(stringResource(R.string.variant_series)) },
                         singleLine = true,
+                        trailingIcon = {
+                            HelpFieldButton(
+                                elementId = HelpElementIds.VARIANT_FORM_SERIES,
+                                label = stringResource(R.string.variant_series),
+                            )
+                        },
                         modifier = fieldModifier,
                     )
                 },
@@ -312,10 +346,17 @@ internal fun VariantFormContent(
             )
 
             if (showExemplarSection) {
-                Text(
-                    text = stringResource(R.string.variant_condition),
-                    style = MaterialTheme.typography.labelLarge,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.variant_condition),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    HelpFieldButton(
+                        elementId = HelpElementIds.EXEMPLAR_FORM_CONDITION,
+                        label = stringResource(R.string.variant_condition),
+                    )
+                }
                 // Em vez de blocos fixos de três, o grupo quebra conforme a largura e a
                 // fonte: em 360 dp com 200% as cinco condições continuam visíveis (T329).
                 FlowChipGroup {

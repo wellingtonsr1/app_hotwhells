@@ -200,6 +200,36 @@ Detalhe completo em [`contracts/manual-package.md`](./contracts/manual-package.m
 
 Resultados de medição serão registrados nesta seção quando existirem; até lá, as metas continuam **provisórias** (V.9).
 
+### Medições de 2026-12-02 (AVD `hotwheels_test`, API 36)
+
+| Medida | Número | Como |
+|---|---|---|
+| Pacote da ajuda dentro do release | **8,24 MB** sem compressão, **7,55 MB** comprimidos em 104 arquivos | `unzip -v app-release.apk` |
+| APK de release | **40.148.054 bytes** | `stat -c%s` |
+| Abertura fria do processo (debug) | 2.590 / 2.238 / 2.547 ms — mediana **2.547 ms** | `adb shell am start -W` após `force-stop`, 3 execuções |
+| Permissões de rede | **nenhuma** (`INTERNET` e `ACCESS_NETWORK_STATE` removidos com `tools:node="remove"`) | `aapt2 dump permissions` do release |
+
+Macrobenchmark (`:benchmark:connectedBenchmarkBenchmarkAndroidTest`, classe `HelpBenchmark`, build `benchmark` x86_64, `CompilationMode.Partial`, 2026-12-03, 01:03, AVD `sdk_gphone64_x86_64` API 36, 2 núcleos, software GL):
+
+| Medida (SC-1014) | Meta | n | Mediana | p90 | Máx. |
+|---|---|---|---|---|---|
+| Abertura da central | ≤ 300 ms | 3 | **827 ms** | 827 ms | 832 ms |
+| Abertura de capítulo (3. Primeiros passos) | ≤ 300 ms | 3 | **266 ms** | 266 ms | 374 ms |
+| Pesquisa «frete» (inclui debounce de 150 ms) | ≤ 200 ms | 3 | **352 ms** | 352 ms | 392 ms |
+| Ajuda rápida do campo Fabricante | ≤ 200 ms | 2 | **1.228 ms** | 1.228 ms | 1.349 ms |
+
+Fluidez da rolagem do capítulo 3 (`FrameTimingMetric`, 5 iterações, 8 swipes por iteração, 807 frames):
+`frameOverrunMs` **p50 21,9 ms · p90 56,0 ms · p95 68,5 ms · p99 86,5 ms**; 94,7% dos frames com
+overrun > 0 e 63,3% acima de 16,7 ms. Números de emulador com renderização por software — **não
+atendem às metas de SC-1014** e mostram jank real nesse ambiente; um aparelho físico é necessário
+para decidir se a meta vale ou se a spec precisa ser revista. A decodificação JSON saiu da main
+thread nesta rodada (`AssetManualContentRepository`, `Dispatchers.Default`), com ganho pequeno mas
+consistente nos tempos de central e ajuda rápida.
+
+**Não medido** (não declarado como verificado): memória de bitmaps durante a rolagem (NFR-1003) e
+requisições de rede em sessão de Network Inspector — a segunda é estruturalmente impossível (sem
+permissão de INTERNET no APK). A abertura fria do processo não substitui as metas por tela.
+
 ---
 
 ## Riscos e mitigação
@@ -213,6 +243,15 @@ Resultados de medição serão registrados nesta seção quando existirem; até 
 | Pacote grande demais | limites por arquivo no contrato, figuras só referenciadas, medição de APK antes de concluir |
 | Mudança de fonte esquecida | geração é pré-requisito do build; `verifyManualHelp` compara o pacote empacotado com a fonte e o `HEAD` e falha em divergência; carimbo visível no rodapé |
 | `cobre` sem nenhuma tela real hoje: o caminho «capítulo-mãe» do resolver só é exercitado por fixture | **Limitação registrada (achado I5)**: nenhum capítulo usa `cobre` enquanto todo destino tiver `tela` (R-13), então `atStart` é provado por fixture em T1030/T1034 e por `HelpContextualCoverageTest` (T1049) — que passa a cobrir a primeira rota `cobre` real automaticamente, sem tarefa nova; o validador (T1010) reprova `cobre` com rota inexistente ou já usada como `tela`. Até existir tal tela, o comportamento em produção desse ramo não é verificável e não será declarado como verificado |
+
+## Definition of Done (FR-1020, achado G6)
+
+Uma entrega só é considerada pronta quando:
+
+1. os testes da feature e a regressão do projeto estão verdes, sem teste removido, ignorado ou afrouxado;
+2. **toda alteração de funcionalidade que mude o que o usuário vê ou faz atualiza o manual na mesma entrega e regenera o pacote** — a fonte é `docs/manual/MANUAL_USUARIO_COMPLETO.md`, a regeneração é `:app:generateManualHelp` e `:app:verifyManualHelp` reprova o build se o pacote empacotado não corresponder à fonte e ao `HEAD` (FR-1020, G6);
+3. as medições de `§Verificação` que a entrega afeta foram refeitas e registradas em `docs/validacao.md`; o que não foi medido não é declarado como verificado;
+4. a documentação de apoio (`INDICE_FUNCIONALIDADES.md`, `MATRIZ_COBERTURA.md`) usa o mesmo carimbo de geração da central.
 
 ## Complexity Tracking
 

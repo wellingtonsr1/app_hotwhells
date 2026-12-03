@@ -36,6 +36,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.domain.model.DuplicateAvailability
 import br.com.diecastcollector.domain.model.Exemplar
@@ -158,6 +159,7 @@ internal fun ExemplarListContent(
                         .weight(1f)
                         .padding(top = 12.dp, bottom = 4.dp),
                 )
+                HelpTopBarAction()
                 // Atalho permanente da edição do modelo: antes ela só existia em
                 // Incompletos, e sumia quando o cadastro deixava de estar incompleto.
                 // «Ver modelo» entra ao lado de «Editar modelo», que não é removido nem

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.WishlistItem
 import br.com.diecastcollector.domain.model.WishlistStatus
 import br.com.diecastcollector.domain.repository.WishlistEntry
@@ -110,6 +111,7 @@ internal fun WishlistContent(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+            HelpTopBarAction()
             Button(onClick = onAdd) {
                 Text(stringResource(R.string.wishlist_add))
             }

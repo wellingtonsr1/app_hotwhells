@@ -1680,3 +1680,41 @@ Números do logcat, da execução final: `NFR-901: consulta variantIds com 10000
 2. `DemoRecordingTest#painelComInvestidoEstimadoEDiferencaPreenchidos`: `ComposeTimeoutException` de 15 s ao preencher o Catálogo sob carga da gravação; **passa isolado**. Flake de carga, arquivo intocado.
 
 **Limitações**: a suíte completa não foi reexecutada depois da remoção (o recorte foi as 9 classes que tocam o Catálogo e a captura responsiva); a decisão suprime funcionalidades (filtros, ordenação, modos, resultado por exemplar) que existiam desde a spec 001 — é uma mudança de produto registrada em D-12, não uma regressão.
+
+## 12. Manual embarcado no app (spec 012, 2026-12-02)
+
+### 12.1 O que foi executado
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Gerador e pacote | `./gradlew :app:generateManualHelp :app:verifyManualHelp` | 35 tópicos, 67 figuras (0 ausentes), 1.494 termos, 8.433 KB; pacote confere com a fonte (`250837ea…`) e o commit do `HEAD` |
+| Cobertura das rotas | `:app:testDebugUnitTest --tests '*ManualCoverageTest*'` + `*HelpContextualCoverageTest*` | 30/30 destinos, 0 duplicados, 0 assunto com tela; as 30 rotas resolvem para o capítulo que o manifest declara |
+| Unidade do app | `:app:testDebugUnitTest` | **201 testes, 0 falhas** (47 da ajuda) |
+| Instrumentados da ajuda | `:app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=br.com.diecastcollector.help` | **16/16 verdes** no AVD `hotwheels_test` (API 36): central, busca, ajuda contextual, ajuda rápida/FAQ/histórico, adaptativo e acessibilidade |
+| Lint | `:app:lintDebug` | **0 erros**, 27 avisos (baseline do Catálogo tinha 24; nenhum aviso novo em `feature/help`), `UnusedResources` das chaves de ajuda = 0, sem `@Suppress` novo |
+| Tamanho | `assembleRelease` + `unzip -v` | APK de release **40.148.054 bytes**; pacote da ajuda **8,24 MB sem compressão / 7,55 MB comprimidos** dentro do APK — abaixo da meta de 12 MB (NFR-1002, SC-1013) |
+| Rede | inspeção do manifesto fundido + `aapt2 dump permissions` do release | **nenhuma permissão de INTERNET** (`tools:node="remove"`); todo o conteúdo vem de `assets/manual/`, então qualquer requisição seria impossível — não houve sessão de Network Inspector |
+| Abertura fria | `adb shell am start -W` (debug, AVD, 3 execuções) | 2.590 / 2.238 / 2.547 ms de `TotalTime` (mediana 2.547 ms) — inclui o processo inteiro, não só a central |
+| Tempos por tela (SC-1014) | `:benchmark:connectedBenchmarkBenchmarkAndroidTest` (classe `HelpBenchmark`, 2026-12-03) | central **827 ms** (3), capítulo **266 ms** (3), pesquisa **352 ms** (3), ajuda rápida **1.228 ms** (2) — metas 300/300/200/200 **não atendidas** no emulador |
+| Fluidez da rolagem | `FrameTimingMetric` no capítulo 3 (5 iterações, 807 frames) | `frameOverrunMs` p50 **21,9 ms**, p90 **56,0 ms**, p95 **68,5 ms**, p99 **86,5 ms**; 94,7% dos frames com overrun e 63,3% acima de 16,7 ms — há jank no emulador (render por software) |
+| Macrobenchmark | `:benchmark:connectedBenchmarkBenchmarkAndroidTest -P...class=HelpBenchmark` | o roteiro `HelpBenchmark` ganhou `startFresh()` (`force-stop` antes de cada iteração), clique por texto com retry contra `StaleObjectException` e fechamento da folha ao fim; sem isso rodadas ficavam sem o cenário de ajuda rápida |
+| FR-1018 | script capítulo a capítulo | 36 capítulos com bloco de relação, **0 divergências** de rota; tabela em `build-logs/t1052-fr1018.md` |
+
+### 12.2 O que **não** foi medido (e por isso não é declarado como verificado)
+
+- Metas por tela de SC-1014 em aparelho físico: os números acima são de emulador com renderização
+  por software e **não** as atendem; a decisão entre rever a meta ou otimizar depende de um aparelho
+  real.
+- Memória de bitmaps durante a rolagem (NFR-1003, T1050): não medido com Profiler; o Coil já limita
+  por tamanho de tela, mas isso é garantia de mecanismo, não número.
+- Network Inspector: não houve sessão; a ausência de permissão de INTERNET no APK torna qualquer
+  requisição impossível por construção.
+- Dobra: não há AVD dobrável; a classe de janela cobre a decisão por teste JVM.
+
+### 12.3 Regra de manutenção (FR-1020, G6)
+
+Toda alteração de funcionalidade que mude o que o usuário vê ou faz **atualiza o manual na mesma
+entrega e regenera o pacote**: editar `docs/manual/MANUAL_USUARIO_COMPLETO.md`, rodar
+`:app:generateManualHelp` e deixar `:app:verifyManualHelp` (parte do `check`) comparar o pacote
+empacotado com o hash da fonte e o commit do `HEAD`. A regra está na Definition of Done de
+`specs/012-manual-no-app/plan.md`; a geração já é pré-requisito de `merge*Assets` e das tarefas de lint.

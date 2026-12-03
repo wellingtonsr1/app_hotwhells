@@ -25,6 +25,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpFieldButton
+import br.com.diecastcollector.feature.help.HelpElementIds
+import br.com.diecastcollector.ui.components.HelpTopBarAction
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Row
 import br.com.diecastcollector.ui.components.FormColumn
 import br.com.diecastcollector.ui.theme.DiecastTheme
 
@@ -67,10 +72,14 @@ public fun CreateCatalogEntryScreen(
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.create_entry_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.create_entry_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    HelpTopBarAction()
+                }
                 Text(
                     text = stringResource(R.string.create_entry_hint),
                     style = MaterialTheme.typography.bodySmall,
@@ -82,6 +91,12 @@ public fun CreateCatalogEntryScreen(
                     onValueChange = viewModel::onManufacturerChange,
                     label = { Text(stringResource(R.string.create_entry_manufacturer)) },
                     singleLine = true,
+                    trailingIcon = {
+                        HelpFieldButton(
+                            elementId = HelpElementIds.CREATE_MANUFACTURER,
+                            label = stringResource(R.string.create_entry_manufacturer),
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 ManufacturerAutocomplete(
@@ -94,6 +109,12 @@ public fun CreateCatalogEntryScreen(
                     onValueChange = viewModel::onModelChange,
                     label = { Text(stringResource(R.string.create_entry_model)) },
                     singleLine = true,
+                    trailingIcon = {
+                        HelpFieldButton(
+                            elementId = HelpElementIds.CREATE_MODEL,
+                            label = stringResource(R.string.create_entry_model),
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 ModelAutocomplete(
@@ -106,6 +127,12 @@ public fun CreateCatalogEntryScreen(
                     onValueChange = viewModel::onScaleChange,
                     label = { Text(stringResource(R.string.create_entry_scale)) },
                     singleLine = true,
+                    trailingIcon = {
+                        HelpFieldButton(
+                            elementId = HelpElementIds.CREATE_SCALE,
+                            label = stringResource(R.string.create_entry_scale),
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
 

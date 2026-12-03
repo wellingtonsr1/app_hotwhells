@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.Series
 import br.com.diecastcollector.ui.components.AdaptiveGrid
 import br.com.diecastcollector.ui.components.DialogList
@@ -125,6 +126,7 @@ internal fun SeriesContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ManufacturerPicker(state, onSelectManufacturer)
+                HelpTopBarAction()
                 TextButton(onClick = onBack) {
                     Text(stringResource(R.string.collections_back))
                 }

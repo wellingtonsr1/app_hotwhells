@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.data.importexport.ReportFormat
 import br.com.diecastcollector.data.importexport.ReportWriters
 import br.com.diecastcollector.data.repository.InventoryReport
@@ -112,6 +113,7 @@ internal fun ReportsContent(
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f),
             )
+            HelpTopBarAction()
             TextButton(onClick = onBack) {
                 Text(stringResource(R.string.reports_back))
             }

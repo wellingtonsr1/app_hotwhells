@@ -21,6 +21,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpTopBarAction
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Row
 import br.com.diecastcollector.ui.components.FormColumn
 import java.time.Instant
 import java.time.ZoneId
@@ -54,10 +57,14 @@ public fun AboutScreen(modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            text = stringResource(R.string.about_title),
-            style = MaterialTheme.typography.headlineSmall,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.about_title),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.weight(1f),
+            )
+            HelpTopBarAction()
+        }
         Text(
             text = stringResource(R.string.settings_about_body),
             style = MaterialTheme.typography.bodyMedium,

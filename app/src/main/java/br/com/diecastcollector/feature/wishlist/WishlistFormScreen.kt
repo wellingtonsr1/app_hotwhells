@@ -34,6 +34,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.PhotoAngle
 import br.com.diecastcollector.domain.model.VariantSummary
 import br.com.diecastcollector.feature.catalog.PhotoCaptureActions
@@ -119,13 +120,17 @@ internal fun WishlistFormContent(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = stringResource(
-                if (state.editing) R.string.wishlist_form_edit_title
-                else R.string.wishlist_form_title,
-            ),
-            style = MaterialTheme.typography.headlineSmall,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(
+                    if (state.editing) R.string.wishlist_form_edit_title
+                    else R.string.wishlist_form_title,
+                ),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.weight(1f),
+            )
+            HelpTopBarAction()
+        }
 
         OutlinedTextField(
             value = state.title,

@@ -1,6 +1,6 @@
 # Índice de Funcionalidades — Manual do Usuário
 
-**Versão documentada**: 0.1.0 (versionCode 1) · **Commit**: `85564c8`
+**Versão documentada**: 0.1.0 (versionCode 1) · **Carimbo de geração**: commit e data do `manifest.json` do pacote de ajuda (`:app:generateManualHelp`), o mesmo exibido na central e conferido por `:app:verifyManualHelp`
 **Documento principal**: [MANUAL_USUARIO_COMPLETO.md](./MANUAL_USUARIO_COMPLETO.md)
 
 Cada ligação aponta para a âncora do capítulo no documento principal.
@@ -16,6 +16,7 @@ Cada ligação aponta para a âncora do capítulo no documento principal.
 | 9 | Formulário de variante e primeiro exemplar | `catalog/variant/{modelId}` | [9. Formulário de variante e primeiro exemplar](MANUAL_USUARIO_COMPLETO.md#9-formulario-de-variante-e-primeiro-exemplar) |
 | 10 | Incompletos | `catalog/incomplete` | [10. Incompletos](MANUAL_USUARIO_COMPLETO.md#10-incompletos) |
 | 11 | Edição de modelo | `catalog/model/{modelId}` | [11. Edição de modelo](MANUAL_USUARIO_COMPLETO.md#11-edicao-de-modelo) |
+| 36 | Tela do modelo | `catalog/model/{modelId}/detail` | [36. Tela do modelo](MANUAL_USUARIO_COMPLETO.md#36-tela-do-modelo) |
 | 12 | Edição de variante | `catalog/variant/{variantId}/edit` | [12. Edição de variante](MANUAL_USUARIO_COMPLETO.md#12-edicao-de-variante) |
 | 13 | Adicionar exemplar | `exemplar/add/{variantId}` | [13. Adicionar exemplar](MANUAL_USUARIO_COMPLETO.md#13-adicionar-exemplar) |
 | 14 | Lista de exemplares | `catalog/variant/{variantId}/exemplars` | [14. Lista de exemplares](MANUAL_USUARIO_COMPLETO.md#14-lista-de-exemplares) |

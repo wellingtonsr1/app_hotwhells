@@ -160,21 +160,63 @@ val gitShortCommit: Provider<String> = providers.exec {
     workingDir(rootProject.projectDir)
 }.standardOutput.asText.map { it.trim() }
 
+// T1016: a lista de destinos vem do próprio host de navegação — nunca de uma cópia
+// paralela. O padrão é normalizado como o contrato manda: sem query, argumento como `{nome}`.
+val manualNavSource = project.layout.projectDirectory.file(
+    "src/main/java/br/com/diecastcollector/navigation/AppNavHost.kt",
+)
+val manualRoutesFile = layout.buildDirectory.file("generated/manual/routes.txt")
+
+val manualRoutes = tasks.register("manualRoutes") {
+    group = "manual"
+    description = "Extrai os padrões de rota de AppNavHost.kt para validar a cobertura do manual."
+    inputs.file(manualNavSource)
+    outputs.file(manualRoutesFile)
+    val source = manualNavSource
+    val target = manualRoutesFile
+    doLast {
+        val text = source.asFile.readText()
+        val args = Regex("const val (\\w+): String = \"([^\"]+)\"")
+            .findAll(text)
+            .associate { it.groupValues[1] to it.groupValues[2] }
+        val literal = Regex("Destination\\(\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
+        val routes = literal.findAll(text)
+            .map { match ->
+                match.groupValues[1]
+                    .replace(Regex("\\$\\{RouteArgs\\.(\\w+)}")) { found ->
+                        args[found.groupValues[1]] ?: found.groupValues[1]
+                    }
+                    .substringBefore('?')
+            }
+            // A própria central de ajuda não é tela documentada pelo manual: ela é o
+            // leitor, não conteúdo. Fica fora da cobertura, como o teste de cobertura.
+            .filter { it.isNotEmpty() && !it.startsWith("help") }
+            .distinct()
+            .sorted()
+            .toList()
+        target.get().asFile.apply { parentFile.mkdirs() }.writeText(routes.joinToString("\n") + "\n")
+        println("manualRoutes: ${routes.size} destinos em ${target.get().asFile.path}")
+    }
+}
+
 val generateManualHelp = tasks.register<JavaExec>("generateManualHelp") {
     group = "manual"
     description = "Gera o pacote de ajuda (spec 012) a partir de docs/manual."
     classpath = manualgenRuntime
     mainClass.set("br.com.diecastcollector.manualgen.MainKt")
+    dependsOn(manualRoutes)
     args(
         "--source", manualSource.asFile.absolutePath,
         "--output", manualPackageDir.get().asFile.absolutePath,
         "--app-version",
         "${android.defaultConfig.versionName} (versionCode ${android.defaultConfig.versionCode})",
+        "--routes", manualRoutesFile.get().asFile.absolutePath,
     )
     // Relatório em pt-BR legível no log, mesmo com console em cp1252.
     jvmArgs("-Dfile.encoding=UTF-8")
     inputs.file(manualSource)
     inputs.dir(manualCaptures)
+    inputs.file(manualRoutesFile)
     outputs.dir(manualAssetsDir)
 }
 
@@ -230,6 +272,10 @@ val verifyManualHelp = tasks.register("verifyManualHelp") {
 listOf("mergeDebugAssets", "mergeReleaseAssets", "mergeBenchmarkAssets").forEach { name ->
     tasks.matching { it.name == name }.configureEach { dependsOn(generateManualHelp) }
 }
+// O lint também lê o diretório gerado (assets de `main`) e precisa da mesma dependência
+// explícita; sem ela o `assembleRelease` falha na validação de tarefas do Gradle.
+tasks.matching { it.name.contains("Lint", ignoreCase = true) }
+    .configureEach { dependsOn(generateManualHelp) }
 // Ordem quando as duas rodam juntas: verificar nunca regenera, só espera a geração.
 verifyManualHelp.configure { mustRunAfter(generateManualHelp) }
 tasks.named("check") { dependsOn(generateManualHelp, verifyManualHelp) }

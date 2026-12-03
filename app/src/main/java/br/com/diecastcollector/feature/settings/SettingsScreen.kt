@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.FormColumn
 import br.com.diecastcollector.ui.theme.ThemeMode
 import java.time.Instant
@@ -52,6 +53,7 @@ import java.time.format.DateTimeFormatter
  */
 @Composable
 public fun SettingsRoute(
+    onHelp: () -> Unit = {},
     onAbout: () -> Unit,
     onPrivacy: () -> Unit,
     onLocations: () -> Unit,
@@ -66,6 +68,7 @@ public fun SettingsRoute(
     val appearance by viewModel.appearance.collectAsState()
     val appearanceWriteFailed by viewModel.appearanceWriteFailed.collectAsState()
     SettingsScreen(
+        onHelp = onHelp,
         onAbout = onAbout,
         onPrivacy = onPrivacy,
         onLocations = onLocations,
@@ -87,6 +90,7 @@ public fun SettingsScreen(
     onAbout: () -> Unit,
     onPrivacy: () -> Unit,
     modifier: Modifier = Modifier,
+    onHelp: () -> Unit = {},
     onLocations: () -> Unit = {},
     onBackup: () -> Unit = {},
     onDataControl: () -> Unit = {},
@@ -110,16 +114,27 @@ public fun SettingsScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(R.string.settings_title),
-                style = MaterialTheme.typography.headlineSmall,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.settings_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                HelpTopBarAction()
+            }
         // Spec 006, FR-402: seção dentro de Ajustes, sem rota nova. Fica na mesma
         // FormColumn das demais opções, herdando o limite de 720 dp e a rolagem (Spec 005).
         AppearanceSection(
             appearance = appearance,
             onAppearanceChange = onAppearanceChange,
             writeFailed = appearanceWriteFailed,
+        )
+        // Spec 012, FR-1001: a central de ajuda é uma opção de Ajustes, não uma sexta aba
+        // (D-01). Mesma forma dos demais cartões, com alvo de 48 dp herdado do Card.
+        SettingsRow(
+            title = stringResource(R.string.help_entry_title),
+            subtitle = stringResource(R.string.help_entry_subtitle),
+            onClick = onHelp,
         )
         if (reminder != null) {
             val overdue = reminder.isOverdue(now)

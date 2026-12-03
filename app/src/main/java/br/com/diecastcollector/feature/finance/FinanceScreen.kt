@@ -30,6 +30,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.FinanceSummary
 import br.com.diecastcollector.domain.model.FinancialDisposal
 import br.com.diecastcollector.domain.model.FinancialHistory
@@ -100,10 +101,14 @@ internal fun FinanceContent(
             .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = stringResource(R.string.finance_title),
-            style = MaterialTheme.typography.headlineSmall,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.finance_title),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.weight(1f),
+            )
+            HelpTopBarAction()
+        }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             MetricCard(

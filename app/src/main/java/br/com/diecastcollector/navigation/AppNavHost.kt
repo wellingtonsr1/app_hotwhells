@@ -24,9 +24,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -58,6 +62,12 @@ import br.com.diecastcollector.feature.dashboard.DashboardScreen
 import br.com.diecastcollector.feature.duplicates.DuplicatesScreen
 import br.com.diecastcollector.feature.duplicates.NegotiationScreen
 import br.com.diecastcollector.feature.finance.FinanceScreen
+import br.com.diecastcollector.feature.help.HelpCenterScreen
+import br.com.diecastcollector.feature.help.HelpContextViewModel
+import br.com.diecastcollector.feature.help.HelpElementRef
+import br.com.diecastcollector.feature.help.HelpResolver
+import br.com.diecastcollector.feature.help.HelpTarget
+import br.com.diecastcollector.feature.help.HelpTopicScreen
 import br.com.diecastcollector.feature.locations.LocationContentsScreen
 import br.com.diecastcollector.feature.locations.LocationsScreen
 import br.com.diecastcollector.feature.organization.CollectionDetailScreen
@@ -252,6 +262,43 @@ public sealed class Destination(public val route: String) {
     public data object DataControl : Destination("settings/data")
     public data object SettingsAbout : Destination("settings/about")
     public data object SettingsPrivacy : Destination("settings/privacy")
+
+    /** Central de ajuda (spec 012, T1019): índice, leitura e ajuda contextual. */
+    public data object Help : Destination(
+        "help?${RouteArgs.FOCUS}={${RouteArgs.FOCUS}}&${RouteArgs.FROM}={${RouteArgs.FROM}}",
+    ) {
+        public fun routeFor(from: String? = null, focusSearch: Boolean = false): String {
+            val query = buildList {
+                if (focusSearch) add("${RouteArgs.FOCUS}=${RouteArgs.FOCUS_SEARCH}")
+                from?.takeIf { it.isNotBlank() }?.let { add("${RouteArgs.FROM}=${Uri.encode(it)}") }
+            }
+            return "help" + if (query.isEmpty()) "" else "?${query.joinToString("&")}"
+        }
+    }
+
+    /**
+     * Capítulo aberto pela ajuda contextual, pelo índice, pela leitura sequencial ou pela
+     * busca. `blockId` marca o trecho encontrado (FR-1024) e `from` guarda a tela de origem
+     * para a volta preservar o estado (FR-1002, SC-1009).
+     */
+    public data object HelpTopic : Destination(
+        "help/topic/{${RouteArgs.TOPIC_ID}}?${RouteArgs.BLOCK_ID}={${RouteArgs.BLOCK_ID}}" +
+            "&${RouteArgs.ENTRY}={${RouteArgs.ENTRY}}&${RouteArgs.FROM}={${RouteArgs.FROM}}",
+    ) {
+        public fun routeFor(
+            topicId: String,
+            blockId: String? = null,
+            startAtBeginning: Boolean = false,
+            from: String? = null,
+        ): String {
+            val query = buildList {
+                blockId?.takeIf { it.isNotBlank() }?.let { add("${RouteArgs.BLOCK_ID}=${Uri.encode(it)}") }
+                if (startAtBeginning) add("${RouteArgs.ENTRY}=${RouteArgs.ENTRY_START}")
+                from?.takeIf { it.isNotBlank() }?.let { add("${RouteArgs.FROM}=${Uri.encode(it)}") }
+            }
+            return "help/topic/$topicId" + if (query.isEmpty()) "" else "?${query.joinToString("&")}"
+        }
+    }
 }
 
 /** Nomes dos argumentos de navegação, iguais às chaves lidas do `SavedStateHandle`. */
@@ -269,6 +316,19 @@ public object RouteArgs {
 
     /** Confirmação que a tela de edição devolve para a lista de incompletos. */
     public const val INCOMPLETE_MESSAGE: String = "incompleteMessage"
+
+    /** Central de ajuda (spec 012): capítulo aberto, bloco de origem e rota de retorno. */
+    public const val TOPIC_ID: String = "topicId"
+    public const val BLOCK_ID: String = "blockId"
+    public const val FROM: String = "from"
+
+    /** Abre a central com o campo de pesquisa focado (FR-1006). */
+    public const val FOCUS: String = "focus"
+    public const val FOCUS_SEARCH: String = "search"
+
+    /** Estado inicial do capítulo; `start` abre o capítulo-mãe no início (D-08). */
+    public const val ENTRY: String = "entry"
+    public const val ENTRY_START: String = "start"
 }
 
 /** Marcas de teste das duas formas de navegação (T322). */
@@ -389,6 +449,31 @@ public fun AppNavHost(
                     }
                 }
             }
+            // Rota da tela atual para a ajuda contextual (T1019, R-09). Dentro da própria
+            // central não há ajuda contextual: o leitor não documenta a si mesmo.
+            val helpRoute = currentRoute?.takeUnless { it.startsWith("help") }
+            // O manifest vive no shell: as telas não conhecem Hilt para pedir ajuda
+            // (FR-1003, FR-1012) e o botão continua funcionando em preview/teste isolado.
+            val shellHelp: HelpContextViewModel = hiltViewModel()
+            val helpManifest by shellHelp.manifest.collectAsState()
+            CompositionLocalProvider(
+                LocalHelpContext provides helpRoute,
+                LocalHelpTarget provides { route ->
+                    helpManifest?.let { HelpResolver.resolve(route, it) }
+                },
+                LocalHelpElement provides { elementId -> shellHelp.element(elementId) },
+                // FR-1003/FR-1016a: o botão das telas abre o capítulo resolvido pela rota.
+                // `launchSingleTop` evita empilhar duas telas no toque duplo (T1033).
+                LocalHelpNavigation provides { target: HelpTarget ->
+                    navController.navigate(
+                        Destination.HelpTopic.routeFor(
+                            topicId = target.topicId,
+                            startAtBeginning = target.openAtStart,
+                            from = helpRoute,
+                        ),
+                    ) { launchSingleTop = true }
+                },
+            ) {
             NavHost(
                 navController = navController,
                 startDestination = startDestination.route,
@@ -735,6 +820,7 @@ public fun AppNavHost(
                 }
                 composable(Destination.Settings.route) {
                     SettingsRoute(
+                        onHelp = { navController.navigate(Destination.Help.routeFor(from = Destination.Settings.route)) },
                         onAbout = { navController.navigate(Destination.SettingsAbout.route) },
                         onPrivacy = { navController.navigate(Destination.SettingsPrivacy.route) },
                         onLocations = { navController.navigate(Destination.Locations.route) },
@@ -762,7 +848,95 @@ public fun AppNavHost(
                 composable(Destination.SettingsPrivacy.route) {
                     PrivacyPolicyScreen()
                 }
+                composable(
+                    route = Destination.Help.route,
+                    arguments = listOf(
+                        navArgument(RouteArgs.FOCUS) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                        navArgument(RouteArgs.FROM) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+                ) { entry ->
+                    HelpCenterScreen(
+                        onBack = { navController.popBackStack() },
+                        searchFocus = entry.arguments?.getString(RouteArgs.FOCUS) ==
+                            RouteArgs.FOCUS_SEARCH,
+                        onOpenTopic = { topicId, blockId ->
+                            navController.navigate(
+                                Destination.HelpTopic.routeFor(
+                                    topicId = topicId,
+                                    blockId = blockId,
+                                    from = Destination.Help.route,
+                                ),
+                            )
+                        },
+                    )
+                }
+                composable(
+                    route = Destination.HelpTopic.route,
+                    arguments = listOf(
+                        navArgument(RouteArgs.TOPIC_ID) { type = NavType.StringType },
+                        navArgument(RouteArgs.BLOCK_ID) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                        navArgument(RouteArgs.ENTRY) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                        navArgument(RouteArgs.FROM) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+                ) {
+                    HelpTopicScreen(
+                        // Voltar ao índice: a central já está na pilha quando o capítulo
+                        // foi aberto por ela; a ajuda contextual volta à tela de origem.
+                        onBackToIndex = { navController.popBackStack() },
+                        onOpenTopic = { topicId ->
+                            navController.navigate(Destination.HelpTopic.routeFor(topicId))
+                        },
+                        onSearch = {
+                            navController.navigate(
+                                Destination.Help.routeFor(
+                                    from = Destination.Help.route,
+                                    focusSearch = true,
+                                ),
+                            )
+                        },
+                    )
+                }
+            }
             }
         }
     }
 }
+
+/**
+ * Padrão de rota da tela atual, para o botão de ajuda contextual (R-09).
+ *
+ * `null` dentro da central: telas de leitura da ajuda não oferecem ajuda sobre si mesmas.
+ */
+public val LocalHelpContext: ProvidableCompositionLocal<String?> = compositionLocalOf { null }
+
+/** Abre o capítulo da ajuda contextual; provido pelo shell para o botão das telas. */
+public val LocalHelpNavigation: ProvidableCompositionLocal<(HelpTarget) -> Unit> =
+    staticCompositionLocalOf { {} }
+
+/** Resolve a rota atual no manifest; devolve `null` quando não há ajuda para a tela. */
+public val LocalHelpTarget: ProvidableCompositionLocal<(String) -> HelpTarget?> =
+    staticCompositionLocalOf { { null } }
+
+/** Leitura sob demanda do texto de ajuda rápida de um campo. */
+public val LocalHelpElement: ProvidableCompositionLocal<suspend (String) -> HelpElementRef?> =
+    staticCompositionLocalOf { { null } }

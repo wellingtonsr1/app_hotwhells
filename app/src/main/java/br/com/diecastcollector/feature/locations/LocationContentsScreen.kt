@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.InventoryItem
 import br.com.diecastcollector.feature.catalog.labelRes
 import br.com.diecastcollector.ui.components.AdaptiveGrid
@@ -72,6 +73,7 @@ internal fun LocationContentsContent(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(top = 12.dp, bottom = 4.dp),
                 )
+                HelpTopBarAction()
                 TextButton(onClick = onBack, modifier = Modifier.padding(top = 12.dp)) {
                     Text(stringResource(R.string.locations_back))
                 }

@@ -53,6 +53,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.VariantSummary
 import br.com.diecastcollector.ui.components.AdaptiveGrid
 import br.com.diecastcollector.ui.components.FlowChipGroup
@@ -175,6 +176,7 @@ internal fun CatalogContent(
                             .weight(1f)
                             .padding(top = 12.dp, bottom = 4.dp),
                     )
+                    HelpTopBarAction()
                     IconButton(
                         onClick = onOpenSearch,
                         // 48 dp explícitos: o IconButton do Material 3 mede 40 dp por padrão,
