@@ -23,6 +23,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -342,7 +343,9 @@ private fun HelpIndex(
             item(key = "continue-reading") {
                 val topic = manifest.topic(validPosition.topicId)
                 val section = topic?.sections?.firstOrNull { it.id == validPosition.sectionId }
-                TextButton(
+                // Ação principal da central: fica num botão tonal, separada das linhas de
+                // histórico (que são só títulos em cartão).
+                FilledTonalButton(
                     onClick = {
                         onOpenTopic(
                             HelpDestination(
@@ -355,9 +358,16 @@ private fun HelpIndex(
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
                         .testTag(HelpTestTags.CONTINUE_READING),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                 ) {
-                    Column {
-                        Text(stringResource(R.string.help_continue_reading))
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.Start,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.help_continue_reading),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
                         if (topic != null) {
                             Text(
                                 text = "${topic.number}. ${topic.title}" +
@@ -367,6 +377,16 @@ private fun HelpIndex(
                         }
                     }
                 }
+            }
+        }
+        if (recentHistory.isNotEmpty()) {
+            item(key = "history-recent-title") {
+                Text(
+                    text = stringResource(R.string.help_history_recent),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+                )
             }
         }
         items(recentHistory, key = { "history-${it.topicId}" }) { entry ->

@@ -904,6 +904,7 @@
     <string name="help_faq_title">Perguntas frequentes</string>
     <string name="help_troubleshooting_title">Solução de problemas</string>
     <string name="help_history_title">Continuar de onde parei</string>
+    <string name="help_history_recent">Últimas leituras</string>
     <string name="help_history_clear">Limpar histórico</string>
     <string name="help_history_clear_confirm">Limpar o histórico de leitura?</string>
     <string name="help_field_action">Ajuda sobre %1$s</string>
