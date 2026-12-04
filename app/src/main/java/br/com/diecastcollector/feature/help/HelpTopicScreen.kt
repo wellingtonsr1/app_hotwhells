@@ -253,16 +253,20 @@ internal fun HelpTopicContent(
         !twoPane -> ModalNavigationDrawer(
             drawerState = drawerState,
             gesturesEnabled = tocOpen,
+            // Fechada, a gaveta não compõe o sumário: sem conteúdo fora da tela
+            // duplicando títulos de capítulo na árvore de acessibilidade.
             drawerContent = {
-                ModalDrawerSheet {
-                    ready?.manifest?.let { manifest ->
-                        HelpTocPanel(
-                            manifest = manifest,
-                            currentTopicId = ready.topic.id,
-                            currentSectionId = ready.sectionId,
-                            onOpenTopic = onOpenTopic,
-                            onClose = { tocOpen = false },
-                        )
+                if (tocOpen) {
+                    ModalDrawerSheet {
+                        ready?.manifest?.let { manifest ->
+                            HelpTocPanel(
+                                manifest = manifest,
+                                currentTopicId = ready.topic.id,
+                                currentSectionId = ready.sectionId,
+                                onOpenTopic = onOpenTopic,
+                                onClose = { tocOpen = false },
+                            )
+                        }
                     }
                 }
             },

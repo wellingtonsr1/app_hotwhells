@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-03
 
-**Status**: Draft — aguardando aprovação (G1)
+**Status**: Implementado (2026-12-04) — US1–US5 entregues, com testes unitários e instrumentados verdes. Pendências registradas em `tasks.md`: medição de latência em aparelho físico (T057; no emulador as três medidas ficaram acima de 300 ms) e anúncios do TalkBack (o emulador roda sem áudio; a semântica é coberta por `HelpAccessibilityTest`).
 
 **Nome da spec**: `spec-manual-navegacao-inteligente`
 

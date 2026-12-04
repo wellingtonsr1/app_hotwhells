@@ -210,3 +210,94 @@ mudanças de navegação e permaneceu verde com as regras puras e o pacote conte
 
 Nenhuma figura, dependência ou permissão nova foi adicionada. O APK debug não tem baseline
 release nesta máquina; o valor fica registrado como medição atual, não como ganho.
+
+### 8.2 Medições de latência (T057)
+
+**Data**: 2026-12-04 · **Aparelho**: emulador `hw_test` (`emulator-5554`, `sdk_gphone64_x86_64`,
+API 36), 1080 × 2400 px a 420 dpi, `-no-window -no-audio -no-boot-anim -gpu swiftshader_indirect`
+· **Build**: `debug` (`:app:installDebug`).
+
+**Como foi medido**: `app/src/androidTest/java/br/com/diecastcollector/help/HelpLatencyTest.kt`
+cronometra de o toque até o estado esperado ficar disponível (painel do sumário na árvore de
+semântica, capítulo novo na tela, sumário fechado depois do salto). O número **inclui** a
+sincronização do `ComposeTestRule` e a animação de abertura, então é um limite superior do
+tempo de interface — se coubesse em 300 ms, o tempo real também caberia. 15 amostras por medida
+(30 na troca de capítulo: ida e volta).
+
+| Medida | min | mediana | p90 | máx | Meta |
+|---|---|---|---|---|---|
+| Abertura do sumário | 223 ms | **343 ms** | 448 ms | 552 ms | ≤ 300 ms |
+| Troca de capítulo | 301 ms | **397 ms** | 485 ms | 720 ms | ≤ 300 ms |
+| Salto para seção | 317 ms | **422 ms** | 492 ms | 538 ms | ≤ 300 ms |
+
+**Comparação com a meta**: as três medidas ficaram **acima de 300 ms** neste emulador com
+renderização por software. Como o valor é um limite superior, não se pode afirmar que o
+tempo real atende; também não se pode afirmar que não atende. A meta NFR-2001/SC-2011 fica
+**não confirmada** até a medição em aparelho físico. A amostra de 720 ms é a primeira troca
+de capítulo, com o pacote ainda frio (os seguintes estabilizam entre 300 e 480 ms).
+
+### 8.3 Roteiro em classes de janela, tema, fonte e acessibilidade (T062)
+
+Executado em 2026-12-04 no mesmo emulador, por script de `adb`/`uiautomator` em `build-logs/`
+(ignorado pelo git) que força cada configuração, reabre o app, percorre
+Ajustes → Ajuda e Manual → Manual completo → capítulo 1, abre e fecha o sumário e compara a
+hierarquia de tela com a janela. Dumps e capturas em `build-logs/t062-*`.
+
+| Configuração | Como foi forçada | Resultado |
+|---|---|---|
+| Compacta 411 dp · retrato · claro | padrão (1080 × 2400 @ 420 dpi) | sumário em gaveta que cobre a largura, faixa «Introdução e primeiros passos · Capítulo 1 de 35 · 3%», `Seção atual: Introdução`, barra inferior Anterior/Início/Próximo; nenhum texto fora da janela |
+| Fonte 200% | `settings put system font_scale 2.0` | faixa quebra em duas linhas, barra inferior cresce, 48 dp preservados; nenhum texto fora da janela |
+| Tema escuro | `cmd uimode night yes` | leitor e gaveta legíveis, item atual destacado; nenhum texto fora da janela |
+| Paisagem | `user_rotation 1` com `accelerometer_rotation 0` | leitor e sumário alcançáveis, controle inferior dentro da janela |
+| Média 702 dp | `wm density 246` | leitor aberto pela ajuda contextual com **sumário lateral**; escolher «1. Navegação principal» fecha o painel e devolve a largura ao texto |
+| Expandida 900 dp | `wm density 192` | idem, com coluna de leitura centralizada e controles inferiores alinhados à janela |
+
+**TalkBack**: serviço `com.google.android.marvin.talkback` habilitado; o app abre, a central
+fica na árvore com rótulos (`Painel`, `Ajuda desta tela`, abas) e não há falha. Os **anúncios**
+não foram ouvidos: o emulador roda com `-no-audio`, então essa parte fica **não verificada**;
+o conteúdo anunciado (expandido/recolhido, capítulo e seção atuais, progresso, ordem de foco)
+é verificado por `HelpAccessibilityTest`, que roda com a árvore de semântica.
+
+**D-pad**: `input keyevent KEYCODE_DPAD_DOWN` na tela de Ajustes percorreu seis cartões com
+destaque visível na captura; a **ativação por Enter** não foi exercitada.
+
+**Limitações registradas**: neste emulador a central em janela média/expandida é lista-detalhe
+e o leitor dessa lista não tem botão de sumário (`showTocAction = false`), por isso o roteiro
+em média/expandida usa o leitor aberto pela ajuda contextual — é o caminho que tem o painel
+lateral. A posição inválida (2.5) não foi reproduzida no aparelho: remover um capítulo exigiria
+alterar o pacote; a regra está coberta por `HelpNavigationTest.validacao descarta topico
+removido e seção removida`.
+
+### 8.4 Regressão completa (T060)
+
+Comando único (2026-12-04, JDK 17, emulador `hw_test` API 36, `build-logs/t1077-regressao.log`):
+
+```bash
+./gradlew :tools:manualgen:test :app:testDebugUnitTest :core:domain:test \
+  :core:data:testDebugUnitTest :app:verifyManualHelp :app:lintDebug \
+  :app:connectedDebugAndroidTest --continue
+```
+
+| Tarefa | Resultado |
+|---|---|
+| `:tools:manualgen:test` | 22 testes, 0 falhas |
+| `:app:testDebugUnitTest` | 213 testes, 0 falhas |
+| `:core:domain:test` | 82 testes, 0 falhas (`--rerun` em `build-logs/t1082-domain.log`) |
+| `:app:verifyManualHelp` | verde |
+| `:app:lintDebug` | verde (`app/build/reports/lint-results-debug.html`) |
+| `:core:data:testDebugUnitTest` | 234 testes, **4 falhas idênticas ao baseline** |
+| `:app:connectedDebugAndroidTest` | 350 testes; 23 de ajuda verdes |
+
+Falhas de `:core:data:testDebugUnitTest` (mesmas em `build-logs/t501-baseline.log` com 182 testes e
+`t801-baseline.log` com 228): `DataControlRepositoryTest` ×3 (`DomainError$Storage` em
+`DataControlRepositoryImpl.kt:53` e `AssertionErrorWithFacts`) e
+`RestorePerformanceTest.restauraMilExemplaresEDoisMilFotosEmMenosDeCincoMinutos`
+(`SQLiteConstraintException`). Não têm relação com a ajuda e não foram alteradas.
+
+Falhas da suíte instrumentada, todas fora da navegação do manual e instáveis por ordem/estado:
+`HelpHubTest` ×2 na passada `t1077` (grupo «Acervo» fora da composição quando outra execução deixou
+«Continuar leitura» — corrigido no teste rolando até o nó, sem afrouxar o assert e sem falhar em
+`t1080`), `CatalogSearchFlowTest.trocarDeAbaNaoDuplicaEntradasNoHistorico` (também falha em
+`t915`/`t916`, passou em `t1080`) e `UniqueExemplarWarningTest` (falhou em `t1080`, passa isolada em
+`t1081-unicos.log`). Nenhum teste foi removido, ignorado ou afrouxado (V.4).
+

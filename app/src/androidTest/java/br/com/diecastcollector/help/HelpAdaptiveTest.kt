@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DarkMode
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.then
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.DpSize
@@ -24,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.diecastcollector.feature.help.HelpBlock
 import br.com.diecastcollector.feature.help.HelpSection
+import br.com.diecastcollector.feature.help.HelpTestTags
 import br.com.diecastcollector.feature.help.HelpTopic
 import br.com.diecastcollector.feature.help.HelpTopicContent
 import br.com.diecastcollector.feature.help.HelpTopicUiState
@@ -97,6 +100,46 @@ class HelpAdaptiveTest {
             }
         }
         composeRule.waitForIdle()
+    }
+
+    @Test
+    fun faixaEBarraEmFonte200NoTemaEscuroNaoSaemDaJanela() {
+        render(width = 360.dp, height = 640.dp, fontScale = 2f, dark = true)
+
+        composeRule.onNodeWithTag(HelpTestTags.POSITION).assertExists()
+        composeRule.onNodeWithTag(HelpTestTags.PROGRESS).assertExists()
+        composeRule.onNodeWithTag(HelpTestTags.PREVIOUS).assertExists()
+        composeRule.onNodeWithTag(HelpTestTags.HOME).assertExists()
+        composeRule.onNodeWithTag(HelpTestTags.NEXT).assertExists()
+
+        val root = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+        listOf(
+            HelpTestTags.POSITION,
+            HelpTestTags.PREVIOUS,
+            HelpTestTags.HOME,
+            HelpTestTags.NEXT,
+        ).forEach { tag ->
+            val bounds = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+            assertTrue(
+                "«$tag» saiu da janela: $bounds (janela $root)",
+                bounds.left >= root.left - 0.5f &&
+                    bounds.right <= root.right + 0.5f &&
+                    bounds.bottom <= root.bottom + 0.5f,
+            )
+        }
+        assertNoHorizontalScroll()
+        assertNothingOutsideWindow()
+    }
+
+    /** Com fonte 200%, nenhum trecho do capítulo pode virar uma faixa com rolagem lateral. */
+    private fun assertNoHorizontalScroll() {
+        val scrolling = composeRule.onAllNodes(
+            SemanticsMatcher("tem rolagem horizontal") { node ->
+                val range = node.config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange)
+                range != null && range.maxValue() > 0f
+            },
+        ).fetchSemanticsNodes()
+        assertTrue("${scrolling.size} nó(s) com rolagem horizontal", scrolling.isEmpty())
     }
 
     private fun assertNothingOutsideWindow() {

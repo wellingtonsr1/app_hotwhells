@@ -183,8 +183,10 @@ private fun TocTopicRow(
             style = MaterialTheme.typography.bodyLarge,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            // O título é o alvo de toque do capítulo: 48 dp mesmo com uma linha de texto.
             modifier = Modifier
                 .weight(1f)
+                .heightIn(min = 48.dp)
                 .clickable(onClick = onOpen)
                 .padding(start = 24.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
         )

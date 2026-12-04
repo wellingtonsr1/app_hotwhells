@@ -50,6 +50,9 @@ class HelpHubTest {
         composeRule.onNodeWithText("Ajuda e Manual").performScrollTo().performClick()
 
         // 2. O índice abre por grupos, sem a Busca histórica (FR-1005, FR-1013).
+        // O grupo pode ficar abaixo da dobra quando há «Continuar leitura» de outra
+        // execução: a lista é preguiçosa, então rolar até ele antes de conferir.
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Acervo"))
         waitForText("Acervo")
         composeRule.onAllNodesWithText("7. Busca").assertCountEquals(0)
 
@@ -83,6 +86,7 @@ class HelpHubTest {
         composeRule.onNodeWithText("Ajustes").performClick()
         waitForText("Sobre o app")
         composeRule.onNodeWithText("Ajuda e Manual").performScrollTo().performClick()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Acervo"))
         waitForText("Acervo")
 
         // FR-1010: versão declarada do manual, carimbo único de geração e versão do app.
