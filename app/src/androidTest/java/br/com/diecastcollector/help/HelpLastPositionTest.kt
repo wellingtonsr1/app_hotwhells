@@ -95,6 +95,25 @@ class HelpLastPositionTest {
     }
 
     @Test
+    fun ultimasLeiturasSoAparecemComLeiturasAnteriores() {
+        openHelpHubWithCleanHistory()
+        composeRule.onAllNodesWithText("Últimas leituras").assertCountEquals(0)
+
+        // Só o capítulo atual: a central mostra «Continuar leitura», sem leituras anteriores.
+        openChapter("1. Navegação principal")
+        composeRule.onNodeWithContentDescription("Voltar").performClick()
+        scrollToContinueReading()
+        composeRule.onAllNodesWithText("Últimas leituras").assertCountEquals(0)
+
+        // Um segundo capítulo deixa o primeiro como leitura anterior e liga o rótulo.
+        openChapter("2. Antes de começar")
+        composeRule.onNodeWithContentDescription("Voltar").performClick()
+        composeRule.onNode(hasScrollToIndexAction())
+            .performScrollToNode(hasText("Últimas leituras"))
+        composeRule.onNodeWithText("Últimas leituras").assertExists()
+    }
+
+    @Test
     fun limparHistoricoRemoveAContinuacao() {
         openHelpHubWithCleanHistory()
         openSectionComoUtilizar()
@@ -111,6 +130,7 @@ class HelpLastPositionTest {
                 .fetchSemanticsNodes().isEmpty()
         }
         composeRule.onAllNodesWithText("21. Duplicados · Como utilizar").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Últimas leituras").assertCountEquals(0)
     }
 
     /** Abre o capítulo 21 pelo índice e salta para a seção pelo sumário do leitor. */
@@ -134,6 +154,16 @@ class HelpLastPositionTest {
         composeRule.onNodeWithTag(HelpTestTags.section("21-duplicados", "utilizar"))
             .performClick()
         waitForText("Seção atual: Como utilizar")
+    }
+
+    /** Abre pelo índice uma entrada numerada da central e confirma que o leitor abriu. */
+    private fun openChapter(indexEntry: String) {
+        scrollToText(indexEntry)
+        composeRule.onNodeWithText(indexEntry).performClick()
+        composeRule.waitUntil(timeoutMillis = TIMEOUT_MS) {
+            composeRule.onAllNodesWithTag(HelpTestTags.TOC_ACTION)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private fun scrollToContinueReading() {
