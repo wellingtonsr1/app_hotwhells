@@ -87,8 +87,9 @@ class HelpAdaptiveTest {
                 Box(Modifier.fillMaxSize()) {
                     HelpTopicContent(
                         state = state(),
-                        onBackToIndex = {},
+                        onBack = {},
                         onOpenTopic = {},
+                        onHome = {},
                         onSearch = {},
                         onRetry = {},
                     )

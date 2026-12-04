@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -71,7 +72,7 @@ import br.com.diecastcollector.ui.components.FormColumn
 @Composable
 public fun HelpHubScreen(
     onBack: () -> Unit,
-    onOpenTopic: (topicId: String, blockId: String?) -> Unit,
+    onOpenTopic: (HelpDestination) -> Unit,
     modifier: Modifier = Modifier,
     searchFocus: Boolean = false,
     viewModel: HelpViewModel = hiltViewModel(),
@@ -81,6 +82,7 @@ public fun HelpHubScreen(
     val state by viewModel.state.collectAsState()
     val search by viewModel.search.collectAsState()
     val history by historyViewModel.history.collectAsState()
+    val lastPosition by historyViewModel.lastPosition.collectAsState()
     val faq by faqViewModel.state.collectAsState()
     // KIND_PROBLEM/KIND_MESSAGE ou nulo para o índice; sobrevive à rotação (Art. IV.7).
     var faqKind by rememberSaveable { mutableStateOf<String?>(null) }
@@ -109,6 +111,7 @@ public fun HelpHubScreen(
         onBack = onBack,
         onRetry = viewModel::load,
         history = history,
+        lastPosition = lastPosition,
         faq = faq,
         faqKind = faqKind,
         onFaqKindChange = { faqKind = it },
@@ -126,12 +129,13 @@ internal fun HelpHubContent(
     query: String,
     onQueryChange: (String) -> Unit,
     onClearSearch: () -> Unit,
-    onOpenTopic: (topicId: String, blockId: String?) -> Unit,
+    onOpenTopic: (HelpDestination) -> Unit,
     onBack: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     searchFocus: Boolean = false,
     history: List<HistoryEntry> = emptyList(),
+    lastPosition: StoredReadingPosition? = null,
     faq: HelpFaqViewModel.State = HelpFaqViewModel.State.Loading,
     faqKind: String? = null,
     onFaqKindChange: (String?) -> Unit = {},
@@ -147,7 +151,7 @@ internal fun HelpHubContent(
                     IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.help_back_to_index),
+                            contentDescription = stringResource(R.string.help_back),
                         )
                     }
                 },
@@ -193,6 +197,7 @@ internal fun HelpHubContent(
                         manifest = state.manifest,
                         onOpenTopic = onOpenTopic,
                         history = history,
+                        lastPosition = lastPosition,
                         onClearHistory = onClearHistory,
                         onFaqKindChange = onFaqKindChange,
                         modifier = Modifier.fillMaxSize(),
@@ -203,12 +208,12 @@ internal fun HelpHubContent(
                             onClear = onClearSearch,
                             modifier = Modifier.fillMaxSize(),
                         )
-                    } else {
-                        HelpResults(
-                            state = current,
-                            onOpenTopic = onOpenTopic,
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                                } else {
+                HelpResults(
+                    state = current,
+                    onOpenTopic = onOpenTopic,
+                    modifier = Modifier.fillMaxSize(),
+                )
                     }
                 }
             }
@@ -251,14 +256,19 @@ private fun HelpSearchField(
 @Composable
 private fun HelpIndex(
     manifest: ManualManifest,
-    onOpenTopic: (String, String?) -> Unit,
+    onOpenTopic: (HelpDestination) -> Unit,
     modifier: Modifier = Modifier,
     history: List<HistoryEntry> = emptyList(),
+    lastPosition: StoredReadingPosition? = null,
     onClearHistory: () -> Unit = {},
     onFaqKindChange: (String?) -> Unit = {},
 ) {
     val firstTopic = manifest.topics.minByOrNull { it.order }
-    val groups = manifest.groups.filter { manifest.topicsOf(it).isNotEmpty() }
+    val validPosition = lastPosition?.let { validateReadingPosition(it, manifest) }
+    var expandedGroups by rememberSaveable {
+        mutableStateOf(manifest.groups.map { it.id })
+    }
+    var expandedTopics by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var confirmClear by remember { mutableStateOf(false) }
 
     if (confirmClear) {
@@ -299,12 +309,19 @@ private fun HelpIndex(
         }
         if (firstTopic != null) {
             item(key = "read-all") {
-                TextButton(onClick = { onOpenTopic(firstTopic.id, null) }) {
+                TextButton(
+                    onClick = { onOpenTopic(HelpDestination(topicId = firstTopic.id)) },
+                ) {
                     Text(stringResource(R.string.help_full_manual))
                 }
             }
         }
-        if (history.isNotEmpty()) {
+        val recentHistory = if (validPosition != null) {
+            history.filterNot { it.topicId == validPosition.topicId }
+        } else {
+            history
+        }
+        if (validPosition != null || recentHistory.isNotEmpty()) {
             item(key = "history-title") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -320,22 +337,66 @@ private fun HelpIndex(
                     }
                 }
             }
-            items(history, key = { "history-${it.topicId}" }) { entry ->
-                HistoryRow(title = entry.title, onOpen = { onOpenTopic(entry.topicId, null) })
+        }
+        if (validPosition != null) {
+            item(key = "continue-reading") {
+                val topic = manifest.topic(validPosition.topicId)
+                val section = topic?.sections?.firstOrNull { it.id == validPosition.sectionId }
+                TextButton(
+                    onClick = {
+                        onOpenTopic(
+                            HelpDestination(
+                                topicId = validPosition.topicId,
+                                sectionId = validPosition.sectionId,
+                            ),
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag(HelpTestTags.CONTINUE_READING),
+                ) {
+                    Column {
+                        Text(stringResource(R.string.help_continue_reading))
+                        if (topic != null) {
+                            Text(
+                                text = "${topic.number}. ${topic.title}" +
+                                    (section?.let { " · ${it.title}" } ?: ""),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
             }
         }
-        groups.forEach { group ->
-            item(key = "group-${group.id}") {
-                Text(
-                    text = group.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-            items(manifest.topicsOf(group), key = { it.id }) { topic ->
-                HelpTopicRow(topic = topic, onOpen = { onOpenTopic(topic.id, null) })
-            }
+        items(recentHistory, key = { "history-${it.topicId}" }) { entry ->
+            HistoryRow(
+                title = entry.title,
+                onOpen = { onOpenTopic(HelpDestination(topicId = entry.topicId)) },
+            )
         }
+        helpTocItems(
+            manifest = manifest,
+            expandedGroups = expandedGroups.toSet(),
+            expandedTopics = expandedTopics.toSet(),
+            currentTopicId = null,
+            currentSectionId = null,
+            onToggleGroup = { id ->
+                expandedGroups = if (id in expandedGroups) {
+                    expandedGroups - id
+                } else {
+                    expandedGroups + id
+                }
+            },
+            onToggleTopic = { id ->
+                expandedTopics = if (id in expandedTopics) {
+                    expandedTopics - id
+                } else {
+                    expandedTopics + id
+                }
+            },
+            onOpenTopic = onOpenTopic,
+        )
         item(key = "versions") {
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             Text(
@@ -355,7 +416,7 @@ private fun HelpIndex(
 @Composable
 private fun HelpResults(
     state: HelpSearchUiState.Results,
-    onOpenTopic: (String, String?) -> Unit,
+    onOpenTopic: (HelpDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // A lista tem no máximo DEFAULT_LIMIT itens: coluna com rolagem basta e mantém todos
@@ -379,7 +440,14 @@ private fun HelpResults(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clickable { onOpenTopic(result.topicId, result.blockId) },
+                    .clickable {
+                        onOpenTopic(
+                            HelpDestination(
+                                topicId = result.topicId,
+                                blockId = result.blockId,
+                            ),
+                        )
+                    },
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -453,7 +521,7 @@ internal fun HelpError(
             style = MaterialTheme.typography.bodyMedium,
         )
         TextButton(onClick = onRetry) {
-            Text(stringResource(R.string.help_back_to_index))
+            Text(stringResource(R.string.help_retry))
         }
     }
 }
@@ -485,14 +553,14 @@ private fun HelpFaqContent(
     manifest: ManualManifest,
     state: HelpFaqViewModel.State,
     kind: String,
-    onOpenTopic: (String, String?) -> Unit,
+    onOpenTopic: (HelpDestination) -> Unit,
     onBackToIndex: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         TextButton(onClick = onBackToIndex, modifier = Modifier.padding(horizontal = 8.dp)) {
-            Text(stringResource(R.string.help_back_to_index))
+            Text(stringResource(R.string.help_back))
         }
         when (state) {
             HelpFaqViewModel.State.Loading -> Box(
@@ -534,7 +602,14 @@ private fun HelpFaqContent(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
-                                    .clickable { onOpenTopic(item.topicId, item.blockId) },
+                                    .clickable {
+                                        onOpenTopic(
+                                            HelpDestination(
+                                                topicId = item.topicId,
+                                                blockId = item.blockId,
+                                            ),
+                                        )
+                                    },
                             ) {
                                 Column(
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),

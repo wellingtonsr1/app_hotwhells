@@ -1,5 +1,7 @@
 package br.com.diecastcollector.feature.help
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -18,29 +21,47 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Toc
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -49,37 +70,55 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.LocalWindowSizeClass
+import br.com.diecastcollector.ui.components.isMediumOrWider
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
- * Leitura de um capítulo (T1022): seções na ordem do manual, blocos tipados e figuras do
- * próprio aparelho. Seção ausente não vira título vazio (FR-1014); figura ausente mostra um
- * marcador neutro com a legenda, sem quebrar o layout (FR-1019).
+ * Leitura de um capítulo com sumário, posição, progresso e navegação sequencial.
+ *
+ * A tela registra a posição e mantém a ajuda contextual intacta: o capítulo aberto por
+ * uma tela do app continua na pilha e a seta «Voltar» retorna a ela.
  */
 @Composable
 public fun HelpTopicScreen(
-    onBackToIndex: () -> Unit,
-    onOpenTopic: (topicId: String) -> Unit,
+    onBack: () -> Unit,
+    onOpenTopic: (HelpDestination) -> Unit,
+    onHome: () -> Unit,
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
+    showTocAction: Boolean = true,
     viewModel: HelpTopicViewModel = hiltViewModel(),
     historyViewModel: HelpHistoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-
-    // FR-1008: abrir o capítulo registra a leitura para «Continuar de onde parei».
-    // Chaveado pelo título: voltar ao mesmo capítulo não grava de novo.
     val ready = state as? HelpTopicUiState.Ready
-    LaunchedEffect(ready?.topic?.id) {
-        ready?.let { historyViewModel.record(it.topic.id, it.topic.title) }
+
+    // FR-1008: abrir o capítulo registra a leitura e a posição inicial.
+    LaunchedEffect(ready?.topic?.id, ready?.sectionId) {
+        ready?.let {
+            historyViewModel.record(it.topic.id, it.topic.title)
+            historyViewModel.recordPosition(it.topic.id, it.sectionId)
+        }
     }
+
     HelpTopicContent(
         state = state,
-        onBackToIndex = onBackToIndex,
+        onBack = onBack,
         onOpenTopic = onOpenTopic,
+        onHome = onHome,
         onSearch = onSearch,
         onRetry = viewModel::load,
+        onSectionVisible = { sectionId ->
+            ready?.topic?.id?.let { topicId ->
+                historyViewModel.recordPosition(topicId, sectionId)
+            }
+        },
+        showTocAction = showTocAction,
         modifier = modifier,
     )
 }
@@ -88,65 +127,303 @@ public fun HelpTopicScreen(
 @Composable
 internal fun HelpTopicContent(
     state: HelpTopicUiState,
-    onBackToIndex: () -> Unit,
-    onOpenTopic: (String) -> Unit,
+    onBack: () -> Unit,
+    onOpenTopic: (HelpDestination) -> Unit,
+    onHome: () -> Unit,
     onSearch: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    showTocAction: Boolean = true,
+    onSectionVisible: (String?) -> Unit = {},
 ) {
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = when (state) {
-                            is HelpTopicUiState.Ready -> state.topic.title
-                            else -> stringResource(R.string.help_title)
+    val ready = state as? HelpTopicUiState.Ready
+    val twoPane = LocalWindowSizeClass.current.isMediumOrWider
+    var tocOpen by rememberSaveable { mutableStateOf(false) }
+    var visibleSectionId by rememberSaveable(ready?.topic?.id) {
+        mutableStateOf(ready?.sectionId)
+    }
+    LaunchedEffect(ready?.sectionId) { visibleSectionId = ready?.sectionId }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+
+    LaunchedEffect(tocOpen, twoPane) {
+        if (!twoPane) {
+            if (tocOpen && drawerState.isClosed) drawerState.open()
+            if (!tocOpen && drawerState.isOpen) drawerState.close()
+        }
+    }
+    BackHandler(enabled = tocOpen && !twoPane) {
+        tocOpen = false
+    }
+
+    val reader: @Composable () -> Unit = {
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = ready?.topic?.title ?: stringResource(R.string.help_title),
+                            maxLines = 1,
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.help_back),
+                            )
+                        }
+                    },
+                    actions = {
+                        if (showTocAction) {
+                            IconButton(
+                                onClick = { tocOpen = true },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag(HelpTestTags.TOC_ACTION),
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.Toc,
+                                    contentDescription = stringResource(R.string.help_toc_action),
+                                )
+                            }
+                        }
+                        IconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {
+                            Icon(
+                                Icons.Filled.Search,
+                                contentDescription = stringResource(R.string.help_search_hint),
+                            )
+                        }
+                    },
+                )
+            },
+            bottomBar = {
+                if (ready != null) {
+                    ReaderBottomBar(
+                        previousTopicId = ready.previousTopicId,
+                        nextTopicId = ready.nextTopicId,
+                        onHome = onHome,
+                        onPrevious = {
+                            ready.previousTopicId?.let { id ->
+                                onOpenTopic(HelpDestination(topicId = id))
+                            }
                         },
-                        maxLines = 1,
+                        onNext = {
+                            ready.nextTopicId?.let { id ->
+                                onOpenTopic(HelpDestination(topicId = id))
+                            }
+                        },
+                    )
+                }
+            },
+        ) { padding ->
+            when (state) {
+                HelpTopicUiState.Loading -> Box(
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+
+                is HelpTopicUiState.Error -> HelpError(
+                    correlationId = state.correlationId,
+                    onRetry = onRetry,
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                )
+
+                is HelpTopicUiState.Ready -> Column(
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                ) {
+                    PositionStrip(state = state, sectionId = visibleSectionId)
+                    HelpArticle(
+                        state = state,
+                        onOpenTopic = onOpenTopic,
+                        onSectionVisible = { sectionId ->
+                            visibleSectionId = sectionId
+                            onSectionVisible(sectionId)
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+
+    when {
+        !twoPane -> ModalNavigationDrawer(
+            drawerState = drawerState,
+            gesturesEnabled = tocOpen,
+            drawerContent = {
+                ModalDrawerSheet {
+                    ready?.manifest?.let { manifest ->
+                        HelpTocPanel(
+                            manifest = manifest,
+                            currentTopicId = ready.topic.id,
+                            currentSectionId = ready.sectionId,
+                            onOpenTopic = onOpenTopic,
+                            onClose = { tocOpen = false },
+                        )
+                    }
+                }
+            },
+        ) { reader() }
+
+        ready != null && tocOpen -> Row(modifier = modifier.fillMaxSize()) {
+            HelpTocPanel(
+                manifest = ready.manifest ?: return@Row,
+                currentTopicId = ready.topic.id,
+                currentSectionId = ready.sectionId,
+                onOpenTopic = onOpenTopic,
+                onClose = { tocOpen = false },
+            )
+            HorizontalDivider(
+                modifier = Modifier.fillMaxHeight().widthIn(max = 1.dp),
+            )
+            Box(modifier = Modifier.weight(1f)) { reader() }
+        }
+
+        else -> reader()
+    }
+}
+
+@Composable
+private fun PositionStrip(state: HelpTopicUiState.Ready, sectionId: String?) {
+    val group = state.manifest?.group(state.topic.groupId)?.title.orEmpty()
+    val position = progressPercent(state.chapterPosition, state.totalChapters)
+    val sectionTitle = state.topic.sections
+        .firstOrNull { it.id == sectionId }
+        ?.title
+        ?: stringResource(R.string.help_intro)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .testTag(HelpTestTags.POSITION)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = position.toFloat(),
+                    range = 0f..100f,
+                )
+            },
+    ) {
+        Text(
+            text = stringResource(
+                R.string.help_chapter_position,
+                group,
+                state.chapterPosition,
+                state.totalChapters,
+                position,
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = stringResource(R.string.help_chapter_section, sectionTitle),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        LinearProgressIndicator(
+            progress = { position / 100f },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp)
+                .testTag(HelpTestTags.PROGRESS)
+                .semantics {
+                    progressBarRangeInfo = ProgressBarRangeInfo(
+                        current = position.toFloat(),
+                        range = 0f..100f,
                     )
                 },
-                navigationIcon = {
-                    IconButton(onClick = onBackToIndex, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.help_back_to_index),
-                        )
-                    }
-                },
-                // FR-1006: a pesquisa fica alcançável do capítulo em um toque, sem sair
-                // da central; o capítulo continua na pilha para a volta.
-                actions = {
-                    IconButton(onClick = onSearch) {
-                        Icon(
-                            Icons.Filled.Search,
-                            contentDescription = stringResource(R.string.help_search_hint),
-                        )
-                    }
-                },
+        )
+    }
+}
+
+@Composable
+private fun ReaderBottomBar(
+    previousTopicId: String?,
+    nextTopicId: String?,
+    onHome: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+) {
+    Surface(tonalElevation = 3.dp) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 24.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            ReaderAction(
+                label = stringResource(R.string.help_previous_chapter),
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                enabled = previousTopicId != null,
+                testTag = HelpTestTags.PREVIOUS,
+                alignment = Alignment.CenterStart,
+                modifier = Modifier.weight(1f),
+                onClick = onPrevious,
             )
-        },
-    ) { padding ->
-        when (state) {
-            HelpTopicUiState.Loading -> Box(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator()
+            ReaderAction(
+                label = stringResource(R.string.help_home),
+                icon = Icons.Filled.Home,
+                enabled = true,
+                testTag = HelpTestTags.HOME,
+                alignment = Alignment.Center,
+                modifier = Modifier.weight(1f),
+                onClick = onHome,
+            )
+            ReaderAction(
+                label = stringResource(R.string.help_next_chapter),
+                icon = Icons.AutoMirrored.Filled.ArrowForward,
+                enabled = nextTopicId != null,
+                testTag = HelpTestTags.NEXT,
+                alignment = Alignment.CenterEnd,
+                modifier = Modifier.weight(1f),
+                onClick = onNext,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReaderAction(
+    label: String,
+    icon: ImageVector,
+    enabled: Boolean,
+    testTag: String,
+    alignment: Alignment = Alignment.Center,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+        modifier = modifier
+            .heightIn(min = 56.dp)
+            .testTag(testTag),
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = alignment,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (enabled) {
+                        LocalContentColor.current
+                    } else {
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    },
+                    modifier = Modifier.size(24.dp),
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                )
             }
-
-            is HelpTopicUiState.Error -> HelpError(
-                correlationId = state.correlationId,
-                onRetry = onRetry,
-                modifier = Modifier.fillMaxSize().padding(padding),
-            )
-
-            is HelpTopicUiState.Ready -> HelpArticle(
-                state = state,
-                onOpenTopic = onOpenTopic,
-                modifier = Modifier.fillMaxSize().padding(padding),
-            )
         }
     }
 }
@@ -154,22 +431,32 @@ internal fun HelpTopicContent(
 @Composable
 private fun HelpArticle(
     state: HelpTopicUiState.Ready,
-    onOpenTopic: (String) -> Unit,
+    onOpenTopic: (HelpDestination) -> Unit,
+    onSectionVisible: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val topic = state.topic
     val listState = rememberLazyListState()
+    val items = chapterItems(topic)
 
-    // FR-1024/SC-1008: o capítulo abre no bloco encontrado pela busca. Bloco inexistente
-    // cai no início do capítulo, sem erro.
-    LaunchedEffect(topic.id, state.blockId) {
-        if (!state.openAtStart) {
-            blockIndex(topic, state.blockId)?.let { index -> listState.scrollToItem(index) }
+    LaunchedEffect(topic.id, state.blockId, state.sectionId) {
+        val block = state.blockId?.let { blockIndex(topic, it) }
+        val section = sectionItemIndex(topic, state.sectionId)
+        when {
+            block != null -> listState.scrollToItem(block)
+            section != null -> listState.scrollToItem(section)
         }
     }
 
-    // Largura de leitura limitada a 720 dp e centralizada em tablet/dobra (T1041, VII.5):
-    // em janela larga o texto não estica até a borda, e em compacta usa a largura toda.
+    LaunchedEffect(items) {
+        snapshotFlow { listState.firstVisibleItemIndex }
+            .distinctUntilChanged()
+            .collectLatest { index ->
+                delay(350)
+                onSectionVisible(sectionAt(index, items))
+            }
+    }
+
     Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             state = listState,
@@ -177,33 +464,21 @@ private fun HelpArticle(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-        item(key = "title") {
-            Text(
-                text = "${topic.number}. ${topic.title}",
-                style = MaterialTheme.typography.headlineSmall,
-            )
-        }
-        item(key = "intro") {
-            topic.intro.forEach { block -> HelpBlockView(block) }
-        }
-        topic.sections.forEach { section ->
-            item(key = "section-${section.id}") {
-                Text(
-                    text = section.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-            items(section.blocks, key = { it.id }) { block -> HelpBlockView(block) }
-        }
-        state.nextTopicId?.let { nextTopicId ->
-            item(key = "next") {
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                TextButton(onClick = { onOpenTopic(nextTopicId) }) {
-                    Text(stringResource(R.string.help_next_topic))
+            items(items, key = { it.key }) { item ->
+                when (item) {
+                    is ChapterItem.Title -> Text(
+                        text = "${item.number}. ${item.title}",
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                    is ChapterItem.IntroBlock -> HelpBlockView(item.block)
+                    is ChapterItem.SectionHeader -> Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    is ChapterItem.Block -> HelpBlockView(item.block)
                 }
             }
-        }
         }
     }
 }
@@ -249,29 +524,22 @@ private fun HelpBlockView(block: HelpBlock) {
 }
 
 /**
- * Índice do bloco na lista do capítulo: título (0), intro (1) e, por seção, um item de
+ * Índice do bloco na lista do capítulo: título (0), introdução e, por seção, um item de
  * título e um por bloco. `null` quando o bloco não pertence ao capítulo.
  */
 internal fun blockIndex(topic: HelpTopic, blockId: String?): Int? {
     if (blockId.isNullOrBlank()) return null
-    var index = 2
-    topic.sections.forEach { section ->
-        index += 1
-        section.blocks.forEach { block ->
-            if (block.id == blockId) return index
-            index += 1
+    val items = chapterItems(topic)
+    return items.indexOfFirst { item ->
+        when (item) {
+            is ChapterItem.IntroBlock -> item.block.id == blockId
+            is ChapterItem.Block -> item.block.id == blockId
+            else -> false
         }
-    }
-    return null
+    }.takeIf { it >= 0 }
 }
 
-/**
- * Tabela do manual. Mais de três colunas viram pares rótulo/valor na **mesma linha** para não
- * exigir rolagem horizontal (VII.5) — a fonte tem tabelas de até seis colunas, que não cabem
- * legíveis em nenhuma largura de celular; com três colunas ou menos, as células empilham por
- * linha. O par na mesma linha evita o bloco de texto solto («Tipo:» numa linha, o valor na
- * seguinte) das tabelas «Elementos da tela».
- */
+/** Tabela do manual, sem rolagem horizontal (VII.5). */
 @Composable
 private fun HelpTableView(block: HelpBlock.Table) {
     val compact = block.header.size > 3
@@ -299,7 +567,6 @@ private fun HelpTableView(block: HelpBlock.Table) {
     }
 }
 
-/** «Rótulo: valor» numa única linha; o valor quebra abaixo, alinhado ao início do texto. */
 private fun labelledCell(label: String, cell: String, labelColor: Color): AnnotatedString =
     buildAnnotatedString {
         if (label.isNotEmpty()) {
@@ -325,10 +592,6 @@ private fun HelpFigureView(block: HelpBlock.Figure) {
                 )
             }
         } else {
-            // Teto de altura proporcional à largura da coluna, não um valor fixo em dp: com
-            // 480 dp fixos, uma captura retrato (1080 x 2340) ficava presa em ~222 dp de
-            // largura em qualquer tela — 68% da coluna no celular e 32% no tablet (VII.5).
-            // Agora ela ocupa a largura disponível e cresce junto com a janela.
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
@@ -351,17 +614,9 @@ private fun HelpFigureView(block: HelpBlock.Figure) {
     }
 }
 
-/**
- * Altura máxima de uma figura em múltiplos da largura da coluna. Uma captura de celular tem
- * proporção ~0,46 (1080 x 2340), então o teto de 2x a largura a deixa com ~92% da coluna —
- * quase a largura toda — sem estourar a tela em tabelas e tablets.
- */
 private const val FIGURE_MAX_HEIGHT_RATIO = 2f
 
-/**
- * Markdown inline limitado do manual (`**negrito**`, `*ênfase*`, `` `código` ``, links).
- * O texto não muda: só a marcação vira estilo, e o link aparece com o rótulo original.
- */
+/** Markdown inline limitado do manual. */
 internal fun inlineMarkdown(text: String): AnnotatedString = buildAnnotatedString {
     val pattern = Regex("\\*\\*(.+?)\\*\\*|`([^`]+)`|\\[([^]]+)]\\(([^)]+)\\)")
     var cursor = 0

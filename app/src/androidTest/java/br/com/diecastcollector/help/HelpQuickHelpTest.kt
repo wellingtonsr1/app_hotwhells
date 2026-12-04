@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.diecastcollector.MainActivity
+import br.com.diecastcollector.feature.help.HelpTestTags
 import br.com.diecastcollector.testing.freshInstallRule
 import org.junit.Rule
 import org.junit.Test
@@ -85,13 +87,15 @@ class HelpQuickHelpTest {
         composeRule.onNodeWithText("8. Cadastro inicial").performClick()
         waitForText("Cadastro inicial")
 
-        composeRule.onNodeWithContentDescription("Voltar ao índice").performClick()
+        composeRule.onNodeWithContentDescription("Voltar").performClick()
         // A central volta na posição em que estava; o histórico fica no topo do índice.
         composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
         waitForText("Continuar de onde parei")
 
-        composeRule.onNodeWithText("Cadastro inicial").performScrollTo().performClick()
-        // Capítulo 8 aberto de novo pelo histórico (a legenda só existe no capítulo).
+        composeRule.onNodeWithTag(HelpTestTags.CONTINUE_READING)
+            .performScrollTo()
+            .performClick()
+        // Capítulo 8 retomado pela posição salva (a legenda só existe no capítulo).
         waitForText("Figura 8.1")
     }
 
@@ -103,20 +107,20 @@ class HelpQuickHelpTest {
         clearHistoryIfPresent()
 
         openIndexTopic("8. Cadastro inicial", "Cadastro inicial")
-        composeRule.onNodeWithContentDescription("Voltar ao índice").performClick()
+        composeRule.onNodeWithContentDescription("Voltar").performClick()
         composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
 
         openIndexTopic(
             "9. Formulário de variante e primeiro exemplar",
             "Formulário de variante e primeiro exemplar",
         )
-        composeRule.onNodeWithContentDescription("Voltar ao índice").performClick()
+        composeRule.onNodeWithContentDescription("Voltar").performClick()
         composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
         waitForText("Continuar de onde parei")
 
-        // Mais recente primeiro: o capítulo 9 ficou acima do capítulo 8 na lista.
+        // Mais recente primeiro: a retomada do capítulo 9 ficou acima do capítulo 8.
         val recent = composeRule
-            .onNodeWithText("Formulário de variante e primeiro exemplar")
+            .onNodeWithTag(HelpTestTags.CONTINUE_READING)
             .fetchSemanticsNode().boundsInRoot.top
         val older = composeRule
             .onNodeWithText("Cadastro inicial")

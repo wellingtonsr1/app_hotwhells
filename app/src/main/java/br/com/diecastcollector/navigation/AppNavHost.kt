@@ -283,16 +283,19 @@ public sealed class Destination(public val route: String) {
      */
     public data object HelpTopic : Destination(
         "help/topic/{${RouteArgs.TOPIC_ID}}?${RouteArgs.BLOCK_ID}={${RouteArgs.BLOCK_ID}}" +
+            "&${RouteArgs.SECTION_ID}={${RouteArgs.SECTION_ID}}" +
             "&${RouteArgs.ENTRY}={${RouteArgs.ENTRY}}&${RouteArgs.FROM}={${RouteArgs.FROM}}",
     ) {
         public fun routeFor(
             topicId: String,
             blockId: String? = null,
+            sectionId: String? = null,
             startAtBeginning: Boolean = false,
             from: String? = null,
         ): String {
             val query = buildList {
                 blockId?.takeIf { it.isNotBlank() }?.let { add("${RouteArgs.BLOCK_ID}=${Uri.encode(it)}") }
+                sectionId?.takeIf { it.isNotBlank() }?.let { add("${RouteArgs.SECTION_ID}=${Uri.encode(it)}") }
                 if (startAtBeginning) add("${RouteArgs.ENTRY}=${RouteArgs.ENTRY_START}")
                 from?.takeIf { it.isNotBlank() }?.let { add("${RouteArgs.FROM}=${Uri.encode(it)}") }
             }
@@ -320,6 +323,7 @@ public object RouteArgs {
     /** Central de ajuda (spec 012): capítulo aberto, bloco de origem e rota de retorno. */
     public const val TOPIC_ID: String = "topicId"
     public const val BLOCK_ID: String = "blockId"
+    public const val SECTION_ID: String = "sectionId"
     public const val FROM: String = "from"
 
     /** Abre a central com o campo de pesquisa focado (FR-1006). */
@@ -867,14 +871,15 @@ public fun AppNavHost(
                         onBack = { navController.popBackStack() },
                         searchFocus = entry.arguments?.getString(RouteArgs.FOCUS) ==
                             RouteArgs.FOCUS_SEARCH,
-                        onOpenTopic = { topicId, blockId ->
+                        onOpenTopic = { destination ->
                             navController.navigate(
                                 Destination.HelpTopic.routeFor(
-                                    topicId = topicId,
-                                    blockId = blockId,
+                                    topicId = destination.topicId,
+                                    blockId = destination.blockId,
+                                    sectionId = destination.sectionId,
                                     from = Destination.Help.route,
                                 ),
-                            )
+                            ) { launchSingleTop = true }
                         },
                     )
                 }
@@ -883,6 +888,11 @@ public fun AppNavHost(
                     arguments = listOf(
                         navArgument(RouteArgs.TOPIC_ID) { type = NavType.StringType },
                         navArgument(RouteArgs.BLOCK_ID) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                        navArgument(RouteArgs.SECTION_ID) {
                             type = NavType.StringType
                             nullable = true
                             defaultValue = null
@@ -898,18 +908,36 @@ public fun AppNavHost(
                             defaultValue = null
                         },
                     ),
-                ) {
+                ) { entry ->
+                    val from = entry.arguments?.getString(RouteArgs.FROM)
                     HelpTopicScreen(
-                        // Voltar ao índice: a central já está na pilha quando o capítulo
-                        // foi aberto por ela; a ajuda contextual volta à tela de origem.
-                        onBackToIndex = { navController.popBackStack() },
-                        onOpenTopic = { topicId ->
-                            navController.navigate(Destination.HelpTopic.routeFor(topicId))
+                        onBack = { navController.popBackStack() },
+                        onOpenTopic = { destination ->
+                            navController.navigate(
+                                Destination.HelpTopic.routeFor(
+                                    topicId = destination.topicId,
+                                    blockId = destination.blockId,
+                                    sectionId = destination.sectionId,
+                                    from = from,
+                                ),
+                            ) {
+                                popUpTo(Destination.HelpTopic.route) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onHome = {
+                            if (!navController.popBackStack(Destination.Help.route, false)) {
+                                navController.navigate(
+                                    Destination.Help.routeFor(from = from),
+                                ) {
+                                    popUpTo(Destination.HelpTopic.route) { inclusive = true }
+                                }
+                            }
                         },
                         onSearch = {
                             navController.navigate(
                                 Destination.Help.routeFor(
-                                    from = Destination.Help.route,
+                                    from = from ?: Destination.Help.route,
                                     focusSearch = true,
                                 ),
                             )

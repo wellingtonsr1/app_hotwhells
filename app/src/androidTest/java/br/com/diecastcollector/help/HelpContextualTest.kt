@@ -49,7 +49,7 @@ class HelpContextualTest {
         }
 
         // Fechar volta à tela de origem (FR-1002, SC-1009).
-        composeRule.onNodeWithContentDescription("Voltar ao índice").performClick()
+        composeRule.onNodeWithContentDescription("Voltar").performClick()
         waitForText("Duplicados")
         composeRule.onAllNodesWithText("21. Duplicados").fetchSemanticsNodes().let {
             check(it.isEmpty()) { "o capítulo continuou aberto depois de voltar" }

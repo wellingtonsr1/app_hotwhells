@@ -901,7 +901,6 @@
     <string name="help_search_empty_title">Nenhum resultado</string>
     <string name="help_search_empty_hint">Tente outra palavra ou confira a escrita.</string>
     <string name="help_clear_search">Limpar</string>
-    <string name="help_back_to_index">Voltar ao índice</string>
     <string name="help_faq_title">Perguntas frequentes</string>
     <string name="help_troubleshooting_title">Solução de problemas</string>
     <string name="help_history_title">Continuar de onde parei</string>
@@ -919,7 +918,20 @@
     <string name="help_package_error">Não foi possível abrir a ajuda. Código: %1$s</string>
     <string name="help_result_count">%1$d resultado(s)</string>
     <string name="help_full_manual">Manual completo</string>
-    <string name="help_next_topic">Próximo capítulo</string>
     <string name="help_figure_missing">Figura indisponível: %1$s</string>
+    <string name="help_back">Voltar</string>
+    <string name="help_retry">Tentar novamente</string>
+    <string name="help_toc_title">Sumário</string>
+    <string name="help_toc_action">Sumário do manual</string>
+    <string name="help_toc_close">Fechar sumário</string>
+    <string name="help_home">Início</string>
+    <string name="help_previous_chapter">Anterior</string>
+    <string name="help_next_chapter">Próximo</string>
+    <string name="help_continue_reading">Continuar leitura</string>
+    <string name="help_intro">Introdução</string>
+    <string name="help_chapter_position">%1$s · Capítulo %2$d de %3$d · %4$d%%</string>
+    <string name="help_chapter_section">Seção atual: %1$s</string>
+    <string name="help_expand">Expandir</string>
+    <string name="help_collapse">Recolher</string>
 
 </resources>

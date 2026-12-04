@@ -54,7 +54,7 @@ class HelpAccessibilityTest {
             .assertHeightIsAtLeast(48.dp)
 
         // O botão de voltar da barra superior também respeita o alvo mínimo.
-        composeRule.onNodeWithContentDescription("Voltar ao índice")
+        composeRule.onNodeWithContentDescription("Voltar")
             .assertWidthIsAtLeast(48.dp)
             .assertHeightIsAtLeast(48.dp)
     }

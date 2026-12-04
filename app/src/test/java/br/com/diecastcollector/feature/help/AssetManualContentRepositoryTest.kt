@@ -2,6 +2,7 @@ package br.com.diecastcollector.feature.help
 
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
+import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,6 +44,34 @@ public class AssetManualContentRepositoryTest {
         assertThat(topic.sections).isNotEmpty()
         assertThat(topic.blocks).isNotEmpty()
         assertThat(topic.figures).isNotEmpty()
+        assertThat(summary.sections).isNotEmpty()
+        assertThat(summary.sections.map { it.id }).isEqualTo(topic.sections.map { it.id })
+        assertThat(summary.sections.map { it.title }).isEqualTo(topic.sections.map { it.title })
+    }
+
+    @Test
+    public fun `manifest sem sections continua valido`() {
+        val json = JSONObject(
+            """
+            {
+              "schema": 1,
+              "manual": {"version":"1","declaredAt":"2026-12-03","sha256":"hash"},
+              "stamp": {"commit":"c","date":"2026-12-03","dirty":false},
+              "app": {"versionName":"1","versionCode":1},
+              "excluded": {"historical":0,"historicalChapters":[]},
+              "groups": [{"id":"g","title":"Grupo","order":1,"topics":["a"]}],
+              "topics": [{
+                "id":"a","number":1,"title":"Capítulo","group":"g","order":1,
+                "anchor":"a","relation":"assunto","screens":[],"covers":[],
+                "subject":true,"blocks":0,"figures":[],"hasQuickHelp":false
+              }]
+            }
+            """.trimIndent(),
+        )
+
+        val manifest = HelpJson.manifest(json)
+
+        assertThat(manifest.topics.single().sections).isEmpty()
     }
 
     @Test

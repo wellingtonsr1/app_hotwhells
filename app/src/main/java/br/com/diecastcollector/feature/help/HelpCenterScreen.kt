@@ -19,10 +19,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
 import br.com.diecastcollector.ui.components.LocalWindowSizeClass
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import br.com.diecastcollector.ui.components.isMediumOrWider
 
 /** Compacta empilha; média/expandida abre lista-detalhe (T1041, VII.5). */
@@ -31,21 +31,20 @@ internal fun helpUsesTwoPane(sizeClass: WindowSizeClass): Boolean = sizeClass.is
 /**
  * Central de ajuda com lista-detalhe adaptativa (T1041, VII.5).
  *
- * Em janela compacta a central empilha como sempre: índice/FAQ e, ao abrir, o capítulo em
- * outra rota. Em média/expandida o índice fica à esquerda e o capítulo selecionado à
- * direita, sem sair da central — voltar no painel apenas limpa a seleção; a rolagem do
- * índice e o termo de pesquisa continuam onde estavam.
+ * Em janela compacta a central empilha como sempre; em média/expandida o índice fica à
+ * esquerda e o capítulo selecionado à direita, sem sair da central. A árvore é a mesma do
+ * leitor, e a posição do painel também alimenta «Continuar leitura».
  */
 @Composable
 public fun HelpCenterScreen(
     onBack: () -> Unit,
-    onOpenTopic: (topicId: String, blockId: String?) -> Unit,
+    onOpenTopic: (HelpDestination) -> Unit,
     modifier: Modifier = Modifier,
     searchFocus: Boolean = false,
 ) {
     val twoPane = helpUsesTwoPane(LocalWindowSizeClass.current)
-    // Seleção sobrevive à rotação/redimensionamento; some ao voltar para compacta.
     var selectedTopicId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedSectionId by rememberSaveable { mutableStateOf<String?>(null) }
 
     if (!twoPane) {
         HelpHubScreen(
@@ -61,9 +60,10 @@ public fun HelpCenterScreen(
         Box(modifier = Modifier.weight(0.42f).fillMaxHeight()) {
             HelpHubScreen(
                 onBack = onBack,
-                // Na lista-detalhe o capítulo abre ao lado; a rota só é usada em compacta
-                // (e quando a ajuda contextual chega de fora).
-                onOpenTopic = { topicId, _ -> selectedTopicId = topicId },
+                onOpenTopic = { destination ->
+                    selectedTopicId = destination.topicId
+                    selectedSectionId = destination.sectionId
+                },
                 searchFocus = searchFocus,
             )
         }
@@ -82,9 +82,19 @@ public fun HelpCenterScreen(
             } else {
                 HelpTopicPane(
                     topicId = topicId,
-                    onBackToIndex = { selectedTopicId = null },
-                    onOpenTopic = { nextId -> selectedTopicId = nextId },
-                    onSearch = { selectedTopicId = null },
+                    sectionId = selectedSectionId,
+                    onHome = {
+                        selectedTopicId = null
+                        selectedSectionId = null
+                    },
+                    onOpenTopic = { destination ->
+                        selectedTopicId = destination.topicId
+                        selectedSectionId = destination.sectionId
+                    },
+                    onSearch = {
+                        selectedTopicId = null
+                        selectedSectionId = null
+                    },
                 )
             }
         }
@@ -94,26 +104,36 @@ public fun HelpCenterScreen(
 @Composable
 private fun HelpTopicPane(
     topicId: String,
-    onBackToIndex: () -> Unit,
-    onOpenTopic: (String) -> Unit,
+    sectionId: String?,
+    onHome: () -> Unit,
+    onOpenTopic: (HelpDestination) -> Unit,
     onSearch: () -> Unit,
 ) {
-    // Chave por capítulo: trocar de item no índice não reaproveita estado do anterior.
     val viewModel: HelpPaneViewModel = hiltViewModel(key = "help-pane-$topicId")
     val historyViewModel: HelpHistoryViewModel = hiltViewModel()
     val state by viewModel.state.collectAsState()
 
-    LaunchedEffect(topicId) { viewModel.load(topicId) }
+    LaunchedEffect(topicId, sectionId) { viewModel.load(topicId, sectionId) }
     val ready = state as? HelpTopicUiState.Ready
-    LaunchedEffect(ready?.topic?.id) {
-        ready?.let { historyViewModel.record(it.topic.id, it.topic.title) }
+    LaunchedEffect(ready?.topic?.id, ready?.sectionId) {
+        ready?.let {
+            historyViewModel.record(it.topic.id, it.topic.title)
+            historyViewModel.recordPosition(it.topic.id, it.sectionId)
+        }
     }
 
     HelpTopicContent(
         state = state,
-        onBackToIndex = onBackToIndex,
+        onBack = onHome,
         onOpenTopic = onOpenTopic,
+        onHome = onHome,
         onSearch = onSearch,
         onRetry = viewModel::retry,
+        showTocAction = false,
+        onSectionVisible = { visibleSection ->
+            ready?.topic?.id?.let { id ->
+                historyViewModel.recordPosition(id, visibleSection)
+            }
+        },
     )
 }

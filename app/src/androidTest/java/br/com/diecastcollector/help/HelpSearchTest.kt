@@ -64,7 +64,7 @@ class HelpSearchTest {
         // 3. Tocar no resultado abre o capítulo (FR-1024, SC-1008).
         composeRule.onAllNodesWithText("15. Detalhe do exemplar")[0].performClick()
         waitForText("Detalhe do exemplar")
-        composeRule.onNodeWithContentDescription("Voltar ao índice").performClick()
+        composeRule.onNodeWithContentDescription("Voltar").performClick()
 
         // 4. Termo sem correspondência tem mensagem própria e o termo continua visível
         // (FR-1025); limpar volta ao índice.

@@ -9,12 +9,14 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.diecastcollector.MainActivity
+import br.com.diecastcollector.feature.help.HelpTestTags
 import br.com.diecastcollector.testing.freshInstallRule
 import org.junit.Rule
 import org.junit.Test
@@ -61,7 +63,7 @@ class HelpHubTest {
         // entra na composição depois de rolar — o conteúdo continua na ordem do manual.
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Finalidade"))
         composeRule.onNodeWithText("Finalidade").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Voltar ao índice").performClick()
+        composeRule.onNodeWithContentDescription("Voltar").performClick()
 
         // 4. De volta ao índice, sem ciclo de voltar (FR-1002) e com a posição preservada:
         // a lista volta onde estava, com o capítulo 29 ainda visível e fora dele.
@@ -72,8 +74,7 @@ class HelpHubTest {
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Manual completo"))
         composeRule.onNodeWithText("Manual completo").performClick()
         waitForText("1. Navegação principal")
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Próximo capítulo"))
-        composeRule.onNodeWithText("Próximo capítulo").performClick()
+        composeRule.onNodeWithTag(HelpTestTags.NEXT).performClick()
         waitForText("2. Antes de começar")
     }
 

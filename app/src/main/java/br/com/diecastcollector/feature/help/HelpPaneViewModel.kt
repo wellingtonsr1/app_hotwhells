@@ -25,10 +25,16 @@ public class HelpPaneViewModel @Inject constructor(
     public val state: StateFlow<HelpTopicUiState> = _state.asStateFlow()
 
     private var currentId: String? = null
+    private var currentSection: String? = null
 
-    public fun load(topicId: String) {
-        if (currentId == topicId && _state.value is HelpTopicUiState.Ready) return
+    public fun load(topicId: String, sectionId: String? = null) {
+        if (currentId == topicId && currentSection == sectionId &&
+            _state.value is HelpTopicUiState.Ready
+        ) {
+            return
+        }
         currentId = topicId
+        currentSection = sectionId
         _state.value = HelpTopicUiState.Loading
         viewModelScope.launch {
             _state.value = loadTopicState(
@@ -36,14 +42,17 @@ public class HelpPaneViewModel @Inject constructor(
                 topicId = topicId,
                 blockId = null,
                 openAtStart = false,
+                sectionId = sectionId,
             )
         }
     }
 
     public fun retry() {
         currentId?.let { id ->
+            val section = currentSection
             currentId = null
-            load(id)
+            currentSection = null
+            load(id, section)
         }
     }
 }

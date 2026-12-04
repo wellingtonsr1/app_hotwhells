@@ -24,6 +24,9 @@ public class HelpHistoryViewModel @Inject constructor(
     private val _history = MutableStateFlow<List<HistoryEntry>>(emptyList())
     public val history: StateFlow<List<HistoryEntry>> = _history.asStateFlow()
 
+    private val _lastPosition = MutableStateFlow<StoredReadingPosition?>(null)
+    public val lastPosition: StateFlow<StoredReadingPosition?> = _lastPosition.asStateFlow()
+
     init {
         refresh()
     }
@@ -32,6 +35,14 @@ public class HelpHistoryViewModel @Inject constructor(
     public fun record(topicId: String, title: String) {
         viewModelScope.launch {
             runCatching { store.recordRead(topicId, title) }
+            refreshNow()
+        }
+    }
+
+    /** Registra a posição sem alterar a lista de «Continuar de onde parei». */
+    public fun recordPosition(topicId: String, sectionId: String?) {
+        viewModelScope.launch {
+            runCatching { store.recordPosition(topicId, sectionId) }
             refreshNow()
         }
     }
@@ -49,5 +60,6 @@ public class HelpHistoryViewModel @Inject constructor(
 
     private suspend fun refreshNow() {
         _history.value = runCatching { store.history() }.getOrDefault(emptyList())
+        _lastPosition.value = runCatching { store.lastPosition() }.getOrNull()
     }
 }

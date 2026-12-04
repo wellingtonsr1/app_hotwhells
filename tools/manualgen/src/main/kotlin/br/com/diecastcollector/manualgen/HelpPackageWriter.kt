@@ -80,7 +80,7 @@ internal class HelpPackageWriter(
         )
     }
 
-    private fun manifestJson(input: PackageInput, figures: List<FigureEntry>, termCount: Int): J {
+    internal fun manifestJson(input: PackageInput, figures: List<FigureEntry>, termCount: Int): J {
         return obj(
             "schema" to num(1),
             "manual" to obj(
@@ -125,6 +125,15 @@ internal class HelpPackageWriter(
                         "covers" to arr(topic.covers.map { str(it) }),
                         "subject" to bool(topic.subject),
                         "blocks" to num(topic.blocks.size),
+                        "sections" to arr(
+                            topic.sections.map { section ->
+                                obj(
+                                    "id" to str(section.id),
+                                    "title" to str(section.title),
+                                    "anchor" to str(section.anchor),
+                                )
+                            },
+                        ),
                         "figures" to arr(topic.figureBlocks.filterNot { it.missing }.map { str(it.path) }),
                         "hasQuickHelp" to bool(topic.elements.isNotEmpty()),
                     )

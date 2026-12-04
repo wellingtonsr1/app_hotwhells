@@ -52,6 +52,14 @@ public data class HelpTopicSummary(
     public val blocks: Int,
     public val figures: List<String>,
     public val hasQuickHelp: Boolean,
+    public val sections: List<HelpSectionSummary> = emptyList(),
+)
+
+/** Resumo de uma seção no manifest, sem os blocos (R-01). */
+public data class HelpSectionSummary(
+    public val id: String,
+    public val title: String,
+    public val anchor: String,
 )
 
 /** Um tópico completo, com as seções que existem no manual (FR-1014). */
@@ -200,6 +208,17 @@ internal object HelpJson {
                     blocks = topic.getInt("blocks"),
                     figures = topic.getJSONArray("figures").strings(),
                     hasQuickHelp = topic.getBoolean("hasQuickHelp"),
+                    sections = topic.optJSONArray("sections")?.let { array ->
+                        (0 until array.length()).map { index ->
+                            val section = array.getJSONObject(index)
+                            val id = section.getString("id")
+                            HelpSectionSummary(
+                                id = id,
+                                title = section.optString("title"),
+                                anchor = section.optString("anchor", id),
+                            )
+                        }
+                    }.orEmpty(),
                 )
             },
         )

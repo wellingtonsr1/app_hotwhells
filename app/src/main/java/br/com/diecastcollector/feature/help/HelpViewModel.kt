@@ -52,6 +52,12 @@ public sealed interface HelpTopicUiState {
         public val openAtStart: Boolean,
         /** Próximo capítulo na ordem de leitura; nulo no último (FR-1004). */
         public val nextTopicId: String?,
+        public val sectionId: String? = null,
+        public val manifest: ManualManifest? = null,
+        public val previousTopicId: String? = null,
+        public val chapterPosition: Int = 1,
+        public val totalChapters: Int = 1,
+        public val fromRoute: String? = null,
     ) : HelpTopicUiState
 
     public data class Error(public val correlationId: String) : HelpTopicUiState
@@ -163,6 +169,10 @@ public class HelpTopicViewModel @Inject constructor(
     private val topicId: String = savedStateHandle.get<String>(RouteArgs.TOPIC_ID).orEmpty()
     private val blockId: String? = savedStateHandle.get<String>(RouteArgs.BLOCK_ID)
         ?.takeIf { it.isNotBlank() }
+    private val sectionId: String? = savedStateHandle.get<String>(RouteArgs.SECTION_ID)
+        ?.takeIf { it.isNotBlank() }
+    private val fromRoute: String? = savedStateHandle.get<String>(RouteArgs.FROM)
+        ?.takeIf { it.isNotBlank() }
     private val openAtStart: Boolean =
         savedStateHandle.get<String>(RouteArgs.ENTRY) == RouteArgs.ENTRY_START
 
@@ -180,7 +190,14 @@ public class HelpTopicViewModel @Inject constructor(
         }
         _state.value = HelpTopicUiState.Loading
         viewModelScope.launch {
-            _state.value = loadTopicState(repository, topicId, blockId, openAtStart)
+            _state.value = loadTopicState(
+                repository = repository,
+                topicId = topicId,
+                blockId = blockId,
+                openAtStart = openAtStart,
+                sectionId = sectionId,
+                fromRoute = fromRoute,
+            )
         }
     }
 }
@@ -196,16 +213,26 @@ internal suspend fun loadTopicState(
     topicId: String,
     blockId: String?,
     openAtStart: Boolean,
+    sectionId: String? = null,
+    fromRoute: String? = null,
 ): HelpTopicUiState = runCatching {
     val manifest = repository.manifest()
     val ordered = manifest.topics.sortedBy { it.order }
     val index = ordered.indexOfFirst { it.id == topicId }
-    val next = if (index >= 0) ordered.getOrNull(index + 1)?.id else null
+    val section = sectionId?.takeIf { requested ->
+        manifest.topic(topicId)?.sections?.any { it.id == requested } == true
+    }
     HelpTopicUiState.Ready(
         topic = repository.topic(topicId),
         blockId = blockId,
         openAtStart = openAtStart,
-        nextTopicId = next,
+        nextTopicId = ordered.getOrNull(index + 1)?.id,
+        sectionId = section,
+        manifest = manifest,
+        previousTopicId = ordered.getOrNull(index - 1)?.id,
+        chapterPosition = (index + 1).coerceAtLeast(1),
+        totalChapters = ordered.size,
+        fromRoute = fromRoute,
     )
 }.getOrElse { error ->
     HelpTopicUiState.Error((error as? HelpPackageException)?.correlationId ?: "capítulo")

@@ -21,6 +21,13 @@ public data class HistoryEntry(
     public val readAt: Instant,
 )
 
+/** Última posição de leitura: capítulo e, quando houver, seção (FR-2025–FR-2028). */
+public data class StoredReadingPosition(
+    public val topicId: String,
+    public val sectionId: String?,
+    public val updatedAt: Instant,
+)
+
 /**
  * «Continuar de onde parei» (T1020, FR-1008, NFR-1008).
  *
@@ -49,8 +56,26 @@ public class ManualHistoryStore @Inject constructor(
         }
     }
 
+    public suspend fun lastPosition(): StoredReadingPosition? {
+        val raw = dataStore.data.map { it[POSITION_KEY] }.first()
+        return decodePosition(raw)
+    }
+
+    /** Grava a posição sem tocar na lista de cinco; ambas vivem na mesma transação. */
+    public suspend fun recordPosition(topicId: String, sectionId: String?) {
+        if (topicId.isBlank()) return
+        dataStore.edit { preferences ->
+            preferences[POSITION_KEY] = encodePosition(
+                StoredReadingPosition(topicId, sectionId, clock.instant()),
+            )
+        }
+    }
+
     public suspend fun clearHistory() {
-        dataStore.edit { preferences -> preferences.remove(KEY) }
+        dataStore.edit { preferences ->
+            preferences.remove(KEY)
+            preferences.remove(POSITION_KEY)
+        }
     }
 
     private fun decode(raw: String?): List<HistoryEntry> {
@@ -70,6 +95,31 @@ public class ManualHistoryStore @Inject constructor(
         }.getOrElse { emptyList() }
     }
 
+    private fun decodePosition(raw: String?): StoredReadingPosition? {
+        if (raw.isNullOrBlank()) return null
+        return runCatching {
+            val item = JSONObject(raw)
+            val topicId = item.optString("topicId").takeIf { it.isNotBlank() }
+                ?: return@runCatching null
+            StoredReadingPosition(
+                topicId = topicId,
+                sectionId = if (item.isNull("sectionId")) {
+                    null
+                } else {
+                    item.optString("sectionId").takeIf { it.isNotBlank() }
+                },
+                updatedAt = runCatching { Instant.parse(item.getString("updatedAt")) }
+                    .getOrDefault(Instant.EPOCH),
+            )
+        }.getOrNull()
+    }
+
+    private fun encodePosition(position: StoredReadingPosition): String = JSONObject()
+        .put("topicId", position.topicId)
+        .put("sectionId", position.sectionId ?: JSONObject.NULL)
+        .put("updatedAt", position.updatedAt.toString())
+        .toString()
+
     private fun encode(entries: List<HistoryEntry>): String {
         val array = JSONArray()
         entries.take(LIMIT).forEach { entry ->
@@ -86,5 +136,6 @@ public class ManualHistoryStore @Inject constructor(
     public companion object {
         public const val LIMIT: Int = 5
         private val KEY = stringPreferencesKey("manual_history")
+        private val POSITION_KEY = stringPreferencesKey("manual_last_position")
     }
 }
