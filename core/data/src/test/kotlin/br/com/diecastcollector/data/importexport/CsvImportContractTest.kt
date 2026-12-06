@@ -160,6 +160,44 @@ class CsvImportContractTest {
     }
 
     @Test
+    fun `E011 a E014 chegam como recusa unica com codigo na mensagem`() {
+        val hostileDtd = XlsxTestFixtures.zip(
+            XlsxTestFixtures.entry(
+                "xl/worksheets/sheet1.xml",
+                """<?xml version="1.0"?><!DOCTYPE worksheet><worksheet><sheetData/></worksheet>""",
+            ),
+        )
+        val tooManyEntries = XlsxTestFixtures.zip(
+            *(1..513).map { index ->
+                XlsxTestFixtures.entry("xl/parts/part$index.xml", "<a/>")
+            }.toTypedArray(),
+        )
+        val malformed = XlsxTestFixtures.zip(
+            XlsxTestFixtures.entry(
+                "xl/worksheets/sheet1.xml",
+                """<?xml version="1.0"?><worksheet><sheetData></worksheet>""",
+            ),
+        )
+
+        val cases = mapOf(
+            FileFailure.DTD to hostileDtd,
+            FileFailure.LIMIT to tooManyEntries,
+            FileFailure.PACKAGE to "não é zip".toByteArray(),
+            FileFailure.STRUCTURE to malformed,
+        )
+
+        for ((expected, bytes) in cases) {
+            val failure = runCatching { XlsxReader.toCsv(bytes) }.exceptionOrNull()
+            assertThat(failure).isInstanceOf(CsvFormatException::class.java)
+            val message = (failure as CsvFormatException).message
+            assertThat(message).isEqualTo(expected.message)
+            assertThat(message).startsWith(expected.code + ": ")
+            // Uma recusa não gera linha de relatório: o erro é único e anterior ao pipeline.
+            assertThat(ImportErrorReport.toCsv(emptyList()).trim().lines()).hasSize(1)
+        }
+    }
+
+    @Test
     fun `arquivo vazio ou sem cabecalho e recusado`() {
         assertThat(runCatching { CsvImportPipeline.preview("  \n") }.exceptionOrNull())
             .isInstanceOf(CsvFormatException::class.java)

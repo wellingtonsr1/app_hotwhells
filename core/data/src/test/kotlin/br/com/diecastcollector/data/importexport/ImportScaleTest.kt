@@ -107,6 +107,28 @@ class ImportScaleTest {
         )
     }
 
+    @Test
+    fun `importa 10000 linhas legitimas registrando tempo e pico de memoria`() {
+        val csv = buildCsv(valid = 10_000, invalid = 0)
+        val before = usedMemoryBytes()
+
+        val start = System.nanoTime()
+        val preview = CsvImportPipeline.preview(csv)
+        val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
+        val deltaMb = (usedMemoryBytes() - before) / (1024 * 1024)
+        println("014 baseline: 10000 linhas em ${elapsedMs} ms; delta de memoria ${deltaMb} MB")
+
+        assertThat(preview.totalRows).isEqualTo(10_000)
+        assertThat(preview.validRows).isEqualTo(10_000)
+        assertThat(elapsedMs).isLessThan(30_000L)
+    }
+
+    private fun usedMemoryBytes(): Long {
+        val runtime = Runtime.getRuntime()
+        System.gc()
+        return runtime.totalMemory() - runtime.freeMemory()
+    }
+
     private fun buildCsv(valid: Int, invalid: Int): String {
         val builder = StringBuilder()
         builder.append("fabricante,modelo,escala,condicao,ano_lancamento,codigo_interno\n")

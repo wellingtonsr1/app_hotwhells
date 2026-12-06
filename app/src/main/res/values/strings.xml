@@ -211,6 +211,19 @@
     <string name="settings_privacy_subtitle">O que fica no aparelho e o que nunca é enviado</string>
     <string name="settings_offline_note">Este app funciona sem conta e sem internet. Nada do acervo sai do aparelho.</string>
 
+    <!-- Diagnóstico local (Spec 015, US2). Sem caminho, URI, preço ou nota nas mensagens. -->
+    <string name="settings_diagnostics_title">Diagnóstico</string>
+    <string name="settings_diagnostics_subtitle">Registros técnicos do aplicativo. O arquivo não inclui preços, notas, fotos nem dados do acervo.</string>
+    <string name="settings_diagnostics_empty">Nenhum registro</string>
+    <string name="settings_diagnostics_no_date">sem data</string>
+    <string name="settings_diagnostics_status">%1$s · mais antigo em %2$s</string>
+    <string name="settings_diagnostics_export">Exportar diagnóstico</string>
+    <string name="settings_diagnostics_exporting">Exportando…</string>
+    <string name="settings_diagnostics_success">Diagnóstico exportado: %1$s (%2$d KB).</string>
+    <string name="settings_diagnostics_empty_export">Não há registros de diagnóstico para exportar.</string>
+    <string name="settings_diagnostics_failure_open">Não foi possível abrir o destino escolhido. Escolha outra pasta.</string>
+    <string name="settings_diagnostics_failure_write">Não foi possível exportar o diagnóstico. Tente novamente.</string>
+
     <!-- Aparência (Spec 006, FR-401–FR-404, FR-414). -->
     <string name="settings_appearance">Aparência</string>
     <string name="settings_appearance_subtitle">Sistema acompanha o Android; Claro e Escuro valem sempre.</string>
@@ -934,5 +947,10 @@
     <string name="help_chapter_section">Seção atual: %1$s</string>
     <string name="help_expand">Expandir</string>
     <string name="help_collapse">Recolher</string>
+
+    <plurals name="settings_diagnostics_events">
+        <item quantity="one">%1$d evento</item>
+        <item quantity="other">%1$d eventos</item>
+    </plurals>
 
 </resources>

@@ -1,5 +1,7 @@
 package br.com.diecastcollector.feature.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import br.com.diecastcollector.ui.components.SelectionRadioButton
@@ -35,10 +38,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.data.diagnostics.ExportFailure
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.FormColumn
 import br.com.diecastcollector.ui.theme.ThemeMode
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -67,6 +72,10 @@ public fun SettingsRoute(
     val reminder by viewModel.reminder.collectAsState()
     val appearance by viewModel.appearance.collectAsState()
     val appearanceWriteFailed by viewModel.appearanceWriteFailed.collectAsState()
+    val diagnostics by viewModel.diagnostics.collectAsState()
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri -> uri?.let(viewModel::exportDiagnostics) }
     SettingsScreen(
         onHelp = onHelp,
         onAbout = onAbout,
@@ -82,6 +91,12 @@ public fun SettingsRoute(
         appearance = appearance,
         onAppearanceChange = viewModel::setAppearance,
         appearanceWriteFailed = appearanceWriteFailed,
+        diagnostics = diagnostics,
+        onExportDiagnostics = {
+            exportLauncher.launch(
+                "diagnostico-diecast-${LocalDateTime.now().format(EXPORT_FILE_DATE)}.jsonl",
+            )
+        },
     )
 }
 
@@ -101,6 +116,8 @@ public fun SettingsScreen(
     appearance: ThemeMode = ThemeMode.SYSTEM,
     onAppearanceChange: (ThemeMode) -> Unit = {},
     appearanceWriteFailed: Boolean = false,
+    diagnostics: DiagnosticsUiState = DiagnosticsUiState(),
+    onExportDiagnostics: () -> Unit = {},
     now: Instant = Instant.now(),
 ) {
     var showReminder by remember { mutableStateOf(false) }
@@ -130,6 +147,10 @@ public fun SettingsScreen(
             appearance = appearance,
             onAppearanceChange = onAppearanceChange,
             writeFailed = appearanceWriteFailed,
+        )
+        DiagnosticsSection(
+            state = diagnostics,
+            onExport = onExportDiagnostics,
         )
         // Spec 012, FR-1001: a central de ajuda é uma opção de Ajustes, não uma sexta aba
         // (D-01). Mesma forma dos demais cartões, com alvo de 48 dp herdado do Card.
@@ -268,6 +289,110 @@ public fun SettingsScreen(
 }
 
 /**
+ * Seção **Diagnóstico** (Spec 015, US2).
+ *
+ * O arquivo é técnico e limitado; a tela informa o que ele contém e nunca mostra caminho
+ * ou URI do destino. O botão tem alvo de 48 dp e o estado de exportação é textual.
+ */
+@Composable
+private fun DiagnosticsSection(
+    state: DiagnosticsUiState,
+    onExport: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_diagnostics_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(R.string.settings_diagnostics_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = diagnosticsStatus(state),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Button(
+                onClick = onExport,
+                enabled = !state.exporting,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(
+                    text = if (state.exporting) {
+                        stringResource(R.string.settings_diagnostics_exporting)
+                    } else {
+                        stringResource(R.string.settings_diagnostics_export)
+                    },
+                )
+            }
+            diagnosticsMessage(state)?.let { message ->
+                Text(
+                    text = message.text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (message.isError) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+        }
+    }
+}
+
+private data class DiagnosticsMessage(val text: String, val isError: Boolean)
+
+@Composable
+private fun diagnosticsStatus(state: DiagnosticsUiState): String {
+    val summary = state.summary
+    if (summary.eventCount == 0) return stringResource(R.string.settings_diagnostics_empty)
+    val count = pluralStringResource(
+        R.plurals.settings_diagnostics_events,
+        summary.eventCount,
+        summary.eventCount,
+    )
+    val oldest = summary.oldestTimestamp?.let { DIAGNOSTICS_DATE.format(it) }
+        ?: stringResource(R.string.settings_diagnostics_no_date)
+    return stringResource(R.string.settings_diagnostics_status, count, oldest)
+}
+
+@Composable
+private fun diagnosticsMessage(state: DiagnosticsUiState): DiagnosticsMessage? =
+    when (val result = state.result) {
+        null -> null
+        is DiagnosticsExportUiResult.Success -> DiagnosticsMessage(
+            text = stringResource(
+                R.string.settings_diagnostics_success,
+                pluralStringResource(
+                    R.plurals.settings_diagnostics_events,
+                    result.eventCount,
+                    result.eventCount,
+                ),
+                (result.bytes / 1024).coerceAtLeast(1),
+            ),
+            isError = false,
+        )
+
+        DiagnosticsExportUiResult.Empty -> DiagnosticsMessage(
+            text = stringResource(R.string.settings_diagnostics_empty_export),
+            isError = false,
+        )
+
+        is DiagnosticsExportUiResult.Failure -> DiagnosticsMessage(
+            text = when (result.reason) {
+                ExportFailure.OPEN_FAILED -> stringResource(R.string.settings_diagnostics_failure_open)
+                else -> stringResource(R.string.settings_diagnostics_failure_write)
+            },
+            isError = true,
+        )
+    }
+
+/**
  * Seção **Aparência** (Spec 006, FR-401–FR-403, FR-424, FR-425).
  *
  * Seleção única com [RadioButton]: a marca não depende só de cor e o grupo é anunciado
@@ -380,3 +505,9 @@ private fun SettingsRow(
 
 private val REMINDER_DATE: DateTimeFormatter =
     DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZoneId.systemDefault())
+
+private val DIAGNOSTICS_DATE: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZoneId.systemDefault())
+
+private val EXPORT_FILE_DATE: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss")

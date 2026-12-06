@@ -27,6 +27,39 @@ class XlsxReaderTest {
         assertThat(row.values["ano_lancamento"]).isEqualTo("2024")
     }
 
+    @Test
+    fun `texto com amp e lt literais e preservado sem segunda decodificacao`() {
+        val shared = """
+            <?xml version="1.0"?>
+            <sst xmlns="$NS">
+              <si><t>modelo</t></si>
+              <si><t>A &amp;amp; B</t></si>
+              <si><t>&amp;lt;</t></si>
+            </sst>
+        """.trimIndent()
+        val sheet = """
+            <?xml version="1.0"?>
+            <worksheet xmlns="$NS"><sheetData>
+              <row r="1"><c r="A1" t="s"><v>0</v></c></row>
+              <row r="2"><c r="A2" t="s"><v>1</v></c></row>
+              <row r="3"><c r="A3" t="s"><v>2</v></c></row>
+            </sheetData></worksheet>
+        """.trimIndent()
+        val output = ByteArrayOutputStream()
+        ZipOutputStream(output).use { zip ->
+            zip.putNextEntry(ZipEntry("xl/sharedStrings.xml"))
+            zip.write(shared.toByteArray())
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("xl/worksheets/sheet1.xml"))
+            zip.write(sheet.toByteArray())
+            zip.closeEntry()
+        }
+
+        val preview = CsvImportPipeline.preview(XlsxReader.toCsv(output.toByteArray()).csv)
+
+        assertThat(preview.rows.map { it.values["modelo"] }).containsExactly("A &amp; B", "&lt;").inOrder()
+    }
+
     private fun buildXlsx(): ByteArray {
         val output = ByteArrayOutputStream()
         ZipOutputStream(output).use { zip ->

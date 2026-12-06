@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.diecastcollector.R
+import br.com.diecastcollector.diagnostic.OperationKind
+import br.com.diecastcollector.diagnostic.OperationTracker
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.model.CarModel
 import br.com.diecastcollector.domain.model.Manufacturer
@@ -49,6 +51,7 @@ public class CreateCatalogEntryViewModel @Inject constructor(
     private val manufacturerRepository: ManufacturerRepository,
     private val draftRepository: DraftRepository,
     private val savedStateHandle: SavedStateHandle,
+    private val operations: OperationTracker,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CreateCatalogEntryUiState())
@@ -122,6 +125,7 @@ public class CreateCatalogEntryViewModel @Inject constructor(
         if (current.saving) return
 
         _state.update { it.copy(saving = true) }
+        val operation = operations.start(OperationKind.CATALOG_SAVE, screen = "create_catalog")
         viewModelScope.launch {
             createEntry(
                 NewCatalogEntry(
@@ -133,9 +137,11 @@ public class CreateCatalogEntryViewModel @Inject constructor(
                 onSuccess = { model ->
                     // Limpa rascunho ao concluir com sucesso
                     draftRepository.clearDraft(DRAFT_KEY)
+                    operation.finish()
                     _state.update { it.copy(saving = false, createdModelId = model.id) }
                 },
                 onFailure = { error ->
+                    operation.fail(cause = error)
                     _state.update { it.copy(saving = false, message = error.toMessage()) }
                 },
             )

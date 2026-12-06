@@ -4,6 +4,9 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.diecastcollector.data.diagnostics.DiagnosticField
+import br.com.diecastcollector.diagnostic.OperationKind
+import br.com.diecastcollector.diagnostic.OperationTracker
 import br.com.diecastcollector.domain.backup.BackupService
 import br.com.diecastcollector.domain.repository.DataControlRepository
 import br.com.diecastcollector.domain.repository.UserDataCounts
@@ -36,6 +39,7 @@ public class DataControlViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val dataControlRepository: DataControlRepository,
     private val backupService: BackupService,
+    private val operations: OperationTracker,
 ) : ViewModel() {
 
     /** Motivo da falha; a tela escolhe o texto, este estado não carrega apresentação. */
@@ -74,23 +78,28 @@ public class DataControlViewModel @Inject constructor(
     /** Chamado só pela segunda confirmação da tela. */
     public fun deleteAll() {
         if (_state.value.busy) return
+        val operation = operations.start(OperationKind.DATA_DELETE, screen = "data_control")
         viewModelScope.launch {
             _state.update {
                 it.copy(busy = true, deleted = false, failure = null, failureDetail = null)
             }
             val result = withContext(Dispatchers.IO) { dataControlRepository.deleteAll() }
-            _state.update { current ->
-                result.fold(
-                    onSuccess = { current.copy(busy = false, deleted = true) },
-                    onFailure = {
+            result.fold(
+                onSuccess = {
+                    operation.finish()
+                    _state.update { current -> current.copy(busy = false, deleted = true) }
+                },
+                onFailure = { error ->
+                    operation.fail(cause = error)
+                    _state.update { current ->
                         current.copy(
                             busy = false,
                             failure = Failure.DELETE,
-                            failureDetail = it.message,
+                            failureDetail = error.message,
                         )
-                    },
-                )
-            }
+                    }
+                },
+            )
         }
     }
 
@@ -102,6 +111,7 @@ public class DataControlViewModel @Inject constructor(
 
     private fun runExport(open: () -> OutputStream?) {
         if (_state.value.busy) return
+        val operation = operations.start(OperationKind.BACKUP, screen = "data_control")
         viewModelScope.launch {
             _state.update {
                 it.copy(busy = true, exportedBytes = null, failure = null, failureDetail = null)
@@ -115,18 +125,28 @@ public class DataControlViewModel @Inject constructor(
                     }
                 }
             }
-            _state.update { current ->
-                result.fold(
-                    onSuccess = { current.copy(busy = false, exportedBytes = it.totalBytes) },
-                    onFailure = {
+            result.fold(
+                onSuccess = { summary ->
+                    operation.finish(
+                        fields = mapOf(
+                            DiagnosticField.FILE_BYTES to summary.totalBytes.toString(),
+                        ),
+                    )
+                    _state.update { current ->
+                        current.copy(busy = false, exportedBytes = summary.totalBytes)
+                    }
+                },
+                onFailure = { error ->
+                    operation.fail(cause = error)
+                    _state.update { current ->
                         current.copy(
                             busy = false,
                             failure = Failure.EXPORT,
-                            failureDetail = it.message,
+                            failureDetail = error.message,
                         )
-                    },
-                )
-            }
+                    }
+                },
+            )
         }
     }
 }

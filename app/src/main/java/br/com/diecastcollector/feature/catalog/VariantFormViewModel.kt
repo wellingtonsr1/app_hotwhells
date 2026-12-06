@@ -3,6 +3,8 @@ package br.com.diecastcollector.feature.catalog
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.diecastcollector.R
+import br.com.diecastcollector.diagnostic.OperationKind
+import br.com.diecastcollector.diagnostic.OperationTracker
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.domain.model.PhotoAngle
@@ -116,6 +118,7 @@ public class VariantFormViewModel @Inject constructor(
     private val exemplarRepository: ExemplarRepository,
     private val mergeVariants: MergeVariantsUseCase,
     private val splitVariant: SplitVariantUseCase,
+    private val operations: OperationTracker,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(VariantFormUiState())
@@ -303,10 +306,12 @@ public class VariantFormViewModel @Inject constructor(
         }
 
         _state.update { it.copy(saving = true) }
+        val operation = operations.start(OperationKind.CATALOG_SAVE, screen = "variant_form")
         viewModelScope.launch {
             try {
                 if (current.editing) {
                     updateExisting(current, year)
+                    operation.finish()
                     return@launch
                 }
                 val variantId = current.createdVariantId ?: createVariantFor(modelId, current, year)
@@ -338,6 +343,7 @@ public class VariantFormViewModel @Inject constructor(
 
                 val failedPhotos = flushPhotos(exemplarId)
 
+                operation.finish()
                 if (failedPhotos == 0) {
                     _state.update { it.copy(saving = false, savedVariantId = variantId) }
                 } else {
@@ -349,6 +355,7 @@ public class VariantFormViewModel @Inject constructor(
                     }
                 }
             } catch (error: Throwable) {
+                operation.fail(cause = error)
                 _state.update { it.copy(saving = false, message = error.toMessage()) }
             }
         }

@@ -8,12 +8,17 @@ Este contrato descreve o que o aplicativo aceita ler. É a única interface pela
 
 | Item | Regra |
 |---|---|
-| Extensões | `.csv`, `.xlsx` (primeira planilha do arquivo) |
+| Extensões | `.csv`, `.xlsx` (primeira planilha do arquivo), `.xlsm` (OOXML; macros ignoradas) |
 | Codificação | UTF-8 (com ou sem BOM); Latin-1 aceito apenas com aviso na pré-visualização |
 | Delimitador CSV | `,` ou `;`, detectado pela primeira linha |
 | Cabeçalho | obrigatório, na primeira linha |
-| Limite | 10.000 linhas por arquivo; 20 MB |
+| Limite de linhas | 10.000 linhas por arquivo |
+| Limite do arquivo | **20 MB** para o arquivo **compactado** (XLSX); CSV mantém o comportamento atual |
+| Limite de descompactação | **512 entradas**, **32 MB por entrada**, **96 MB no total** |
+| Limite de estrutura | **256 níveis** de aninhamento XML |
 | Planilha | o app lê a primeira aba; abas adicionais são ignoradas com aviso |
+| Segurança | nenhum DTD/entidade; nenhum recurso externo; nenhum texto decodificado duas vezes |
+| Fora do escopo | `.xls` binário, `.ods`, planilha criptografada; CSV grande e leitura integral (S-07) |
 
 ## Colunas
 
@@ -54,8 +59,8 @@ Nomes de cabeçalho em português, sem distinção de caixa, acentos ou espaços
 
 ## Fases da importação (obrigatórias, nesta ordem)
 
-1. **Leitura**: abre o arquivo via SAF, detecta formato, codificação e delimitador.
-2. **Parse**: converte cada linha em um registro tipado; nunca grava.
+1. **Leitura**: abre o arquivo via SAF, detecta o tipo nos **primeiros bytes** (assinatura ZIP ou MIME de planilha) e aplica o limite de **20 MB do arquivo compactado** antes de ler tudo; CSV segue o caminho atual.
+2. **Parse**: converte cada linha em um registro tipado; **antes**, o XLSX passa pela inspeção de DTD/entidade e pelos limites de descompactação e profundidade; nunca grava.
 3. **Validação**: aplica as regras de `data-model.md` (seção "Regras de validação").
 4. **Duplicidade**: compara com o banco — modelo por (`fabricante`, `modelo`, `escala`); variante por impressão digital dos atributos; exemplar por `codigo_interno`.
 5. **Pré-visualização**: mostra total de linhas, válidas, inválidas, duplicatas, entidades que serão criadas (fabricantes, séries, coleções, cores, localizações) e as 20 primeiras linhas.
@@ -78,6 +83,13 @@ CSV separado, com cabeçalho `linha,campo,codigo,mensagem,valor_informado`.
 | `E008` | valor monetário negativo | corrigir o sinal |
 | `E009` | aquisição sem `data_aquisicao` | preencher a data ou remover preço/frete/desconto/loja/vendedor/moeda |
 | `E010` | veículo real incompleto | informar `veiculo_real` como marca e modelo (ex.: `Nissan Skyline`); ano exige veículo |
+| `E011` | pacote XLSX com DTD ou entidade | escolher um arquivo sem DTD/entidade; nada foi importado |
+| `E012` | pacote XLSX acima do limite de tamanho | reduzir o arquivo/planilha; nada foi importado |
+| `E013` | pacote XLSX inválido ou truncado | escolher um arquivo `.xlsx`/`.xlsm` válido; nada foi importado |
+| `E014` | planilha XLSX com estrutura inválida | corrigir/reexportar a planilha; nada foi importado |
+
+Os códigos `E001`–`E010` permanecem com o mesmo significado, o mesmo texto e o mesmo relatório
+`linha,campo,codigo,mensagem,valor_informado`.
 
 ## Garantias
 
@@ -85,6 +97,18 @@ CSV separado, com cabeçalho `linha,campo,codigo,mensagem,valor_informado`.
 - Arquivo malformado, vazio ou com cabeçalho ausente é rejeitado com mensagem acionável, sem gravação parcial (edge case da spec).
 - Campos desconhecidos entram como `NULL`, nunca como zero ou texto vazio (Art. I.9).
 - A mesma importação executada duas vezes com `codigo_interno` presente não duplica exemplares (FR-138).
+- O arquivo XLSX compactado acima de **20 MB** é recusado com `E012` **antes** de ser carregado
+  inteiro em memória; a leitura é limitada e nada é extraído para disco.
+- O ZIP com mais de **512 entradas**, uma entrada acima de **32 MB** ou total acima de **96 MB** é
+  recusado com `E012` **durante** a leitura, sem terminar de descompactar.
+- Qualquer parte XML ou `.rels` com DTD/entidade, inclusive não usada, em comentário ou CDATA, é
+  recusada com `E011` antes do parse; nenhum recurso externo é resolvido.
+- XML malformado ou com mais de **256 níveis** é recusado com `E014`; ZIP inválido/truncado é
+  recusado com `E013`.
+- O texto é decodificado **uma única vez**; `&amp;` e `&lt;` literais são preservados.
+- `.xlsm` é aceito como planilha; macros são ignoradas e nada é executado.
+- A recusa é atômica: banco com o mesmo hash de antes; nada é gravado.
+- O CSV permanece **inalterado** nesta feature; o limite e a leitura em fluxo do CSV ficam em S-07.
 
 ## Destino persistido (feature 008)
 

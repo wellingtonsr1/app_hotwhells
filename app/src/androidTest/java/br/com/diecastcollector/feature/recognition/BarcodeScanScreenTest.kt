@@ -38,6 +38,7 @@ import br.com.diecastcollector.domain.recognition.RecognitionApplication
 import br.com.diecastcollector.domain.recognition.RecognitionField
 import br.com.diecastcollector.domain.recognition.RecognitionInput
 import br.com.diecastcollector.domain.recognition.RecognitionProposal
+import br.com.diecastcollector.diagnostic.NoopOperationTracker
 import br.com.diecastcollector.domain.recognition.RecognitionProvider
 import br.com.diecastcollector.domain.recognition.RecognitionSuggestion
 import br.com.diecastcollector.domain.repository.RecognitionRepository
@@ -405,6 +406,7 @@ class BarcodeScanScreenTest {
             barcodeProvider = provider,
             findCatalogMatches = FindCatalogMatchesUseCase(EmptySearchRepository()),
             recordRecognitionResult = RecordRecognitionResultUseCase(NoopRecognitionRepository()),
+            operations = NoopOperationTracker,
         )
 
     private class RecordingProvider : RecognitionProvider {

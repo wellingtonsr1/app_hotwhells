@@ -27,6 +27,8 @@ Todas as dependências externas utilizadas no projeto estão listadas com sua fi
 | `androidx.documentfile:documentfile` | 1.0.1 | Apache 2.0 | Operações seguras com Storage Access Framework (SAF) para backup | Gratuito | Substituível por ContentResolver / DocumentContract nativo. |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-*` | 1.9.0 | Apache 2.0 | Concorrência estruturada, Flow e assincronismo em Kotlin | Gratuito | Core da linguagem Kotlin. |
 
+> **Removida em 2026-12-05:** `org.slf4j:slf4j-api:2.0.7` saiu de `core/data` com o diagnóstico local (spec 015, AF-02). Não tinha binding nem chamada viva e não era uma dependência registrada neste inventário (R.5).
+
 ---
 
 ## 2. Bibliotecas de Teste e Ferramentas (Test & Tooling)

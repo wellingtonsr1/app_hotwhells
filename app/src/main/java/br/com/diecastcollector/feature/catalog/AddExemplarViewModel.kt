@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.diecastcollector.R
+import br.com.diecastcollector.diagnostic.OperationKind
+import br.com.diecastcollector.diagnostic.OperationTracker
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.domain.model.IsoDate
@@ -59,6 +61,7 @@ public class AddExemplarViewModel @Inject constructor(
     private val exemplarRepository: ExemplarRepository,
     locationRepository: LocationRepository,
     clock: Clock,
+    private val operations: OperationTracker,
 ) : ViewModel() {
 
     private val variantId: String = savedStateHandle[RouteArgs.VARIANT_ID] ?: ""
@@ -144,6 +147,7 @@ public class AddExemplarViewModel @Inject constructor(
         }
 
         _state.update { it.copy(saving = true) }
+        val operation = operations.start(OperationKind.CATALOG_SAVE, screen = "add_exemplar")
         viewModelScope.launch {
             val result = addExemplar(
                 NewExemplar(
@@ -168,6 +172,7 @@ public class AddExemplarViewModel @Inject constructor(
 
             result.fold(
                 onSuccess = { outcome ->
+                    operation.finish()
                     val notice = if (outcome.sameVariantCount > 1) {
                         UiMessage(
                             R.string.add_exemplar_success_multiple,
@@ -184,6 +189,7 @@ public class AddExemplarViewModel @Inject constructor(
                     }
                 },
                 onFailure = { error ->
+                    operation.fail(cause = error)
                     _state.update {
                         it.copy(saving = false, message = error.toMessage())
                     }

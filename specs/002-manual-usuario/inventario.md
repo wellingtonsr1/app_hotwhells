@@ -63,7 +63,10 @@ Títulos são os textos exibidos; telas sem título próprio usam o identificado
 
 - **Importação**: a pré-visualização também estima fabricantes, modelos, variantes, cores,
   séries, coleções, marcas, veículos reais e localizações; aquisição com valores exige data
-  (`E009`) e veículo real exige marca + modelo (`E010`).
+  (`E009`) e veículo real exige marca + modelo (`E010`). Aceita CSV e planilha XLSX/XLSM
+  (primeira aba); recusa com `E011` (DTD/entidade), `E012` (acima do limite: 20 MB compactado,
+  512 entradas, 32 MB por entrada, 96 MB total), `E013` (pacote inválido/truncado) e `E014`
+  (estrutura inválida > 256 níveis); nada é gravado na recusa.
 - **Backup**: depois de mesclar, a única ação do cartão é **Reiniciar app**, e o texto explica
   que os dados aparecem ao reiniciar.
 - **Busca**: o cartão reflete a foto principal atual sem ação do usuário.

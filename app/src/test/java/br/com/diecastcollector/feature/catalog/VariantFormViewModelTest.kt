@@ -25,6 +25,8 @@ import br.com.diecastcollector.domain.repository.PhotoRepository
 import br.com.diecastcollector.domain.repository.SeriesRepository
 import br.com.diecastcollector.domain.repository.VariantRepository
 import br.com.diecastcollector.domain.usecase.AddExemplarUseCase
+import br.com.diecastcollector.diagnostic.OperationKind
+import br.com.diecastcollector.diagnostic.RecordingOperationTracker
 import br.com.diecastcollector.domain.usecase.CreateVariantUseCase
 import br.com.diecastcollector.domain.usecase.MergeVariantsUseCase
 import br.com.diecastcollector.domain.usecase.SplitVariantUseCase
@@ -75,6 +77,8 @@ class VariantFormViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private val tracker = RecordingOperationTracker()
+
     private fun viewModel(): VariantFormViewModel = VariantFormViewModel(
         createVariant = CreateVariantUseCase(models, variants, fixedClock),
         addExemplar = AddExemplarUseCase(exemplars, fixedClock),
@@ -87,6 +91,7 @@ class VariantFormViewModelTest {
         exemplarRepository = exemplars,
         mergeVariants = MergeVariantsUseCase(variants),
         splitVariant = SplitVariantUseCase(variants, exemplars),
+        operations = tracker,
     )
 
     @Test
@@ -103,6 +108,11 @@ class VariantFormViewModelTest {
         assertThat(exemplars.lastDraft?.variantId).isEqualTo(created.id)
         assertThat(exemplars.lastDraft?.condition).isEqualTo(Condition.DAMAGED)
         assertThat(model.state.value.savedVariantId).isEqualTo(created.id)
+        assertThat(tracker.outcomes(OperationKind.CATALOG_SAVE))
+            .containsExactly(
+                RecordingOperationTracker.Outcome.STARTED,
+                RecordingOperationTracker.Outcome.FINISHED,
+            )
         assertThat(model.state.value.exemplarCode).isEqualTo("HW-000001")
     }
 

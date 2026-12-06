@@ -117,6 +117,7 @@ public fun ExemplarListScreen(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExemplarListContent(
     state: ExemplarListUiState,
@@ -148,6 +149,9 @@ internal fun ExemplarListContent(
                 .padding(padding)
                 .padding(horizontal = 16.dp),
         ) {
+            // Cabeçalho em duas linhas: título e ajuda na primeira; subtítulo e ações na
+            // segunda. Manter título, ajuda e os dois botões numa única `Row` espremia o
+            // título («Exempl/ares») em 360 dp com fonte ampliada.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -160,20 +164,6 @@ internal fun ExemplarListContent(
                         .padding(top = 12.dp, bottom = 4.dp),
                 )
                 HelpTopBarAction()
-                // Atalho permanente da edição do modelo: antes ela só existia em
-                // Incompletos, e sumia quando o cadastro deixava de estar incompleto.
-                // «Ver modelo» entra ao lado de «Editar modelo», que não é removido nem
-                // deslocado (FR-803): a leitura do modelo passa a ser alcançável daqui.
-                state.modelId?.let { modelId ->
-                    Row {
-                        TextButton(onClick = { onOpenModel(modelId) }) {
-                            Text(stringResource(R.string.model_detail_view_model))
-                        }
-                        TextButton(onClick = { onEditModel(modelId) }) {
-                            Text(stringResource(R.string.incomplete_edit_model))
-                        }
-                    }
-                }
             }
 
             // Sem esta linha o título «Exemplares» e o atalho de edição ficam sem
@@ -185,6 +175,28 @@ internal fun ExemplarListContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
+            }
+
+            // Atalho permanente da edição do modelo: antes ela só existia em
+            // Incompletos, e sumia quando o cadastro deixava de estar incompleto.
+            // «Ver modelo» entra ao lado de «Editar modelo», que não é removido nem
+            // deslocado (FR-803): a leitura do modelo passa a ser alcançável daqui.
+            // Em linha própria, os dois botões não disputam largura com o título. O
+            // `FlowRow` mantém os dois lado a lado e só quebra quando a fonte ampliada
+            // não deixa o par caber em 360 dp.
+            state.modelId?.let { modelId ->
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
+                    TextButton(onClick = { onOpenModel(modelId) }) {
+                        Text(stringResource(R.string.model_detail_view_model))
+                    }
+                    TextButton(onClick = { onEditModel(modelId) }) {
+                        Text(stringResource(R.string.incomplete_edit_model))
+                    }
+                }
             }
 
             when {

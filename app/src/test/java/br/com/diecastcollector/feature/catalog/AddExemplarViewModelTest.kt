@@ -15,6 +15,8 @@ import br.com.diecastcollector.domain.repository.ExemplarDependents
 import br.com.diecastcollector.domain.repository.ExemplarRepository
 import br.com.diecastcollector.domain.repository.LocationRepository
 import br.com.diecastcollector.domain.repository.NewExemplar
+import br.com.diecastcollector.diagnostic.OperationKind
+import br.com.diecastcollector.diagnostic.RecordingOperationTracker
 import br.com.diecastcollector.domain.usecase.AddExemplarUseCase
 import br.com.diecastcollector.navigation.RouteArgs
 import com.google.common.truth.Truth.assertThat
@@ -59,12 +61,15 @@ class AddExemplarViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private val tracker = RecordingOperationTracker()
+
     private fun viewModel(variantId: String = "v1"): AddExemplarViewModel = AddExemplarViewModel(
         savedStateHandle = SavedStateHandle(mapOf(RouteArgs.VARIANT_ID to variantId)),
         addExemplar = AddExemplarUseCase(repository, fixedClock),
         exemplarRepository = repository,
         locationRepository = locationRepository,
         clock = fixedClock,
+        operations = tracker,
     )
 
     @Test
@@ -104,6 +109,11 @@ class AddExemplarViewModelTest {
 
         val state = model.state.value
         assertThat(state.savedExemplarId).isNotNull()
+        assertThat(tracker.outcomes(OperationKind.CATALOG_SAVE))
+            .containsAtLeast(
+                RecordingOperationTracker.Outcome.STARTED,
+                RecordingOperationTracker.Outcome.FINISHED,
+            )
         assertThat(state.message?.resId).isEqualTo(R.string.add_exemplar_success_single)
         assertThat(state.message?.args).contains("HW-000001")
         assertThat(repository.lastDraft?.acquisition?.price?.cents).isEqualTo(5990L)

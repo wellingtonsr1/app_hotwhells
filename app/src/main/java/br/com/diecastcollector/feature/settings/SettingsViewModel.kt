@@ -1,17 +1,30 @@
 package br.com.diecastcollector.feature.settings
 
+import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.diecastcollector.appearance.AppearancePreferences
+import br.com.diecastcollector.data.diagnostics.DiagnosticsRepository
+import br.com.diecastcollector.data.diagnostics.DiagnosticsSummary
+import br.com.diecastcollector.data.diagnostics.ExportFailure
+import br.com.diecastcollector.data.diagnostics.ExportResult
 import br.com.diecastcollector.ui.theme.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.OutputStream
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Estado de Ajustes: lembrete de backup (T120) e aparência (Spec 006).
@@ -23,6 +36,8 @@ import kotlinx.coroutines.launch
 public class SettingsViewModel @Inject constructor(
     private val reminderStore: BackupReminderStore,
     private val appearancePreferences: AppearancePreferences,
+    @ApplicationContext private val context: Context,
+    private val diagnosticsRepository: DiagnosticsRepository,
 ) : ViewModel() {
 
     public val reminder: StateFlow<BackupReminder> = reminderStore.reminder
@@ -46,5 +61,79 @@ public class SettingsViewModel @Inject constructor(
             // Em falha o fluxo não muda: a aparência anterior continua valendo.
             _appearanceWriteFailed.value = !ok
         }
+    }
+
+    private val _diagnostics = MutableStateFlow(DiagnosticsUiState())
+
+    /** Resumo e resultado da exportação; a tela só apresenta este estado. */
+    public val diagnostics: StateFlow<DiagnosticsUiState> = _diagnostics.asStateFlow()
+
+    init {
+        refreshDiagnosticsSummary()
+    }
+
+    /** Exporta para o destino escolhido no seletor de documentos (SAF). */
+    public fun exportDiagnostics(uri: Uri) {
+        startExport(
+            deleteTarget = {
+                // O SAF pode ter criado um documento vazio antes da falha (C10).
+                runCatching {
+                    DocumentsContract.deleteDocument(context.contentResolver, uri)
+                }
+            },
+        ) {
+            context.contentResolver.openOutputStream(uri, "wt")
+        }
+    }
+
+    /** Borda usada pelos testes; não abre SAF nem apaga destino. */
+    internal fun exportDiagnosticsTo(output: OutputStream) {
+        startExport { output }
+    }
+
+    private fun startExport(
+        deleteTarget: (() -> Unit)? = null,
+        open: () -> OutputStream?,
+    ) {
+        if (_diagnostics.value.exporting) return
+        viewModelScope.launch {
+            _diagnostics.update { it.copy(exporting = true, result = null) }
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    val output = open()
+                        ?: return@withContext ExportResult.Failure(ExportFailure.OPEN_FAILED)
+                    output.use { diagnosticsRepository.exportTo(it) }
+                }
+            }.getOrElse { error ->
+                if (error is CancellationException) throw error
+                ExportResult.Failure(ExportFailure.UNKNOWN)
+            }
+
+            if (result is ExportResult.Failure) deleteTarget?.invoke()
+
+            val summary = runCatching { diagnosticsRepository.summary() }
+                .getOrDefault(DiagnosticsSummary())
+            _diagnostics.update {
+                it.copy(
+                    exporting = false,
+                    summary = summary,
+                    result = result.toUiResult(),
+                )
+            }
+        }
+    }
+
+    private fun refreshDiagnosticsSummary() {
+        viewModelScope.launch {
+            val summary = runCatching { diagnosticsRepository.summary() }
+                .getOrDefault(DiagnosticsSummary())
+            _diagnostics.update { it.copy(summary = summary) }
+        }
+    }
+
+    private fun ExportResult.toUiResult(): DiagnosticsExportUiResult = when (this) {
+        is ExportResult.Success -> DiagnosticsExportUiResult.Success(eventCount, bytes)
+        is ExportResult.Empty -> DiagnosticsExportUiResult.Empty
+        is ExportResult.Failure -> DiagnosticsExportUiResult.Failure(reason)
     }
 }

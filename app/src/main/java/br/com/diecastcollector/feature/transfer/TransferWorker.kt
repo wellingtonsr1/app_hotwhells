@@ -18,13 +18,17 @@ import androidx.work.ListenableWorker.Result
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import br.com.diecastcollector.R
+import br.com.diecastcollector.data.diagnostics.DiagnosticField
 import br.com.diecastcollector.data.importexport.CsvImportService
+import br.com.diecastcollector.diagnostic.OperationKind
+import br.com.diecastcollector.diagnostic.OperationTracker
 import br.com.diecastcollector.domain.backup.BackupService
 import br.com.diecastcollector.domain.backup.RestoreMode
 import br.com.diecastcollector.feature.settings.BackupReminderStore
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.io.File
+import kotlinx.coroutines.CancellationException
 
 /**
  * Operações longas de transferência (T134, FR-150).
@@ -43,6 +47,7 @@ public class TransferWorker @AssistedInject constructor(
     private val backupService: BackupService,
     private val importService: CsvImportService,
     private val reminderStore: BackupReminderStore,
+    private val operations: OperationTracker,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -55,18 +60,44 @@ public class TransferWorker @AssistedInject constructor(
             TransferOutput.ACTION_IMPORT -> R.string.transfer_notification_import
             else -> return fail(IllegalStateException("Ação de transferência desconhecida."))
         }
-        return runCatching {
+        val kind = when (action) {
+            TransferOutput.ACTION_BACKUP -> OperationKind.BACKUP
+            TransferOutput.ACTION_INSPECT -> OperationKind.INSPECT
+            TransferOutput.ACTION_RESTORE -> OperationKind.RESTORE
+            else -> null
+        }
+        val operation = kind?.let {
+            operations.start(
+                kind = it,
+                screen = "transfer",
+                fields = mapOf(
+                    DiagnosticField.ATTEMPT to (runAttemptCount + 1).toString(),
+                ),
+            )
+        }
+        return try {
             showProgress(title)
-            when (action) {
+            val result = when (action) {
                 TransferOutput.ACTION_BACKUP -> backup()
                 TransferOutput.ACTION_INSPECT -> inspect()
                 TransferOutput.ACTION_RESTORE -> restore()
                 else -> import()
             }
-        }.fold(
-            onSuccess = { Result.success(it) },
-            onFailure = { fail(it) },
-        )
+            operation?.finish(fields = resultFields(result))
+            Result.success(result)
+        } catch (cancelled: CancellationException) {
+            operation?.cancel()
+            throw cancelled
+        } catch (error: Throwable) {
+            operation?.fail(
+                cause = error,
+                errorCode = (error as? br.com.diecastcollector.domain.backup.BackupException)
+                    ?.failure?.name,
+            )
+            fail(error)
+        } finally {
+            operation?.close()
+        }
     }
 
     private suspend fun backup(): Data {
@@ -186,6 +217,9 @@ public class TransferWorker @AssistedInject constructor(
         )
         setProgress(workDataOf(TransferOutput.STAGE to "running"))
     }
+
+    private fun resultFields(data: Data): Map<DiagnosticField, String> =
+        mapOf(DiagnosticField.FILE_BYTES to data.getLong(TransferOutput.TOTAL_BYTES, 0).toString())
 
     private fun fail(error: Throwable): Result =
         Result.failure(TransferOutput.failure(error))

@@ -1,5 +1,7 @@
 package br.com.diecastcollector.feature.settings
 
+import br.com.diecastcollector.diagnostic.OperationKind
+import br.com.diecastcollector.diagnostic.RecordingOperationTracker
 import br.com.diecastcollector.domain.backup.BackupService
 import br.com.diecastcollector.domain.backup.BackupSummary
 import br.com.diecastcollector.domain.backup.RestoreMode
@@ -48,6 +50,7 @@ public class DataControlViewModelTest {
     )
     private val dataControl = FakeDataControl(counts)
     private val backup = FakeBackupService()
+    private val tracker = RecordingOperationTracker()
 
     @Before
     public fun setUp() {
@@ -63,6 +66,7 @@ public class DataControlViewModelTest {
         context = RuntimeEnvironment.getApplication(),
         dataControlRepository = dataControl,
         backupService = backup,
+        operations = tracker,
     )
 
     @Test
@@ -87,6 +91,12 @@ public class DataControlViewModelTest {
         assertThat(dataControl.deleted).isTrue()
         assertThat(viewModel.state.value.failure).isNull()
         assertThat(viewModel.state.value.counts.isEmpty).isTrue()
+        assertThat(tracker.outcomes(OperationKind.DATA_DELETE))
+            .containsExactly(
+                RecordingOperationTracker.Outcome.STARTED,
+                RecordingOperationTracker.Outcome.FINISHED,
+            )
+        Unit
     }
 
     @Test
@@ -115,6 +125,12 @@ public class DataControlViewModelTest {
         assertThat(backup.received.size()).isGreaterThan(0)
         assertThat(output.toByteArray()).isEqualTo(backup.received.toByteArray())
         assertThat(viewModel.state.value.exportedBytes).isEqualTo(backup.received.size().toLong())
+        assertThat(tracker.outcomes(OperationKind.BACKUP))
+            .containsExactly(
+                RecordingOperationTracker.Outcome.STARTED,
+                RecordingOperationTracker.Outcome.FINISHED,
+            )
+        Unit
     }
 
     @Test

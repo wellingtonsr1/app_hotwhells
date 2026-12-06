@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.diecastcollector.R
 import br.com.diecastcollector.data.di.BarcodeRecognition
+import br.com.diecastcollector.diagnostic.OperationKind
+import br.com.diecastcollector.diagnostic.OperationTracker
 import br.com.diecastcollector.domain.recognition.RecognitionApplication
 import br.com.diecastcollector.domain.recognition.RecognitionField
 import br.com.diecastcollector.domain.recognition.RecognitionInput
@@ -35,6 +37,7 @@ public class RecognitionViewModel @Inject constructor(
     @BarcodeRecognition private val barcodeProvider: RecognitionProvider,
     private val findCatalogMatches: FindCatalogMatchesUseCase,
     private val recordRecognitionResult: RecordRecognitionResultUseCase,
+    private val operations: OperationTracker,
 ) : ViewModel() {
 
     public data class State(
@@ -118,6 +121,7 @@ public class RecognitionViewModel @Inject constructor(
 
     private fun read(input: RecognitionInput) {
         if (_state.value.busy) return
+        val operation = operations.start(OperationKind.RECOGNITION, screen = "recognition")
         viewModelScope.launch {
             _state.update {
                 it.copy(
@@ -137,6 +141,7 @@ public class RecognitionViewModel @Inject constructor(
             _state.update { state ->
                 result.fold(
                     onSuccess = { (proposal, matches) ->
+                        operation.finish()
                         state.copy(
                             busy = false,
                             proposal = proposal,
@@ -145,6 +150,7 @@ public class RecognitionViewModel @Inject constructor(
                         )
                     },
                     onFailure = {
+                        operation.fail(cause = it)
                         state.copy(
                             busy = false,
                             failure = it.toUiMessage(R.string.recognition_read_failed),

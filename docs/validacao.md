@@ -1718,3 +1718,135 @@ entrega e regenera o pacote**: editar `docs/manual/MANUAL_USUARIO_COMPLETO.md`, 
 `:app:generateManualHelp` e deixar `:app:verifyManualHelp` (parte do `check`) comparar o pacote
 empacotado com o hash da fonte e o commit do `HEAD`. A regra está na Definition of Done de
 `specs/012-manual-no-app/plan.md`; a geração já é pré-requisito de `merge*Assets` e das tarefas de lint.
+
+## 13. Endurecer a importação XLSX (spec 014, 2026-12-05)
+
+### 13.1 O que foi executado
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Unidade `:core:data` (leitor/limites/segurança/texto/profundidade/pacote/tamanho) | `./gradlew :core:data:testDebugUnitTest --tests '*Xlsx*' --tests '*CsvImportContractTest*' --tests '*CsvImportServiceTest*' --tests '*ImportScaleTest*'` | **verde** (JDK 17): `XlsxReaderTest`, `XlsxReaderRegressionTest`, `XlsxSecurityTest`, `XlsxLimitsTest`, `XlsxTextDecodingTest`, `XlsxDepthTest`, `XlsxPackageTest`, `XlsxFileSizeTest` e os testes de pipeline/serviço/importação |
+| Unidade `:app` (borda de importação) | `./gradlew :app:testDebugUnitTest --tests '*ImportSourceTest*'` | **verde**: assinatura/MIME/nome, `.xls` renomeado → E013, `.xlsm` → aceito, > 20 MB → E012 |
+| Instrumentados compilam | `./gradlew :app:compileDebugAndroidTestKotlin` | **verde**: `XlsxSecurityDeviceTest` (T011), `ImportFlowTest` (T024/T026), `ImportAccessibilityTest` (T025) |
+| Lint | `./gradlew :app:lintDebug` | **BUILD SUCCESSFUL**, sem aviso novo nos arquivos alterados e sem `@Suppress` novo |
+
+### 13.2 O que **não** foi medido (e por isso não é declarado como verificado)
+
+- **Execução dos instrumentados em API 26 e API 36** (NFR-1206/SC-1207): as classes compilam, mas
+  não foram executadas em aparelho/emulador nesta sessão. A garantia portátil é a inspeção textual
+  (D-01), coberta por teste JVM; a execução em dispositivo fica pendente.
+- **Pico de memória e tempo de recusa** (NFR-1203/SC-1204/SC-1205/SC-1211): não medidos com
+  ferramenta de perfil. Os limites são provados por teste com valores reduzidos (D-11), não por
+  número de produção.
+- **Tamanho do APK** (NFR-1210): não medido por `assembleDebug` antes/depois; a feature não adiciona
+  biblioteca (R.13), o que é verificação estrutural, não medição.
+- **Base de 10.000 linhas vs. tempo anterior** (NFR-1204/SC-1206): o `ImportScaleTest` registra o
+  recorte de 10.000 linhas com um teto de sanidade, mas não há baseline numérico comparativo
+  gravado antes da mudança.
+
+### 13.3 Regra de manutenção
+
+Alteração nos códigos E011–E014, nos limites (20 MB / 512 / 32 MB / 96 MB / 256 níveis) ou no
+formato aceito atualiza, na mesma entrega: `specs/001-diecast-collector/contracts/import-format.md`,
+`docs/manual/MANUAL_USUARIO_COMPLETO.md` e `specs/002-manual-usuario/inventario.md`; regenerar o
+pacote com `./gradlew :app:generateManualHelp`.
+
+## 14. Diagnóstico local (spec 015, 2026-12-05)
+
+### 14.1 O que foi executado
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Baseline anterior à feature | `./gradlew :core:data:testDebugUnitTest :app:testDebugUnitTest -q` | **508 testes, 0 falhas** (287 em `core:data`, 221 em `app`) |
+| Unidade após a feature | `./gradlew :core:data:testDebugUnitTest :app:testDebugUnitTest` | **560 testes, 0 falhas** (324 em `core:data`, 236 em `app`); 52 testes novos |
+| Sanitização, codec e correlação | `:core:data:testDebugUnitTest --tests '*Diagnostics*'` | **verde**: sentinelas de preço/nota/token/senha removidas, schema v1 ida-e-volta, allowlist reaplicada na leitura, escopos concorrentes isolados |
+| Armazenamento | `:core:data:testDebugUnitTest --tests '*DiagnosticsStorageTest'` | **verde**: rotação/teto, retenção de 14 dias, linha truncada, diretório recriado, `appendSync`, arquivo corrompido e 4 escritores concorrentes (400 eventos) |
+| Exportação e privacidade | `:core:data:testDebugUnitTest --tests '*DiagnosticsExportTest'` + `:app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=br.com.diecastcollector.diagnostic.DiagnosticsExportDeviceTest` | **verde**: cabeçalho + eventos, correlação preservada, zero eventos, arquivo adulterado sem preço/nota/URI, `ContentResolver` real de leitura e escrita (API 36) |
+| Crash, sessão e dados | `:app:testDebugUnitTest --tests '*CrashHandlerTest' --tests '*SessionRecoveryTest'` + `DiagnosticsCrashDeviceTest` + `DiagnosticsPrivacyDeviceTest` | **verde**: FATAL síncrono, delegação uma vez, reentrância sem duplicar, falha de escrita ainda delega, recuperação de sessão suja/limpa, API 29 sem `ApplicationExitInfo`, crash em thread principal/background e snapshot de `databases`/`images` inalterado (T024/T036) |
+| UI/Ajustes | `:app:testDebugUnitTest --tests '*SettingsDiagnosticsViewModelTest' --tests '*BackupExclusionTest'` + `SettingsDiagnosticsWindowTest` | **verde**: estados idle/exportando/sucesso/vazio/falha, duplicação bloqueada, cartão em 360/700/1000 dp e fonte 200%, alvo de 48 dp, ação de clique, contraste escuro ≥ 4,5:1, estado preservado na restauração e exclusão nos dois XMLs de backup (T034) |
+| Volume de 100.000 eventos (T053) | harness instrumentado temporário no `hw_test` API 36 (mesma `DiagnosticsStore` do app); repetição JVM/Robolectric como controle | **verde no aparelho**: 100.000 `append` em **45.312 ms**; diretório final com **4 arquivos**, **2.087.550 bytes** (1,99 MiB), maior arquivo **524.093 bytes**; PSS **175.124 kB → pico 176.804 kB → 171.108 kB**; 6.867 eventos retidos após rotação. Controle JVM: **6.550 ms**, **1.687.197 bytes**, 5.624 retidos. Teto de 2 MiB, limite de 512 KiB e rotação respeitados |
+| Abertura com diagnóstico vazio × cheio (T056) | `am force-stop` + `am start -W` no `hw_test` API 36, 3 execuções frias por cenário, `2026-12-06T00:0xZ` | **mediana 2.769 ms** com diretório vazio (2.944/2.763/2.769) e **mediana 2.943 ms** com 2 MB de eventos (2.957/2.783/2.943): **+174 ms (+6,3%)**. O trabalho de leitura/prune/`APP_START` roda em `Dispatchers.IO`; a diferença é o custo máximo observável da retenção. Evidência em `build-logs/t015-t056-startup.txt` |
+| Exportação de 2 MB (T056) | harness JVM/Robolectric temporário (3 execuções) e harness instrumentado no `hw_test` API 36 (3 execuções) | **JVM**: 460/207/165 ms, **mediana 207 ms**, 3.978 eventos, 2.000.662 bytes em 4 arquivos; **aparelho**: 1.037/990/931 ms, **mediana 990 ms**, 4.006 eventos, 2.000.712 bytes; PSS do processo instrumentado 188.772 kB. Harnesses removidos após a medição (nenhum arquivo de produção alterado) |
+| Memória e integridade do banco (T056) | `dumpsys meminfo` e `sha256sum` via `run-as` no `hw_test` API 36, sessão com diagnóstico ativo | **PSS ocioso 118.324 kB** (RSS 225.732 kB); pico de 176.804 kB na T053 durante 100.000 eventos. Abrir o painel, navegar e sair com diagnóstico ativo manteve `diecast.db` e `diecast.db-wal` **byte a byte idênticos** (`f333587…9730c4` e `b86257e…6af31db`), enquanto o arquivo de diagnóstico cresceu de 613 para 1.494 bytes. Evidência em `build-logs/t015-t056-dbhash.txt` |
+| Pacote de backup manual (T058) | harness instrumentado temporário no `hw_test` API 36 chamando o `FileBackupService` de produção sobre o banco real (`diecast.db`) com uma foto, uma linha de catálogo e um arquivo de diagnóstico com sentinela; ZIP gravado em `Downloads/diecast-teste` e baixado para inspeção | **verde**: 51 entradas, **nenhuma** com `diagnostics`; `data/diecast.db` (446.464 B), `images/e-t058/frente.jpg` (2.048 B), `data/manufacturer.json` com a linha semeada, `CSV/photo.csv` com a foto; `manifest.json` com `format_version=1` e `schema_version=4`, contagens `manufacturer=1`, `photo=1`, `images=1`; a sentinela `SENTINELA-DIAGNOSTICO-T058` não aparece em nenhuma entrada (`unzip -p`). Pacote preservado em `build-logs/backup-t058-1796527602504.zip` |
+| Compatibilidade de API 26/36 (T057) | AVD `hw_test_26` criado com `system-images;android-26;google_apis;x86_64`; `:app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=br.com.diecastcollector.diagnostic.DiagnosticsApiLevelTest` com `ANDROID_SERIAL=emulator-5556` (API 26) e `emulator-5554` (`hw_test`, API 36) | **verde nas duas versões**: 3 testes em cada, 0 falhas (`exportaDiagnosticoNaApiAtual`, `recuperaEncerramentoNaoLimpo`, `naoFalhaNemRegistraMotivoDeSaidaSemApplicationExitInfo`); exportação com `apiLevel` correto na primeira linha, recuperação grava `APP_UNCLEAN_EXIT` e novo `APP_START`, e em API 26 nenhum `APP_EXIT_REASON` é gravado nem há exceção; API 36 executada duas vezes seguidas sem falha. XML em `build-logs/t015-t057-api26.xml` e `build-logs/t015-t057-api36.xml` |
+| Correlação US3 (T044–T052) | `./gradlew :core:data:testDebugUnitTest --tests '*DiagnosticsCorrelationTest' :app:testDebugUnitTest --tests '*DiagnosticsOperationCorrelationTest'` | **verde**: 5 testes de correlação (withContext/async/flow/10 escopos concorrentes) e 5 testes do helper (início/fim/falha/cancelamento por categoria); testes de `DataControlViewModel`, `RecognitionViewModel`, `ModelFormViewModel`, `AddExemplarViewModel` e `VariantFormViewModel` usam `RecordingOperationTracker` e verificam início/fim/falha |
+| Regressão após US3 | `./gradlew :core:data:testDebugUnitTest :app:testDebugUnitTest` | **566 testes, 0 falhas** (325 em `core:data`, 241 em `app`); lint `0` erros e `28` avisos; `assembleDebug` verde |
+| Regressão instrumentada US3 | `:app:connectedDebugAndroidTest` com `BarcodeScanScreenTest` e `SettingsDiagnosticsWindowTest` | **15 testes, 0 falhas** no `hw_test` API 36 (8 de reconhecimento/câmera e 7 de UI de diagnóstico) |
+| Crash real manual (T031) | `adb shell am crash br.com.diecastcollector.debug` no `hw_test` API 36, `2026-12-05T19:47Z` | **verde**: `APP_CRASH` FATAL em 19:47:04, com `occurrenceId`, thread `main` e stack; após reabrir às 19:47:19, `APP_UNCLEAN_EXIT` + `APP_EXIT_REASON=4` + novo `APP_START`. Evidência em `build-logs/t015-t031-manual-crash.txt` |
+| Lint | `./gradlew :app:lintDebug` | **BUILD SUCCESSFUL**, 0 erros e 28 avisos; nenhum aviso nos arquivos novos de diagnóstico e nenhum `@Suppress` adicionado |
+| Build | `./gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
+| Backup | `app/src/main/res/xml/backup_rules.xml` e `data_extraction_rules.xml` | `diagnostics` excluído no backup antigo, no `cloud-backup` e no `device-transfer`; `images` continua excluído; formato do pacote manual não foi alterado |
+| Dependências | busca por `slf4j`/`AppLogger` | `slf4j-api` e `AppLogger` removidos; nenhuma dependência nova |
+
+### 14.2 O que **não** foi executado (e por isso não é declarado como verificado)
+
+- **Correlação do crash manual**: o crash da T031 foi induzido pelo sistema (`am crash`), sem uma
+  operação de usuário anterior; por isso o `correlationId` do `APP_CRASH` é próprio e não o mesmo do
+  `APP_START` anterior. O roteiro permitia registrar essa limitação quando não há gatilho de debug de
+  operação.
+- **API 26**: o AVD `hw_test_26` (API 26, `google_apis` x86_64) foi criado nesta sessão e o
+  `DiagnosticsApiLevelTest` passou nele (T057). O `DiagnosticsExportDeviceTest` **não** roda em
+  API 26 porque usa `MediaStore.Downloads`, que só existe a partir da API 29; a escrita real em
+  API 26 fica coberta pelo `openOutputStream` do `ContentResolver` usado pela tela, mas não foi
+  medida em aparelho. T043 continua aberta por esse motivo.
+- **Contagens exatas no `DiagnosticsApiLevelTest`**: o processo do app abre a própria sessão em
+  paralelo, então o teste instrumentado verifica a presença de `APP_UNCLEAN_EXIT` e de um novo
+  `APP_START`, não a contagem exata por arquivo; a contagem determinística (um `APP_START` +
+  um `APP_UNCLEAN_EXIT`) é coberta pelo `SessionRecoveryTest` na JVM.
+- **SAF real com seletor do sistema** (T035): a exportação foi exercitada por `ContentResolver` em
+  `MediaStore.Downloads`, não pelo `ACTION_CREATE_DOCUMENT`; cancelamento, destino somente leitura
+  e remoção do documento vazio em falha não foram testados no seletor.
+- **Acréscimo de abertura contra build sem diagnóstico** (T056): a comparação foi feita entre
+  um diretório de diagnóstico vazio e um cheio (2 MB), não contra um build com o diagnóstico
+  removido, porque não existe toggle e a T001 não registrou o tempo de abertura antes da feature.
+  Os +174 ms de mediana ficam dentro da variação entre execuções (2.763–2.957 ms) e não devem ser
+  lidos como um custo fixo; o valor representa o pior caso medido da retenção em `Dispatchers.IO`.
+  A abertura também inclui a primeira composição, que domina o total.
+- **Hash do banco em operação de escrita** (T056): o hash antes/depois foi medido em uma sessão
+  com o diagnóstico ativo que abriu o painel e saiu (somente leitura de coleção); não foi medida
+  uma gravação de domínio (cadastro/importação) junto com o diagnóstico. O resultado prova que
+  escrever diagnóstico não toca `diecast.db`, mas não mede o custo do diagnóstico durante uma
+  escrita de coleção.
+- **Exportação de 2 MB no aparelho**: usa um harness instrumentado direto no `DiagnosticsStore`,
+  não o seletor SAF nem o `SettingsViewModel`; portanto mede a camada de leitura/codificação/escrita
+  em memória, não a gravação final no documento escolhido pelo usuário.
+- **Pacote de backup manual pelo seletor do sistema** (T058): o pacote foi gerado pelo
+  `FileBackupService` de produção, mas por harness instrumentado, não pelo caminho
+  Ajustes → Backup → `ACTION_CREATE_DOCUMENT`; a navegação do usuário até o seletor é coberta pelo
+  teste de UI, e a escrita no documento pelo teste de `ContentResolver` (T035), não por esta
+  medição. O conteúdo do pacote, a ausência do diagnóstico e o formato/versão são os de produção.
+- **Suíte instrumentada completa** (T064): além dos 11 testes de diagnóstico já executados,
+  rodaram 15 testes de regressão da US3 (8 de reconhecimento/câmera e 7 de UI de diagnóstico);
+  a regressão completa de Ajustes/backup/importação em dispositivo não foi reexecutada nesta
+  sessão.
+- **Cobertura dedicada de importação/restauração na US3** (T045): o helper e os fluxos de backup,
+  exclusão, catálogo e reconhecimento têm teste; `ImportViewModel` e `TransferWorker` foram
+  integrados e compilados, mas não há teste dedicado que observe o `WorkManager` e o cancelamento
+  do worker. T045 permanece aberta por essa lacuna.
+- **Medição de abertura** (T001): a contagem de testes foi registrada, mas não foram feitas as 3
+  medições de tempo de abertura previstas.
+
+### 14.3 Privacidade e limites conhecidos
+
+O arquivo exportado contém somente metadados técnicos e o catálogo fechado de eventos. A leitura
+reaplica a allowlist e a sanitização; uma linha adulterada com `preco`, `nota`, `photoUri` ou
+caminho é descartada ou tem os campos removidos. O diagnóstico continua local, sem permissão de
+INTERNET e sem envio externo. ANR não é capturado em tempo real; falhas antes da instalação do
+handler em `DiecastApp` também não são registradas.
+
+### 14.4 Busca por texto livre nos pontos de chamada do logger (T051)
+
+Comando executado em 2026-12-05 sobre `app/src/main` e `core/data/src/main`:
+
+```bash
+grep -RIn "logger\.\(log\|debug\|info\|warn\|error\|fatal\)(" app/src/main core/data/src/main | wc -l
+grep -RInE "AppLogger|slf4j|LoggerFactory|\.toString\(\)" app/src/main core/data/src/main
+grep -RInE "DiagnosticField\.(PRICE|NOTE|MODEL|PATH|URI|NAME)" app/src/main core/data/src/main
+```
+
+Resultado: **10 chamadas**, todas passando `event`, `correlationId` e `fields` do catálogo; nenhuma
+ocorrência de `AppLogger`, `slf4j` ou `LoggerFactory`; nenhum campo proibido. Os `toString()`
+encontrados fora do logger são de `UUID`, ano, contagens, versão e entradas do `WorkManager`
+(`URI` não é registrada em evento). Os eventos de operação usam apenas `operation`, `screen`,
+`status`, `error_code`, `row_count`, `file_bytes` e `attempt`.

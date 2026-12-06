@@ -9,9 +9,13 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import br.com.diecastcollector.data.diagnostics.DiagnosticField
 import br.com.diecastcollector.data.importexport.CsvImportService
 import br.com.diecastcollector.data.importexport.ImportApplyResult
 import br.com.diecastcollector.data.importexport.ImportPreview
+import br.com.diecastcollector.diagnostic.OperationKind
+import br.com.diecastcollector.diagnostic.OperationTracker
+import br.com.diecastcollector.diagnostic.TrackedOperation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
@@ -35,6 +39,7 @@ public class ImportViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val importService: CsvImportService,
     private val workManager: WorkManager,
+    private val operations: OperationTracker,
 ) : ViewModel() {
 
     public data class State(
@@ -48,6 +53,8 @@ public class ImportViewModel @Inject constructor(
     public val state: StateFlow<State> = _state.asStateFlow()
 
     private var source: Uri? = null
+    private var activeOperation: TrackedOperation? = null
+    private var activeWorkId: UUID? = null
 
     init {
         observeImport()
@@ -75,6 +82,8 @@ public class ImportViewModel @Inject constructor(
         val source = source ?: return
         if (_state.value.busy) return
         _state.value = _state.value.copy(busy = true, imported = null, failure = null)
+        activeOperation?.close()
+        activeOperation = operations.start(OperationKind.IMPORT, screen = "import")
         val request = OneTimeWorkRequestBuilder<TransferWorker>().apply {
             setInputData(
                 workDataOf(
@@ -83,6 +92,7 @@ public class ImportViewModel @Inject constructor(
                 ),
             )
         }.build()
+        activeWorkId = request.id
         workManager.enqueueUniqueWork(UNIQUE_IMPORT, ExistingWorkPolicy.KEEP, request)
     }
 
@@ -109,40 +119,60 @@ public class ImportViewModel @Inject constructor(
 
     private fun observeImport() {
         viewModelScope.launch {
-            var active: UUID? = null
             workManager.getWorkInfosForUniqueWorkFlow(UNIQUE_IMPORT).collect { infos ->
                 val info = infos.lastOrNull() ?: return@collect
                 if (info.state == WorkInfo.State.ENQUEUED ||
                     info.state == WorkInfo.State.RUNNING ||
                     info.state == WorkInfo.State.BLOCKED
                 ) {
-                    active = info.id
+                    if (info.id != activeWorkId) return@collect
                     _state.value = _state.value.copy(busy = true)
                     return@collect
                 }
-                if (info.id != active) return@collect
-                active = null
-                _state.value = when (info.state) {
-                    WorkInfo.State.SUCCEEDED -> _state.value.copy(
-                        busy = false,
-                        imported = TransferOutput.readImported(info.outputData),
-                        failure = if (TransferOutput.readImported(info.outputData) == null) {
-                            "A importação terminou sem resultado."
-                        } else {
-                            null
-                        },
-                    )
-                    WorkInfo.State.FAILED -> _state.value.copy(
-                        busy = false,
-                        failure = TransferOutput.readDetail(info.outputData),
-                    )
-                    else -> _state.value.copy(busy = false)
+                if (info.id != activeWorkId) return@collect
+                activeWorkId = null
+                when (info.state) {
+                    WorkInfo.State.SUCCEEDED -> {
+                        val imported = TransferOutput.readImported(info.outputData)
+                        activeOperation?.finish(
+                            fields = imported?.let {
+                                mapOf(DiagnosticField.ROW_COUNT to it.importedExemplars.toString())
+                            }.orEmpty(),
+                        )
+                        activeOperation = null
+                        _state.value = _state.value.copy(
+                            busy = false,
+                            imported = imported,
+                            failure = if (imported == null) {
+                                "A importação terminou sem resultado."
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                    WorkInfo.State.FAILED -> {
+                        val detail = TransferOutput.readDetail(info.outputData)
+                        activeOperation?.fail(
+                            errorCode = detail?.let(::errorCodeOf),
+                        )
+                        activeOperation = null
+                        _state.value = _state.value.copy(busy = false, failure = detail)
+                    }
+                    else -> {
+                        activeOperation?.cancel()
+                        activeOperation = null
+                        _state.value = _state.value.copy(busy = false)
+                    }
                 }
             }
         }
     }
 
+    private fun errorCodeOf(detail: String): String? =
+        ERROR_CODE.find(detail)?.value
+
     private companion object {
         const val UNIQUE_IMPORT = "transfer-import"
+        val ERROR_CODE = Regex("E0[0-9]{2}")
     }
 }

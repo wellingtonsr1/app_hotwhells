@@ -1,5 +1,7 @@
 package br.com.diecastcollector.feature.recognition
 
+import br.com.diecastcollector.diagnostic.OperationKind
+import br.com.diecastcollector.diagnostic.RecordingOperationTracker
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.error.DomainResult
 import br.com.diecastcollector.domain.model.Condition
@@ -46,6 +48,7 @@ public class RecognitionViewModelTest {
     private val provider = FakeBarcodeProvider()
     private val recognition = FakeRecognitionRepository()
     private val search = FakeSearchRepository()
+    private val tracker = RecordingOperationTracker()
 
     @Before
     public fun setUp() {
@@ -61,6 +64,7 @@ public class RecognitionViewModelTest {
         barcodeProvider = provider,
         findCatalogMatches = FindCatalogMatchesUseCase(search),
         recordRecognitionResult = RecordRecognitionResultUseCase(recognition),
+        operations = tracker,
     )
 
     @Test
@@ -150,6 +154,11 @@ public class RecognitionViewModelTest {
 
         assertThat(viewModel.state.value.busy).isFalse()
         assertThat(recognition.recorded).isEmpty()
+        assertThat(tracker.outcomes(OperationKind.RECOGNITION))
+            .containsExactly(
+                RecordingOperationTracker.Outcome.STARTED,
+                RecordingOperationTracker.Outcome.FAILED,
+            )
     }
 
     private suspend fun awaitState(

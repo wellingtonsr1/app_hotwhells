@@ -210,7 +210,7 @@ as cinco abas.
 - Não sincroniza entre aparelhos nem usa nuvem.
 - Não identifica o carrinho sozinho por código de barras: a leitura apenas sugere dados.
 - Não emite os “11 relatórios” de documentos antigos: gera o **inventário** em PDF, CSV ou XLSX.
-- Não importa planilha XLSX: a importação é **CSV**.
+- Importa **CSV** e **planilha XLSX/XLSM** (primeira aba); não abre `.xls` binário, `.ods` nem planilha criptografada.
 
 ### Onde os dados ficam
 
@@ -3132,6 +3132,13 @@ Os arquivos usados estão em `exemplos/importacao-com-erros.csv` (entrada) e
   `valor_informado`, com códigos `E001` (obrigatório vazio), `E002` (número inválido), `E003`
   (data inválida), `E004` (fora do domínio), `E005` (código duplicado), `E007` (hierarquia de
   localização inválida), `E009` (aquisição sem data) e `E010` (veículo real incompleto).
+- **Planilha XLSX/XLSM:** o app lê a primeira aba; abas adicionais são ignoradas com aviso.
+  Aceita até 10.000 linhas e arquivo compactado de até 20 MB. Um pacote acima desses limites é
+  recusado com `E012` e **nada é importado**. Macros de `.xlsm` são ignoradas e nunca executadas.
+- **Recusa de planilha:** o pacote pode ser recusado antes da pré-visualização, sem gravar
+  nada. Além de `E012` (acima do limite), há `E011` (pacote com DTD/entidade — arquivo inseguro),
+  `E013` (pacote inválido ou truncado) e `E014` (estrutura inválida). Nos quatro casos, escolha
+  outro arquivo: corrija/reexporte a planilha ou divida-a em partes menores.
 - Colunas desconhecidas são **ignoradas sem aviso na tela**: o texto de apresentação promete
   «o motivo de cada erro», mas a pré-visualização mostra só os totais; os motivos ficam no
   arquivo de erros.
@@ -3155,7 +3162,8 @@ Os arquivos usados estão em `exemplos/importacao-com-erros.csv` (entrada) e
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
 | Todas inválidas | falta fabricante/modelo | corrija o CSV |
-| Planilha XLSX não abre | formato não suportado | salve como CSV |
+| Planilha XLSX não abre | arquivo corrompido ou formato não suportado (`.xls`/`.ods`) | reexporte como `.xlsx` ou salve como CSV |
+| Planilha recusada com E011/E012/E013/E014 | arquivo inseguro, grande demais, inválido ou profundo | escolha outro arquivo: reexporte a planilha ou divida-a; nada foi importado |
 | Duplicatas não importadas | já existem no acervo | comportamento esperado |
 
 ---

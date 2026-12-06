@@ -2,6 +2,8 @@ package br.com.diecastcollector.feature.catalog
 
 import androidx.lifecycle.SavedStateHandle
 import br.com.diecastcollector.domain.error.DomainResult
+import br.com.diecastcollector.diagnostic.OperationKind
+import br.com.diecastcollector.diagnostic.RecordingOperationTracker
 import br.com.diecastcollector.domain.model.CarModel
 import br.com.diecastcollector.domain.model.IncompleteEntry
 import br.com.diecastcollector.domain.model.RealVehicle
@@ -53,10 +55,13 @@ public class ModelFormViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private val tracker = RecordingOperationTracker()
+
     private fun viewModel() = ModelFormViewModel(
         savedStateHandle = SavedStateHandle(mapOf(RouteArgs.MODEL_ID to "m1")),
         carModelRepository = carModels,
         realVehicleRepository = vehicles,
+        operations = tracker,
     )
 
     @Test
@@ -85,6 +90,11 @@ public class ModelFormViewModelTest {
         assertThat(carModels.lastRealVehicleId).isEqualTo("rv1")
         assertThat(carModels.lastBodyType).isEqualTo("Cupê")
         assertThat(viewModel.state.value.saved).isTrue()
+        assertThat(tracker.outcomes(OperationKind.CATALOG_SAVE))
+            .containsExactly(
+                RecordingOperationTracker.Outcome.STARTED,
+                RecordingOperationTracker.Outcome.FINISHED,
+            )
     }
 
     @Test

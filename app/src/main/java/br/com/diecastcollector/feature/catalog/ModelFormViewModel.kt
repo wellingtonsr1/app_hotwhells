@@ -3,6 +3,8 @@ package br.com.diecastcollector.feature.catalog
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.diecastcollector.diagnostic.OperationKind
+import br.com.diecastcollector.diagnostic.OperationTracker
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.model.CarModel
 import br.com.diecastcollector.domain.model.RealVehicle
@@ -57,6 +59,7 @@ public class ModelFormViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val carModelRepository: CarModelRepository,
     private val realVehicleRepository: RealVehicleRepository,
+    private val operations: OperationTracker,
 ) : ViewModel() {
 
     private val modelId: String = checkNotNull(savedStateHandle[RouteArgs.MODEL_ID]) {
@@ -128,6 +131,7 @@ public class ModelFormViewModel @Inject constructor(
             return
         }
 
+        val operation = operations.start(OperationKind.CATALOG_SAVE, screen = "model_form")
         viewModelScope.launch {
             _state.update { it.copy(saving = true, error = null) }
 
@@ -142,6 +146,7 @@ public class ModelFormViewModel @Inject constructor(
                 created.fold(
                     onSuccess = { realVehicleId = it.id },
                     onFailure = { failure ->
+                        operation.fail(cause = failure)
                         _state.update {
                             it.copy(
                                 saving = false,
@@ -165,9 +170,11 @@ public class ModelFormViewModel @Inject constructor(
             )
             result.fold(
                 onSuccess = { saved ->
+                    operation.finish()
                     applySaved(saved, realVehicleId)
                 },
                 onFailure = { failure ->
+                    operation.fail(cause = failure)
                     _state.update {
                         it.copy(saving = false, error = failure.toFormError(ModelFormError.STORAGE))
                     }

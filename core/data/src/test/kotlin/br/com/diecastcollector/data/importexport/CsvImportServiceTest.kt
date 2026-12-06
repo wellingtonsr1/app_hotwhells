@@ -97,6 +97,27 @@ class CsvImportServiceTest {
         assertThat(database.exemplarDao().countAll()).isEqualTo(2)
     }
 
+    @Test
+    fun `recusa de xlsx hostil nao abre transacao e nao altera o banco`(): Unit = runBlocking {
+        val hostile = XlsxTestFixtures.zip(
+            XlsxTestFixtures.entry(
+                "xl/worksheets/sheet1.xml",
+                """<?xml version="1.0"?><!DOCTYPE worksheet [<!ENTITY xxe SYSTEM "file:///data">]>""" +
+                    "<worksheet><sheetData/></worksheet>",
+            ),
+        )
+        val exemplarsBefore = database.exemplarDao().countAll()
+        val codesBefore = database.exemplarDao().allInternalCodes().toSet()
+
+        val failure = runCatching { XlsxReader.toCsv(hostile) }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(CsvFormatException::class.java)
+        assertThat((failure as CsvFormatException).message)
+            .isEqualTo(FileFailure.DTD.message)
+        assertThat(database.exemplarDao().countAll()).isEqualTo(exemplarsBefore)
+        assertThat(database.exemplarDao().allInternalCodes().toSet()).isEqualTo(codesBefore)
+    }
+
     private companion object {
         // Duas linhas válidas (mesma variante), uma inválida (fabricante vazio)
         // e uma com código interno repetido no próprio arquivo.
