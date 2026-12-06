@@ -633,6 +633,18 @@ Primeira passada gerada do código (rótulos literais de `strings.xml`), refinad
 | `settings_backup_reminder_status_none` | nenhum backup |
 | `settings_backup_reminder_status_overdue` | atrasado |
 | `settings_backup_reminder_status_ok` | em dia |
+| `settings_diagnostics_title` | Diagnóstico |
+| `settings_diagnostics_subtitle` | Registros técnicos do aplicativo. O arquivo não inclui preços, notas, fotos nem dados do acervo. |
+| `settings_diagnostics_empty` | Nenhum registro |
+| `settings_diagnostics_no_date` | sem data |
+| `settings_diagnostics_status` | %1$s · mais antigo em %2$s |
+| `settings_diagnostics_export` | Exportar diagnóstico |
+| `settings_diagnostics_exporting` | Exportando… |
+| `settings_diagnostics_success` | Diagnóstico exportado: %1$s (%2$d KB). |
+| `settings_diagnostics_empty_export` | Não há registros de diagnóstico para exportar. |
+| `settings_diagnostics_failure_open` | Não foi possível abrir o destino escolhido. Escolha outra pasta. |
+| `settings_diagnostics_failure_write` | Não foi possível exportar o diagnóstico. Tente novamente. |
+| `settings_diagnostics_events` (plural) | %1$d evento / %1$d eventos |
 
 ## BackupScreen.kt
 

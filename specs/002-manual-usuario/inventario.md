@@ -70,3 +70,13 @@ Títulos são os textos exibidos; telas sem título próprio usam o identificado
 - **Backup**: depois de mesclar, a única ação do cartão é **Reiniciar app**, e o texto explica
   que os dados aparecem ao reiniciar.
 - **Busca**: o cartão reflete a foto principal atual sem ação do usuário.
+
+## Notas de conteúdo (spec 015)
+
+- **Diagnóstico**: cartão dentro de Ajustes (não é rota nova), abaixo do lembrete de backup,
+  com situação («N eventos · mais antigo em …» ou «Nenhum registro») e o botão **Exportar
+  diagnóstico**. Envia o arquivo por `ACTION_CREATE_DOCUMENT` (`.jsonl`), sem mostrar caminho ou
+  URI. Capítulo 28; ajuda contextual do tópico `28-ajustes` (sem ajuda rápida de campo: o
+  contrato `ElementIdsContractTest` restringe `elementos:` aos cinco formulários). Estados: vazio «Nenhum registro», exportando «Exportando…»,
+  sucesso «Diagnóstico exportado: …», vazio na exportação e falhas de abertura/escrita. Limites:
+  4 arquivos, 512 KiB por arquivo, 2 MiB no total e 14 dias; fica fora do backup.

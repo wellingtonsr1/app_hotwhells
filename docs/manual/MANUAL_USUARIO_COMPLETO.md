@@ -2683,7 +2683,7 @@ tela: settings
 ### Finalidade
 
 Reunir as opções do aplicativo: aparência, localizações, backup, relatórios, importação,
-dados, informações e privacidade, além do lembrete de backup.
+dados, informações, privacidade e o diagnóstico técnico, além do lembrete de backup.
 
 ### Como acessar
 
@@ -2692,8 +2692,8 @@ Toque na aba **Ajustes**.
 ### Identificação visual
 
 Título **Ajustes**, cartão **Aparência** no topo (com as opções **Sistema**, **Claro** e
-**Escuro**), cartão **Lembrete de backup** e sete entradas com título e subtítulo. No fim,
-a nota de funcionamento offline.
+**Escuro**), cartão **Lembrete de backup**, cartão **Diagnóstico** (situação e **Exportar
+diagnóstico**) e sete entradas com título e subtítulo. No fim, a nota de funcionamento offline.
 
 ### Elementos da tela
 
@@ -2705,6 +2705,9 @@ a nota de funcionamento offline.
 | **Escuro** | opção | cartão Aparência | força a paleta escura | paleta escura |
 | **Lembrete de backup** | cartão | abaixo da aparência | mostra intervalo e último backup | diálogo de configuração |
 | **A cada 30 dias · nenhum backup** | texto | cartão | estado do lembrete | — |
+| **Diagnóstico** | cartão | abaixo do lembrete de backup | registros técnicos e o que eles contêm | situação e botão de exportação |
+| **N eventos · mais antigo em …** | texto | cartão Diagnóstico | quantos eventos existem e desde quando | — |
+| **Exportar diagnóstico** | botão | cartão Diagnóstico | abre o seletor de destino | arquivo `.jsonl` gravado na pasta escolhida |
 | **Localizações** | entrada | lista, 1ª | abre a árvore de lugares | tela Localizações |
 | **Backup e restauração** | entrada | lista, 2ª | abre o backup | tela Backup |
 | **Relatórios** | entrada | lista, 3ª | abre os relatórios | tela Relatórios |
@@ -2723,10 +2726,17 @@ a nota de funcionamento offline.
    escolha continua valendo na próxima abertura do app.
 3. No cartão de lembrete, escolha **Intervalo do lembrete** ou **Fazer backup agora**.
 4. Use **Localizações** antes de mover exemplares.
+5. No cartão **Diagnóstico**, toque em **Exportar diagnóstico** para salvar uma cópia dos
+   registros técnicos; o cartão mostra **Exportando…** até o fim e informa quantos KB foram
+   gravados.
 
 ### Exemplos
 
 «A cada 30 dias · nenhum backup» indica lembrete ativo e nenhum pacote criado ainda.
+
+«12 eventos · mais antigo em 06/12/2026» indica que o diagnóstico tem 12 registros, o mais
+antigo de 6 de dezembro; «Nenhum registro» aparece quando nada foi gravado desde a
+instalação ou depois que os arquivos antigos expiraram.
 
 Com o Android no modo escuro e **Sistema** escolhido, o app fica escuro como o sistema; ao
 marcar **Claro**, ele volta à paleta clara mesmo com o Android escuro, como nas Figuras 28.1
@@ -2739,6 +2749,21 @@ e 28.2 — o cartão **Aparência** mostra a opção marcada e a troca é imedia
   ilegível equivale a **Sistema**.
 - O lembrete é uma preferência local (SharedPreferences), fora do banco.
 - O app não tem conta, login nem internet; a nota «Nada do acervo sai do aparelho» resume isso.
+- O **Diagnóstico** guarda até 4 arquivos, com 512 KiB por arquivo e 2 MiB no total; registros
+  com mais de 14 dias são apagados automaticamente. Ao atingir o limite, o arquivo mais antigo
+  é removido e a gravação continua.
+- O diagnóstico registra tipo de evento, data e hora, versão do app, versão do Android, tipo de
+  build, identificadores de correlação e códigos de erro. **Não** registra preço, nota,
+  observação, senha, token, nome de modelo, caminho, URI, foto, banco nem conteúdo de CSV.
+- O arquivo exportado é JSON Lines (uma linha por evento, com uma primeira linha de
+  metadados) e pode ser aberto em qualquer editor de texto.
+- O diagnóstico **não** entra no backup automático do Android nem no pacote de backup do app,
+  e nada é enviado a lugar nenhum: o arquivo só sai do aparelho quando você exporta e escolhe
+  o destino.
+- Limitações: o app registra a falha fatal no momento em que ela acontece, mas **não** registra
+  ANR por conta própria; em Android 11 ou superior, a abertura seguinte acrescenta o motivo do
+  encerramento quando o sistema o informa. Uma falha anterior à instalação do tratador de
+  crash não é capturada.
 
 ### Mensagens e situações especiais
 
@@ -2748,11 +2773,20 @@ e 28.2 — o cartão **Aparência** mostra a opção marcada e a troca é imedia
 | «Sem backup, a coleção existe só neste aparelho.» | lembrete sem backup | faça o backup |
 | «atrasado» / «em dia» / «nenhum backup» | estado do lembrete | — |
 | «Desligado» | lembrete desativado | reative se quiser |
+| «Nenhum registro» | diagnóstico vazio | use o app e volte; não há nada para exportar |
+| «Diagnóstico exportado: 12 KB.» | exportação concluída | o arquivo está na pasta escolhida |
+| «Não há registros de diagnóstico para exportar.» | exportação com diagnóstico vazio | use o app antes de exportar |
+| «Não foi possível abrir o destino escolhido. Escolha outra pasta.» | seletor sem permissão de escrita | escolha outra pasta ou outro destino |
+| «Não foi possível exportar o diagnóstico. Tente novamente.» | falha ao gravar | tente de novo; se repetir, escolha outra pasta |
 
 ### Dicas
 
 - Faça o backup pelo cartão de lembrete quando ele indicar atraso.
 - Use **Escuro** à noite e **Claro** sob luz forte; **Sistema** evita ter de trocar à mão.
+- Exporte o diagnóstico logo depois de reproduzir um problema, antes que os registros de 14
+  dias expirem; exportar não apaga nem altera os registros do aparelho.
+- O botão **Exportar diagnóstico** fica desabilitado durante a exportação, para não gerar dois
+  arquivos ao tocar duas vezes.
 
 ### Problemas comuns
 
@@ -2760,6 +2794,9 @@ e 28.2 — o cartão **Aparência** mostra a opção marcada e a troca é imedia
 |---|---|---|
 | Lembrete não aparece | app recém-instalado | configure no cartão |
 | Backup “não inclui fotos” | backup automático do Android | use o pacote do app |
+| «Nenhum registro» mesmo após um erro | diagnóstico vazio ou já expirado (14 dias) | reproduza o problema e exporte em seguida |
+| Exportação falha sempre na mesma pasta | pasta sem permissão de escrita | escolha outra pasta ou o armazenamento interno |
+| Diagnóstico não aparece no backup | comportamento esperado | exporte pelo cartão **Diagnóstico** |
 
 ---
 
@@ -3497,6 +3534,7 @@ O registro aparece como `Nissan Skyline GT-R R34` no catálogo, `HW-000001` no d
 
 | Data | O que mudou |
 |---|---|
+| 06/12/2026 | *28*: cartão **Diagnóstico** documentado — situação, **Exportar diagnóstico**, o que é e o que não é registrado, limites (4 arquivos, 512 KiB, 2 MiB, 14 dias), limitação de ANR e exclusão do backup (spec 015). |
 | 03/12/2026 | Capa e linha **Referência** passam a citar o carimbo de geração (commit e data do `manifest.json`) no lugar da data fixa «árvore de trabalho 28/11/2026» (DG-04). |
 | 28/11/2026 | *5*: datas exibidas em `dd/mm/aaaa`; *8*: campos abrem vazios, sugestões só depois de digitar e o cartão de sugestões fecha ao escolher; *13* e *15*: teclado numérico decimal em preço, frete e desconto; *15*, *21*, *22* e *28*: capturas regeradas com a Aparência (claro/escuro) e a negociação de qualquer exemplar; *5*, *8*, *9*, *11*, *12*, *13*, *18*, *24* e *26*: capturas do Painel e dos formulários regeradas com o layout atual. |
 | 22/11/2026 | Capturas regeradas após a renomeação para **Diecast Collector**. |
