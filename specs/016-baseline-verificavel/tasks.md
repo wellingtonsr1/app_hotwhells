@@ -132,10 +132,10 @@ teste ignorado, lint suprimido ou etapa registrada como verde sem execução.
 **Purpose**: fechar o procedimento, commitar somente documentação e preparar a Etapa 1.
 
 - [X] T026 [P] Reconciliar `quickstart.md` com a execução real: corrigir comando, caminho ou nome de saída que tenha divergido; não alterar o contrato nem afrouxar verificações
-- [ ] T027 Commitar a subseção em `docs/validacao.md` e os artefatos de `specs/016-baseline-verificavel/` (somente documentação) como commit A, com `reportCommit: pendente`; criar o commit B apenas registrando o hash de A em `reportCommit` e a data, sem outros arquivos (FR-002; evita autorreferência de hash)
+- [X] T027 Commitar a subseção em `docs/validacao.md` e os artefatos de `specs/016-baseline-verificavel/` (somente documentação) como commit A, com `reportCommit: pendente`; criar o commit B apenas registrando o hash de A em `reportCommit` e a data, sem outros arquivos (FR-002; evita autorreferência de hash)
 - [X] T028 Confirmar que `docs/dependencias.md`, `settings.gradle.kts`, `app/build.gradle.kts`, `AndroidManifest.xml` e `core/*/build.gradle.kts` não têm diff, e que nenhuma dependência nova entrou (R.5)
-- [ ] T029 Reexecutar os critérios de aceite do `quickstart.md` §11 sobre a versão commitada e registrar a data da conferência
-- [ ] T030 Apresentar o fechamento da Etapa 0 para revisão, referenciando `docs/validacao.md`: caminho da subseção, contagens, falhas nomeadas, hashes dos artefatos, divergência AF-15, limitações e confirmação de que nenhum código/teste/lint foi alterado
+- [X] T029 Reexecutar os critérios de aceite do `quickstart.md` §11 sobre a versão commitada e registrar a data da conferência. **Evidência (2026-12-07)**: commit A `458b182`, commit B `3c3a964`; 2 subseções completas, 665 = 664 + 1 + 0, lint 0/28 (16 pares), 12 logs + APK com hash conferido, diff de A só em `docs/validacao.md` e `specs/016-baseline-verificavel/`, árvore limpa na medição
+- [X] T030 Apresentar o fechamento da Etapa 0 para revisão, referenciando `docs/validacao.md`: caminho da subseção, contagens, falhas nomeadas, hashes dos artefatos, divergência AF-15, limitações e confirmação de que nenhum código/teste/lint foi alterado
 
 ---
 
