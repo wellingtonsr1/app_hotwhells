@@ -18,5 +18,12 @@ public sealed interface DiagnosticsExportUiResult {
 
     public data object Empty : DiagnosticsExportUiResult
 
-    public data class Failure(public val reason: ExportFailure) : DiagnosticsExportUiResult
+    /**
+     * A exportação falhou. [leftoverPossible] fica verdadeiro quando o documento criado pelo SAF
+     * não pôde ser removido e pode ter ficado vazio (FR-3042/C10); a tela então orienta apagá-lo.
+     */
+    public data class Failure(
+        public val reason: ExportFailure,
+        public val leftoverPossible: Boolean = false,
+    ) : DiagnosticsExportUiResult
 }

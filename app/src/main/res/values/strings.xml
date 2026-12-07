@@ -223,6 +223,7 @@
     <string name="settings_diagnostics_empty_export">Não há registros de diagnóstico para exportar.</string>
     <string name="settings_diagnostics_failure_open">Não foi possível abrir o destino escolhido. Escolha outra pasta.</string>
     <string name="settings_diagnostics_failure_write">Não foi possível exportar o diagnóstico. Tente novamente.</string>
+    <string name="settings_diagnostics_failure_write_empty">Não foi possível exportar o diagnóstico e o arquivo criado pode ter ficado vazio. Apague-o no seletor de arquivos e tente novamente.</string>
 
     <!-- Aparência (Spec 006, FR-401–FR-404, FR-414). -->
     <string name="settings_appearance">Aparência</string>

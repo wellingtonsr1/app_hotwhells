@@ -315,6 +315,8 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.truth)
     testImplementation(libs.robolectric)
+    // T045: o teste do ImportViewModel monta um banco em memória para o CsvImportService.
+    testImplementation(libs.room.runtime)
     testImplementation(libs.turbine)
     testImplementation(libs.coroutines.test)
     testImplementation(platform(libs.compose.bom))

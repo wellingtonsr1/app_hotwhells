@@ -96,6 +96,50 @@ class SettingsDiagnosticsViewModelTest {
     }
 
     @Test
+    fun falhaComDocumentoRemovidoMantemMensagemDeEscrita() = runBlocking {
+        repository.result = ExportResult.Failure(ExportFailure.WRITE_FAILED)
+
+        viewModel.exportDiagnosticsTo(ByteArrayOutputStream(), deleteTarget = { true })
+        awaitState { !it.exporting && it.result is DiagnosticsExportUiResult.Failure }
+
+        val result = viewModel.diagnostics.value.result as DiagnosticsExportUiResult.Failure
+        assertThat(result.reason).isEqualTo(ExportFailure.WRITE_FAILED)
+        assertThat(result.leftoverPossible).isFalse()
+    }
+
+    @Test
+    fun falhaSemRemoverDocumentoAlertaQueOArquivoPodeEstarVazio() = runBlocking {
+        repository.result = ExportResult.Failure(ExportFailure.WRITE_FAILED)
+
+        viewModel.exportDiagnosticsTo(
+            ByteArrayOutputStream(),
+            deleteTarget = { error("provedor não permite remover") },
+        )
+        awaitState { !it.exporting && it.result is DiagnosticsExportUiResult.Failure }
+
+        val result = viewModel.diagnostics.value.result as DiagnosticsExportUiResult.Failure
+        assertThat(result.reason).isEqualTo(ExportFailure.WRITE_FAILED)
+        assertThat(result.leftoverPossible).isTrue()
+        assertThat(viewModel.diagnostics.value.exporting).isFalse()
+    }
+
+    @Test
+    fun falhaQuandoDeleteDocumentRetornaFalsoTambemAlertaArquivoVazio() = runBlocking {
+        repository.result = ExportResult.Failure(ExportFailure.WRITE_FAILED)
+
+        viewModel.exportDiagnosticsTo(
+            ByteArrayOutputStream(),
+            deleteTarget = { false },
+        )
+        awaitState { !it.exporting && it.result is DiagnosticsExportUiResult.Failure }
+
+        val result = viewModel.diagnostics.value.result as DiagnosticsExportUiResult.Failure
+        assertThat(result.reason).isEqualTo(ExportFailure.WRITE_FAILED)
+        assertThat(result.leftoverPossible).isTrue()
+        assertThat(viewModel.diagnostics.value.exporting).isFalse()
+    }
+
+    @Test
     fun exportacaoDuplicadaEhBloqueadaEnquantoExporta() = runBlocking {
         repository.suspendExport = true
         viewModel.exportDiagnosticsTo(ByteArrayOutputStream())

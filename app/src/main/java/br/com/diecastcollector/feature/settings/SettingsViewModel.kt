@@ -77,22 +77,27 @@ public class SettingsViewModel @Inject constructor(
         startExport(
             deleteTarget = {
                 // O SAF pode ter criado um documento vazio antes da falha (C10).
-                runCatching {
-                    DocumentsContract.deleteDocument(context.contentResolver, uri)
-                }
+                DocumentsContract.deleteDocument(context.contentResolver, uri)
             },
         ) {
             context.contentResolver.openOutputStream(uri, "wt")
         }
     }
 
-    /** Borda usada pelos testes; não abre SAF nem apaga destino. */
-    internal fun exportDiagnosticsTo(output: OutputStream) {
-        startExport { output }
+    /** Borda usada pelos testes; não abre SAF e só apaga se o teste fornecer o destino. */
+    internal fun exportDiagnosticsTo(
+        output: OutputStream,
+        deleteTarget: (() -> Boolean)? = null,
+    ) {
+        startExport(deleteTarget) { output }
     }
 
+    /**
+     * [deleteTarget] devolve `true` quando o documento criado pelo SAF foi removido; se lançar
+     * ou devolver `false`, a mensagem avisa que o arquivo pode ter ficado vazio (FR-3042/C10).
+     */
     private fun startExport(
-        deleteTarget: (() -> Unit)? = null,
+        deleteTarget: (() -> Boolean)? = null,
         open: () -> OutputStream?,
     ) {
         if (_diagnostics.value.exporting) return
@@ -109,7 +114,13 @@ public class SettingsViewModel @Inject constructor(
                 ExportResult.Failure(ExportFailure.UNKNOWN)
             }
 
-            if (result is ExportResult.Failure) deleteTarget?.invoke()
+            val leftoverPossible = if (result is ExportResult.Failure && deleteTarget != null) {
+                withContext(Dispatchers.IO) {
+                    !runCatching { deleteTarget() }.getOrDefault(false)
+                }
+            } else {
+                false
+            }
 
             val summary = runCatching { diagnosticsRepository.summary() }
                 .getOrDefault(DiagnosticsSummary())
@@ -117,7 +128,7 @@ public class SettingsViewModel @Inject constructor(
                 it.copy(
                     exporting = false,
                     summary = summary,
-                    result = result.toUiResult(),
+                    result = result.toUiResult(leftoverPossible),
                 )
             }
         }
@@ -131,9 +142,11 @@ public class SettingsViewModel @Inject constructor(
         }
     }
 
-    private fun ExportResult.toUiResult(): DiagnosticsExportUiResult = when (this) {
+    private fun ExportResult.toUiResult(
+        leftoverPossible: Boolean = false,
+    ): DiagnosticsExportUiResult = when (this) {
         is ExportResult.Success -> DiagnosticsExportUiResult.Success(eventCount, bytes)
         is ExportResult.Empty -> DiagnosticsExportUiResult.Empty
-        is ExportResult.Failure -> DiagnosticsExportUiResult.Failure(reason)
+        is ExportResult.Failure -> DiagnosticsExportUiResult.Failure(reason, leftoverPossible)
     }
 }

@@ -1765,19 +1765,22 @@ pacote com `./gradlew :app:generateManualHelp`.
 | Crash, sessão e dados | `:app:testDebugUnitTest --tests '*CrashHandlerTest' --tests '*SessionRecoveryTest'` + `DiagnosticsCrashDeviceTest` + `DiagnosticsPrivacyDeviceTest` | **verde**: FATAL síncrono, delegação uma vez, reentrância sem duplicar, falha de escrita ainda delega, recuperação de sessão suja/limpa, API 29 sem `ApplicationExitInfo`, crash em thread principal/background e snapshot de `databases`/`images` inalterado (T024/T036) |
 | UI/Ajustes | `:app:testDebugUnitTest --tests '*SettingsDiagnosticsViewModelTest' --tests '*BackupExclusionTest'` + `SettingsDiagnosticsWindowTest` | **verde**: estados idle/exportando/sucesso/vazio/falha, duplicação bloqueada, cartão em 360/700/1000 dp e fonte 200%, alvo de 48 dp, ação de clique, contraste escuro ≥ 4,5:1, estado preservado na restauração e exclusão nos dois XMLs de backup (T034) |
 | Volume de 100.000 eventos (T053) | harness instrumentado temporário no `hw_test` API 36 (mesma `DiagnosticsStore` do app); repetição JVM/Robolectric como controle | **verde no aparelho**: 100.000 `append` em **45.312 ms**; diretório final com **4 arquivos**, **2.087.550 bytes** (1,99 MiB), maior arquivo **524.093 bytes**; PSS **175.124 kB → pico 176.804 kB → 171.108 kB**; 6.867 eventos retidos após rotação. Controle JVM: **6.550 ms**, **1.687.197 bytes**, 5.624 retidos. Teto de 2 MiB, limite de 512 KiB e rotação respeitados |
-| Abertura com diagnóstico vazio × cheio (T056) | `am force-stop` + `am start -W` no `hw_test` API 36, 3 execuções frias por cenário, `2026-12-06T00:0xZ` | **mediana 2.769 ms** com diretório vazio (2.944/2.763/2.769) e **mediana 2.943 ms** com 2 MB de eventos (2.957/2.783/2.943): **+174 ms (+6,3%)**. O trabalho de leitura/prune/`APP_START` roda em `Dispatchers.IO`; a diferença é o custo máximo observável da retenção. Evidência em `build-logs/t015-t056-startup.txt` |
+| Abertura com diagnóstico vazio × cheio (T056) | `am force-stop` + `am start -W` no `hw_test` API 36, 3 execuções frias por cenário, `2026-12-06T00:0xZ` | **mediana 2.769 ms** com diretório vazio (2.944/2.763/2.769) e **mediana 2.943 ms** com 2 MB de eventos (2.957/2.783/2.943): **+174 ms (+6,3%)**. O trabalho de leitura/prune/`APP_START` roda em `Dispatchers.IO`; a diferença é o custo máximo observável da retenção. Evidência em `build-logs/t015-t056-startup.txt`. **Revisão de 2026-12-06 (§17)**: com alternância de APKs e 30 pares vazio × 2 MB, o acréscimo não se reproduziu (mediana **−66 ms**, IC95 [−189, +188]); o +174 ms era ruído do desenho em blocos |
 | Exportação de 2 MB (T056) | harness JVM/Robolectric temporário (3 execuções) e harness instrumentado no `hw_test` API 36 (3 execuções) | **JVM**: 460/207/165 ms, **mediana 207 ms**, 3.978 eventos, 2.000.662 bytes em 4 arquivos; **aparelho**: 1.037/990/931 ms, **mediana 990 ms**, 4.006 eventos, 2.000.712 bytes; PSS do processo instrumentado 188.772 kB. Harnesses removidos após a medição (nenhum arquivo de produção alterado) |
 | Memória e integridade do banco (T056) | `dumpsys meminfo` e `sha256sum` via `run-as` no `hw_test` API 36, sessão com diagnóstico ativo | **PSS ocioso 118.324 kB** (RSS 225.732 kB); pico de 176.804 kB na T053 durante 100.000 eventos. Abrir o painel, navegar e sair com diagnóstico ativo manteve `diecast.db` e `diecast.db-wal` **byte a byte idênticos** (`f333587…9730c4` e `b86257e…6af31db`), enquanto o arquivo de diagnóstico cresceu de 613 para 1.494 bytes. Evidência em `build-logs/t015-t056-dbhash.txt` |
 | Pacote de backup manual (T058) | harness instrumentado temporário no `hw_test` API 36 chamando o `FileBackupService` de produção sobre o banco real (`diecast.db`) com uma foto, uma linha de catálogo e um arquivo de diagnóstico com sentinela; ZIP gravado em `Downloads/diecast-teste` e baixado para inspeção | **verde**: 51 entradas, **nenhuma** com `diagnostics`; `data/diecast.db` (446.464 B), `images/e-t058/frente.jpg` (2.048 B), `data/manufacturer.json` com a linha semeada, `CSV/photo.csv` com a foto; `manifest.json` com `format_version=1` e `schema_version=4`, contagens `manufacturer=1`, `photo=1`, `images=1`; a sentinela `SENTINELA-DIAGNOSTICO-T058` não aparece em nenhuma entrada (`unzip -p`). Pacote preservado em `build-logs/backup-t058-1796527602504.zip` |
 | Compatibilidade de API 26/36 (T057) | AVD `hw_test_26` criado com `system-images;android-26;google_apis;x86_64`; `:app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=br.com.diecastcollector.diagnostic.DiagnosticsApiLevelTest` com `ANDROID_SERIAL=emulator-5556` (API 26) e `emulator-5554` (`hw_test`, API 36) | **verde nas duas versões**: 3 testes em cada, 0 falhas (`exportaDiagnosticoNaApiAtual`, `recuperaEncerramentoNaoLimpo`, `naoFalhaNemRegistraMotivoDeSaidaSemApplicationExitInfo`); exportação com `apiLevel` correto na primeira linha, recuperação grava `APP_UNCLEAN_EXIT` e novo `APP_START`, e em API 26 nenhum `APP_EXIT_REASON` é gravado nem há exceção; API 36 executada duas vezes seguidas sem falha. XML em `build-logs/t015-t057-api26.xml` e `build-logs/t015-t057-api36.xml` |
 | Correlação US3 (T044–T052) | `./gradlew :core:data:testDebugUnitTest --tests '*DiagnosticsCorrelationTest' :app:testDebugUnitTest --tests '*DiagnosticsOperationCorrelationTest'` | **verde**: 5 testes de correlação (withContext/async/flow/10 escopos concorrentes) e 5 testes do helper (início/fim/falha/cancelamento por categoria); testes de `DataControlViewModel`, `RecognitionViewModel`, `ModelFormViewModel`, `AddExemplarViewModel` e `VariantFormViewModel` usam `RecordingOperationTracker` e verificam início/fim/falha |
+| Correlação da importação no `ImportViewModel` (T045, 2026-12-06) | `./gradlew :app:testDebugUnitTest --tests '*ImportOperationCorrelationTest'` | **verde, 5 testes**: `IMPORT_STARTED` → `IMPORT_FINISHED` com o mesmo `correlationId` e `ROW_COUNT`; falha do worker com `ERROR_CODE` extraído de `E0xx` e mensagem sem caminho; `WorkInfo.State.CANCELLED` encerrando a correlação sem prender a tela; toque repetido sem segunda correlação; nova importação com id diferente. Usa `FakeWorkManager` (Java, porque o construtor de `WorkManager` é `internal` no Kotlin) e banco em memória |
 | Regressão após US3 | `./gradlew :core:data:testDebugUnitTest :app:testDebugUnitTest` | **566 testes, 0 falhas** (325 em `core:data`, 241 em `app`); lint `0` erros e `28` avisos; `assembleDebug` verde |
 | Regressão instrumentada US3 | `:app:connectedDebugAndroidTest` com `BarcodeScanScreenTest` e `SettingsDiagnosticsWindowTest` | **15 testes, 0 falhas** no `hw_test` API 36 (8 de reconhecimento/câmera e 7 de UI de diagnóstico) |
+| Suíte completa (T064, 2026-12-06) | `./gradlew :core:data:testDebugUnitTest :app:testDebugUnitTest` e `:app:connectedDebugAndroidTest` (`ANDROID_SERIAL=emulator-5554`, API 36) | **JVM 571 testes, 0 falhas** (325 + 246) na execução completa; depois do ajuste de FR-3042, o JVM foi repetido com **573 testes, 0 falhas** (325 + 248) e a classe de UI afetada com 9/9. **Instrumentada 378 testes, 0 falhas, 0 erros em 24m55s** antes desse ajuste; nenhum teste removido, ignorado ou afrouxado. XML em `build-logs/t015-t064-connected-api36.xml` |
 | Crash real manual (T031) | `adb shell am crash br.com.diecastcollector.debug` no `hw_test` API 36, `2026-12-05T19:47Z` | **verde**: `APP_CRASH` FATAL em 19:47:04, com `occurrenceId`, thread `main` e stack; após reabrir às 19:47:19, `APP_UNCLEAN_EXIT` + `APP_EXIT_REASON=4` + novo `APP_START`. Evidência em `build-logs/t015-t031-manual-crash.txt` |
 | Lint | `./gradlew :app:lintDebug` | **BUILD SUCCESSFUL**, 0 erros e 28 avisos; nenhum aviso nos arquivos novos de diagnóstico e nenhum `@Suppress` adicionado |
 | Build | `./gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
 | Backup | `app/src/main/res/xml/backup_rules.xml` e `data_extraction_rules.xml` | `diagnostics` excluído no backup antigo, no `cloud-backup` e no `device-transfer`; `images` continua excluído; formato do pacote manual não foi alterado |
-| Dependências | busca por `slf4j`/`AppLogger` | `slf4j-api` e `AppLogger` removidos; nenhuma dependência nova |
+| Exportação, privacidade e UI em dispositivo (T043, 2026-12-06) | `:app:connectedDebugAndroidTest` com `DiagnosticsExportDeviceTest`, `DiagnosticsPrivacyDeviceTest`, `DiagnosticsApiLevelTest`, `SettingsDiagnosticsWindowTest` e `DiagnosticsCrashDeviceTest`, `ANDROID_SERIAL=emulator-5554` (API 36) e `emulator-5556` (API 26) | **verde**: **14 testes, 0 falhas** em API 36 (`build-logs/t015-t043-api36.xml`), **3 testes, 0 falhas** em API 26 (`build-logs/t015-t043-api26.xml`) e **2 testes, 0 falhas** do crash em API 36 (`build-logs/t015-t030-crash-api36.xml`). Correção de causa no `DiagnosticsExportDeviceTest`: ele supunha armazenamento vazio, mas o processo do app grava `APP_START` na abertura e a corrida com o logger quebrava a contagem fixa de 2 linhas; agora exige metadados + exatamente `eventCount` eventos e decodifica toda linha de evento. A classe de UI subiu de 7 para 9 testes com as duas mensagens de falha de exportação (FR-3042/C10) |
+| Dependências | busca por `slf4j`/`AppLogger` | `slf4j-api` e `AppLogger` removidos; nenhuma dependência de produção nova. `testImplementation(libs.room.runtime)` foi acrescentado só ao escopo de teste do `app` (mesma biblioteca já usada por `core:data`) para o teste do `ImportViewModel` montar um banco em memória |
 
 ### 14.2 O que **não** foi executado (e por isso não é declarado como verificado)
 
@@ -1797,12 +1800,12 @@ pacote com `./gradlew :app:generateManualHelp`.
 - **SAF real com seletor do sistema** (T035): a exportação foi exercitada por `ContentResolver` em
   `MediaStore.Downloads`, não pelo `ACTION_CREATE_DOCUMENT`; cancelamento, destino somente leitura
   e remoção do documento vazio em falha não foram testados no seletor.
-- **Acréscimo de abertura contra build sem diagnóstico** (T056): a comparação foi feita entre
-  um diretório de diagnóstico vazio e um cheio (2 MB), não contra um build com o diagnóstico
-  removido, porque não existe toggle e a T001 não registrou o tempo de abertura antes da feature.
-  Os +174 ms de mediana ficam dentro da variação entre execuções (2.763–2.957 ms) e não devem ser
-  lidos como um custo fixo; o valor representa o pior caso medido da retenção em `Dispatchers.IO`.
-  A abertura também inclui a primeira composição, que domina o total.
+- **Acréscimo de abertura contra build sem diagnóstico** (T056, revisado em §17): a comparação
+  original era vazio × cheio no mesmo build, em blocos, e o +174 ms de mediana não se sustentou.
+  A medição de 2026-12-06 usa um APK de controle sem handler/sessão e alterna as condições a cada
+  abertura: não há acréscimo detectável (vazio−controle −188 ms, 2 MB−controle −73,5 ms, 2 MB−vazio
+  −66 ms). O método tem resolução de ~±190 ms, então a prova é a ausência de sinal de piora, não
+  um delta exato abaixo de 50 ms.
 - **Hash do banco em operação de escrita** (T056): o hash antes/depois foi medido em uma sessão
   com o diagnóstico ativo que abriu o painel e saiu (somente leitura de coleção); não foi medida
   uma gravação de domínio (cadastro/importação) junto com o diagnóstico. O resultado prova que
@@ -1816,14 +1819,18 @@ pacote com `./gradlew :app:generateManualHelp`.
   Ajustes → Backup → `ACTION_CREATE_DOCUMENT`; a navegação do usuário até o seletor é coberta pelo
   teste de UI, e a escrita no documento pelo teste de `ContentResolver` (T035), não por esta
   medição. O conteúdo do pacote, a ausência do diagnóstico e o formato/versão são os de produção.
-- **Suíte instrumentada completa** (T064): além dos 11 testes de diagnóstico já executados,
-  rodaram 15 testes de regressão da US3 (8 de reconhecimento/câmera e 7 de UI de diagnóstico);
-  a regressão completa de Ajustes/backup/importação em dispositivo não foi reexecutada nesta
-  sessão.
-- **Cobertura dedicada de importação/restauração na US3** (T045): o helper e os fluxos de backup,
-  exclusão, catálogo e reconhecimento têm teste; `ImportViewModel` e `TransferWorker` foram
-  integrados e compilados, mas não há teste dedicado que observe o `WorkManager` e o cancelamento
-  do worker. T045 permanece aberta por essa lacuna.
+- **Nada pendente na suíte completa** (T064): em 2026-12-06 a suíte JVM inteira rodou
+  (`core:data` 325 + `app` 246 = **571 testes, 0 falhas**) e a instrumentada inteira rodou no
+  `hotwheels_test` API 36 (**378 testes, 0 falhas, 0 erros, 24m55s**, XML em
+  `build-logs/t015-t064-connected-api36.xml`). O carimbo da ajuda embarcada precisou ser
+  regenerado (`:app:generateManualHelp`) porque estava preso ao commit anterior; não é falha da
+  feature e não altera fonte nem teste.
+- **Cancelamento interno do `TransferWorker`** (T045): o `ImportViewModel` agora tem teste
+  dedicado e o cancelamento observado pela tela (`WorkInfo.State.CANCELLED` → `cancel()` da
+  operação) está medido. O ramo `catch (CancellationException)` dentro de `TransferWorker` só foi
+  compilado: exercitá-lo de forma determinística exigiria `work-testing` (dependência nova, fora do
+  escopo) ou cancelar um trabalho real em execução, o que seria instável. `CreateCatalogEntryViewModel`
+  também segue sem teste dedicado. T045 permanece aberta por essas duas lacunas.
 - **Medição de abertura** (T001): a contagem de testes foi registrada, mas não foram feitas as 3
   medições de tempo de abertura previstas.
 
@@ -1850,3 +1857,460 @@ ocorrência de `AppLogger`, `slf4j` ou `LoggerFactory`; nenhum campo proibido. O
 encontrados fora do logger são de `UUID`, ano, contagens, versão e entradas do `WorkManager`
 (`URI` não é registrada em evento). Os eventos de operação usam apenas `operation`, `screen`,
 `status`, `error_code`, `row_count`, `file_bytes` e `attempt`.
+
+## 15. Relatório de segurança e privacidade (spec 015, T066)
+
+Produzido em **2026-12-06** a partir do código em revisão, das evidências das seções 14.1–14.4 e
+das suítes JVM/instrumentada executadas nesta data. O relatório descreve o que foi **verificado**
+e separa o que **não** foi medido; nada aqui é inferido de intenção ou de comentário de código.
+
+### 15.1 Escopo e método
+
+Auditados: (a) a política de campos da origem à exportação, (b) a sanitização de mensagem e
+stack, (c) a revalidação na leitura/exportação, (d) o armazenamento local e a exclusão dos dois
+backups, (e) permissões de rede e dependências, (f) os identificadores gravados. Fontes:
+`specs/015-diagnostico-local/data-model.md` §2–§5, `contracts/diagnostics-log.md`,
+`contracts/diagnostics-storage.md`, `contracts/diagnostics-export.md`, os arquivos de
+`core/data/.../diagnostics/`, o manifesto mesclado de debug e release em
+`app/build/intermediates/merged_manifest/`, os XMLs de teste e as buscas registradas abaixo.
+
+### 15.2 Inventário revisado (FR-3047, T002)
+
+O inventário de `data-model.md` §4 foi aprovado pelo solicitante em **2026-12-05** (registro no
+topo do documento), junto com a estratégia de crash e a confirmação de que o AF-14 permanece na
+Etapa 3. O `DiagnosticField` é um `enum` fechado:
+
+| Classe | Campos | Controle |
+|---|---|---|
+| Permitido | `operation`, `screen`, `module`, `status`, `reason`, `errorCode`, `rowCount`, `lineCount`, `itemCount`, `photoCount`, `fileBytes`, `durationMs`, `eventCount`, `exportBytes`, `droppedCount`, `attempt`, `thread`, `apiLevel`, `appVersion`, `buildType`, `exitReason` | tipo e limite por campo; texto só entra se casar com `safeText` e não contiver padrão sensível |
+| Permitido com mascaramento | `device`, `exceptionType`, `message`, `stack` | `device`/`exceptionType` truncados e validados por regex; `message` ≤ 200 e `stack` ≤ 32 quadros/16 KB, ambos redigidos |
+| Proibido | preço/valor (`price`, `priceCents`, `valor`), nota/observação, nome de modelo/série/coleção/marca, foto/imagem, credencial/senha/PIN/token/chave, caminho/URI, e-mail/conta/`deviceId`/IMEI/serial, conteúdo de arquivo | **não existe constante no enum**; a chamada não compila. Chave desconhecida é descartada na leitura |
+
+Nenhum campo “dependente de justificativa” foi usado. `message`/`stack` só existem quando há
+`cause` e são derivados exclusivamente do `Throwable`, nunca de texto livre do chamador.
+
+### 15.3 Proteção na origem
+
+- A API do logger aceita `DiagnosticLevel`, `DiagnosticCategory`, `DiagnosticEvent` e
+  `Map<DiagnosticField, String>`; não há sobrecarga de mensagem livre nem `toString()` de domínio
+  (FR-3003/FR-3044). O ponto de chamada que tente um campo proibido não compila.
+- `DiagnosticSanitizer` remove, por padrão, pares `preco/preço/valor/nota/observação/senha/password/
+  token/secret/pin/authorization/chave/apiKey` até o fim da linha, `Bearer <token>` e valores em
+  `R$` (FR-3045). `safeText`/`safeDevice`/`safeExceptionType` rejeitam caracteres de controle e
+  qualquer caractere fora da lista técnica.
+- Se um campo de texto ainda contiver padrão sensível após a redação, ele é **omitido** e o
+  descarte é registrado como `DIAGNOSTICS_FIELD_REJECTED` com o nome do campo, nunca o valor
+  (FR-3004).
+- `DiagnosticCodec.decode` reaplica a allowlist e a sanitização na leitura; a exportação passa
+  pelo mesmo caminho, então um arquivo adulterado não reintroduz campo proibido (FR-3038).
+
+### 15.4 Sentinelas e resultado do RT-04 (FR-3046, SC-3004/SC-3005)
+
+| Sentinela fictícia | Onde foi injetada | Prova | Resultado |
+|---|---|---|---|
+| `SENTINELA-PRECO` com `preco=999999` | mensagem de exceção | `DiagnosticsSanitizerTest.removeSentinelaDePrecoDaMensagem` | ausente; `[redacted]` no lugar |
+| `nota: comprei por 50` | mensagem de exceção | `DiagnosticsSanitizerTest.removeNotaTokenSenhaEBearer` | ausente |
+| `R$ 1.234,56` | mensagem de exceção | `DiagnosticsSanitizerTest.removeValorEmReais` | vira `R$ [redacted]` |
+| `senha=minha-senha token=abc123` | mensagem e stack de `Throwable` real | `DiagnosticsSanitizerTest.stackTraceMantemCausaMasRemoveSegredo` | segredos ausentes; tipo e quadro útil preservados |
+| `senha=SENTINELA-SENHA token=SENTINELA-TOKEN` | logger real no aparelho | `DiagnosticsPrivacyDeviceTest.arquivoExportadoNaoTemPrecoNotaFotoNemCaminho` | ausentes do arquivo e da exportação |
+| linha JSONL adulterada com `preco`, `nota`, `photoUri` | arquivo de diagnóstico no aparelho e em JVM | `DiagnosticsPrivacyDeviceTest` e `DiagnosticsExportTest.arquivoAdulteradoNaoExportaPrecoNemNota` | `999999`, `SENTINELA-NOTA` e `content://segredo` ausentes; `rowCount` preservado |
+| `senha=SENTINELA-SENHA` | exceção fatal | `CrashHandlerTest` (4 testes) | ausente da entrada FATAL |
+
+Contagens: `DiagnosticsSanitizerTest` **9 testes**, `DiagnosticsLoggerTest` **6**,
+`DiagnosticsCodecTest` **6**, `DiagnosticsExportTest` **5**, `CrashHandlerTest` **4**,
+`DiagnosticsPrivacyDeviceTest` **1** (API 36, com snapshot de `databases`/`images` inalterado),
+todos **verdes**. A suíte completa (T064) também passou: **571 JVM** e **378 instrumentados**.
+SC-3004 e SC-3005 ficam atendidos **para as sentinelas e caminhos exercitados**.
+
+### 15.5 Exportação
+
+- Formato JSONL com uma linha de metadados e uma por evento válido; nível, timestamp, categoria,
+  origem, código, `correlationId`, `occurrenceId` e stack seguro preservados (FR-3035/FR-3036).
+  `DiagnosticsExportTest` prova ida-e-volta, zero eventos (só cabeçalho) e correlação preservada.
+- Só o diretório `filesDir/diagnostics` é lido: banco, fotos, JSON/CSV do acervo, conteúdo
+  importado, caminho e URI não entram no arquivo. A ausência de caminho/URI também é verificada no
+  aparelho (`DiagnosticsPrivacyDeviceTest`) e o cabeçalho usa apenas modelo técnico sanitizado.
+- Falha de escrita devolve `ExportResult.Failure` sem lançar e sem reportar sucesso; o teste JVM
+  usa um `OutputStream` que falha e confirma que nenhum evento é declarado exportado. O caminho
+  real de `ContentResolver` foi exercitado em API 36 no `DiagnosticsExportDeviceTest` (documento
+  criado, escrito e lido de volta; contagem consistente com `eventCount`). Em API 26 e API 36 o
+  `DiagnosticsApiLevelTest` exporta para um stream em memória e confere o cabeçalho com o
+  `apiLevel` da versão e `skippedCount=0`; a escrita em documento real não é exercitada nesse
+  teste.
+- `SettingsViewModel.exportDiagnostics` tenta `DocumentsContract.deleteDocument` quando o
+  resultado é falha. Se a remoção não acontecer, o estado vira
+  `Failure(reason, leftoverPossible=true)` e a tela mostra “Não foi possível exportar o
+  diagnóstico e o arquivo criado pode ter ficado vazio. Apague-o no seletor de arquivos e tente
+  novamente.” (FR-3042/C10, segunda metade); se a remoção funciona, continua a mensagem genérica
+  de escrita. Provas: `SettingsDiagnosticsViewModelTest` (falha com remoção, falha sem remoção —
+  7 testes) e `SettingsDiagnosticsWindowTest` (as duas mensagens em 360 dp — 9 testes). O estado
+  da tela nunca fica preso: `exporting=false` e resultado de falha em todos os caminhos.
+
+### 15.6 Armazenamento local e backup
+
+- Diretório privado `filesDir/diagnostics/`, fora do Room e de `images` (FR-3023); rotação
+  512 KB × 4, teto de 2 MB e retenção de 14 dias verificados por `DiagnosticsStorageTest`
+  (7 testes) e pela medição de 100.000 eventos (T053: 2.087.550 B em 4 arquivos).
+- `diagnostics` está excluído em `backup_rules.xml` e nos blocos `cloud-backup` e
+  `device-transfer` de `data_extraction_rules.xml`; `BackupExclusionTest` (2 testes) falha se a
+  exclusão sumir ou se `images` deixar de estar excluído. O pacote manual de T058, gerado pelo
+  serviço de produção, tinha 51 entradas, **nenhuma** de diagnóstico, com banco, foto, JSON e CSV
+  preservados e a sentinela ausente.
+- O hash de `diecast.db`/`-wal` permaneceu idêntico antes e depois de uma sessão com diagnóstico
+  ativo (T056), e o `DiagnosticsPrivacyDeviceTest` confirma que os arquivos semeados de banco e
+  foto continuam inalterados.
+
+### 15.7 Rede, permissões e dependências (NFR-3007, C11)
+
+Comandos executados em 2026-12-06 sobre `app/src/main` e `core/*/src/main`:
+
+```bash
+grep -rInE "INTERNET|ACCESS_NETWORK_STATE|OkHttp|HttpURLConnection|Crashlytics|Sentry|Firebase" app/src/main core/*/src/main
+```
+
+Resultado: **nenhuma ocorrência de OkHttp, `HttpURLConnection`, Crashlytics, Sentry ou Firebase**;
+as duas únicas linhas de rede são a declaração de `INTERNET` e `ACCESS_NETWORK_STATE` com
+`tools:node="remove"` em `app/src/main/AndroidManifest.xml`, que apaga a permissão herdada das
+bibliotecas. O **manifesto mesclado de debug e de release** lista somente `CAMERA`,
+`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `POST_NOTIFICATIONS`, `WAKE_LOCK`,
+`RECEIVE_BOOT_COMPLETED` e a permissão interna de receiver dinâmico: **sem `INTERNET` e sem
+`ACCESS_NETWORK_STATE`**. Portanto não há chamada de rede possível pelo app, nem SDK de crash
+reporting. Nenhuma dependência de produção foi adicionada (o `slf4j-api` foi removido); o único
+acréscimo é `testImplementation(libs.room.runtime)`, restrito ao escopo de teste.
+
+### 15.8 Correlação e identificadores
+
+`correlationId` e `occurrenceId` são UUID v4 gerados no início da operação/falha; não derivam de
+usuário, aparelho ou coleção e não são reutilizados após o fechamento (FR-3019/FR-3021, provados
+por `DiagnosticsCorrelationTest`, 5 testes, e pelo `ImportOperationCorrelationTest`, 5 testes).
+O campo `device` é o modelo técnico, truncado em 64 e limitado a `[A-Za-z0-9 .,_+()-]`; serial,
+IMEI, `androidId` e conta não têm campo (nem constante) para serem gravados.
+
+### 15.9 Limitações e pendências (não declaradas como atendidas)
+
+1. **ANR** não é capturado nem simulado (FR-3014); o diagnóstico não substitui a evidência de
+   travamento do sistema.
+2. **Falha antes do handler** — exceções em código que rode antes de `DiecastApp.onCreate`
+   instalar o handler, mortes de processo (`kill -9`, OOM do sistema) e falhas nativas não geram
+   `APP_CRASH`. A sessão não limpa é detectada na abertura seguinte, mas a stack desse tipo de
+   morte não existe.
+3. **Persistência do crash** — a linha FATAL é síncrona e única; se a gravação falhar, não há
+   retentativa (FR-3012). Ela pode ultrapassar o teto de 2 MB em até uma linha até a próxima
+   abertura, quando a rotação é aplicada (exceção prevista em NFR-3003).
+4. **Sanitização é por padrão** — a barreira principal é a allowlist fechada; um segredo
+   colocado dentro de um campo permitido e sem nenhum dos padrões conhecidos (por exemplo, um
+   número solto em `rowCount`) não é detectável pela redação. Não há classificação automática de
+   conteúdo, por decisão de projeto.
+5. **SAF real** (T035) — o seletor do sistema, o cancelamento e o destino somente leitura não
+   foram automatizados; a escrita foi provada por `ContentResolver` (`MediaStore.Downloads`), e o
+   `DiagnosticsExportDeviceTest` só roda em API 29+. A segunda metade de FR-3042/C10 (mensagem
+   quando a remoção do documento falha) **foi implementada e testada**: `leftoverPossible` no
+   estado de falha, string específica orientando apagar o arquivo e testes JVM/UI. O que segue
+   sem prova é a falha **real** de `deleteDocument` em um provedor que recuse a remoção, porque
+   isso não foi exercitado no seletor do sistema — o teste da ViewModel cobre o caminho com o
+   alvo injetado.
+6. **Backup do Android** — a exclusão foi provada pelos XMLs e pelo pacote manual; o ciclo real
+   de `cloud-backup`/`device-transfer` do sistema não foi observado de ponta a ponta.
+7. **Exportação de 2 MB no seletor** — a medição de tempo (T056) usa o `store`/`ContentResolver`
+   direto, não o diálogo do usuário; o tempo inclui a codificação, não a escolha de pasta.
+
+### 15.10 Parecer
+
+O mecanismo é **local e offline por construção**: não há permissão de rede no manifesto mesclado,
+nenhum SDK externo, nenhuma telemetria e a exportação só acontece por ação explícita em destino
+escolhido pelo usuário. Os dados proibidos não têm representação na API (allowlist fechada),
+`message`/`stack` são sanitizados na origem e revalidados na leitura, e as sentinelas de preço,
+nota, token e senha não apareceram no arquivo nem na exportação. O diretório é privado, limitado a
+2 MB/14 dias e excluído dos dois backups. Os critérios SC-3004, SC-3005, SC-3014 e NFR-3006,
+NFR-3007 estão **verificados** nos caminhos testados. A pendência de FR-3042/C10 foi fechada
+(mensagem + estado + testes). As lacunas 15.9.1–15.9.7 que restam são limitações de medição,
+principalmente o SAF real (15.9.5) e o ciclo de backup do sistema (15.9.6), e devem ser
+reconhecidas ou fechadas no T067 antes de declarar a spec concluída.
+
+## 16. Revisão dos critérios de conclusão e da matriz (spec 015, T067)
+
+Revisão feita em **2026-12-06** contra `spec.md` §Critérios de conclusão e §Matriz de
+rastreabilidade. Cada item aponta a evidência real e o status; **nada é marcado como atendido sem
+medição**. Status possíveis: **Atendido** (há prova no caminho exigido), **Parcial** (há prova em
+parte dos caminhos) e **Pendente** (sem prova ou meta não atingida).
+
+### 16.1 Critérios de conclusão (1–10)
+
+| # | Critério | Evidência | Status |
+|---|---|---|---|
+| 1 | Log estruturado com nível, timestamp UTC, categoria, origem, código, `eventId`, `correlationId` e `occurrenceId` quando aplicável | `DiagnosticsLoggerTest` (6), `DiagnosticsCodecTest` (6), §14.1 e §15.3 | **Atendido** |
+| 2 | Handler global registra FATAL, delega uma vez, sem loop/diálogo/app vivo | `CrashHandlerTest` (4), `DiagnosticsCrashDeviceTest` (2, API 36), crash manual T031 com `APP_CRASH` + `APP_UNCLEAN_EXIT` | **Atendido** |
+| 3 | Mesma operação compartilha correlação; concorrentes isoladas; ids não reutilizados | `DiagnosticsCorrelationTest` (5), `DiagnosticsOperationCorrelationTest` (5), `ImportOperationCorrelationTest` (5), testes de `DataControlViewModel`, `RecognitionViewModel` e catálogo | **Atendido no comportamento; cobertura parcial**: `TransferWorker` (cancelamento interno) e `CreateCatalogEntryViewModel` sem teste dedicado (T045) |
+| 4 | Armazenamento local e privado, 2 MB, rotação, 14 dias, tolerante a linha truncada, fora do backup | `DiagnosticsStorageTest` (7), T053 (100.000 eventos / 2.087.550 B), `BackupExclusionTest` (2), T058 (pacote sem diagnóstico) | **Atendido** |
+| 5 | Exportação por SAF gera JSONL com metadados/eventos, informa sucesso/falha, offline, sem banco/fotos/conteúdo/caminho/URI | `DiagnosticsExportTest` (5), `SettingsDiagnosticsViewModelTest` (7), `SettingsDiagnosticsWindowTest` (9), `DiagnosticsExportDeviceTest` (1, API 36 via `ContentResolver`), `DiagnosticsApiLevelTest` (3+3) | **Parcial**: o seletor do sistema (`ACTION_CREATE_DOCUMENT`), cancelamento e destino somente leitura não foram automatizados (T035); a falha real de `deleteDocument` num provedor que recusa remoção não foi exercitada — o caminho é provado com alvo injetado |
+| 6 | Preço/nota fictícios e token/senha/chave ausentes do arquivo e da exportação, inclusive em exceção | Sentinelas de §15.4: `DiagnosticsSanitizerTest` (9), `DiagnosticsPrivacyDeviceTest` (1), `DiagnosticsExportTest` e `CrashHandlerTest` | **Atendido para as sentinelas e caminhos exercitados** |
+| 7 | RT-01–RT-06 executados; suíte existente verde; lint sem aviso novo e sem supressão | RT-01 (logger), RT-02 (correlação), RT-03 (crash, JVM + aparelho), RT-04 (sanitização/privacidade), RT-05 (exportação), RT-06 (armazenamento). JVM **573 testes, 0 falhas**; instrumentada **378 testes, 0 falhas** e, após o ajuste de FR-3042, JVM completo + UI afetada (9/9). `:app:lintDebug` **0 erros, 28 avisos — o mesmo conjunto anterior**, nenhum nos arquivos alterados; nenhuma supressão adicionada | **Atendido** (a suíte instrumentada inteira não foi repetida depois do último ajuste; ver 16.3) |
+| 8 | Esquema v4, backup, `applicationId`, identidade e permissões intactos; `slf4j-api` removido e `docs/dependencias.md` atualizado | T065 (`git diff` de preservação), manifesto mesclado sem permissões novas (§15.7), `docs/dependencias.md` com a remoção | **Atendido** |
+| 9 | Abertura ≤ 50 ms, exportação de 2 MB ≤ 3 s, 100.000 eventos ≤ 2 MB, API 26 e 36 | Exportação **990 ms** no aparelho (T056); volume **2.087.550 B** (T053); API 26 e 36 verdes (T057/T043). Abertura (T067/§17): **nenhum acréscimo detectável** contra APK de controle e contra 2 MB (30 pares, mediana −66 ms); custo síncrono medido por instrumentação interna: **mediana 445 µs, máximo 2,3 ms** para `install + onStart`; leitura/prune em `Dispatchers.IO` | **Atendido**: o tempo total não piora e o custo síncrono atribuível ao diagnóstico é ≤ 2,3 ms, medido com resolução de µs |
+| 10 | Manual, inventário da ajuda e `docs/validacao.md` descrevem recurso, limites, o que não é registrado e limitação de ANR/`ApplicationExitInfo` | T059 (capítulo 28 do manual), T060 (inventário + pacote regenerado), §14, §15 e este §16 | **Atendido** |
+
+### 16.2 Matriz de rastreabilidade
+
+| Item de origem | Requisitos | Verificação prevista | Situação |
+|---|---|---|---|
+| AF-02 — ausência de log | FR-3001–FR-3007, FR-3050–FR-3058 | `DiagnosticsLoggerTest`, regressão | **Coberto** (logger 6, codec 6, suíte verde) |
+| AF-02 — ausência de handler global | FR-3008–FR-3015 | `CrashHandlerTest`, `DiagnosticsCrashDeviceTest` | **Coberto** (4 + 2, mais crash manual T031) |
+| AF-02 — sem diagnóstico de ANR | FR-3013, FR-3014 | `SessionRecoveryTest`, `DiagnosticsApiLevelTest` | **Coberto como limitação documentada**: ANR continua sem captura em tempo real |
+| Correlação (RF-03 / V.7) | FR-3016–FR-3022 | `DiagnosticsCorrelationTest` | **Coberto**; ressalva de cobertura em T045 |
+| AF-02 — UUID por linha | FR-3001, FR-3018, FR-3019 | `DiagnosticsLoggerTest`, `DiagnosticsCorrelationTest` | **Coberto** |
+| RF-04 — armazenamento local | FR-3023–FR-3032 | `DiagnosticsStorageTest`, `git diff` | **Coberto** (7 testes, T053, T065) |
+| RF-05 — exportação | FR-3033–FR-3042 | `DiagnosticsExportTest`, `DiagnosticsExportDeviceTest` | **Parcial**: escrita provada por `ContentResolver`; seletor real não automatizado; FR-3042 agora com mensagem e testes |
+| V.7 — dados sensíveis | FR-3043–FR-3049 | `DiagnosticsSanitizerTest`, `DiagnosticsPrivacyDeviceTest` | **Coberto** para as sentinelas; sanitização é por padrão (§15.9.4) |
+| R.5 — dependência sem registro | FR-3052 | inspeção de `build.gradle.kts`, `docs/dependencias.md` | **Coberto** (SLF4J removido; só `testImplementation` de Room) |
+| AF-14 (auditoria) | fora do escopo | — | **Permanece na Etapa 3**, como aprovado na T002 |
+
+### 16.3 Pendências para o fechamento (T068)
+
+1. **Abertura (critério 9 / NFR-3002) — decidida em 2026-12-06**: a meta de **≤ 50 ms foi
+   mantida** e o critério passa a ser considerado atendido pela ausência de acréscimo detectável
+   contra o APK de controle (vazio−controle −188 ms; 2 MB−controle −73,5 ms) e contra 2 MB
+   (2 MB−vazio −66 ms, 30 pares), somada à instrumentação interna de `onCreate` (mediana 445 µs,
+   máximo 2,3 ms para `install + onStart`, resolução de µs). O +174 ms da T056 foi retirado como
+   conclusão (era ruído do desenho em blocos). Ver §17.
+2. **T001 — resolvida em 2026-12-07**: baseline histórico executado em worktree limpo de
+   `eac7c02` (aberturas 2537/2445/2245 ms, mediana 2.445 ms) e registrado em §19.1; a comparação
+   control × normal de §17 permanece como decisão do NFR-3002.
+3. **T062 — parcial**: a revisão manual (TalkBack, temas claro/escuro, fonte 200%) foi feita e a
+   lacuna de anúncio foi corrigida com `liveRegion` na mensagem de resultado, coberta por 2 testes
+   novos em `SettingsDiagnosticsWindowTest` (11 verdes). A **transcrição falada em aparelho físico**
+   continua pendente, porque a exploração por toque do TalkBack não é exercitável por `adb shell
+   input` neste ambiente; a cobertura automatizada não substitui essa escuta.
+4. **T035 — resolvida nos caminhos automatizáveis**: `SettingsDiagnosticsSafTest` cobre o fluxo
+   `ACTION_CREATE_DOCUMENT` (exportação lida de volta, cancelamento e destino inacessível/não
+   removível) em API 36; o seletor visual do sistema segue fora da automação e o
+   `DiagnosticsExportDeviceTest` segue restrito a API 29+ (`MediaStore.Downloads`).
+5. **T045 — resolvida**: `TransferWorkerCorrelationTest` (4 testes, incluindo o `catch
+   CancellationException`) e `CreateCatalogEntryViewModelTest` (5 testes) foram acrescentados sem
+   `work-testing`; suíte JVM com **583 testes, 0 falhas**.
+6. **Suíte instrumentada completa — resolvida em 2026-12-07**: reexecutada no `hotwheels_test`
+   (API 36) após o ajuste de FR-3042 e a correção de `liveRegion`: **385 testes, 0 falhas, 0
+   ignorados** em 22m38s (`build-logs/t015-1636-connected-api36.log`).
+
+### 16.4 Conclusão da revisão
+
+A feature está **funcionalmente completa nos caminhos seguros** (log, crash, correlação,
+armazenamento, exportação, privacidade e backup) e os critérios 1, 2, 4, 6, 7, 8 e 10 estão
+atendidos com prova. O **critério 9 passou a atendido** com a medição de §17 (meta de 50 ms
+mantida; nenhum acréscimo detectável). As pendências 16.3.2, 16.3.4, 16.3.5 e 16.3.6 foram
+fechadas em 2026-12-07 (ver §19), o que também supre as lacunas de cobertura que mantinham os
+critérios 3 e 5 parciais. Permanece **uma ressalva**: a transcrição falada do TalkBack em
+aparelho físico (T062, item 16.3.3), que a automação não substitui. Com essa ressalva
+registrada, a spec pode ser declarada concluída nos demais critérios.
+
+## 17. Decisão do NFR-3002 — abertura contra build sem diagnóstico (T067, 2026-12-06)
+
+### 17.1 Pergunta e desenho
+
+A T056 comparou, no mesmo build, diretório de diagnóstico **vazio × cheio (2 MB)**, em blocos de
+3 execuções, e chegou a **+174 ms** de mediana. Isso não respondia ao NFR-3002 (“acréscimo de
+tempo de abertura causado pela instalação do handler e pela limpeza de retenção ≤ 50 ms”) nem
+separava a feature do ruído do emulador. O novo desenho:
+
+- **APK de controle** construído a partir da mesma fonte com
+  `crashHandler.install()` e `diagnosticsSession.onStart()` removidos de `DiecastApp.onCreate`
+  (patch temporário, **revertido**; `git diff` de `DiecastApp.kt` vazio no fim). Os dois APKs
+  foram instalados alternadamente a cada abertura, no mesmo aparelho e com animações em escala 0.
+- **Abertura fria** medida por `am force-stop` + `am start -W` (TotalTime), não por média de
+  blocos. Cada condição tem o mesmo tratamento de instalação/desinstalação.
+- **Três condições**: controle (sem handler/sessão), normal com diretório vazio e normal com
+  **2.000.472 B verificados** em 4 arquivos JSONL válidos antes de cada corrida.
+- **30 pares** vazio × 2 MB no mesmo APK, com a ordem das duas condições invertida a cada rodada,
+  para cancelar deriva de tempo/térmica.
+
+### 17.2 Resultados
+
+| Condição | n | Mediana | IC95 da mediana |
+|---|---|---|---|
+| Controle (sem diagnóstico) | 10 | 2.513 ms | [2.306, 2.626] |
+| Normal, diretório vazio | 10 | 2.312 ms | [2.258, 2.430] |
+| Normal, 2 MB | 10 | 2.430 ms | [2.252, 2.530] |
+
+| Comparação pareada | Diferença mediana | IC95 | Pares em que o lado esquerdo foi mais rápido |
+|---|---|---|---|
+| Vazio − controle | **−188 ms** | [−321, +53] | 7/10 |
+| 2 MB − controle | **−73,5 ms** | [−294, +155] | 6/10 |
+| 2 MB − vazio (30 pares) | **−66 ms** | [−189, +188] | 14/30 mais lento (sinal bilateral p ≈ 0,86) |
+
+Nenhuma comparação mostra o build com diagnóstico mais lento; as três diferenças apontam para o
+lado negativo e os intervalos incluem zero. A leitura de 2 MB (+66 ms de mediana no sentido
+contrário ao esperado) está dentro do ruído do método.
+
+### 17.3 Decisão
+
+**NFR-3002 mantido em ≤ 50 ms e considerado atendido** na evidência disponível:
+
+1. o build com diagnóstico **não foi mais lento** que o controle em nenhuma condição;
+2. o estado de pior caso (2 MB) **não foi mais lento** que o diretório vazio;
+3. o trabalho síncrono na main é uma atribuição de handler e o lançamento de uma corrotina em
+   `Dispatchers.IO`; a leitura dos arquivos, o `prune` e a recuperação de sessão rodam fora da main.
+   Medido por instrumentação interna (§17.4): **mediana 445 µs e máximo 2,3 ms** para
+   `install() + onStart()`, contra o limite de 50 ms.
+
+O valor **+174 ms da T056 deixa de ser conclusão** e fica registrado como medição superada: o
+desenho em blocos, sem controle e sem alternância, atribuiu ao diagnóstico uma variação que a
+medição pareada não reproduz. O baseline T001 (3 medições antes da feature) continua não
+executado, mas a comparação control × normal de §17 supre a decisão do NFR-3002.
+
+### 17.4 Prova do custo síncrono (instrumentação interna)
+
+O `am start -W` não resolve 50 ms, então o custo síncrono foi medido **dentro** de
+`DiecastApp.onCreate` com `System.nanoTime()` (resolução de microssegundos) em um build temporário,
+revertido depois (`DiecastApp.kt` sem diff; a busca por `NFR3002` no APK final dá zero). Foram 20
+aberturas frias no mesmo `hw_test` API 36:
+
+| Segmento | Mediana | Média | p95 | Máximo |
+|---|---|---|---|---|
+| `super.onCreate()` | 26.677 µs | 29.420 µs | 34.833 µs | 75.481 µs |
+| `crashHandler.install()` | **4 µs** | 4 µs | 6 µs | 15 µs |
+| `diagnosticsSession.onStart()` | **442 µs** | 734 µs | 2.213 µs | 2.294 µs |
+| `registerActivityLifecycleCallbacks` | 55 µs | 298 µs | 149 µs | 4.739 µs |
+| `onCreate` total | 27.558 µs | 30.458 µs | 35.316 µs | 76.958 µs |
+
+O custo atribuível ao diagnóstico na main (`install + onStart`) tem **mediana de 445 µs, média de
+739 µs, p95 de 2,2 ms e máximo de 2,3 ms** — abaixo do limite de 50 ms com resolução de
+microssegundos, sem depender do ruído do `am start -W`. O restante do `onCreate` é
+`super.onCreate()`, que existe sem a feature; a leitura de 2 MB, o `prune` e a recuperação de sessão
+continuam em `Dispatchers.IO` e não bloqueiam a main.
+
+### 17.5 Limitações da medição
+
+- O método (`am start -W`) tem **resolução de ~±190 ms** neste emulador: ele mostra ausência de
+  piora no tempo total, mas **não prova** um delta exato ≤ 50 ms. Essa parte é coberta pela
+  instrumentação de §17.4, que mede o custo síncrono, não o efeito indireto da concorrência de I/O
+  na primeira composição.
+- O APK de controle difere do normal por duas chamadas e pelo artefato de build; diferenças de
+  dex/layout entre builds podem contribuir para o sinal negativo. O que se pode afirmar é que
+  **não há evidência de acréscimo**, não que o diagnóstico torne o app mais rápido.
+- A leitura de 2 MB no `onStart` concorre por I/O com a primeira composição; o desenho alternado
+  não detectou impacto, mas não isola CPU de I/O.
+- Uma rodada exploratória anterior (15 pares 2 MB × controle, antes da verificação de tamanho) deu
+  mediana **+70 ms** com IC95 [−78, +215]; também inclui zero e não contradiz a decisão, mas mostra
+  que o sinal varia com o lote de instalação. O conjunto usado na decisão é o de 30 pares
+  alternados com tamanho verificado e o de 10 turnos com APK de controle.
+
+Evidência bruta em `build-logs/t015-t067-nfr3002-startup.txt`,
+`t015-t067-startup-{control,diag-empty,diag-2mb}.txt`,
+`t015-t067-startup-2mb-vs-empty-pairs.txt`, `t015-t067-oncreate-summary.txt` e
+`t015-t067-oncreate-samples.txt`. O APK normal foi reinstalado ao fim e o diretório de diagnóstico
+ficou no estado normal do app.
+
+## 18. Revisão manual de acessibilidade do cartão de diagnóstico (T062)
+
+Revisão feita em **2026-12-06** no `hw_test` (API 36), com a janela em **360 dp** (1080 px a
+densidade 480) e **fonte 200%** (`font_scale 2.0`), nos temas **claro e escuro**, com o
+**TalkBack 16.0.0.738667889** habilitado. Complementa `SettingsDiagnosticsWindowTest`, que já
+cobre 360/700/1000 dp, fonte 200%, alvo de 48 dp e o contraste das cores do tema.
+
+### 18.1 Método
+
+- `adb shell wm density 480` + `settings put system font_scale 2.0`; tema pelo modo Sistema
+  (`cmd uimode night yes/no`), com Ajustes rolado até o cartão.
+- Contraste calculado nos pixels das capturas (WCAG 2.x): cor dominante do fundo do cartão/botão e
+  a cor de texto mais frequente na região; não é estimativa de projeto, é o que foi renderizado.
+- Árvore de acessibilidade lida com `uiautomator dump` e o TalkBack habilitado por
+  `enabled_accessibility_services`.
+
+Capturas: `build-logs/t015-t062-a11y-light-360dp-fonte200.png`,
+`...-dark-360dp-fonte200.png`, `...-talkback-saf.png` e `...-talkback-sucesso.png`.
+
+### 18.2 Geometria e corte
+
+| Elemento | Limites (px) | Tamanho |
+|---|---|---|
+| Cartão | `[48,663][1032,1775]` | 984 × 1112 px = 328 × 371 dp |
+| Título | `[96,705][576,810]` | 480 × 105 px |
+| Descrição | — | 4 linhas, sem elipse |
+| Resumo | `[96,1242][984,1445]` | 2 linhas |
+| Botão | `[96,1469][984,1733]` | 888 × 264 px = **296 × 88 dp** |
+
+Nada sai do cartão nem da tela; o rótulo do botão quebra em duas linhas ("Exportar" /
+"diagnóstico") sem reticências, e a mensagem de sucesso quebra em duas linhas, com o cartão
+crescendo para caber. O alvo do botão tem **88 dp** de altura, acima dos 48 dp mínimos.
+
+### 18.3 Contraste medido
+
+| Texto | Claro | Escuro |
+|---|---|---|
+| Título × cartão | 18,73:1 | 14,82:1 |
+| Descrição × cartão | 5,33:1 | 14,82:1 |
+| Resumo × cartão | 18,73:1 | 14,82:1 |
+| Rótulo × botão | 5,18:1 | 6,75:1 |
+
+O menor par medido é **5,18:1** (texto branco no botão vermelho do tema claro); todos superam
+4,5:1. Não houve correção de cor, corte ou alvo a fazer.
+
+### 18.4 TalkBack
+
+- Serviço ativo e vinculado (`TalkBackService`); a árvore expõe os quatro nós na ordem visual:
+  título "Diagnóstico", descrição, resumo ("79 eventos · mais antigo em 06/12/2026") e o botão
+  "Exportar diagnóstico" (`clickable`/`focusable`).
+- O fluxo de exportação foi concluído a partir do cartão em 200%: seletor de documentos → SALVAR →
+  mensagem "Diagnóstico exportado: 77 eventos (22 KB)." no próprio cartão. O arquivo exportado foi
+  apagado do Downloads ao fim.
+- **Limitação**: o `adb shell input` não é interceptado pela exploração por toque do TalkBack neste
+  ambiente — um swipe de um dedo rolou a lista em vez de mover o foco, e o toque simples abriu o
+  seletor. Por isso os **anúncios falados não foram exercitados nem transcritos**; a árvore confirma
+  rótulos e ordem, mas a revisão falada continua pendente em aparelho físico.
+- **Correção de causa (2026-12-07)**: a mensagem de resultado da exportação não era uma região
+  viva, então o TalkBack não a anunciava quando ela surgia depois da ação. O `Text` da mensagem
+  agora tem `liveRegion = LiveRegionMode.Polite`, no mesmo padrão já usado na busca da ajuda; a
+  região é anunciada sem roubar o foco. Cobertura nova em `SettingsDiagnosticsWindowTest`:
+  `mensagemDeSucessoERegiaoVivaParaOLeitorDeTela` e
+  `mensagemDeFalhaERegiaoVivaParaOLeitorDeTela` verificam `SemanticsProperties.LiveRegion`; a
+  classe passou de 9 para **11 testes verdes** (`build-logs/t015-1636-connected-api36.log`).
+  A transcrição falada em aparelho físico (T062) permanece pendente.
+
+### 18.5 Observações fora do cartão
+
+- Na barra inferior, o rótulo "Financei…" trunca em 360 dp/200%; é pré-existente e não faz parte
+  do cartão de diagnóstico.
+- No seletor de documentos o nome sugerido aparece como `diagnostico-…jsonl.json`
+  (o DocumentsUI acrescenta `.json` ao nome que já termina em `.jsonl`). Anotado para a T035; não
+  foi alterado nesta revisão.
+
+## 19. Fechamento da spec 015 (2026-12-07)
+
+Verificações finais executadas após as últimas alterações (`SettingsDiagnosticsSafTest`,
+`DiagnosticsExportDeviceTest` com fallback `FileProvider` em API < 29, `CreateCatalogEntryViewModelTest`,
+`TransferWorkerCorrelationTest` e sugestão `.json` em `SettingsScreen.kt` para evitar `.jsonl.json` no
+`DocumentsUI`):
+
+- **Suíte JVM** (`./gradlew :core:data:testDebugUnitTest :app:testDebugUnitTest`, JDK 17):
+  **583 testes, 0 falhas, 0 ignorados** (`core:data` 325 em 50 suítes; `app` 258 em 43 suítes),
+  incluindo `CreateCatalogEntryViewModelTest` (5) e `TransferWorkerCorrelationTest` (4, cobrindo o
+  `catch (CancellationException)` do `TransferWorker`).
+- **Testes instrumentados de diagnóstico e SAF** (`hw_test` e `hotwheels_test`, API 36):
+  **19 testes, 0 falhas** (`SettingsDiagnosticsSafTest` 3, `DiagnosticsExportDeviceTest` 1,
+  `DiagnosticsPrivacyDeviceTest` 1, `DiagnosticsApiLevelTest` 3, `DiagnosticsCrashDeviceTest` 2,
+  `SettingsDiagnosticsWindowTest` 9).
+- **Suíte instrumentada completa** (`./gradlew :app:connectedDebugAndroidTest` no `hotwheels_test`,
+  API 36, 1080×2400 @ 420 dpi): **385 testes, 0 falhas, 0 ignorados** em **22m38s**
+  (`build-logs/t015-1636-connected-api36.log`, `BUILD SUCCESSFUL`). A execução anterior tinha
+  **382/383**, com timeout transitório de 10 s em
+  `ExemplarNegotiationLifecycleTest.vendaTrocaECancelamentoPelaFicha` que passou na reexecução
+  isolada; o teste não se repetiu nesta execução.
+- **Lint e ajuda embarcada**: `./gradlew :app:lintDebug` com **0 erros e 28 avisos** (mesmo conjunto
+  anterior, nenhum novo nos arquivos alterados, nenhuma supressão); `./gradlew :app:verifyManualHelp`
+  aprovado (`e7c00fd9…`, commit `18055b5`).
+- **Preservação (T065)**: `settings.gradle.kts`, `core/data/schemas/`, `AndroidManifest.xml` e
+  `gradle/libs.versions.toml` sem alteração; nenhuma referência a `AppLogger`/`slf4j` ou rede.
+- **Ressalvas mantidas**: T001 (baseline histórico de abertura substituído pelo APK de controle de
+  §17) e T062 (anúncios falados do TalkBack pendentes em aparelho físico).
+
+### 19.1 Diagnóstico local (015) — baseline (T001)
+
+Medição executada em **2026-12-07** sobre worktree limpo do commit `eac7c02` (último commit
+anterior à spec 015), compilado com **JDK 17** (`./gradlew :app:assembleDebug`) e instalado no
+AVD `hw_test` (**API 36**, `1080×2340 @ 440 dpi`):
+
+- **Suíte JVM pré-015** (já registrada em §14.1): **508 testes, 0 falhas** (`core:data` 287 + `app` 221).
+- **Abertura fria** (`adb shell am force-stop br.com.diecastcollector.debug` + `adb shell am start -W -n br.com.diecastcollector.debug/br.com.diecastcollector.MainActivity`):
+  - Execução 1: `TotalTime: 2537 ms` (`WaitTime: 2542 ms`)
+  - Execução 2: `TotalTime: 2445 ms` (`WaitTime: 2447 ms`)
+  - Execução 3: `TotalTime: 2245 ms` (`WaitTime: 2267 ms`)
+  - **Mediana**: **2.445 ms**.

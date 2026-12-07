@@ -34,7 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
@@ -94,7 +97,7 @@ public fun SettingsRoute(
         diagnostics = diagnostics,
         onExportDiagnostics = {
             exportLauncher.launch(
-                "diagnostico-diecast-${LocalDateTime.now().format(EXPORT_FILE_DATE)}.jsonl",
+                "diagnostico-diecast-${LocalDateTime.now().format(EXPORT_FILE_DATE)}.json",
             )
         },
     )
@@ -339,6 +342,9 @@ private fun DiagnosticsSection(
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
+                    // O resultado da exportação surge depois da ação; como região viva, o
+                    // leitor de tela o anuncia sem exigir que o usuário volte ao cartão (T062).
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
         }
@@ -384,8 +390,12 @@ private fun diagnosticsMessage(state: DiagnosticsUiState): DiagnosticsMessage? =
         )
 
         is DiagnosticsExportUiResult.Failure -> DiagnosticsMessage(
-            text = when (result.reason) {
-                ExportFailure.OPEN_FAILED -> stringResource(R.string.settings_diagnostics_failure_open)
+            text = when {
+                // O documento criado pelo SAF não pôde ser removido (FR-3042/C10).
+                result.leftoverPossible ->
+                    stringResource(R.string.settings_diagnostics_failure_write_empty)
+                result.reason == ExportFailure.OPEN_FAILED ->
+                    stringResource(R.string.settings_diagnostics_failure_open)
                 else -> stringResource(R.string.settings_diagnostics_failure_write)
             },
             isError = true,

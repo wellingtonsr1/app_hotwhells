@@ -7,6 +7,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -19,6 +23,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.diecastcollector.data.diagnostics.DiagnosticsSummary
+import br.com.diecastcollector.data.diagnostics.ExportFailure
 import br.com.diecastcollector.testing.WindowSizeFrame
 import br.com.diecastcollector.ui.theme.DiecastTheme
 import br.com.diecastcollector.ui.theme.ThemeMode
@@ -133,6 +138,78 @@ class SettingsDiagnosticsWindowTest {
             .onNodeWithText("Diagnóstico exportado: 2 eventos (2 KB).")
             .performScrollTo()
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun falhaSemRemoverDocumentoOrientaApagarArquivoVazio() {
+        render(
+            widthDp = 360,
+            fontScale = 1f,
+            result = DiagnosticsExportUiResult.Failure(
+                reason = ExportFailure.WRITE_FAILED,
+                leftoverPossible = true,
+            ),
+        )
+
+        composeRule
+            .onNodeWithText(
+                "Não foi possível exportar o diagnóstico e o arquivo criado pode ter ficado " +
+                    "vazio. Apague-o no seletor de arquivos e tente novamente.",
+            )
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun falhaComDocumentoRemovidoNaoAlertaArquivoVazio() {
+        render(
+            widthDp = 360,
+            fontScale = 1f,
+            result = DiagnosticsExportUiResult.Failure(ExportFailure.WRITE_FAILED),
+        )
+
+        composeRule
+            .onNodeWithText("Não foi possível exportar o diagnóstico. Tente novamente.")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun mensagemDeSucessoERegiaoVivaParaOLeitorDeTela() {
+        render(
+            widthDp = 360,
+            fontScale = 1f,
+            result = DiagnosticsExportUiResult.Success(eventCount = 2, bytes = 2048),
+        )
+
+        composeRule
+            .onNodeWithText("Diagnóstico exportado: 2 eventos (2 KB).")
+            .performScrollTo()
+            .assert(
+                SemanticsMatcher.expectValue(
+                    SemanticsProperties.LiveRegion,
+                    LiveRegionMode.Polite,
+                ),
+            )
+    }
+
+    @Test
+    fun mensagemDeFalhaERegiaoVivaParaOLeitorDeTela() {
+        render(
+            widthDp = 360,
+            fontScale = 1f,
+            result = DiagnosticsExportUiResult.Failure(ExportFailure.WRITE_FAILED),
+        )
+
+        composeRule
+            .onNodeWithText("Não foi possível exportar o diagnóstico. Tente novamente.")
+            .performScrollTo()
+            .assert(
+                SemanticsMatcher.expectValue(
+                    SemanticsProperties.LiveRegion,
+                    LiveRegionMode.Polite,
+                ),
+            )
     }
 
     @Test
