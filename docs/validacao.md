@@ -2512,4 +2512,27 @@ Idêntica à execução anterior: README declara 118 unitários/32 instrumentado
 
 - Mesmas limitações da execução anterior (instrumentados/aparelho fora do escopo; `core:ui` sem testes; durações não são metas).
 - `reportCommit`: `458b182`.
-- A falha de `ManualStampTest` é determinística neste commit e permanece sem correção (fora de escopo).
+- A falha de `ManualStampTest` é determinística neste commit; foi corrigida depois, fora do baseline (ver «Correção do carimbo do manual» abaixo).
+
+## Correção do carimbo do manual — 2026-12-07 02:29–02:37 (-03:00)
+
+**Contexto**: o baseline registrou `ManualStampTest > carimbo aponta para o commit atual` falhando em `0cfd1fa` porque o pacote empacotado ainda trazia `stamp.commit = 18055b5`. As duas subseções acima continuam sendo retratos históricos dessa medição.
+
+**Causa**: `:app:generateManualHelp` não declarava o `HEAD` como entrada. Depois dos commits documentais (`458b182`, `3c3a964`, `20c9163`) a task permanecia `UP-TO-DATE`, mantendo o carimbo do commit antigo até uma regeneração manual.
+
+**Correção aplicada**:
+
+- Pacote regenerado no `HEAD` `20c9163` com `--rerun-tasks`; `manifest.json` passou a `stamp.commit = 20c9163`, `stamp.date = 2026-12-07T02:29:15-03:00`, `dirty = false`; `manual.sha256 = e7c00fd9…d3302`, igual à fonte.
+- `app/build.gradle.kts`: `generateManualHelp` ganhou `inputs.property("commit", gitShortCommit)`, para regenerar automaticamente quando o `HEAD` mudar. Alteração **não commitada** nesta execução.
+
+**Revalidação**:
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Pacote × fonte × HEAD | `./gradlew :app:generateManualHelp :app:verifyManualHelp` | verde; confere `e7c00fd9…` no commit `20c9163` |
+| Teste do carimbo | `./gradlew :app:testDebugUnitTest --tests '*ManualStampTest*' --no-build-cache` | **3/3** aprovados, 0 falhas |
+| Suíte completa do app | `./gradlew :app:testDebugUnitTest --no-build-cache` | **258/258** aprovados, 0 falhas, 0 ignorados; `BUILD SUCCESSFUL in 29s` |
+
+Logs: `build-logs/016-manual-regenerate.log`, `build-logs/016-manual-stamp-test.log` e `build-logs/016-app-full-after-stamp.log`.
+
+**Limitações**: `core:domain` e `core:data` não foram reexecutados nesta correção; o pacote gerado é artefato de build (não versionado) e o ajuste em `app/build.gradle.kts` aguarda commit.

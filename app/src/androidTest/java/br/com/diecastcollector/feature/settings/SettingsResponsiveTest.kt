@@ -96,12 +96,12 @@ class SettingsResponsiveTest {
 
     @Test
     fun sobreRespeitaLarguraDeLeitura() {
-        assertWidths(title = "Sobre") { AboutScreen() }
+        assertWidths(title = "Sobre") { AboutScreen(onBack = {}) }
     }
 
     @Test
     fun privacidadeRespeitaLarguraDeLeitura() {
-        assertWidths(title = "Privacidade") { PrivacyPolicyScreen() }
+        assertWidths(title = "Privacidade") { PrivacyPolicyScreen(onBack = {}) }
     }
 
     /** T362: a ação primária continua visível e tocável em C, M e E. */

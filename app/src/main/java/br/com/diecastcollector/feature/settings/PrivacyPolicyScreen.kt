@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.BackTopBarAction
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Row
@@ -29,7 +30,10 @@ import br.com.diecastcollector.ui.components.FormColumn
  * nem anúncio. Link de referência só abre quando a pessoa toca nele.
  */
 @Composable
-public fun PrivacyPolicyScreen(modifier: Modifier = Modifier) {
+public fun PrivacyPolicyScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     // T369: a política mantém linha de leitura em E (FR-311). Tela empilhada, sem
     // Scaffold: reserva a barra de status e a de navegação aqui.
     FormColumn(
@@ -39,6 +43,10 @@ public fun PrivacyPolicyScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            BackTopBarAction(
+                onClick = onBack,
+                contentDescription = stringResource(R.string.privacy_back),
+            )
             Text(
                 text = stringResource(R.string.privacy_title),
                 style = MaterialTheme.typography.headlineSmall,

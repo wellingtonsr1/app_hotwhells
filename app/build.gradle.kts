@@ -217,6 +217,9 @@ val generateManualHelp = tasks.register<JavaExec>("generateManualHelp") {
     inputs.file(manualSource)
     inputs.dir(manualCaptures)
     inputs.file(manualRoutesFile)
+    // O carimbo inclui o HEAD: sem esta entrada a task ficaria UP-TO-DATE após um commit,
+    // deixando stamp.commit desatualizado até uma regeneração manual.
+    inputs.property("commit", gitShortCommit)
     outputs.dir(manualAssetsDir)
 }
 

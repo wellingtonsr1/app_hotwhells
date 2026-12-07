@@ -847,10 +847,10 @@ public fun AppNavHost(
                     DataControlRoute(onBack = { navController.popBackStack() })
                 }
                 composable(Destination.SettingsAbout.route) {
-                    AboutScreen()
+                    AboutScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Destination.SettingsPrivacy.route) {
-                    PrivacyPolicyScreen()
+                    PrivacyPolicyScreen(onBack = { navController.popBackStack() })
                 }
                 composable(
                     route = Destination.Help.route,

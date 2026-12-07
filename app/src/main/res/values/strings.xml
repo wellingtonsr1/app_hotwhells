@@ -232,10 +232,12 @@
     <string name="settings_appearance_light">Claro</string>
     <string name="settings_appearance_dark">Escuro</string>
     <string name="settings_appearance_write_failed">Não foi possível salvar a aparência. A escolha anterior continua valendo.</string>
+    <string name="about_back">Voltar</string>
     <string name="about_title">Sobre</string>
     <string name="about_version">Versão %1$s (build %2$s)</string>
     <string name="about_build_date">Compilado em %1$s</string>
     <string name="about_package">Pacote: %1$s</string>
+    <string name="privacy_back">Voltar</string>
     <string name="privacy_title">Privacidade</string>
     <string name="privacy_body">Seus dados ficam apenas neste aparelho. O app não tem cadastro, login, anúncio, telemetria nem chamada de rede para servidores próprios.\n\nO catálogo, as fotos, a lista de desejos e os valores financeiros são gravados no banco local e nas imagens do próprio app. Desinstalar o app remove esses dados, a menos que o backup do sistema Android esteja ativo.\n\nA câmera só é usada quando você escolhe tirar ou anexar uma foto, e o link de referência de um desejo só abre em outro app quando você toca em «Abrir link». Nenhuma localização, contato ou identificador de publicidade é lido.</string>
 

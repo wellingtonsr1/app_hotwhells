@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.BackTopBarAction
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Row
@@ -34,7 +35,10 @@ private val BUILD_DATE: DateTimeFormatter =
 
 /** Sobre o app (T133): versão instalada, data de compilação e pacote, tudo local. */
 @Composable
-public fun AboutScreen(modifier: Modifier = Modifier) {
+public fun AboutScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     // Versão lida do pacote instalado: não depende de BuildConfig gerado nem de
     // campo de build que possa divergir entre debug, release e teste.
@@ -58,6 +62,10 @@ public fun AboutScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            BackTopBarAction(
+                onClick = onBack,
+                contentDescription = stringResource(R.string.about_back),
+            )
             Text(
                 text = stringResource(R.string.about_title),
                 style = MaterialTheme.typography.headlineSmall,
