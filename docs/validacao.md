@@ -2327,7 +2327,7 @@ AVD `hw_test` (**API 36**, `1080×2340 @ 440 dpi`):
 
 **Identificador**: `016-2026-12-07-020547`
 **Commit medido**: `0cfd1faee9757fd23c893e94779e97cb29312f20`
-**Commit do relatório**: pendente (será registrado no commit documental seguinte)
+**Commit do relatório**: `458b182`
 **Branch**: `main`
 **Árvore no momento da medição**: LIMPA — **Status**: DEFINITIVO
 **Execução**: 02:06:36–02:07:41 (-03:00), em uma sessão; a pasta `specs/016-baseline-verificavel/` foi guardada em `git stash -u` durante a medição e restaurada depois.
@@ -2421,7 +2421,7 @@ Invariante conferida: `664 + 1 + 0 = 665`.
 - **Testes instrumentados, de aparelho e benchmark** estão fora do escopo da Etapa 0; não foram medidos.
 - **core:ui** não tem testes unitários (`NO-SOURCE`); registrado como `SEM_TESTES`, não como falha.
 - **Durações locais** incluem cache/daemon e não são metas de desempenho (V.8/V.9).
-- **`reportCommit`** está pendente neste commit; será preenchido no commit documental seguinte, conforme o contrato.
+- **`reportCommit`**: `458b182` (commit A; hash registrado no commit B, conforme o contrato).
 - **T501**: as 4 falhas não se reproduziram; não é possível afirmar qual mudança as corrigiu.
 - **Falha nova**: `ManualStampTest` compara o carimbo do manual (`18055b5`) com o HEAD (`0cfd1fa`); falha porque o HEAD avançou depois da geração do manual. Não foi corrigida nesta etapa (fora de escopo).
 - O APK foi reempacotado no commit medido (`packageDebug` executado); não houve mudança de código nesta etapa.
@@ -2432,7 +2432,7 @@ Invariante conferida: `664 + 1 + 0 = 665`.
 
 **Identificador**: `016-2026-12-07-021618`
 **Commit medido**: `0cfd1faee9757fd23c893e94779e97cb29312f20` (mesmo da execução anterior)
-**Commit do relatório**: pendente
+**Commit do relatório**: `458b182`
 **Branch**: `main`
 **Árvore no momento da medição**: LIMPA — **Status**: DEFINITIVO
 **Execução**: 02:16:31–02:17:30 (-03:00), em uma sessão; testes rodados com `--no-build-cache` para não reutilizar resultados da primeira execução.
@@ -2511,5 +2511,5 @@ Idêntica à execução anterior: README declara 118 unitários/32 instrumentado
 ### Limitações e não executados
 
 - Mesmas limitações da execução anterior (instrumentados/aparelho fora do escopo; `core:ui` sem testes; durações não são metas).
-- `reportCommit` continua pendente até o commit documental seguinte.
+- `reportCommit`: `458b182`.
 - A falha de `ManualStampTest` é determinística neste commit e permanece sem correção (fora de escopo).
