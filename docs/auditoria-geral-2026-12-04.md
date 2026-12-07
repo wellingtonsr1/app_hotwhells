@@ -429,7 +429,7 @@ AF-15 (documentação), `-dontwarn`.
 
 - **Objetivo:** fechar XXE/zip bomb/unescape. **Problemas:** AF-01. **Módulos:** `:core:data`. **Benefícios:** importação segura e previsível. **Dependências:** Etapa 0. **Riscos:** rejeitar XLSX legítimo (ajustar limites com teste). **Esforço:** P. **Testes:** unidade com DTD/entidade/bomba/`&amp;lt;` + instrumentado de importação real. **Conclusão:** todos os testes verdes; nenhum recurso válido rejeitado.
 
-### Etapa 2 — Diagnóstico local (AF-02)
+### Etapa 2 — Diagnóstico local (AF-02) ---> OK
 
 - **Objetivo:** log estruturado + handler global + exportação. **Problemas:** AF-02, AF-14 (correlação). **Módulos:** `:core:data`, `:app`. **Benefícios:** suporte e causa-raiz. **Dependências:** Etapa 0. **Riscos:** vazar dado sensível (V.7) — auditar campos. **Esforço:** P/M. **Testes:** unidade do logger, teste de crash simulado em instrumentado, verificação de que preço/nota não entram no log. **Conclusão:** crash gera entrada com nível/timestamp/correlação e exportação funciona.
 

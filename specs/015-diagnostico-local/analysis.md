@@ -142,3 +142,37 @@ resolvidos na revisão final.
 **Reavaliação**: com C1–C12 corrigidos, não restam achados HIGH/MEDIUM abertos. Os gates de
 produto continuam sendo T002 (política de campos, estratégia de crash e confirmação do AF-14).
 Nenhuma edição de código de produção foi feita.
+
+---
+
+## Final Status — 2026-12-07
+
+**Situação**: **spec concluída**. As 68 tarefas de `tasks.md` estão marcadas como concluídas
+(incluindo T062, fechada com o anúncio falado do TalkBack capturado) e as pendências 16.3.1–16.3.6
+de `docs/validacao.md` estão encerradas.
+
+### Achados LOW remanescentes
+
+| ID | Status final | Evidência |
+|---|---|---|
+| C13 (duplicação `origin`/`module`) | **Resolvido** | O modelo usa apenas `DiagnosticOrigin` no topo (`DiagnosticEntry.origin`, `DiagnosticCodec`); não existe campo `module` |
+| C14 (`ActivityLifecycleCallbacks` vs `ProcessLifecycleOwner`) | **Resolvido** | `DiecastApp.kt:40` registra `LifecycleStopReporter : ActivityLifecycleCallbacks`; nenhuma dependência `lifecycle-process` foi adicionada |
+| C15 (verificação automatizada da remoção do SLF4J) | **Coberto por evidência, não por teste** | Busca por `AppLogger`/`slf4j`/`LoggerFactory` sem ocorrências, registrada em `docs/validacao.md` §14.4 e §15.7; `docs/dependencias.md` registra a remoção. A verificação segue sendo inspeção, como previsto |
+| C16 (nota de TDD em T022–T026) | **Sem efeito** | Os testes foram escritos antes da implementação; a falha inicial foi de compilação/comportamento, como o próprio achado previa |
+
+### Prova de fechamento
+
+- Suíte JVM: **583 testes, 0 falhas**; instrumentada API 36: **385 testes, 0 falhas, 0 ignorados**
+  em 22m38s (`build-logs/t015-1636-connected-api36.log`).
+- Lint: **0 erros, 28 avisos**, o mesmo conjunto anterior, sem supressão.
+- Acessibilidade: `SettingsDiagnosticsWindowTest` com 11 testes (360/700/1000 dp, fonte 200%,
+  live region) e anúncio do TalkBack transcrito em `build-logs/t015-t062-talkback.log`.
+- Privacidade/backup/preservação: `docs/validacao.md` §15, T058 e T065 sem achados abertos.
+- Critérios de conclusão 1–10: atendidos; ressalvas de escopo mantidas — o seletor visual do SAF
+  não é automatizado e `DiagnosticsExportDeviceTest` segue restrito a API 29+.
+
+### Conclusão
+
+Nenhum achado CRITICAL, HIGH ou MEDIUM permanece aberto. Os LOW estão resolvidos, cobertos por
+evidência ou sem efeito. A feature pode ser considerada **implementada, verificada e encerrada**
+nesta data.

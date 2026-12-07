@@ -4,7 +4,9 @@
 
 **Created**: 2026-12-05
 
-**Status**: Draft — aguardando revisão antes de `/speckit-plan`
+**Status**: **Concluída em 2026-12-07** — implementação e verificação registradas em
+`docs/validacao.md` §16–§19, `analysis.md` §Final Status e `tasks.md` (68/68); nenhuma pendência
+aberta, com as ressalvas de escopo ali documentadas
 
 **Input**: User description: "Criar a SPEC da Etapa 2 — Diagnóstico Local (AF-02) do plano de evolução da auditoria: log estruturado, handler global de falhas, correlação de eventos, armazenamento local com limites e exportação segura, sem expor preços, notas ou dados da coleção."
 
