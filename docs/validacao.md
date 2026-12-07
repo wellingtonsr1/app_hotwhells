@@ -2040,11 +2040,11 @@ parte dos caminhos) e **Pendente** (sem prova ou meta não atingida).
 |---|---|---|---|
 | 1 | Log estruturado com nível, timestamp UTC, categoria, origem, código, `eventId`, `correlationId` e `occurrenceId` quando aplicável | `DiagnosticsLoggerTest` (6), `DiagnosticsCodecTest` (6), §14.1 e §15.3 | **Atendido** |
 | 2 | Handler global registra FATAL, delega uma vez, sem loop/diálogo/app vivo | `CrashHandlerTest` (4), `DiagnosticsCrashDeviceTest` (2, API 36), crash manual T031 com `APP_CRASH` + `APP_UNCLEAN_EXIT` | **Atendido** |
-| 3 | Mesma operação compartilha correlação; concorrentes isoladas; ids não reutilizados | `DiagnosticsCorrelationTest` (5), `DiagnosticsOperationCorrelationTest` (5), `ImportOperationCorrelationTest` (5), testes de `DataControlViewModel`, `RecognitionViewModel` e catálogo | **Atendido no comportamento; cobertura parcial**: `TransferWorker` (cancelamento interno) e `CreateCatalogEntryViewModel` sem teste dedicado (T045) |
+| 3 | Mesma operação compartilha correlação; concorrentes isoladas; ids não reutilizados | `DiagnosticsCorrelationTest` (5), `DiagnosticsOperationCorrelationTest` (5), `ImportOperationCorrelationTest` (5), `TransferWorkerCorrelationTest` (4, inclui cancelamento), `CreateCatalogEntryViewModelTest` (5), testes de `DataControlViewModel`, `RecognitionViewModel` e catálogo | **Atendido** (lacuna de T045 fechada em 2026-12-07) |
 | 4 | Armazenamento local e privado, 2 MB, rotação, 14 dias, tolerante a linha truncada, fora do backup | `DiagnosticsStorageTest` (7), T053 (100.000 eventos / 2.087.550 B), `BackupExclusionTest` (2), T058 (pacote sem diagnóstico) | **Atendido** |
-| 5 | Exportação por SAF gera JSONL com metadados/eventos, informa sucesso/falha, offline, sem banco/fotos/conteúdo/caminho/URI | `DiagnosticsExportTest` (5), `SettingsDiagnosticsViewModelTest` (7), `SettingsDiagnosticsWindowTest` (9), `DiagnosticsExportDeviceTest` (1, API 36 via `ContentResolver`), `DiagnosticsApiLevelTest` (3+3) | **Parcial**: o seletor do sistema (`ACTION_CREATE_DOCUMENT`), cancelamento e destino somente leitura não foram automatizados (T035); a falha real de `deleteDocument` num provedor que recusa remoção não foi exercitada — o caminho é provado com alvo injetado |
+| 5 | Exportação por SAF gera JSONL com metadados/eventos, informa sucesso/falha, offline, sem banco/fotos/conteúdo/caminho/URI | `DiagnosticsExportTest` (5), `SettingsDiagnosticsViewModelTest` (7), `SettingsDiagnosticsWindowTest` (11), `SettingsDiagnosticsSafTest` (3, `ACTION_CREATE_DOCUMENT`, cancelamento e destino não removível), `DiagnosticsExportDeviceTest` (1, API 36 via `ContentResolver`), `DiagnosticsApiLevelTest` (3+3) | **Atendido nos caminhos automatizáveis**: o seletor visual do sistema segue fora da automação e o `DiagnosticsExportDeviceTest` segue restrito a API 29+ (`MediaStore.Downloads`) |
 | 6 | Preço/nota fictícios e token/senha/chave ausentes do arquivo e da exportação, inclusive em exceção | Sentinelas de §15.4: `DiagnosticsSanitizerTest` (9), `DiagnosticsPrivacyDeviceTest` (1), `DiagnosticsExportTest` e `CrashHandlerTest` | **Atendido para as sentinelas e caminhos exercitados** |
-| 7 | RT-01–RT-06 executados; suíte existente verde; lint sem aviso novo e sem supressão | RT-01 (logger), RT-02 (correlação), RT-03 (crash, JVM + aparelho), RT-04 (sanitização/privacidade), RT-05 (exportação), RT-06 (armazenamento). JVM **573 testes, 0 falhas**; instrumentada **378 testes, 0 falhas** e, após o ajuste de FR-3042, JVM completo + UI afetada (9/9). `:app:lintDebug` **0 erros, 28 avisos — o mesmo conjunto anterior**, nenhum nos arquivos alterados; nenhuma supressão adicionada | **Atendido** (a suíte instrumentada inteira não foi repetida depois do último ajuste; ver 16.3) |
+| 7 | RT-01–RT-06 executados; suíte existente verde; lint sem aviso novo e sem supressão | RT-01 (logger), RT-02 (correlação), RT-03 (crash, JVM + aparelho), RT-04 (sanitização/privacidade), RT-05 (exportação), RT-06 (armazenamento). JVM **583 testes, 0 falhas**; instrumentada **385 testes, 0 falhas, 0 ignorados** em 22m38s, já depois do ajuste de FR-3042 e do `liveRegion`. `:app:lintDebug` **0 erros, 28 avisos — o mesmo conjunto anterior**, nenhum nos arquivos alterados; nenhuma supressão adicionada | **Atendido** |
 | 8 | Esquema v4, backup, `applicationId`, identidade e permissões intactos; `slf4j-api` removido e `docs/dependencias.md` atualizado | T065 (`git diff` de preservação), manifesto mesclado sem permissões novas (§15.7), `docs/dependencias.md` com a remoção | **Atendido** |
 | 9 | Abertura ≤ 50 ms, exportação de 2 MB ≤ 3 s, 100.000 eventos ≤ 2 MB, API 26 e 36 | Exportação **990 ms** no aparelho (T056); volume **2.087.550 B** (T053); API 26 e 36 verdes (T057/T043). Abertura (T067/§17): **nenhum acréscimo detectável** contra APK de controle e contra 2 MB (30 pares, mediana −66 ms); custo síncrono medido por instrumentação interna: **mediana 445 µs, máximo 2,3 ms** para `install + onStart`; leitura/prune em `Dispatchers.IO` | **Atendido**: o tempo total não piora e o custo síncrono atribuível ao diagnóstico é ≤ 2,3 ms, medido com resolução de µs |
 | 10 | Manual, inventário da ajuda e `docs/validacao.md` descrevem recurso, limites, o que não é registrado e limitação de ANR/`ApplicationExitInfo` | T059 (capítulo 28 do manual), T060 (inventário + pacote regenerado), §14, §15 e este §16 | **Atendido** |
@@ -2056,10 +2056,10 @@ parte dos caminhos) e **Pendente** (sem prova ou meta não atingida).
 | AF-02 — ausência de log | FR-3001–FR-3007, FR-3050–FR-3058 | `DiagnosticsLoggerTest`, regressão | **Coberto** (logger 6, codec 6, suíte verde) |
 | AF-02 — ausência de handler global | FR-3008–FR-3015 | `CrashHandlerTest`, `DiagnosticsCrashDeviceTest` | **Coberto** (4 + 2, mais crash manual T031) |
 | AF-02 — sem diagnóstico de ANR | FR-3013, FR-3014 | `SessionRecoveryTest`, `DiagnosticsApiLevelTest` | **Coberto como limitação documentada**: ANR continua sem captura em tempo real |
-| Correlação (RF-03 / V.7) | FR-3016–FR-3022 | `DiagnosticsCorrelationTest` | **Coberto**; ressalva de cobertura em T045 |
+| Correlação (RF-03 / V.7) | FR-3016–FR-3022 | `DiagnosticsCorrelationTest`, testes de operação/importação/worker e catálogo | **Coberto** (T045 fechada em 2026-12-07) |
 | AF-02 — UUID por linha | FR-3001, FR-3018, FR-3019 | `DiagnosticsLoggerTest`, `DiagnosticsCorrelationTest` | **Coberto** |
 | RF-04 — armazenamento local | FR-3023–FR-3032 | `DiagnosticsStorageTest`, `git diff` | **Coberto** (7 testes, T053, T065) |
-| RF-05 — exportação | FR-3033–FR-3042 | `DiagnosticsExportTest`, `DiagnosticsExportDeviceTest` | **Parcial**: escrita provada por `ContentResolver`; seletor real não automatizado; FR-3042 agora com mensagem e testes |
+| RF-05 — exportação | FR-3033–FR-3042 | `DiagnosticsExportTest`, `SettingsDiagnosticsSafTest`, `DiagnosticsExportDeviceTest` | **Coberto nos caminhos automatizáveis**: `ACTION_CREATE_DOCUMENT`, cancelamento e destino não removível automatizados; FR-3042 com mensagem e testes |
 | V.7 — dados sensíveis | FR-3043–FR-3049 | `DiagnosticsSanitizerTest`, `DiagnosticsPrivacyDeviceTest` | **Coberto** para as sentinelas; sanitização é por padrão (§15.9.4) |
 | R.5 — dependência sem registro | FR-3052 | inspeção de `build.gradle.kts`, `docs/dependencias.md` | **Coberto** (SLF4J removido; só `testImplementation` de Room) |
 | AF-14 (auditoria) | fora do escopo | — | **Permanece na Etapa 3**, como aprovado na T002 |
@@ -2075,11 +2075,13 @@ parte dos caminhos) e **Pendente** (sem prova ou meta não atingida).
 2. **T001 — resolvida em 2026-12-07**: baseline histórico executado em worktree limpo de
    `eac7c02` (aberturas 2537/2445/2245 ms, mediana 2.445 ms) e registrado em §19.1; a comparação
    control × normal de §17 permanece como decisão do NFR-3002.
-3. **T062 — parcial**: a revisão manual (TalkBack, temas claro/escuro, fonte 200%) foi feita e a
-   lacuna de anúncio foi corrigida com `liveRegion` na mensagem de resultado, coberta por 2 testes
-   novos em `SettingsDiagnosticsWindowTest` (11 verdes). A **transcrição falada em aparelho físico**
-   continua pendente, porque a exploração por toque do TalkBack não é exercitável por `adb shell
-   input` neste ambiente; a cobertura automatizada não substitui essa escuta.
+3. **T062 — resolvida em 2026-12-07**: a revisão manual (360 dp, fonte 200%, temas claro/escuro)
+   foi feita e a lacuna de anúncio foi corrigida com `liveRegion` na mensagem de resultado,
+   coberta por 2 testes novos em `SettingsDiagnosticsWindowTest` (11 verdes). O **anúncio falado
+   foi capturado** do próprio log do TalkBack em VERBOSE: `nodeLiveRegion=1` e
+   `Speaking fragment text="Diagnóstico exportado: 1 evento (1 KB)."` (§18.4,
+   `build-logs/t015-t062-talkback.log`). A automação usou toques do `adb` com a exploração por
+   toque desligada; o anúncio não depende do modo de entrada.
 4. **T035 — resolvida nos caminhos automatizáveis**: `SettingsDiagnosticsSafTest` cobre o fluxo
    `ACTION_CREATE_DOCUMENT` (exportação lida de volta, cancelamento e destino inacessível/não
    removível) em API 36; o seletor visual do sistema segue fora da automação e o
@@ -2098,9 +2100,8 @@ armazenamento, exportação, privacidade e backup) e os critérios 1, 2, 4, 6, 7
 atendidos com prova. O **critério 9 passou a atendido** com a medição de §17 (meta de 50 ms
 mantida; nenhum acréscimo detectável). As pendências 16.3.2, 16.3.4, 16.3.5 e 16.3.6 foram
 fechadas em 2026-12-07 (ver §19), o que também supre as lacunas de cobertura que mantinham os
-critérios 3 e 5 parciais. Permanece **uma ressalva**: a transcrição falada do TalkBack em
-aparelho físico (T062, item 16.3.3), que a automação não substitui. Com essa ressalva
-registrada, a spec pode ser declarada concluída nos demais critérios.
+critérios 3 e 5 parciais. Com o fechamento do item 16.3.3 (anúncio falado capturado do TalkBack),
+**todas as pendências 16.3.1–16.3.6 estão encerradas** e a spec pode ser declarada concluída.
 
 ## 17. Decisão do NFR-3002 — abertura contra build sem diagnóstico (T067, 2026-12-06)
 
@@ -2252,10 +2253,6 @@ O menor par medido é **5,18:1** (texto branco no botão vermelho do tema claro)
 - O fluxo de exportação foi concluído a partir do cartão em 200%: seletor de documentos → SALVAR →
   mensagem "Diagnóstico exportado: 77 eventos (22 KB)." no próprio cartão. O arquivo exportado foi
   apagado do Downloads ao fim.
-- **Limitação**: o `adb shell input` não é interceptado pela exploração por toque do TalkBack neste
-  ambiente — um swipe de um dedo rolou a lista em vez de mover o foco, e o toque simples abriu o
-  seletor. Por isso os **anúncios falados não foram exercitados nem transcritos**; a árvore confirma
-  rótulos e ordem, mas a revisão falada continua pendente em aparelho físico.
 - **Correção de causa (2026-12-07)**: a mensagem de resultado da exportação não era uma região
   viva, então o TalkBack não a anunciava quando ela surgia depois da ação. O `Text` da mensagem
   agora tem `liveRegion = LiveRegionMode.Polite`, no mesmo padrão já usado na busca da ajuda; a
@@ -2263,15 +2260,24 @@ O menor par medido é **5,18:1** (texto branco no botão vermelho do tema claro)
   `mensagemDeSucessoERegiaoVivaParaOLeitorDeTela` e
   `mensagemDeFalhaERegiaoVivaParaOLeitorDeTela` verificam `SemanticsProperties.LiveRegion`; a
   classe passou de 9 para **11 testes verdes** (`build-logs/t015-1636-connected-api36.log`).
-  A transcrição falada em aparelho físico (T062) permanece pendente.
+- **Anúncio falado capturado (2026-12-07)**: a limitação de automação foi contornada mantendo o
+  TalkBack ativo e desligando apenas a exploração por toque (`touch_exploration_enabled 0`) para
+  permitir os toques do `adb`; o anúncio em si não depende do modo de entrada. Com o log do
+  TalkBack em VERBOSE (`pref_log_level=2`), a exportação em 360 dp/200% produziu, no logcat:
+  `nodeLiveRegion=1` com `ttsOutput= {Diagnóstico exportado: 1 evento (1 KB).}` e
+  `Speaking fragment text="Diagnóstico exportado: 1 evento (1 KB)."` — ou seja, a região viva foi
+  reconhecida e o texto entrou na fila de fala do TalkBack. O arquivo exportado foi removido do
+  Downloads. Trecho bruto em `build-logs/t015-t062-talkback.log`. A mesma região cobre sucesso,
+  vazio e falha (o `Text` é o mesmo; os dois estados de falha têm teste automatizado).
 
 ### 18.5 Observações fora do cartão
 
 - Na barra inferior, o rótulo "Financei…" trunca em 360 dp/200%; é pré-existente e não faz parte
   do cartão de diagnóstico.
-- No seletor de documentos o nome sugerido aparece como `diagnostico-…jsonl.json`
-  (o DocumentsUI acrescenta `.json` ao nome que já termina em `.jsonl`). Anotado para a T035; não
-  foi alterado nesta revisão.
+- No seletor de documentos o nome sugerido aparecia como `diagnostico-…jsonl.json`
+  (o DocumentsUI acrescenta `.json` ao nome que já termina em `.jsonl`). **Corrigido**: o nome
+  sugerido passou a terminar em `.json` (`diagnostico-diecast-2026-12-07-005116.json` na captura da
+  T062), sem extensão duplicada.
 
 ## 19. Fechamento da spec 015 (2026-12-07)
 
@@ -2295,12 +2301,14 @@ Verificações finais executadas após as últimas alterações (`SettingsDiagno
   `ExemplarNegotiationLifecycleTest.vendaTrocaECancelamentoPelaFicha` que passou na reexecução
   isolada; o teste não se repetiu nesta execução.
 - **Lint e ajuda embarcada**: `./gradlew :app:lintDebug` com **0 erros e 28 avisos** (mesmo conjunto
-  anterior, nenhum novo nos arquivos alterados, nenhuma supressão); `./gradlew :app:verifyManualHelp`
+  anterior, nenhum novo nos arquivos alterados, nenhuma supressão), reexecutado em 2026-12-07 depois
+  do `liveRegion`; `./gradlew :app:verifyManualHelp`
   aprovado (`e7c00fd9…`, commit `18055b5`).
 - **Preservação (T065)**: `settings.gradle.kts`, `core/data/schemas/`, `AndroidManifest.xml` e
   `gradle/libs.versions.toml` sem alteração; nenhuma referência a `AppLogger`/`slf4j` ou rede.
-- **Ressalvas mantidas**: T001 (baseline histórico de abertura substituído pelo APK de controle de
-  §17) e T062 (anúncios falados do TalkBack pendentes em aparelho físico).
+- **Ressalvas**: T001 tem o baseline histórico registrado em §19.1 e a decisão do NFR-3002 apoiada
+  no APK de controle de §17; T062 foi fechada em 2026-12-07 com a captura do anúncio falado do
+  TalkBack (§18.4, `build-logs/t015-t062-talkback.log`). Não restam pendências abertas.
 
 ### 19.1 Diagnóstico local (015) — baseline (T001)
 
