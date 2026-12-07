@@ -2322,3 +2322,194 @@ AVD `hw_test` (**API 36**, `1080×2340 @ 440 dpi`):
   - Execução 2: `TotalTime: 2445 ms` (`WaitTime: 2447 ms`)
   - Execução 3: `TotalTime: 2245 ms` (`WaitTime: 2267 ms`)
   - **Mediana**: **2.445 ms**.
+
+## Baseline da Etapa 0 — 2026-12-07 02:06 (-03:00)
+
+**Identificador**: `016-2026-12-07-020547`
+**Commit medido**: `0cfd1faee9757fd23c893e94779e97cb29312f20`
+**Commit do relatório**: pendente (será registrado no commit documental seguinte)
+**Branch**: `main`
+**Árvore no momento da medição**: LIMPA — **Status**: DEFINITIVO
+**Execução**: 02:06:36–02:07:41 (-03:00), em uma sessão; a pasta `specs/016-baseline-verificavel/` foi guardada em `git stash -u` durante a medição e restaurada depois.
+
+### Ambiente
+
+| Campo | Valor |
+|---|---|
+| SO | Linux 7.2.15-76070215-generic x86_64 |
+| JDK | OpenJDK 17.0.21.1 (Temurin 17.0.21.1+2), via `JAVA_HOME=.tools/jdk-17` |
+| Gradle | 8.11.1 (wrapper), JVM do Gradle 17.0.21.1 |
+| SDK | `/home/wellington/IA/app_hotwhells/.tools/android-sdk` (`sdk.dir`) |
+| Plataformas | android-36 |
+| Build-tools | 35.0.0, 36.0.0 |
+
+### Etapas
+
+| Etapa | Comando | Resultado | Duração | Log / SHA-256 |
+|---|---|---|---|---|
+| assembleDebug | `./gradlew :app:assembleDebug` | SUCESSO (exit 0) | 12 s | `build-logs/016-20261207-020547-assembleDebug.log` · `a25e90b6…410c` |
+| lintDebug | `./gradlew :app:lintDebug` | SUCESSO (exit 0) | 3 s | `build-logs/016-20261207-020547-lintDebug.log` · `2226ed53…39ba` |
+| core:domain:test | `./gradlew :core:domain:test` | SUCESSO (exit 0) | 2 s | `build-logs/016-20261207-020547-core-domain-test.log` · `f3834b55…5986` |
+| core:data:testDebugUnitTest | `./gradlew :core:data:testDebugUnitTest` | SUCESSO (exit 0) | 2 s | `build-logs/016-20261207-020547-core-data-test.log` · `f184421e…1e70` |
+| core:ui:testDebugUnitTest | `./gradlew :core:ui:testDebugUnitTest` | SEM_TESTES (NO-SOURCE, exit 0) | 2 s | `build-logs/016-20261207-020547-core-ui-test.log` · `e5462ff2…7c76` |
+| app:testDebugUnitTest | `./gradlew :app:testDebugUnitTest` | FALHA (exit 1; 258 testes, 1 falhou) | 44 s | `build-logs/016-20261207-020547-app-test.log` · `94f47bbd…9b26` |
+
+### Testes
+
+| Módulo | Classes | Executados | Aprovados | Falhos | Ignorados | Duração |
+|---|---|---|---|---|---|---|
+| core:domain | 13 | 82 | 82 | 0 | 0 | 2,943 s |
+| core:data | 50 | 325 | 325 | 0 | 0 | 46,091 s |
+| core:ui | 0 | 0 | 0 | 0 | 0 | — (NO-SOURCE) |
+| app | 43 | 258 | 257 | 1 | 0 | 28,000 s |
+| **Total** | **106** | **665** | **664** | **1** | **0** | **77,034 s** |
+
+Invariante conferida: `664 + 1 + 0 = 665`.
+
+### Lint
+
+**0 erros, 28 avisos**; 16 pares `(regra, arquivo)` distintos. Linha é informativa; não entra na comparação.
+
+| Regra | Arquivo |
+|---|---|
+| ChromeOsAbiSupport | `app/build.gradle.kts` |
+| ComposableNaming | `app/src/androidTest/java/br/com/diecastcollector/appearance/AppearanceSettingsTest.kt` |
+| ExifInterface | `core/data/src/main/kotlin/br/com/diecastcollector/data/storage/ImageOrientation.kt` |
+| IconLauncherShape | `app/src/main/res/mipmap-hdpi/ic_launcher.png` |
+| IconLauncherShape | `app/src/main/res/mipmap-mdpi/ic_launcher.png` |
+| IconLauncherShape | `app/src/main/res/mipmap-xhdpi/ic_launcher.png` |
+| IconLauncherShape | `app/src/main/res/mipmap-xxhdpi/ic_launcher.png` |
+| IconLauncherShape | `app/src/main/res/mipmap-xxxhdpi/ic_launcher.png` |
+| IconXmlAndPng | `app/src/main/res/mipmap-xxxhdpi/ic_launcher.png` |
+| ModifierParameter | `app/src/main/java/br/com/diecastcollector/feature/catalog/ModelDetailScreen.kt` |
+| ModifierParameter | `app/src/main/java/br/com/diecastcollector/feature/help/HelpTopicScreen.kt` |
+| ModifierParameter | `app/src/main/java/br/com/diecastcollector/feature/recognition/BarcodeScanScreen.kt` |
+| ModifierParameter | `app/src/main/java/br/com/diecastcollector/feature/settings/SettingsScreen.kt` |
+| PluralsCandidate | `app/src/main/res/values/strings.xml` |
+| UnusedResources | `app/src/main/res/values/strings.xml` |
+| UseKtx | `core/data/src/main/kotlin/br/com/diecastcollector/data/storage/PhotoProcessor.kt` |
+
+### Falhas nomeadas
+
+| Módulo | Classe | Método/iteração | Mensagem | Classificação | Referência |
+|---|---|---|---|---|---|
+| app | `br.com.diecastcollector.feature.help.ManualStampTest` | `carimbo aponta para o commit atual` | `expected: 0cfd1fa` / `but was : 18055b5` | **NOVA** | — (não está em T501) |
+
+**T501 (27/11)**: as 4 falhas registradas (3 × `DataControlRepositoryTest`, 1 × `RestorePerformanceTest`) **NÃO REPRODUZIDAS** nesta execução — `core:data` fechou **325/325** (0 falhas). O estado atual é declarado, não apagado do histórico.
+
+### Divergência documental (AF-15)
+
+| Fonte | Declarado | Medido em 2026-12-07 | Observação |
+|---|---|---|---|
+| `README.md` (verificação de 2026-11-18) | 118 testes unitários, 32 instrumentados, 0 erros e 6 avisos | 665 testes unitários (core:domain 82 + core:data 325 + app 258), 0 instrumentados nesta etapa, 0 erros e 28 avisos | Números antigos; instrumentados não medidos aqui por escopo |
+| `docs/avaliacao-app.md` (análise de 2026-11-28) | Lista de pontos fracos e melhorias (ex.: `PhotoCapture` na main thread, OCR sem fluxo) | Vários itens já corrigidos por specs posteriores; o documento não tem contagem numérica para comparar | Atualização editorial é da Etapa 8 |
+
+### Artefatos
+
+| Caminho | Tipo | Bytes | SHA-256 |
+|---|---|---|---|
+| `app/build/outputs/apk/debug/app-debug.apk` | APK | 96.072.562 | `440205697d76b600817471d66a94ebc3837525a422b6871813aa33aa54a62ae2` |
+| `build-logs/016-20261207-020547-assembleDebug.log` | LOG_BUILD | 5.625 | `a25e90b6da1ce089d47a5385da750f4729000446b6723dc826d936111349410c` |
+| `build-logs/016-20261207-020547-lintDebug.log` | LOG_LINT | 7.543 | `2226ed53f7fa9c9fb1c4306cd716c329902bd8ee9ab76695b02876c457db39ba` |
+| `build-logs/016-20261207-020547-core-domain-test.log` | LOG_TEST | 701 | `f3834b55ba491dd8cefac22093340a68f963465743d9b5cc0833ec80b2835986` |
+| `build-logs/016-20261207-020547-core-data-test.log` | LOG_TEST | 2.918 | `f184421e5526a4c2230a89a566c6e73f156aa828a1a4660424c3fb55affd1e70` |
+| `build-logs/016-20261207-020547-core-ui-test.log` | LOG_TEST | 1.258 | `e5462ff233857200bfdc51ac14ae6528ea2fa42ff261f984bba06a6622847c76` |
+| `build-logs/016-20261207-020547-app-test.log` | LOG_TEST | 5.611 | `94f47bbd54472b2672cfd1bc452b3779f6d0da2c50dfc02549d4e3b015e49b26` |
+
+### Limitações e não executados
+
+- **Testes instrumentados, de aparelho e benchmark** estão fora do escopo da Etapa 0; não foram medidos.
+- **core:ui** não tem testes unitários (`NO-SOURCE`); registrado como `SEM_TESTES`, não como falha.
+- **Durações locais** incluem cache/daemon e não são metas de desempenho (V.8/V.9).
+- **`reportCommit`** está pendente neste commit; será preenchido no commit documental seguinte, conforme o contrato.
+- **T501**: as 4 falhas não se reproduziram; não é possível afirmar qual mudança as corrigiu.
+- **Falha nova**: `ManualStampTest` compara o carimbo do manual (`18055b5`) com o HEAD (`0cfd1fa`); falha porque o HEAD avançou depois da geração do manual. Não foi corrigida nesta etapa (fora de escopo).
+- O APK foi reempacotado no commit medido (`packageDebug` executado); não houve mudança de código nesta etapa.
+
+**Checkpoint US1**: relatório completo preenchido; a falha nova e a não reprodução de T501 estão explícitas.
+
+## Baseline da Etapa 0 — 2026-12-07 02:16 (-03:00)
+
+**Identificador**: `016-2026-12-07-021618`
+**Commit medido**: `0cfd1faee9757fd23c893e94779e97cb29312f20` (mesmo da execução anterior)
+**Commit do relatório**: pendente
+**Branch**: `main`
+**Árvore no momento da medição**: LIMPA — **Status**: DEFINITIVO
+**Execução**: 02:16:31–02:17:30 (-03:00), em uma sessão; testes rodados com `--no-build-cache` para não reutilizar resultados da primeira execução.
+
+### Ambiente
+
+Idêntico à execução `016-2026-12-07-020547`: Linux 7.2.15 x86_64, JDK 17.0.21.1 (Temurin), Gradle 8.11.1, SDK `android-36`, build-tools 35.0.0/36.0.0.
+
+### Etapas
+
+| Etapa | Comando | Resultado | Duração | Log / SHA-256 |
+|---|---|---|---|---|
+| assembleDebug | `./gradlew :app:assembleDebug` | SUCESSO (exit 0) | 3 s | `build-logs/016-20261207-021618-assembleDebug.log` · `db24a4c4…c1e4` |
+| lintDebug | `./gradlew :app:lintDebug` | SUCESSO (exit 0) | 2 s | `build-logs/016-20261207-021618-lintDebug.log` · `39bc5575…4cd7` |
+| core:domain:test | `./gradlew :core:domain:test --no-build-cache` | SUCESSO (exit 0) | 2 s | `build-logs/016-20261207-021618-core-domain-test.log` · `0d87e076…6a27` |
+| core:data:testDebugUnitTest | `./gradlew :core:data:testDebugUnitTest --no-build-cache` | SUCESSO (exit 0) | 25 s | `build-logs/016-20261207-021618-core-data-test.log` · `d681ea0a…85ae` |
+| core:ui:testDebugUnitTest | `./gradlew :core:ui:testDebugUnitTest --no-build-cache` | SEM_TESTES (NO-SOURCE, exit 0) | 1 s | `build-logs/016-20261207-021618-core-ui-test.log` · `d0eddac0…a191` |
+| app:testDebugUnitTest | `./gradlew :app:testDebugUnitTest --no-build-cache` | FALHA (exit 1; 258 testes, 1 falhou) | 26 s | `build-logs/016-20261207-021618-app-test.log` · `8d256a38…b090` |
+
+### Testes
+
+| Módulo | Classes | Executados | Aprovados | Falhos | Ignorados | Duração |
+|---|---|---|---|---|---|---|
+| core:domain | 13 | 82 | 82 | 0 | 0 | 0,367 s |
+| core:data | 50 | 325 | 325 | 0 | 0 | 22,832 s |
+| core:ui | 0 | 0 | 0 | 0 | 0 | — (NO-SOURCE) |
+| app | 43 | 258 | 257 | 1 | 0 | 16,242 s |
+| **Total** | **106** | **665** | **664** | **1** | **0** | **39,441 s** |
+
+Invariante conferida: `664 + 1 + 0 = 665`.
+
+### Lint
+
+**0 erros, 28 avisos**; conjunto de 16 pares `(regra, arquivo)` **idêntico** ao da execução `016-2026-12-07-020547` — nenhum par novo ou removido. A lista completa está na subseção anterior.
+
+### Falhas nomeadas
+
+| Módulo | Classe | Método/iteração | Mensagem | Classificação | Referência |
+|---|---|---|---|---|---|
+| app | `br.com.diecastcollector.feature.help.ManualStampTest` | `carimbo aponta para o commit atual` | `expected: 0cfd1fa` / `but was : 18055b5` | **NOVA** (mesma da execução anterior) | — |
+
+**T501**: continua **não reproduzida** — `core:data` 325/325, 0 falhas.
+
+### Divergência documental (AF-15)
+
+Idêntica à execução anterior: README declara 118 unitários/32 instrumentados/6 avisos; medido **665 unitários/0 instrumentados (fora do escopo)/28 avisos**.
+
+### Artefatos
+
+| Caminho | Tipo | Bytes | SHA-256 |
+|---|---|---|---|
+| `app/build/outputs/apk/debug/app-debug.apk` | APK | 96.072.562 | `440205697d76b600817471d66a94ebc3837525a422b6871813aa33aa54a62ae2` |
+| `build-logs/016-20261207-021618-assembleDebug.log` | LOG_BUILD | 5.700 | `db24a4c4e43069a63053965825e9e0a96f09cdbd3b65e23cfe92d5f033d4c1e4` |
+| `build-logs/016-20261207-021618-lintDebug.log` | LOG_LINT | 7.532 | `39bc55758d7f3d9826e265776ad0b7a3efe18dc6a44676d7c831d8c1dd5c4cd7` |
+| `build-logs/016-20261207-021618-core-domain-test.log` | LOG_TEST | 625 | `0d87e07630b5daa34c7b17d0da155dd9d9e02d9715f57822c3b3c81284c86a27` |
+| `build-logs/016-20261207-021618-core-data-test.log` | LOG_TEST | 2.832 | `d681ea0a2e02ac3e65697287bbc9f9c3d644c53858222d662a24a31d192985ae` |
+| `build-logs/016-20261207-021618-core-ui-test.log` | LOG_TEST | 1.189 | `d0eddac07210a71500145062fa156680b5cc77c54772dbe25739465cdc95a191` |
+| `build-logs/016-20261207-021618-app-test.log` | LOG_TEST | 5.563 | `8d256a38a27da6519a6d3cf6c2ce36045793286f913f0a59aa38cf145d86b090` |
+
+### Comparação entre execuções (T020)
+
+| Item | Execução 1 (`…020547`) | Execução 2 (`…021618`) | Divergência |
+|---|---|---|---|
+| Testes executados | 665 | 665 | 0 |
+| Aprovados | 664 | 664 | 0 |
+| Falhos | 1 | 1 | 0 |
+| Ignorados | 0 | 0 | 0 |
+| Conjunto de falhas | `ManualStampTest.carimbo aponta para o commit atual` | idêntico | 0 |
+| Lint | 0 erros / 28 avisos / 16 pares | idêntico | 0 |
+| APK SHA-256 | `44020569…a62ae2` | idêntico | 0 |
+
+**Resultado**: **zero divergência** nas contagens, no conjunto de falhas e no lint. As durações variam (cache/daemon) e não são comparadas. A primeira execução reutilizou resultados de cache em `core:data`; a segunda forçou `--no-build-cache` e produziu o mesmo veredito, o que sustenta a reprodutibilidade.
+
+**Prova de classificação (T021)**: em um worktree descartável de `HEAD`, a asserção `PhotoEdit.NONE.isNeutral` foi invertida; `PhotoEditTest > edicao padrao e neutra` falhou e foi classificada como **NOVA**, pois `module + className + method` não existe no baseline. O worktree e a alteração foram descartados; log em `build-logs/016-t021-worktree.log`.
+
+### Limitações e não executados
+
+- Mesmas limitações da execução anterior (instrumentados/aparelho fora do escopo; `core:ui` sem testes; durações não são metas).
+- `reportCommit` continua pendente até o commit documental seguinte.
+- A falha de `ManualStampTest` é determinística neste commit e permanece sem correção (fora de escopo).
