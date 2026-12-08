@@ -1,6 +1,9 @@
 package br.com.diecastcollector.feature.settings
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -33,8 +36,8 @@ public class SettingsScreenTest {
             }
         }
 
-        // Ajustes rolam: “Sobre” e “Privacidade” ficam depois dos cartões de aparência,
-        // localização, backup, relatórios, importação e dados. Rolar é o gesto do usuário.
+        // Ajustes rolam: “Sobre o app” e “Política de privacidade” ficam no último grupo
+        // (Ajuda, privacidade e informações). Rolar é o gesto do usuário.
         composeRule.onNodeWithText("Sobre o app").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Política de privacidade").performScrollTo().assertIsDisplayed()
 
@@ -69,7 +72,11 @@ public class SettingsScreenTest {
         composeRule.onNodeWithText("A cada 30 dias · nenhum backup").assertIsDisplayed()
 
         composeRule.onNodeWithText("Lembrete de backup").performClick()
-        composeRule.onNodeWithText("Nenhum backup feito ainda.").assertIsDisplayed()
+        // O aviso de backup (spec 017) também mostra “Nenhum backup feito ainda.” na tela;
+        // a asserção pertence ao diálogo, não ao cartão de aviso.
+        composeRule
+            .onNode(hasText("Nenhum backup feito ainda.") and hasAnyAncestor(isDialog()))
+            .assertIsDisplayed()
         composeRule
             .onNodeWithText("Sem backup, a coleção existe só neste aparelho.")
             .assertIsDisplayed()
@@ -103,7 +110,11 @@ public class SettingsScreenTest {
         composeRule.onNodeWithText("A cada 30 dias · atrasado").assertIsDisplayed()
 
         composeRule.onNodeWithText("Lembrete de backup").performClick()
-        composeRule.onNodeWithText("Último backup em ", substring = true).assertIsDisplayed()
+        composeRule
+            .onNode(
+                hasText("Último backup em ", substring = true) and hasAnyAncestor(isDialog()),
+            )
+            .assertIsDisplayed()
         composeRule
             .onNodeWithText("Último backup há 40 dias — a coleção está só neste aparelho.")
             .assertIsDisplayed()

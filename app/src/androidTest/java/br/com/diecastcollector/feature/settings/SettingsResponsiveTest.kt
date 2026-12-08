@@ -104,6 +104,60 @@ class SettingsResponsiveTest {
         assertWidths(title = "Privacidade") { PrivacyPolicyScreen(onBack = {}) }
     }
 
+    /**
+     * Spec 018, T014 (FR-014, FR-018, SC-006): em paisagem compacta (640×360 dp) e fonte a
+     * 200%, os quatro grupos continuam presentes, nada passa da largura e os cartões mantêm
+     * alvo de pelo menos 48 dp.
+     */
+    @Test
+    fun ajustesAgrupaEmPaisagemCompactaComFonteAmpliada() {
+        composeRule.setContent {
+            DiecastTheme {
+                WindowSizeFrame(width = 640.dp, height = 360.dp, fontScale = 2f) {
+                    SettingsScreen(onAbout = {}, onPrivacy = {})
+                }
+            }
+        }
+
+        val frame = composeRule.onNodeWithTag(WindowSizeFrameTags.FRAME)
+            .getUnclippedBoundsInRoot()
+        val titulos = listOf(
+            "Dados e backup",
+            "Organização da coleção",
+            "Importação e relatórios",
+            "Ajuda, privacidade e informações",
+            "Backup e restauração",
+            "Localizações",
+            "Importar planilha",
+            "Relatórios",
+            "Sobre o app",
+        )
+
+        titulos.forEach { titulo ->
+            val node = composeRule.onNodeWithText(titulo)
+            node.assertExists()
+            val bounds = node.getUnclippedBoundsInRoot()
+            assertTrue(
+                "$titulo passou da largura: ${bounds.left}..${bounds.right}, moldura ${frame.left}..${frame.right}",
+                bounds.left.value >= frame.left.value - 1f &&
+                    bounds.right.value <= frame.right.value + 1f,
+            )
+        }
+
+        // FR-014: os cartões continuam com alvo de toque de no mínimo 48 dp.
+        listOf(
+            "Backup e restauração",
+            "Localizações",
+            "Importar planilha",
+            "Relatórios",
+            "Sobre o app",
+        ).forEach { titulo ->
+            val bounds = composeRule.onNodeWithText(titulo).getUnclippedBoundsInRoot()
+            val altura = bounds.bottom - bounds.top
+            assertTrue("$titulo com $altura, abaixo de 48 dp", altura.value >= 48f)
+        }
+    }
+
     /** T362: a ação primária continua visível e tocável em C, M e E. */
     @Test
     fun acoesPrincipaisContinuamVisiveisPorClasse() {

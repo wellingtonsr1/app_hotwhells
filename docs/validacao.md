@@ -2604,3 +2604,34 @@ Resultado: **2/2 testes aprovados**, 0 falhas. Capturas em
 `build/responsive/017/responsive/017-{c,m}-*.png`; XML em
 `build-logs/017-window-api36-results.xml`. Inspeção visual confirmou que os avisos, o
 diálogo, a grade e a nova tentativa não são cortados nem sobrepostos nas duas classes.
+
+### T015/T017 — reorganização de Ajustes (spec 018, 2026-12-08)
+
+Inspeção em emulador `hw_test` (API 36, x86_64, 1080×2340, 440 dpi), app de debug
+`br.com.diecastcollector.debug`, dados de instalação inicial (sem onboarding concluído
+além de “Começar”). Tema claro e escuro obtidos por `cmd uimode night no|yes`; a tela foi
+percorrida até o fim por gesto de rolagem.
+
+| Captura | Conteúdo | Arquivo |
+|---|---|---|
+| Claro, topo | Aparência + “Dados e backup” + aviso “Backup completo pendente” | `docs/validacao-018-ajustes-claro-topo.png` |
+| Claro, fim | Importação/relatórios + Ajuda/privacidade/informações | `docs/validacao-018-ajustes-claro-fim.png` |
+| Escuro, topo | mesma composição, tema escuro | `docs/validacao-018-ajustes-escuro-topo.png` |
+| Escuro, fim | mesma composição, tema escuro | `docs/validacao-018-ajustes-escuro-fim.png` |
+
+Contraste medido nos pixels das capturas (WCAG 2.1, luminância relativa):
+
+| Elemento | Claro | Escuro |
+|---|---|---|
+| Cabeçalho de grupo (`labelLarge`, `onSurfaceVariant`) | 4,74:1 | 16,65:1 |
+| Texto informativo (`bodySmall`, `onSurfaceVariant`) | 4,74:1 | 16,65:1 |
+
+Os quatro grupos aparecem na ordem da spec nos dois temas, sem corte, sobreposição ou
+rolagem horizontal; os cabeçalhos são visualmente distintos dos cartões e não têm forma de
+botão. Nenhum cartão sumiu em relação à tela anterior.
+
+Travessia por teclado (T017) executada no app real com
+`SettingsKeyboardFocusDeviceTest`: 2/2 aprovados no emulador API 36. Tab percorre
+Aparência → Backup → Lembrete → Dados da coleção → Localizações → Importar planilha →
+Relatórios → Exportar diagnóstico → Ajuda e Manual → Política de privacidade → Sobre o app;
+títulos de seção não recebem foco; fechar o diálogo do lembrete devolve o foco ao cartão.

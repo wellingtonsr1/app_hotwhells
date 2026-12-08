@@ -36,6 +36,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -150,34 +151,19 @@ public fun SettingsScreen(
             }
         // Spec 006, FR-402: seção dentro de Ajustes, sem rota nova. Fica na mesma
         // FormColumn das demais opções, herdando o limite de 720 dp e a rolagem (Spec 005).
+        // Spec 018, FR-011: Aparência fica isolada no topo, sem título de seção.
         AppearanceSection(
             appearance = appearance,
             onAppearanceChange = onAppearanceChange,
             writeFailed = appearanceWriteFailed,
         )
-        DiagnosticsSection(
-            state = diagnostics,
-            onExport = onExportDiagnostics,
-        )
-        // Spec 017, FR-004: o aviso fica visível na própria tela, não só dentro do
-        // diálogo do lembrete. Intervalo 0 (lembrete desligado) suprime o aviso.
-        reminder?.let { current ->
-            BackupWarningCard(
-                reminder = current,
-                onCreateBackup = onBackup,
-                now = now,
-            )
-        }
-        PhotoMissingCard(
-            integrity = photoIntegrity,
-            onRestoreBackup = onBackup,
-        )
-        // Spec 012, FR-1001: a central de ajuda é uma opção de Ajustes, não uma sexta aba
-        // (D-01). Mesma forma dos demais cartões, com alvo de 48 dp herdado do Card.
+
+        // Spec 018, FR-002/FR-003: grupo Dados e backup, nesta ordem.
+        SettingsSectionHeader(stringResource(R.string.settings_group_data_backup))
         SettingsRow(
-            title = stringResource(R.string.help_entry_title),
-            subtitle = stringResource(R.string.help_entry_subtitle),
-            onClick = onHelp,
+            title = stringResource(R.string.settings_backup),
+            subtitle = stringResource(R.string.settings_backup_subtitle),
+            onClick = onBackup,
         )
         if (reminder != null) {
             val overdue = reminder.isOverdue(now)
@@ -193,44 +179,75 @@ public fun SettingsScreen(
             )
         }
         SettingsRow(
+            title = stringResource(R.string.settings_data_control),
+            subtitle = stringResource(R.string.settings_data_control_subtitle),
+            onClick = onDataControl,
+        )
+        // Spec 017, FR-004 / spec 018, FR-012: avisos condicionais depois dos três
+        // cartões e antes do texto informativo. Intervalo 0 suprime o aviso.
+        reminder?.let { current ->
+            BackupWarningCard(
+                reminder = current,
+                onCreateBackup = onBackup,
+                now = now,
+            )
+        }
+        PhotoMissingCard(
+            integrity = photoIntegrity,
+            onRestoreBackup = onBackup,
+        )
+        // Spec 018, FR-004/FR-005: texto informativo integral, não interativo, como fecho
+        // do grupo Dados e backup.
+        Text(
+            text = stringResource(R.string.backup_promise_shared),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        // Spec 018, FR-006: grupo Organização da coleção.
+        SettingsSectionHeader(stringResource(R.string.settings_group_collection))
+        SettingsRow(
             title = stringResource(R.string.locations_open),
             subtitle = stringResource(R.string.locations_open_subtitle),
             onClick = onLocations,
         )
-        SettingsRow(
-            title = stringResource(R.string.settings_backup),
-            subtitle = stringResource(R.string.settings_backup_subtitle),
-            onClick = onBackup,
-        )
-        SettingsRow(
-            title = stringResource(R.string.reports_open),
-            subtitle = stringResource(R.string.reports_open_subtitle),
-            onClick = onReports,
-        )
+
+        // Spec 018, FR-007: Importar planilha antes de Relatórios.
+        SettingsSectionHeader(stringResource(R.string.settings_group_import_reports))
         SettingsRow(
             title = stringResource(R.string.import_open),
             subtitle = stringResource(R.string.import_open_subtitle),
             onClick = onImport,
         )
         SettingsRow(
-            title = stringResource(R.string.settings_data_control),
-            subtitle = stringResource(R.string.settings_data_control_subtitle),
-            onClick = onDataControl,
+            title = stringResource(R.string.reports_open),
+            subtitle = stringResource(R.string.reports_open_subtitle),
+            onClick = onReports,
         )
+
+        // Spec 018, FR-008/FR-011: Diagnóstico → Ajuda e Manual → Política de
+        // privacidade → Sobre o app.
+        SettingsSectionHeader(stringResource(R.string.settings_group_help_privacy))
+        DiagnosticsSection(
+            state = diagnostics,
+            onExport = onExportDiagnostics,
+        )
+        // Spec 012, FR-1001: a central de ajuda é uma opção de Ajustes, não uma sexta aba
+        // (D-01). Mesma forma dos demais cartões, com alvo de 48 dp herdado do Card.
         SettingsRow(
-            title = stringResource(R.string.settings_about),
-            subtitle = stringResource(R.string.settings_about_subtitle),
-            onClick = onAbout,
+            title = stringResource(R.string.help_entry_title),
+            subtitle = stringResource(R.string.help_entry_subtitle),
+            onClick = onHelp,
         )
         SettingsRow(
             title = stringResource(R.string.settings_privacy),
             subtitle = stringResource(R.string.settings_privacy_subtitle),
             onClick = onPrivacy,
         )
-        Text(
-            text = stringResource(R.string.backup_promise_shared),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        SettingsRow(
+            title = stringResource(R.string.settings_about),
+            subtitle = stringResource(R.string.settings_about_subtitle),
+            onClick = onAbout,
         )
     }
     }
@@ -502,6 +519,25 @@ private fun reminderSummary(reminder: BackupReminder, overdue: Boolean): String 
         else -> stringResource(R.string.settings_backup_reminder_status_ok)
     }
     return "$interval · $status"
+}
+
+/**
+ * Cabeçalho de grupo da tela Ajustes (spec 018, FR-009).
+ *
+ * Texto discreto, não interativo e anunciado como cabeçalho pelo leitor de tela. Fica
+ * abaixo do título do cartão na hierarquia tipográfica e nunca vira `Card`.
+ */
+@Composable
+private fun SettingsSectionHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .semantics { heading() },
+    )
 }
 
 @Composable
