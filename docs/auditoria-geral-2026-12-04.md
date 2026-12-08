@@ -421,7 +421,7 @@ AF-15 (documentação), `-dontwarn`.
 
 ## 17. Plano de evolução por etapas
 
-### Etapa 0 — Baseline verificável (bloqueante para as demais)
+### Etapa 0 — Baseline verificável (bloqueante para as demais) ---> OK
 
 - **Objetivo:** registrar build/lint/testes atuais. **Problemas:** AF-15 (status divergente). **Módulos:** todos. **Benefícios:** toda correção passa a ter "antes/depois". **Dependências:** JDK 17 + SDK 36. **Riscos:** falhas pré-existentes (T501). **Esforço:** P. **Testes:** `assembleDebug`, `lint`, `:core:*:test`, `:app:testDebugUnitTest`; guardar log. **Conclusão:** relatório com hashes, data, contagens e falhas nomeadas.
 
