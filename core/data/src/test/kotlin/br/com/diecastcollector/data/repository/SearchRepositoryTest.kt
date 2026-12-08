@@ -233,7 +233,7 @@ public class SearchRepositoryTest {
         database.locationDao().insert(
             LocationEntity("l3", "Prateleira", "Prateleira 3", "l1", null, 0, 0),
         )
-        database.exemplarDao().setLocation("e1", "l3", 0)
+        database.exemplarDao().setLocation("e1", "l3", 0, expectedVersion = 0L)
 
         val byRack = repository.observeResults(
             SearchFilters(locationIds = setOf("l1")),

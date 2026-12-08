@@ -101,7 +101,10 @@ public class FinancialRepositoryTest {
         acquisitionRepository.save(acquisition(keptId, "a1", price = 5000)).getOrThrow()
         acquisitionRepository.save(acquisition(archivedId, "a2", price = 3000)).getOrThrow()
 
-        exemplarRepository.archive(archivedId).getOrThrow()
+        exemplarRepository.archive(
+            id = archivedId,
+            expectedRowVersion = database.exemplarDao().findById(archivedId)!!.rowVersion,
+        ).getOrThrow()
 
         assertThat(acquisitionRepository.observeTotalInvested().first()).isEqualTo(5000L)
     }

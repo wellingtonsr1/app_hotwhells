@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Star
@@ -213,17 +214,23 @@ private fun PhotoViewerDialog(
                 modifier = Modifier.fillMaxSize(),
             ) { page ->
                 val tile = photos[page]
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(tile.source)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = stringResource(tile.angle.labelRes()),
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(12.dp),
-                )
+                var failed by remember(tile.source) { mutableStateOf(false) }
+                if (failed) {
+                    MissingPhotoPlaceholder(modifier = Modifier.fillMaxSize())
+                } else {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(tile.source)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = stringResource(tile.angle.labelRes()),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp),
+                        onError = { failed = true },
+                    )
+                }
             }
 
             val current = photos.getOrNull(pagerState.currentPage)
@@ -257,6 +264,28 @@ private fun PhotoViewerDialog(
     }
 }
 
+/** Marcador de foto ausente: recuperável pelo backup manual, nunca "sem foto". */
+@Composable
+private fun MissingPhotoPlaceholder(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.BrokenImage,
+            contentDescription = stringResource(R.string.photo_missing_description),
+            tint = MaterialTheme.colorScheme.error,
+            modifier = Modifier.size(32.dp),
+        )
+        Text(
+            text = stringResource(R.string.photo_missing),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+}
+
 @Composable
 private fun PhotoItemCard(
     tile: PhotoTile,
@@ -267,6 +296,7 @@ private fun PhotoItemCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    var failed by remember(tile.source) { mutableStateOf(false) }
 
     Card(
         modifier = modifier
@@ -281,15 +311,22 @@ private fun PhotoItemCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(tile.source)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = stringResource(tile.angle.labelRes()),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
+            if (failed) {
+                // Referência sem arquivo: marcador próprio, distinto de "sem foto"
+                // (spec 017, FR-007/FR-008).
+                MissingPhotoPlaceholder(modifier = Modifier.fillMaxSize())
+            } else {
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(tile.source)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = stringResource(tile.angle.labelRes()),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                    onError = { failed = true },
+                )
+            }
 
             // Badge do ângulo
             Surface(

@@ -125,7 +125,7 @@ internal fun BackupContent(
             style = MaterialTheme.typography.bodyMedium,
         )
         Text(
-            text = stringResource(R.string.backup_auto_note),
+            text = stringResource(R.string.backup_promise_shared),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

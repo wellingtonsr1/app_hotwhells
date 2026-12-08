@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import br.com.diecastcollector.appearance.AppearancePreferences
 import br.com.diecastcollector.data.diagnostics.DiagnosticsRepository
 import br.com.diecastcollector.data.diagnostics.DiagnosticsSummary
+import br.com.diecastcollector.domain.model.PhotoIntegrity
+import br.com.diecastcollector.domain.repository.PhotoIntegrityRepository
 import br.com.diecastcollector.data.diagnostics.ExportFailure
 import br.com.diecastcollector.data.diagnostics.ExportResult
 import br.com.diecastcollector.ui.theme.ThemeMode
@@ -38,7 +40,16 @@ public class SettingsViewModel @Inject constructor(
     private val appearancePreferences: AppearancePreferences,
     @ApplicationContext private val context: Context,
     private val diagnosticsRepository: DiagnosticsRepository,
+    private val photoIntegrityRepository: PhotoIntegrityRepository,
 ) : ViewModel() {
+
+    private val _photoIntegrity = MutableStateFlow(PhotoIntegrity())
+
+    /**
+     * Auditoria de fotos do aparelho (spec 017, FR-007): restauração sem imagens aparece
+     * como ausência recuperável, com contagem, em vez de silêncio.
+     */
+    public val photoIntegrity: StateFlow<PhotoIntegrity> = _photoIntegrity.asStateFlow()
 
     public val reminder: StateFlow<BackupReminder> = reminderStore.reminder
 
@@ -70,6 +81,14 @@ public class SettingsViewModel @Inject constructor(
 
     init {
         refreshDiagnosticsSummary()
+        refreshPhotoIntegrity()
+    }
+
+    public fun refreshPhotoIntegrity() {
+        viewModelScope.launch {
+            runCatching { photoIntegrityRepository.audit() }
+                .onSuccess { _photoIntegrity.value = it }
+        }
     }
 
     /** Exporta para o destino escolhido no seletor de documentos (SAF). */

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import br.com.diecastcollector.feature.settings.BackupReminder
+import br.com.diecastcollector.feature.settings.BackupWarningCard
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -61,16 +63,25 @@ public object DashboardTags {
 @Composable
 public fun DashboardScreen(
     modifier: Modifier = Modifier,
+    onBackup: () -> Unit = {},
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    DashboardContent(state = state, modifier = modifier)
+    val reminder by viewModel.reminder.collectAsStateWithLifecycle()
+    DashboardContent(
+        state = state,
+        reminder = reminder,
+        onBackup = onBackup,
+        modifier = modifier,
+    )
 }
 
 @Composable
 internal fun DashboardContent(
     state: DashboardUiState,
     modifier: Modifier = Modifier,
+    reminder: BackupReminder? = null,
+    onBackup: () -> Unit = {},
 ) {
     Scaffold(modifier = modifier) { padding ->
         Column(
@@ -93,6 +104,15 @@ internal fun DashboardContent(
                     modifier = Modifier.weight(1f),
                 )
                 HelpTopBarAction()
+            }
+            // Spec 017, FR-004: o colecionador vê no Painel que o backup completo está
+            // pendente, com a data do último e o caminho para gerar o pacote manual.
+            reminder?.let { current ->
+                BackupWarningCard(
+                    reminder = current,
+                    onCreateBackup = onBackup,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
             }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 val bodyModifier = Modifier.fillMaxSize()

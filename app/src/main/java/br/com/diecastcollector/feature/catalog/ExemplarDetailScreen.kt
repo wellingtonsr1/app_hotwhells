@@ -141,6 +141,8 @@ public fun ExemplarDetailScreen(
             onSaveDetails = viewModel::onSaveDetails,
             onMove = viewModel::onMove,
             onArchive = viewModel::onArchive,
+            onReloadConflict = viewModel::reloadAfterConflict,
+            onRetryConflict = viewModel::retryAfterConflict,
             onDelete = viewModel::onDelete,
             onAcquisitionPriceChange = viewModel::onAcquisitionPriceChange,
             onAcquisitionShippingChange = viewModel::onAcquisitionShippingChange,
@@ -188,6 +190,8 @@ internal fun ExemplarDetailContent(
     onMove: () -> Unit,
     onArchive: () -> Unit,
     onDelete: () -> Unit,
+    onReloadConflict: () -> Unit = {},
+    onRetryConflict: () -> Unit = {},
     onAcquisitionPriceChange: (String) -> Unit = {},
     onAcquisitionShippingChange: (String) -> Unit = {},
     onAcquisitionDiscountChange: (String) -> Unit = {},
@@ -755,6 +759,12 @@ internal fun ExemplarDetailContent(
             onCancel = onCancelUniqueWarning,
         )
     }
+    if (state.conflict != null) {
+        ConflictVersionDialog(
+            onReload = onReloadConflict,
+            onRetry = onRetryConflict,
+        )
+    }
     if (showArchiveDialog) {
         ArchiveExemplarDialog(
             onConfirm = {
@@ -912,4 +922,31 @@ private fun ExemplarDetailPreview() {
             onDelete = {},
         )
     }
+}
+
+/**
+ * Conflito de versão (FR-011): a escrita foi recusada porque outra tela já alterou o
+ * exemplar. Recarregar mostra a versão atual; recarregar e repetir reaplica a ação com a
+ * versão vigente, sem o usuário precisar refazer a escolha.
+ */
+@Composable
+private fun ConflictVersionDialog(
+    onReload: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onReload,
+        title = { Text(stringResource(R.string.exemplar_conflict_title)) },
+        text = { Text(stringResource(R.string.exemplar_conflict_message)) },
+        confirmButton = {
+            TextButton(onClick = onRetry) {
+                Text(stringResource(R.string.exemplar_conflict_retry))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onReload) {
+                Text(stringResource(R.string.exemplar_conflict_reload))
+            }
+        },
+    )
 }

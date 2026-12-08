@@ -45,6 +45,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Ação recusada por versão desatualizada; define o botão que a tela repete (FR-011). */
+public enum class ExemplarConflictAction { MOVE, ARCHIVE }
+
 /**
  * Estado da edição de um exemplar.
  *
@@ -76,6 +79,12 @@ public data class ExemplarDetailUiState(
     val notFound: Boolean = false,
     val message: UiMessage? = null,
     val finished: Boolean = false,
+
+    /**
+     * Escrita recusada porque o exemplar mudou em outra tela (FR-011). Enquanto houver
+     * conflito, mover/arquivar não repetem às cegas: é preciso recarregar antes.
+     */
+    val conflict: ExemplarConflictAction? = null,
 
     // Aquisição (FR-074–FR-076): editável aqui, uma linha por exemplar.
     val acquisition: Acquisition? = null,
@@ -142,6 +151,7 @@ public class ExemplarDetailViewModel @Inject constructor(
             valuationDate = today,
         ),
     )
+
     public val state: StateFlow<ExemplarDetailUiState> = _state.asStateFlow()
 
     init {
@@ -663,6 +673,7 @@ public class ExemplarDetailViewModel @Inject constructor(
     public fun onMove() {
         val current = _state.value
         if (current.saving || current.loading || current.notFound) return
+        if (current.conflict != null) return
         if (current.targetLocationId == current.currentLocationId && current.moveNote.isBlank()) {
             _state.update {
                 it.copy(message = UiMessage(R.string.exemplar_move_note_required))
@@ -675,6 +686,7 @@ public class ExemplarDetailViewModel @Inject constructor(
             val result = exemplarRepository.move(
                 id = exemplarId,
                 toLocationId = current.targetLocationId,
+                expectedRowVersion = current.rowVersion,
                 note = current.moveNote.trim().ifBlank { null },
             )
             result.fold(
@@ -689,17 +701,31 @@ public class ExemplarDetailViewModel @Inject constructor(
                     refresh(showLoading = false)
                 },
                 onFailure = { error ->
-                    _state.update { it.copy(saving = false, message = error.toMessage()) }
+                    _state.update {
+                        if (error == DomainError.StaleWrite) {
+                            it.copy(
+                                saving = false,
+                                conflict = ExemplarConflictAction.MOVE,
+                                message = null,
+                            )
+                        } else {
+                            it.copy(saving = false, message = error.toMessage())
+                        }
+                    }
                 },
             )
         }
     }
 
     public fun onArchive() {
-        if (_state.value.saving) return
+        val current = _state.value
+        if (current.saving || current.conflict != null) return
         _state.update { it.copy(saving = true) }
         viewModelScope.launch {
-            exemplarRepository.archive(exemplarId).fold(
+            exemplarRepository.archive(
+                id = exemplarId,
+                expectedRowVersion = current.rowVersion,
+            ).fold(
                 onSuccess = {
                     _state.update {
                         it.copy(
@@ -710,9 +736,51 @@ public class ExemplarDetailViewModel @Inject constructor(
                     }
                 },
                 onFailure = { error ->
-                    _state.update { it.copy(saving = false, message = error.toMessage()) }
+                    _state.update {
+                        if (error == DomainError.StaleWrite) {
+                            it.copy(
+                                saving = false,
+                                conflict = ExemplarConflictAction.ARCHIVE,
+                                message = null,
+                            )
+                        } else {
+                            it.copy(saving = false, message = error.toMessage())
+                        }
+                    }
                 },
             )
+        }
+    }
+
+    /**
+     * Recarrega a versão lida depois de um conflito e libera nova tentativa (FR-011).
+     * Sem conflito pendente não há nada a recarregar.
+     */
+    public fun reloadAfterConflict() {
+        if (_state.value.conflict == null) return
+        _state.update { it.copy(conflict = null) }
+        refresh(showLoading = false)
+    }
+
+    /**
+     * Recarrega e repete a ação recusada, já com a versão vigente (FR-011).
+     * A intenção (destino da movimentação e observação) é preservada pela recarga.
+     */
+    public fun retryAfterConflict() {
+        val action = _state.value.conflict ?: return
+        val intendedTarget = _state.value.targetLocationId
+        val intendedNote = _state.value.moveNote
+        _state.update { it.copy(conflict = null) }
+        viewModelScope.launch {
+            reload(showLoading = false)
+            if (action == ExemplarConflictAction.MOVE) {
+                _state.update {
+                    it.copy(targetLocationId = intendedTarget, moveNote = intendedNote)
+                }
+                onMove()
+            } else {
+                onArchive()
+            }
         }
     }
 
@@ -740,32 +808,34 @@ public class ExemplarDetailViewModel @Inject constructor(
     }
 
     private fun refresh(showLoading: Boolean = true) {
-        viewModelScope.launch {
-            if (showLoading) _state.update { it.copy(loading = true) }
-            val exemplar = exemplarRepository.findById(exemplarId)
-            val dependents = exemplarRepository.dependents(exemplarId)
-            if (exemplar == null) {
-                _state.update { it.copy(loading = false, notFound = true, dependents = dependents) }
-                return@launch
-            }
-            _state.update {
-                it.copy(
-                    internalCode = exemplar.internalCode,
-                    variantId = exemplar.variantId,
-                    status = exemplar.status,
-                    condition = exemplar.condition,
-                    packagingCondition = exemplar.packagingCondition,
-                    notes = exemplar.notes.orEmpty(),
-                    currentLocationId = exemplar.locationId,
-                    targetLocationId = exemplar.locationId,
-                    rowVersion = exemplar.rowVersion,
-                    createdAt = exemplar.createdAt,
-                    updatedAt = exemplar.updatedAt,
-                    dependents = dependents,
-                    loading = false,
-                    notFound = false,
-                )
-            }
+        viewModelScope.launch { reload(showLoading) }
+    }
+
+    private suspend fun reload(showLoading: Boolean = true) {
+        if (showLoading) _state.update { it.copy(loading = true) }
+        val exemplar = exemplarRepository.findById(exemplarId)
+        val dependents = exemplarRepository.dependents(exemplarId)
+        if (exemplar == null) {
+            _state.update { it.copy(loading = false, notFound = true, dependents = dependents) }
+            return
+        }
+        _state.update {
+            it.copy(
+                internalCode = exemplar.internalCode,
+                variantId = exemplar.variantId,
+                status = exemplar.status,
+                condition = exemplar.condition,
+                packagingCondition = exemplar.packagingCondition,
+                notes = exemplar.notes.orEmpty(),
+                currentLocationId = exemplar.locationId,
+                targetLocationId = exemplar.locationId,
+                rowVersion = exemplar.rowVersion,
+                createdAt = exemplar.createdAt,
+                updatedAt = exemplar.updatedAt,
+                dependents = dependents,
+                loading = false,
+                notFound = false,
+            )
         }
     }
 

@@ -183,12 +183,23 @@ public class ExemplarRepositoryImpl @Inject constructor(
         Result.failure(mapError(error))
     }
 
-    override suspend fun move(id: String, toLocationId: String?, note: String?): DomainResult<Unit> = try {
+    override suspend fun move(
+        id: String,
+        toLocationId: String?,
+        expectedRowVersion: Long,
+        note: String?,
+    ): DomainResult<Unit> = try {
         transactionRunner.inTransaction {
             val current = database.exemplarDao().findById(id)
                 ?: throw DomainError.NotFound
             val now = Instant.now(clock)
-            database.exemplarDao().setLocation(id, toLocationId, now.toEpochMilli())
+            val updated = database.exemplarDao().setLocation(
+                id = id,
+                locationId = toLocationId,
+                at = now.toEpochMilli(),
+                expectedVersion = expectedRowVersion,
+            )
+            if (updated == 0) throw DomainError.StaleWrite
             database.movementDao().insert(
                 MovementEntity(
                     id = UUID.randomUUID().toString(),
@@ -246,14 +257,20 @@ public class ExemplarRepositoryImpl @Inject constructor(
     override suspend fun countByVariant(variantId: String): Int =
         database.exemplarDao().countByVariant(variantId)
 
-    override suspend fun archive(id: String): DomainResult<Unit> = try {
+    override suspend fun archive(id: String, expectedRowVersion: Long): DomainResult<Unit> = try {
         transactionRunner.inTransaction {
             val current = database.exemplarDao().findById(id)
                 ?: throw DomainError.NotFound
             if (current.status == ExemplarStatus.ARCHIVED.name) return@inTransaction
 
             val now = Instant.now(clock)
-            database.exemplarDao().setStatus(id, ExemplarStatus.ARCHIVED.name, now.toEpochMilli())
+            val updated = database.exemplarDao().setStatus(
+                id = id,
+                status = ExemplarStatus.ARCHIVED.name,
+                at = now.toEpochMilli(),
+                expectedVersion = expectedRowVersion,
+            )
+            if (updated == 0) throw DomainError.StaleWrite
             auditLogWriter.record(
                 entityType = ENTITY_TYPE,
                 entityId = id,

@@ -73,6 +73,13 @@ internal class FakeExemplarCatalog : ExemplarRepository {
     val exemplars = MutableStateFlow<List<Exemplar>>(emptyList())
     var findResult: Exemplar? = null
     var failure: DomainError? = null
+    var moveResult: DomainResult<Unit>? = null
+    var archiveResult: DomainResult<Unit>? = null
+    var lastMoveVersion: Long? = null
+    var lastMoveTarget: String? = null
+    var lastArchiveVersion: Long? = null
+    var moveCalls: Int = 0
+    var archiveCalls: Int = 0
 
     override fun observeOwned(): Flow<List<Exemplar>> = exemplars
 
@@ -93,8 +100,17 @@ internal class FakeExemplarCatalog : ExemplarRepository {
         expectedRowVersion: Long,
     ): DomainResult<Exemplar> = Result.failure(DomainError.NotFound)
 
-    override suspend fun move(id: String, toLocationId: String?, note: String?): DomainResult<Unit> =
-        Result.failure(DomainError.NotFound)
+    override suspend fun move(
+        id: String,
+        toLocationId: String?,
+        expectedRowVersion: Long,
+        note: String?,
+    ): DomainResult<Unit> {
+        moveCalls++
+        lastMoveVersion = expectedRowVersion
+        lastMoveTarget = toLocationId
+        return moveResult ?: Result.failure(DomainError.NotFound)
+    }
 
     override suspend fun reassignVariant(id: String, toVariantId: String): DomainResult<Unit> =
         Result.failure(DomainError.NotFound)
@@ -102,7 +118,14 @@ internal class FakeExemplarCatalog : ExemplarRepository {
     override suspend fun countByVariant(variantId: String): Int =
         exemplars.value.count { it.variantId == variantId && it.status == ExemplarStatus.OWNED }
 
-    override suspend fun archive(id: String): DomainResult<Unit> = Result.failure(DomainError.NotFound)
+    override suspend fun archive(
+        id: String,
+        expectedRowVersion: Long,
+    ): DomainResult<Unit> {
+        archiveCalls++
+        lastArchiveVersion = expectedRowVersion
+        return archiveResult ?: Result.failure(DomainError.NotFound)
+    }
 
     override suspend fun dependents(id: String): ExemplarDependents = ExemplarDependents()
 

@@ -137,6 +137,8 @@ teste ignorado, lint suprimido ou etapa registrada como verde sem execução.
 - [X] T029 Reexecutar os critérios de aceite do `quickstart.md` §11 sobre a versão commitada e registrar a data da conferência. **Evidência (2026-12-07)**: commit A `458b182`, commit B `3c3a964`; 2 subseções completas, 665 = 664 + 1 + 0, lint 0/28 (16 pares), 12 logs + APK com hash conferido, diff de A só em `docs/validacao.md` e `specs/016-baseline-verificavel/`, árvore limpa na medição
 - [X] T030 Apresentar o fechamento da Etapa 0 para revisão, referenciando `docs/validacao.md`: caminho da subseção, contagens, falhas nomeadas, hashes dos artefatos, divergência AF-15, limitações e confirmação de que nenhum código/teste/lint foi alterado
 
+- [X] T031 Criar a spec `specs/017-restauracao-integridade/spec.md` alinhando AF-04, AF-05, AF-13 e AF-14, decisão de produto sobre `allowBackup`, textos de restauração e concorrência; testes de restauração e concorrência; Fora de escopo: não alterar backup automático nem migração de esquema.
+
 ---
 
 ## Dependencies & Execution Order

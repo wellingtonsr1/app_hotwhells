@@ -40,7 +40,16 @@ public interface ExemplarRepository {
         notes: String?,
         expectedRowVersion: Long,
     ): DomainResult<Exemplar>
-    public suspend fun move(id: String, toLocationId: String?, note: String? = null): DomainResult<Unit>
+    /**
+     * Move o exemplar conferindo a versão lida (Art. I.12). Versão desatualizada
+     * devolve [br.com.diecastcollector.domain.error.DomainError.StaleWrite] e nada é gravado.
+     */
+    public suspend fun move(
+        id: String,
+        toLocationId: String?,
+        expectedRowVersion: Long,
+        note: String? = null,
+    ): DomainResult<Unit>
 
     /**
      * Corrige a variante de um exemplar sem tocar em aquisição, avaliações, fotos ou
@@ -49,8 +58,11 @@ public interface ExemplarRepository {
     public suspend fun reassignVariant(id: String, toVariantId: String): DomainResult<Unit>
     public suspend fun countByVariant(variantId: String): Int
 
-    /** Arquiva o exemplar: sai do acervo e das contagens, mas nada é apagado (Art. I.7). */
-    public suspend fun archive(id: String): DomainResult<Unit>
+    /**
+     * Arquiva o exemplar: sai do acervo e das contagens, mas nada é apagado (Art. I.7).
+     * A versão lida é checada na escrita (Art. I.12).
+     */
+    public suspend fun archive(id: String, expectedRowVersion: Long): DomainResult<Unit>
 
     /** Vínculos que impedem a exclusão física; a tela usa isso para explicar o bloqueio. */
     public suspend fun dependents(id: String): ExemplarDependents

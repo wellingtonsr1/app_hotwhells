@@ -165,8 +165,12 @@ private class MergeSplitExemplarRepository(initial: List<Exemplar>) : ExemplarRe
         expectedRowVersion: Long,
     ): DomainResult<Exemplar> = error("não usado")
 
-    override suspend fun move(id: String, toLocationId: String?, note: String?): DomainResult<Unit> =
-        error("não usado")
+    override suspend fun move(
+        id: String,
+        toLocationId: String?,
+        expectedRowVersion: Long,
+        note: String?,
+    ): DomainResult<Unit> = error("não usado")
 
     override suspend fun reassignVariant(id: String, toVariantId: String): DomainResult<Unit> {
         val current = byId[id] ?: return Result.failure(DomainError.NotFound)
@@ -183,7 +187,10 @@ private class MergeSplitExemplarRepository(initial: List<Exemplar>) : ExemplarRe
         return total
     }
 
-    override suspend fun archive(id: String): DomainResult<Unit> = error("não usado")
+    override suspend fun archive(
+        id: String,
+        expectedRowVersion: Long,
+    ): DomainResult<Unit> = error("não usado")
     override suspend fun dependents(id: String): ExemplarDependents = ExemplarDependents()
     override suspend fun delete(id: String): DomainResult<Unit> = error("não usado")
 }

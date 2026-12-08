@@ -18,6 +18,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -37,6 +38,7 @@ import org.robolectric.annotation.Config
 class SettingsDiagnosticsViewModelTest {
 
     private val repository = FakeDiagnosticsRepository()
+    private val photoIntegrity = FakePhotoIntegrityRepository()
     private lateinit var viewModel: SettingsViewModel
 
     @Before
@@ -48,12 +50,29 @@ class SettingsDiagnosticsViewModelTest {
             appearancePreferences = AppearancePreferences(FakeDataStore()),
             context = context,
             diagnosticsRepository = repository,
+            photoIntegrityRepository = photoIntegrity,
         )
     }
 
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun expoeAuditoriaDeFotosAusentes() = runBlocking {
+        photoIntegrity.integrity = br.com.diecastcollector.domain.model.PhotoIntegrity(
+            photos = 4,
+            missing = 2,
+            orphans = 1,
+        )
+
+        viewModel.refreshPhotoIntegrity()
+        val audit = viewModel.photoIntegrity.first { it.missing == 2 }
+
+        assertThat(audit.photos).isEqualTo(4)
+        assertThat(audit.orphans).isEqualTo(1)
+        assertThat(audit.isComplete).isFalse()
     }
 
     @Test
@@ -158,7 +177,12 @@ class SettingsDiagnosticsViewModelTest {
         }
     }
 
-    private class FakeDiagnosticsRepository : DiagnosticsRepository {
+    private class FakePhotoIntegrityRepository : br.com.diecastcollector.domain.repository.PhotoIntegrityRepository {
+    var integrity = br.com.diecastcollector.domain.model.PhotoIntegrity()
+    override suspend fun audit() = integrity
+}
+
+private class FakeDiagnosticsRepository : DiagnosticsRepository {
         var summary = DiagnosticsSummary(
             eventCount = 3,
             oldestTimestamp = Instant.parse("2026-12-05T10:00:00Z"),

@@ -2536,3 +2536,71 @@ Idêntica à execução anterior: README declara 118 unitários/32 instrumentado
 Logs: `build-logs/016-manual-regenerate.log`, `build-logs/016-manual-stamp-test.log` e `build-logs/016-app-full-after-stamp.log`.
 
 **Limitações**: `core:domain` e `core:data` não foram reexecutados nesta correção; o pacote gerado é artefato de build (não versionado) e o ajuste em `app/build.gradle.kts` aguarda commit.
+
+## Spec 017 — restauração e concorrência (T1717–T1721) — 2026-12-08
+
+**Escopo medido**: integridade da restauração (fotos ausentes), escrita otimista e exclusão total.
+
+### Unidade (JVM)
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :core:domain:test` | **82/82** aprovados, 0 falhas, 0 ignorados |
+| `./gradlew :core:data:testDebugUnitTest` | **333/333** aprovados, 0 falhas, 0 ignorados |
+| `./gradlew :app:testDebugUnitTest` | **268/268** aprovados, 0 falhas, 0 ignorados |
+
+Cobrem `StaleWrite` em mover/arquivar, lote atômico, auditoria de fotos (ausentes/órfãos),
+os três desfechos da exclusão, a nova tentativa idempotente, os estados do detalhe e do
+controle de dados, e a recusa de pacote corrompido/versão mais nova sem tocar nos dados
+(`BackupServiceTest`).
+
+### Instrumentado (aparelho)
+
+`RestorationIntegrityTest` substitui o antigo `RestorationApiLevelTest`, que só afirmava
+`SDK_INT == 33` e não exercitava nenhum requisito da spec. Os quatro casos renderizam a UI
+real com o Coil resolvendo o arquivo:
+
+| Caso | O que prova |
+|---|---|
+| `cartaoDeRestauracaoIncompletaMostraContagemEAcao` | aviso com contagem de fotos ausentes e ação de restaurar backup |
+| `cartaoSomeQuandoTodasAsFotosEstaoNoAparelho` | sem ausências, o aviso não aparece |
+| `miniaturaDistingueFotoAusenteDeSemFoto` | arquivo inexistente mostra “Foto ausente”; `null` mostra “Sem foto do carrinho” |
+| `galeriaMarcaFotoAusenteComTextoProprio` | a grade da galeria exibe o marcador próprio da foto ausente |
+
+| API | Aparelho | Resultado |
+|---|---|---|
+| 26 | `hw_test_26` (x86_64, 1080×1920, 420 dpi) | **4/4** aprovados, 0 falhas |
+| 36 | `hw_test` (x86_64, 1080×2340, 440 dpi) | **4/4** aprovados, 0 falhas |
+
+Logs: `build-logs/017-connected-api26-results.xml` e `build-logs/017-connected-api36-results.xml`.
+
+### Build e lint
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :app:assembleDebug` | `BUILD SUCCESSFUL` |
+| `./gradlew :app:lintDebug` | `BUILD SUCCESSFUL` |
+
+`AndroidManifest.xml`: `allowBackup="true"`, `fullBackupContent="@xml/backup_rules"` e
+`dataExtractionRules="@xml/data_extraction_rules"`. Os dois XMLs mantêm `images` e
+`diagnostics` excluídos nos domínios aplicáveis. Nenhuma migração foi adicionada.
+
+### T1721 — janelas compacta e média (2026-12-08)
+
+`RestorationWindowTest` redimensiona a janela de verdade (`wm size`/`wm density`), lê a
+classe de `LocalWindowSizeClass` (provider de produção) e percorre as quatro superfícies
+nos estados da spec. Classes medidas: **Compact** (411×914 dp) e **Medium** (700×900 dp),
+retrato, emulador `hw_test` API 36.
+
+| Superfície | Estado verificado | Compacta | Média |
+|---|---|---|---|
+| Ajustes | aviso de backup + “Restauração incompleta” com 3 fotos | visível | visível |
+| Painel | aviso de backup | visível | visível |
+| Detalhe | diálogo “Registro alterado em outra tela” com recarregar/repetir | visível | visível |
+| Galeria | 6 fotos, 1 ausente; marcador próprio | 2 colunas | 3 colunas |
+| Dados da coleção | exclusão parcial (2 fotos), “Tentar remover fotos restantes” clicado | visível | visível |
+
+Resultado: **2/2 testes aprovados**, 0 falhas. Capturas em
+`build/responsive/017/responsive/017-{c,m}-*.png`; XML em
+`build-logs/017-window-api36-results.xml`. Inspeção visual confirmou que os avisos, o
+diálogo, a grade e a nova tentativa não são cortados nem sobrepostos nas duas classes.

@@ -132,6 +132,25 @@ public class LocationRepositoryTest {
     }
 
     @Test
+    public fun `mover em lote incrementa a versao de cada exemplar afetado`(): Unit = runBlocking {
+        seed()
+        insertExemplar("e2", "shelf", ExemplarStatus.OWNED, "HW-2")
+        val before = listOf("e1", "e2").associateWith {
+            database.exemplarDao().findById(it)!!.rowVersion
+        }
+        val box = repository.add(LocationType.CRATE, "Caixa 12").getOrThrow()
+
+        repository.archive("shelf", LocationArchivePolicy.MoveTo(box.id)).getOrThrow()
+
+        // A escrita em lote passa pela mesma checagem de versão de cada exemplar (FR-012).
+        for (id in listOf("e1", "e2")) {
+            val exemplar = database.exemplarDao().findById(id)!!
+            assertThat(exemplar.locationId).isEqualTo(box.id)
+            assertThat(exemplar.rowVersion).isEqualTo(before.getValue(id) + 1)
+        }
+    }
+
+    @Test
     public fun `arquivar exemplares na exclusao tira do acervo e nao apaga`(): Unit = runBlocking {
         seed()
 

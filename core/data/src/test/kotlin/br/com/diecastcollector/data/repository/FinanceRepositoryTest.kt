@@ -134,7 +134,10 @@ public class FinanceRepositoryTest {
     public fun `exemplar arquivado sai do resumo e dos agrupamentos`(): Unit = runBlocking {
         val ids = seedScenario()
 
-        exemplarRepository.archive(ids.second).getOrThrow()
+        exemplarRepository.archive(
+            id = ids.second,
+            expectedRowVersion = database.exemplarDao().findById(ids.second)!!.rowVersion,
+        ).getOrThrow()
 
         val summary = financeRepository.observeSummary().first()
         val byManufacturer = financeRepository.observeSpendingByManufacturer().first()

@@ -58,5 +58,9 @@ public fun PrivacyPolicyScreen(
             text = stringResource(R.string.privacy_body),
             style = MaterialTheme.typography.bodyMedium,
         )
+        Text(
+            text = stringResource(R.string.backup_promise_shared),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }

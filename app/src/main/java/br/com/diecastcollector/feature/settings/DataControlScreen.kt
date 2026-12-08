@@ -68,6 +68,7 @@ public fun DataControlRoute(
         onBack = onBack,
         onExport = { createLauncher.launch(defaultExportName()) },
         onDelete = viewModel::deleteAll,
+        onRetryPhotos = viewModel::retryRemainingPhotos,
         onDismissMessage = viewModel::clearMessage,
         modifier = modifier,
     )
@@ -79,6 +80,7 @@ public fun DataControlContent(
     onBack: () -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
+    onRetryPhotos: () -> Unit = {},
     onDismissMessage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -206,18 +208,46 @@ public fun DataControlContent(
         }
 
         if (state.deleted) {
+            val pending = state.photosPending
             Card {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.data_control_deleted_title),
+                        text = stringResource(
+                            if (pending != null) {
+                                R.string.data_control_photos_pending_title
+                            } else {
+                                R.string.data_control_deleted_title
+                            },
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    Text(stringResource(R.string.data_control_deleted_body))
-                    Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.data_control_deleted_back))
+                    if (pending != null) {
+                        // Banco já apagado: a mensagem não pode chamar isto de falha total.
+                        Text(
+                            text = pluralStringResource(
+                                R.plurals.data_control_photos_pending_body,
+                                pending,
+                                pending,
+                            ),
+                        )
+                        Button(
+                            onClick = onRetryPhotos,
+                            enabled = !state.busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.data_control_photos_pending_action))
+                        }
+                        TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.data_control_deleted_back))
+                        }
+                    } else {
+                        Text(stringResource(R.string.data_control_deleted_body))
+                        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.data_control_deleted_back))
+                        }
                     }
                 }
             }

@@ -2923,13 +2923,55 @@ painel voltou com os mesmos 6 exemplares — confirmando que o pacote leva banco
 - Guarde mais de um pacote, em locais diferentes.
 - Faça backup antes de atualizações grandes.
 
-### Problemas comuns
+### Roteiro de restauração
+
+Este roteiro descreve os passos para recuperar o acervo (FR-006, FR-017).
+
+#### Quando usar apenas o backup automático do Android
+
+O backup automático do Android copia apenas o banco de dados — **não** copia as fotos do acervo.
+- **Passo 1**: Toque em **Ajustes → Backup e restauração → Restaurar backup**.
+- **Passo 2**: Escolha o pacote de backup do sistema.
+- **Passo 3**: Toque em **Substituir** ou **Mesclar** (o pacote não traz fotos).
+- **Passo 4**: Toque em **Reabrir o app**.
+- **Resultado esperado**: O acervo está acessível, mas as fotos que estavam no aparelho ainda não estão no app. Cada foto ausente será sinalizada em todas as superfícies (miniaturas, detalhe, galeria) com o ícone **Foto ausente**. Para recuperá-las, gere um pacote manual (ver abaixo).
+
+#### Para recuperação completa com fotos (pacote manual)
+
+Use o pacote gerado manualmente (backup completo) quando precisar das fotos:
+- **Passo 1**: Gere um pacote manual em **Ajustes → Backup e restauração → Criar backup**.
+- **Passo 2**: Transfira o arquivo `.zip` para outro aparelho ou para a nuvem.
+- **Passo 3**: No aparelho destino, toque em **Ajustes → Backup e restauração → Restaurar backup** e escolha o pacote manual.
+- **Passo 4**: Toque em **Substituir** para substituir todo o acervo, ou **Mesclar** para acrescentar itens novos.
+- **Passo 5**: Toque em **Reabrir o app**.
+- **Resultado esperado**: O acervo está completo com todas as fotos. Se algumas fotos ainda estiverem ausentes (por exemplo, se o pacote foi gerado sem elas ou se houve corrupção), elas continuarão sinalizadas como **Foto ausente** e o aviso de restauração incompleta permanecerá visível até que um novo pacote manual seja gerado.
+
+#### Diferenças entre backup automático e pacote manual
+
+| Aspecto | Backup automático do Android | Pacote manual (app) |
+|---|---|---|
+| Banco de dados | ✅ Copiado | ✅ Incluso |
+| Fotos do acervo | ❌ **Não incluso** | ✅ Incluso (arquivos `images`) |
+| Manifestos e CSV/JSON | ❌ Não aplicável | ✅ Incluído |
+| Integridade validada | Pela restauração do sistema | ✅ Validada (hash, checksum, contagens) |
+| Sinalização de fotos ausentes | Apagado (não há fotos) | ✅ Sinalizado em todas as superfícies |
+
+#### Perguntas frequentes
+
+**P**: As fotos sumiram após o backup automático do Android?
+**R**: Sim. O Android faz backup apenas do banco de dados. Para ter as fotos, use sempre o pacote manual gerado pelo app.
+
+**P**: O que acontece se restaurar apenas o backup automático e depois gerar um novo pacote manual?
+**R**: O aviso de restauração incompleta permanecerá até que um pacote manual completo seja aplicado. As fotos ausentes continuarão sinalizadas e podem ser recuperadas gerando e aplicando um pacote manual.
+
+### Problemas comuns (atualizada)
 
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
 | Fotos não aparecem após restaurar backup do Android | backup automático não leva fotos | use o pacote do app |
 | App fecha ao restaurar | banco fechado durante a troca | reabra o app (**Reabrir o app**) |
 | “Formato não suportado” | pacote de versão mais nova | atualize o app |
+| Fotos ausentes após restauração manual | fotos não incluídas no pacote ou corrupção | gere um novo pacote manual |
 
 ---
 

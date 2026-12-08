@@ -329,7 +329,17 @@ public class LocationRepositoryImpl @Inject constructor(
                         ancestor = database.locationDao().findById(ancestor)?.parentId
                     }
                     exemplarIds.forEach { exemplarId ->
-                        database.exemplarDao().setLocation(exemplarId, target.id, millis)
+                        // Lote atômico: cada exemplar entra com a versão lida dentro da
+                        // transação; a primeira versão vencida desfaz o lote inteiro (FR-012).
+                        val exemplar = database.exemplarDao().findById(exemplarId)
+                            ?: throw DomainError.NotFound
+                        val updated = database.exemplarDao().setLocation(
+                            id = exemplarId,
+                            locationId = target.id,
+                            at = millis,
+                            expectedVersion = exemplar.rowVersion,
+                        )
+                        if (updated == 0) throw DomainError.StaleWrite
                         database.movementDao().insert(
                             MovementEntity(
                                 id = UUID.randomUUID().toString(),
@@ -353,11 +363,15 @@ public class LocationRepositoryImpl @Inject constructor(
                 }
 
                 LocationArchivePolicy.ArchiveExemplars -> exemplarIds.forEach { exemplarId ->
-                    database.exemplarDao().setStatus(
-                        exemplarId,
-                        ExemplarStatus.ARCHIVED.name,
-                        millis,
+                    val exemplar = database.exemplarDao().findById(exemplarId)
+                        ?: throw DomainError.NotFound
+                    val updated = database.exemplarDao().setStatus(
+                        id = exemplarId,
+                        status = ExemplarStatus.ARCHIVED.name,
+                        at = millis,
+                        expectedVersion = exemplar.rowVersion,
                     )
+                    if (updated == 0) throw DomainError.StaleWrite
                     database.movementDao().insert(
                         MovementEntity(
                             id = UUID.randomUUID().toString(),
@@ -372,7 +386,7 @@ public class LocationRepositoryImpl @Inject constructor(
                         entityType = "exemplar",
                         entityId = exemplarId,
                         field = "status",
-                        oldValue = ExemplarStatus.OWNED.name,
+                        oldValue = exemplar.status,
                         newValue = ExemplarStatus.ARCHIVED.name,
                         source = "app",
                         at = now,

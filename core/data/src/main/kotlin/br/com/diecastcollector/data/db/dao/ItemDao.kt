@@ -237,8 +237,25 @@ public interface ExemplarDao {
         expectedVersion: Long,
     ): Int
 
-    @Query("UPDATE exemplar SET location_id = :locationId, updated_at = :at WHERE id = :id")
-    public suspend fun setLocation(id: String, locationId: String?, at: Long)
+    /**
+     * Movimentação com atualização otimista (Art. I.12): grava só se a versão lida ainda
+     * for a vigente e incrementa `row_version`. Retorna 0 quando outra escrita venceu.
+     */
+    @Query(
+        """
+        UPDATE exemplar
+        SET location_id = :locationId,
+            updated_at = :at,
+            row_version = row_version + 1
+        WHERE id = :id AND row_version = :expectedVersion
+        """,
+    )
+    public suspend fun setLocation(
+        id: String,
+        locationId: String?,
+        at: Long,
+        expectedVersion: Long,
+    ): Int
 
     /**
      * Separação de variante (FR-042): troca o vínculo de um exemplar com checagem de
@@ -260,8 +277,25 @@ public interface ExemplarDao {
         expectedVersion: Long,
     ): Int
 
-    @Query("UPDATE exemplar SET status = :status, updated_at = :at WHERE id = :id")
-    public suspend fun setStatus(id: String, status: String, at: Long)
+    /**
+     * Transição de estado (venda, troca, arquivamento) com a mesma checagem de versão
+     * (Art. I.12). Retorna 0 quando a versão lida está desatualizada.
+     */
+    @Query(
+        """
+        UPDATE exemplar
+        SET status = :status,
+            updated_at = :at,
+            row_version = row_version + 1
+        WHERE id = :id AND row_version = :expectedVersion
+        """,
+    )
+    public suspend fun setStatus(
+        id: String,
+        status: String,
+        at: Long,
+        expectedVersion: Long,
+    ): Int
 
     /** Só chega aqui o exemplo sem nenhum vínculo: os demais são bloqueados antes (FR-028). */
     @Query("DELETE FROM exemplar WHERE id = :id")
@@ -369,4 +403,8 @@ public interface PhotoDao {
 
     @Query("DELETE FROM photo WHERE id = :photoId")
     public suspend fun delete(photoId: String)
+
+    /** Caminhos gravados, para a auditoria de integridade (spec 017, FR-007). */
+    @Query("SELECT path FROM photo")
+    public suspend fun allPaths(): List<String>
 }

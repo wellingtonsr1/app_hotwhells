@@ -491,7 +491,9 @@ public fun AppNavHost(
                     .consumeWindowInsets(padding),
             ) {
                 composable(Destination.Dashboard.route) {
-                    DashboardScreen()
+                    DashboardScreen(
+                        onBackup = { navController.navigate(Destination.Backup.route) },
+                    )
                 }
                 composable(Destination.Catalog.route) {
                     CatalogScreen(

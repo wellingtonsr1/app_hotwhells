@@ -11,9 +11,13 @@ import br.com.diecastcollector.data.db.entity.ManufacturerEntity
 import br.com.diecastcollector.data.db.entity.PhotoEntity
 import br.com.diecastcollector.data.db.entity.VariantEntity
 import br.com.diecastcollector.data.storage.FileImageStore
+import br.com.diecastcollector.data.storage.ImageStore
+import br.com.diecastcollector.data.storage.StoredImage
 import br.com.diecastcollector.domain.model.LocationType
+import br.com.diecastcollector.domain.repository.DeleteAllOutcome
 import com.google.common.truth.Truth.assertThat
 import java.io.File
+import java.io.InputStream
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -36,6 +40,7 @@ public class DataControlRepositoryTest {
 
     private lateinit var database: AppDatabase
     private lateinit var repository: DataControlRepositoryImpl
+    private lateinit var imageStore: FlakyImageStore
     private lateinit var context: Context
     private lateinit var imagesDir: File
 
@@ -47,9 +52,10 @@ public class DataControlRepositoryTest {
             .addCallback(AppDatabase.CALLBACK)
             .allowMainThreadQueries()
             .build()
+        imageStore = FlakyImageStore(FileImageStore(context))
         repository = DataControlRepositoryImpl(
             database = database,
-            imageStore = FileImageStore(context),
+            imageStore = imageStore,
         )
     }
 
@@ -96,6 +102,32 @@ public class DataControlRepositoryTest {
 
         assertThat(imagesDir.exists()).isFalse()
     }
+
+    @Test
+    public fun `falha ao remover fotos devolve pendentes e nova tentativa conclui`(): Unit =
+        runBlocking {
+            seed()
+            val photo = File(imagesDir, "e1/front.jpg").apply {
+                parentFile?.mkdirs()
+                writeBytes(byteArrayOf(1, 2, 3))
+            }
+            imageStore.failDeleteAll = true
+
+            val outcome = repository.deleteAll().getOrThrow()
+
+            // O banco já foi apagado; o resultado nomeia as fotos que restaram.
+            assertThat(outcome).isInstanceOf(DeleteAllOutcome.PhotosPending::class.java)
+            assertThat((outcome as DeleteAllOutcome.PhotosPending).remaining).isEqualTo(1)
+            assertThat(database.exemplarDao().countAll()).isEqualTo(0)
+            assertThat(photo.exists()).isTrue()
+
+            imageStore.failDeleteAll = false
+            assertThat(repository.deleteRemainingPhotos().isSuccess).isTrue()
+            assertThat(imagesDir.exists()).isFalse()
+
+            // Idempotente: repetir com a pasta já removida conclui sem erro.
+            assertThat(repository.deleteRemainingPhotos().isSuccess).isTrue()
+        }
 
     @Test
     public fun `banco continua utilizavel depois de excluir e aceita o mesmo fingerprint`(): Unit =
@@ -240,4 +272,40 @@ public class DataControlRepositoryTest {
     private companion object {
         const val FINGERPRINT = "fp-twin-mill-red"
     }
+}
+
+/**
+ * Delega ao armazenamento real e permite simular a falha da remoção de fotos, que é o
+ * estado "banco apagado, fotos pendentes" (spec 017, FR-013/FR-014).
+ */
+private class FlakyImageStore(private val delegate: ImageStore) : ImageStore {
+
+    var failDeleteAll: Boolean = false
+
+    override suspend fun save(
+        exemplarId: String,
+        source: InputStream,
+        angle: String,
+    ): StoredImage = delegate.save(exemplarId, source, angle)
+
+    override suspend fun saveDerived(
+        exemplarId: String,
+        source: InputStream,
+        angle: String,
+    ): StoredImage = delegate.saveDerived(exemplarId, source, angle)
+
+    override suspend fun inspect(relativePath: String): StoredImage? = delegate.inspect(relativePath)
+
+    override suspend fun delete(relativePath: String) = delegate.delete(relativePath)
+
+    override suspend fun deleteAll() {
+        if (failDeleteAll) error("Falha simulada ao remover as fotos.")
+        delegate.deleteAll()
+    }
+
+    override suspend fun allRelativePaths(): List<String> = delegate.allRelativePaths()
+
+    override suspend fun exists(relativePath: String): Boolean = delegate.exists(relativePath)
+
+    override fun absolutePath(relativePath: String): File = delegate.absolutePath(relativePath)
 }

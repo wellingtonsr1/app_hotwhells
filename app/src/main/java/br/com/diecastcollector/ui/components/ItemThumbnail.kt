@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -74,10 +75,19 @@ internal fun ItemThumbnail(
         contentAlignment = Alignment.Center,
     ) {
         when {
-            path == null || loadFailed -> Icon(
+            path == null -> Icon(
                 imageVector = Icons.Filled.DirectionsCar,
                 contentDescription = stringResource(R.string.catalog_thumbnail_no_photo),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(size / 2),
+            )
+
+            // Havia referência e o arquivo sumiu: é foto ausente (recuperável pelo backup
+            // manual), não "exemplar sem foto" (spec 017, FR-007).
+            loadFailed -> Icon(
+                imageVector = Icons.Filled.BrokenImage,
+                contentDescription = stringResource(R.string.photo_missing_description),
+                tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(size / 2),
             )
 

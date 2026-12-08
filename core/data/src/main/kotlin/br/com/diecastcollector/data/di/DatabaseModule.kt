@@ -31,6 +31,7 @@ import br.com.diecastcollector.data.repository.WishlistRepositoryImpl
 import br.com.diecastcollector.data.storage.FileBackupService
 import br.com.diecastcollector.data.storage.FileImageStore
 import br.com.diecastcollector.data.storage.ImageStore
+import br.com.diecastcollector.data.storage.PhotoIntegrityRepositoryImpl
 import br.com.diecastcollector.domain.backup.BackupService
 import br.com.diecastcollector.domain.recognition.RecognitionProvider
 import br.com.diecastcollector.domain.repository.AcquisitionRepository
@@ -46,6 +47,7 @@ import br.com.diecastcollector.domain.repository.HistoryRepository
 import br.com.diecastcollector.domain.repository.ManufacturerRepository
 import br.com.diecastcollector.domain.repository.LocationRepository
 import br.com.diecastcollector.domain.repository.NegotiationRepository
+import br.com.diecastcollector.domain.repository.PhotoIntegrityRepository
 import br.com.diecastcollector.domain.repository.PhotoRepository
 import br.com.diecastcollector.domain.repository.RealVehicleRepository
 import br.com.diecastcollector.domain.repository.RecognitionRepository
@@ -147,6 +149,12 @@ public abstract class RepositoryModule {
     @Binds
     @Singleton
     public abstract fun bindPhotoRepository(impl: PhotoRepositoryImpl): PhotoRepository
+
+    @Binds
+    @Singleton
+    public abstract fun bindPhotoIntegrityRepository(
+        impl: PhotoIntegrityRepositoryImpl,
+    ): PhotoIntegrityRepository
 
     @Binds
     @Singleton

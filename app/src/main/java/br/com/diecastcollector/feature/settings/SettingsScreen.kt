@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.domain.model.PhotoIntegrity
 import br.com.diecastcollector.data.diagnostics.ExportFailure
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.FormColumn
@@ -76,6 +77,7 @@ public fun SettingsRoute(
     val appearance by viewModel.appearance.collectAsState()
     val appearanceWriteFailed by viewModel.appearanceWriteFailed.collectAsState()
     val diagnostics by viewModel.diagnostics.collectAsState()
+    val photoIntegrity by viewModel.photoIntegrity.collectAsState()
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri -> uri?.let(viewModel::exportDiagnostics) }
@@ -95,6 +97,7 @@ public fun SettingsRoute(
         onAppearanceChange = viewModel::setAppearance,
         appearanceWriteFailed = appearanceWriteFailed,
         diagnostics = diagnostics,
+        photoIntegrity = photoIntegrity,
         onExportDiagnostics = {
             exportLauncher.launch(
                 "diagnostico-diecast-${LocalDateTime.now().format(EXPORT_FILE_DATE)}.json",
@@ -120,6 +123,7 @@ public fun SettingsScreen(
     onAppearanceChange: (ThemeMode) -> Unit = {},
     appearanceWriteFailed: Boolean = false,
     diagnostics: DiagnosticsUiState = DiagnosticsUiState(),
+    photoIntegrity: PhotoIntegrity = PhotoIntegrity(),
     onExportDiagnostics: () -> Unit = {},
     now: Instant = Instant.now(),
 ) {
@@ -154,6 +158,19 @@ public fun SettingsScreen(
         DiagnosticsSection(
             state = diagnostics,
             onExport = onExportDiagnostics,
+        )
+        // Spec 017, FR-004: o aviso fica visível na própria tela, não só dentro do
+        // diálogo do lembrete. Intervalo 0 (lembrete desligado) suprime o aviso.
+        reminder?.let { current ->
+            BackupWarningCard(
+                reminder = current,
+                onCreateBackup = onBackup,
+                now = now,
+            )
+        }
+        PhotoMissingCard(
+            integrity = photoIntegrity,
+            onRestoreBackup = onBackup,
         )
         // Spec 012, FR-1001: a central de ajuda é uma opção de Ajustes, não uma sexta aba
         // (D-01). Mesma forma dos demais cartões, com alvo de 48 dp herdado do Card.
@@ -211,7 +228,7 @@ public fun SettingsScreen(
             onClick = onPrivacy,
         )
         Text(
-            text = stringResource(R.string.settings_offline_note),
+            text = stringResource(R.string.backup_promise_shared),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

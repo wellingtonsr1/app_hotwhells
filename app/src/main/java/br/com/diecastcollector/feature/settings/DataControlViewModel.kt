@@ -9,6 +9,7 @@ import br.com.diecastcollector.diagnostic.OperationKind
 import br.com.diecastcollector.diagnostic.OperationTracker
 import br.com.diecastcollector.domain.backup.BackupService
 import br.com.diecastcollector.domain.repository.DataControlRepository
+import br.com.diecastcollector.domain.repository.DeleteAllOutcome
 import br.com.diecastcollector.domain.repository.UserDataCounts
 import br.com.diecastcollector.feature.transfer.appVersion
 import br.com.diecastcollector.feature.transfer.deviceName
@@ -50,6 +51,8 @@ public class DataControlViewModel @Inject constructor(
         val busy: Boolean = false,
         val exportedBytes: Long? = null,
         val deleted: Boolean = false,
+        /** Fotos que restaram depois de o banco já ter sido apagado (spec 017, FR-013). */
+        val photosPending: Int? = null,
         val failure: Failure? = null,
         val failureDetail: String? = null,
     )
@@ -81,13 +84,61 @@ public class DataControlViewModel @Inject constructor(
         val operation = operations.start(OperationKind.DATA_DELETE, screen = "data_control")
         viewModelScope.launch {
             _state.update {
-                it.copy(busy = true, deleted = false, failure = null, failureDetail = null)
+                it.copy(
+                    busy = true,
+                    deleted = false,
+                    photosPending = null,
+                    failure = null,
+                    failureDetail = null,
+                )
             }
             val result = withContext(Dispatchers.IO) { dataControlRepository.deleteAll() }
             result.fold(
+                onSuccess = { outcome ->
+                    operation.finish()
+                    _state.update { current ->
+                        current.copy(
+                            busy = false,
+                            deleted = true,
+                            photosPending = when (outcome) {
+                                DeleteAllOutcome.Complete -> null
+                                is DeleteAllOutcome.PhotosPending -> outcome.remaining
+                            },
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    operation.fail(cause = error)
+                    _state.update { current ->
+                        current.copy(
+                            busy = false,
+                            failure = Failure.DELETE,
+                            failureDetail = error.message,
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    /**
+     * Nova tentativa **apenas** das fotos, quando o banco já foi apagado (FR-014).
+     * Não mexe no banco: repetir com a pasta vazia conclui sem erro.
+     */
+    public fun retryRemainingPhotos() {
+        if (_state.value.busy) return
+        val operation = operations.start(OperationKind.DATA_DELETE, screen = "data_control")
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, failure = null, failureDetail = null) }
+            val result = withContext(Dispatchers.IO) {
+                dataControlRepository.deleteRemainingPhotos()
+            }
+            result.fold(
                 onSuccess = {
                     operation.finish()
-                    _state.update { current -> current.copy(busy = false, deleted = true) }
+                    _state.update { current ->
+                        current.copy(busy = false, deleted = true, photosPending = null)
+                    }
                 },
                 onFailure = { error ->
                     operation.fail(cause = error)
@@ -105,7 +156,13 @@ public class DataControlViewModel @Inject constructor(
 
     public fun clearMessage() {
         _state.update {
-            it.copy(exportedBytes = null, failure = null, failureDetail = null, deleted = false)
+            it.copy(
+                exportedBytes = null,
+                failure = null,
+                failureDetail = null,
+                deleted = false,
+                photosPending = null,
+            )
         }
     }
 

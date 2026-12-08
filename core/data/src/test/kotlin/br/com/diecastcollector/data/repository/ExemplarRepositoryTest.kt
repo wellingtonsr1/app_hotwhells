@@ -134,7 +134,12 @@ public class ExemplarRepositoryTest {
             NewExemplar(variantId = VARIANT_ID, condition = Condition.SEALED),
         ).getOrThrow()
 
-        val moved = repository.move(outcome.exemplar.id, LOCATION_ID, "Guardado na estante")
+        val moved = repository.move(
+            id = outcome.exemplar.id,
+            toLocationId = LOCATION_ID,
+            expectedRowVersion = outcome.exemplar.rowVersion,
+            note = "Guardado na estante",
+        )
 
         assertThat(moved.isSuccess).isTrue()
         assertThat(database.exemplarDao().findById(outcome.exemplar.id)?.locationId)
@@ -143,6 +148,54 @@ public class ExemplarRepositoryTest {
         assertThat(movements).hasSize(1)
         assertThat(movements.first().note).isEqualTo("Guardado na estante")
     }
+
+    @Test
+    public fun `mover com versao desatualizada e recusado sem gravar movimentacao`(): Unit =
+        runBlocking {
+            seedCatalog()
+            val outcome = repository.add(
+                NewExemplar(
+                    variantId = VARIANT_ID,
+                    condition = Condition.SEALED,
+                    locationId = LOCATION_ID,
+                ),
+            ).getOrThrow()
+            val exemplarId = outcome.exemplar.id
+            val before = database.exemplarDao().findById(exemplarId)!!
+
+            val stale = repository.move(
+                id = exemplarId,
+                toLocationId = null,
+                expectedRowVersion = before.rowVersion + 5,
+            )
+
+            assertThat(stale.exceptionOrNull()).isEqualTo(DomainError.StaleWrite)
+            val after = database.exemplarDao().findById(exemplarId)!!
+            assertThat(after.locationId).isEqualTo(before.locationId)
+            assertThat(after.rowVersion).isEqualTo(before.rowVersion)
+            // A movimentação inicial do cadastro continua sendo a única.
+            assertThat(database.movementDao().observeByExemplar(exemplarId).first()).hasSize(1)
+        }
+
+    @Test
+    public fun `arquivar com versao desatualizada e recusado e exemplar continua ativo`(): Unit =
+        runBlocking {
+            seedCatalog()
+            val outcome = repository.add(
+                NewExemplar(variantId = VARIANT_ID, condition = Condition.SEALED),
+            ).getOrThrow()
+            val exemplarId = outcome.exemplar.id
+
+            val stale = repository.archive(
+                id = exemplarId,
+                expectedRowVersion = outcome.exemplar.rowVersion + 5,
+            )
+
+            assertThat(stale.exceptionOrNull()).isEqualTo(DomainError.StaleWrite)
+            val after = database.exemplarDao().findById(exemplarId)!!
+            assertThat(after.status).isEqualTo(ExemplarStatus.OWNED.name)
+            assertThat(after.rowVersion).isEqualTo(outcome.exemplar.rowVersion)
+        }
 
     @Test
     public fun `escrita com versao desatualizada e recusada`(): Unit = runBlocking {
@@ -205,7 +258,10 @@ public class ExemplarRepositoryTest {
         ).getOrThrow()
         val exemplarId = outcome.exemplar.id
 
-        val archived = repository.archive(exemplarId)
+        val archived = repository.archive(
+            id = exemplarId,
+            expectedRowVersion = outcome.exemplar.rowVersion,
+        )
 
         assertThat(archived.isSuccess).isTrue()
         assertThat(database.exemplarDao().findById(exemplarId)?.status)

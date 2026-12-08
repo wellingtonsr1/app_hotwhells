@@ -256,16 +256,22 @@ public class NegotiationRepositoryImpl @Inject constructor(
                     amountCents = amount.cents,
                 ),
             )
-            database.exemplarDao().setStatus(
-                current.exemplarId,
-                ExemplarStatus.SOLD.name,
-                now.toEpochMilli(),
+            // A conclusão mexe no estado do exemplar: a versão lida no fechamento precisa
+            // continuar vigente, senão a negociação não fecha (FR-010/FR-012).
+            val exemplar = database.exemplarDao().findById(current.exemplarId)
+                ?: throw DomainError.NotFound
+            val updated = database.exemplarDao().setStatus(
+                id = current.exemplarId,
+                status = ExemplarStatus.SOLD.name,
+                at = now.toEpochMilli(),
+                expectedVersion = exemplar.rowVersion,
             )
+            if (updated == 0) throw DomainError.StaleWrite
             auditLogWriter.record(
                 entityType = EXEMPLAR_TYPE,
                 entityId = current.exemplarId,
                 field = "status",
-                oldValue = ExemplarStatus.OWNED.name,
+                oldValue = exemplar.status,
                 newValue = ExemplarStatus.SOLD.name,
                 source = "app",
                 at = now,
@@ -324,16 +330,20 @@ public class NegotiationRepositoryImpl @Inject constructor(
                     amountCents = current.amountCents,
                 ),
             )
-            database.exemplarDao().setStatus(
-                current.exemplarId,
-                ExemplarStatus.TRADED.name,
-                millis,
+            val exemplar = database.exemplarDao().findById(current.exemplarId)
+                ?: throw DomainError.NotFound
+            val updated = database.exemplarDao().setStatus(
+                id = current.exemplarId,
+                status = ExemplarStatus.TRADED.name,
+                at = millis,
+                expectedVersion = exemplar.rowVersion,
             )
+            if (updated == 0) throw DomainError.StaleWrite
             auditLogWriter.record(
                 entityType = EXEMPLAR_TYPE,
                 entityId = current.exemplarId,
                 field = "status",
-                oldValue = ExemplarStatus.OWNED.name,
+                oldValue = exemplar.status,
                 newValue = ExemplarStatus.TRADED.name,
                 source = "app",
                 at = now,

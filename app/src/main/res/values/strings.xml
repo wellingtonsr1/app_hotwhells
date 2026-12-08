@@ -132,6 +132,14 @@
     <string name="photo_duplicate_warning">Esta foto é igual a outra já anexada. Ela foi adicionada mesmo assim.</string>
     <string name="photo_viewer_position">%1$s · %2$d de %3$d</string>
     <string name="photo_viewer_open_gallery">Ver galeria completa</string>
+    <string name="photo_missing">Foto ausente</string>
+    <string name="photo_missing_description">Foto ausente — restaure o backup manual para recuperá-la</string>
+    <string name="photo_restore_missing_title">Restauração incompleta</string>
+    <plurals name="photo_restore_missing_body">
+        <item quantity="one">%1$d foto do acervo não está no aparelho. O backup do sistema não leva imagens; restaure o pacote manual para recuperá-la.</item>
+        <item quantity="other">%1$d fotos do acervo não estão no aparelho. O backup do sistema não leva imagens; restaure o pacote manual para recuperá-las.</item>
+    </plurals>
+    <string name="photo_restore_missing_action">Restaurar backup</string>
 
     <!-- Cadastros incompletos (T048 - US2, FR-029). -->
     <string name="incomplete_entries_title">Cadastros incompletos</string>
@@ -209,7 +217,7 @@
     <string name="settings_about_body">Diecast Collector organiza o acervo de miniaturas inteiramente no aparelho: catálogo, fotos, desejos e finanças.</string>
     <string name="settings_privacy">Política de privacidade</string>
     <string name="settings_privacy_subtitle">O que fica no aparelho e o que nunca é enviado</string>
-    <string name="settings_offline_note">Este app funciona sem conta e sem internet. Nada do acervo sai do aparelho.</string>
+    <string name="backup_promise_shared">Este app não envia dados para servidores próprios. O backup automático do Android pode copiar o catálogo e os dados financeiros, mas não as fotos: só o pacote manual preserva tudo. Para desativar o backup automático, use as configurações do sistema — o app não controla essa opção.</string>
 
     <!-- Diagnóstico local (Spec 015, US2). Sem caminho, URI, preço ou nota nas mensagens. -->
     <string name="settings_diagnostics_title">Diagnóstico</string>
@@ -239,7 +247,7 @@
     <string name="about_package">Pacote: %1$s</string>
     <string name="privacy_back">Voltar</string>
     <string name="privacy_title">Privacidade</string>
-    <string name="privacy_body">Seus dados ficam apenas neste aparelho. O app não tem cadastro, login, anúncio, telemetria nem chamada de rede para servidores próprios.\n\nO catálogo, as fotos, a lista de desejos e os valores financeiros são gravados no banco local e nas imagens do próprio app. Desinstalar o app remove esses dados, a menos que o backup do sistema Android esteja ativo.\n\nA câmera só é usada quando você escolhe tirar ou anexar uma foto, e o link de referência de um desejo só abre em outro app quando você toca em «Abrir link». Nenhuma localização, contato ou identificador de publicidade é lido.</string>
+    <string name="privacy_body">Seus dados ficam neste aparelho. O app não tem cadastro, login, anúncio, telemetria nem chamada de rede para servidores próprios.\n\nO catálogo, a lista de desejos e os valores financeiros são gravados no banco local; as fotos ficam nas imagens do próprio app. O backup automático do Android pode copiar o banco e as preferências, mas não as fotos. Desinstalar o app remove esses dados, a menos que esse backup esteja ativo.\n\nA câmera só é usada quando você escolhe tirar ou anexar uma foto, e o link de referência de um desejo só abre em outro app quando você toca em «Abrir link». Nenhuma localização, contato ou identificador de publicidade é lido.</string>
 
     <!-- Painel do estado da coleção (US3, FR-001–FR-011). -->
     <string name="dashboard_title">Painel</string>
@@ -635,7 +643,6 @@
     <string name="backup_title">Backup e restauração</string>
     <string name="backup_back">Voltar</string>
     <string name="backup_intro">O pacote guarda o banco, as fotos, um manifesto com o hash de cada arquivo e uma cópia em CSV/JSON legível sem o app. Guarde-o fora do aparelho: é o que permite reconstruir a coleção em outro celular.</string>
-    <string name="backup_auto_note">O backup automático do Android copia o banco, mas não as fotos. Só este pacote leva tudo.</string>
     <string name="backup_create">Criar backup</string>
     <string name="backup_restore">Restaurar backup</string>
     <string name="backup_busy">Trabalhando…</string>
@@ -683,6 +690,9 @@
     <string name="backup_error_foreign_key">O banco do pacote tem vínculos quebrados.</string>
     <string name="backup_error_write">Não foi possível gravar a restauração. Os dados atuais foram mantidos.</string>
     <string name="settings_backup_reminder">Lembrete de backup</string>
+    <string name="settings_backup_warning_title">Backup completo pendente</string>
+    <string name="settings_backup_warning_body">O backup automático do Android não inclui as fotos. Gere o pacote manual para preservar o acervo inteiro.</string>
+    <string name="settings_backup_warning_action">Criar backup</string>
     <string name="settings_backup_reminder_never">Nenhum backup feito ainda.</string>
     <string name="settings_backup_reminder_last">Último backup em %1$s</string>
     <plurals name="settings_backup_reminder_every">
@@ -731,6 +741,12 @@
     <string name="data_control_deleted_title">Dados excluídos</string>
     <string name="data_control_deleted_body">O acervo, as fotos e os registros deste aparelho foram apagados.</string>
     <string name="data_control_deleted_back">Voltar aos Ajustes</string>
+    <string name="data_control_photos_pending_title">Dados apagados, fotos pendentes</string>
+    <plurals name="data_control_photos_pending_body">
+        <item quantity="one">O acervo e os registros foram apagados. Restou %1$d foto no armazenamento do app.</item>
+        <item quantity="other">O acervo e os registros foram apagados. Restaram %1$d fotos no armazenamento do app.</item>
+    </plurals>
+    <string name="data_control_photos_pending_action">Tentar remover fotos restantes</string>
     <string name="data_control_error_title">Não foi possível concluir</string>
     <string name="data_control_error_export">Não foi possível gravar a exportação. Nada foi apagado.</string>
     <string name="data_control_error_delete">A exclusão não terminou. Tente de novo para remover o que restou.</string>
@@ -846,6 +862,10 @@
     <string name="exemplar_changes_saved">Alterações salvas.</string>
     <string name="exemplar_location_updated">Localização atualizada.</string>
     <string name="exemplar_archived">Exemplar arquivado.</string>
+    <string name="exemplar_conflict_title">Registro alterado em outra tela</string>
+    <string name="exemplar_conflict_message">Este exemplar mudou desde que a tela foi aberta. Sua alteração não foi gravada. Recarregue para ver a versão atual ou recarregue e repita a ação.</string>
+    <string name="exemplar_conflict_reload">Recarregar</string>
+    <string name="exemplar_conflict_retry">Recarregar e repetir</string>
     <string name="exemplar_deleted">Exemplar excluído.</string>
     <string name="exemplar_move_note_required">Escolha outro local ou escreva uma observação.</string>
     <string name="exemplar_valuation_value_required">Informe o valor da avaliação.</string>

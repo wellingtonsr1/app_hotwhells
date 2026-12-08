@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.diecastcollector.domain.model.DashboardSnapshot
 import br.com.diecastcollector.domain.repository.DashboardRepository
+import br.com.diecastcollector.feature.settings.BackupReminder
+import br.com.diecastcollector.feature.settings.BackupReminderStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +31,11 @@ public sealed interface DashboardUiState {
 @HiltViewModel
 public class DashboardViewModel @Inject constructor(
     dashboardRepository: DashboardRepository,
+    reminderStore: BackupReminderStore,
 ) : ViewModel() {
+
+    /** Mesmo lembrete de Ajustes: o Painel não cria uma segunda preferência (FR-004). */
+    public val reminder: StateFlow<BackupReminder> = reminderStore.reminder
 
     public val state: StateFlow<DashboardUiState> = dashboardRepository.observeSnapshot()
         .map<DashboardSnapshot, DashboardUiState> { DashboardUiState.Ready(it) }

@@ -26,6 +26,20 @@ public data class UserDataCounts(
 }
 
 /**
+ * Resultado da exclusão total (spec 017, FR-013/FR-014).
+ *
+ * Três desfechos distintos, para a tela nunca chamar de "falha total" um estado em que o
+ * banco já foi apagado: falha antes do banco continua sendo `Result.failure`.
+ */
+public sealed interface DeleteAllOutcome {
+    /** Banco e fotos apagados. */
+    public data object Complete : DeleteAllOutcome
+
+    /** Banco apagado, mas restaram arquivos de foto no aparelho. */
+    public data class PhotosPending(val remaining: Int) : DeleteAllOutcome
+}
+
+/**
  * Controle dos dados do usuário (T146, FR-142, FR-157, Art. III.7).
  *
  * A exclusão apaga **todos** os registros da coleção e as fotos em disco do aparelho.
@@ -41,6 +55,16 @@ public interface DataControlRepository {
     /**
      * Remove todos os registros e as fotos. Nunca apaga em silêncio um arquivo de fora do
      * acervo: só as tabelas do banco local e o diretório `images/` do app.
+     *
+     * Devolve [DeleteAllOutcome.PhotosPending] quando o banco já foi apagado e a remoção
+     * das fotos falhou: o acervo está vazio, mas ainda há arquivos. Falha antes ou durante
+     * a limpeza do banco continua sendo `Result.failure`.
      */
-    public suspend fun deleteAll(): DomainResult<Unit>
+    public suspend fun deleteAll(): DomainResult<DeleteAllOutcome>
+
+    /**
+     * Nova tentativa **apenas** das fotos, sem tocar no banco. Idempotente: pasta ausente
+     * ou arquivos já removidos não são erro.
+     */
+    public suspend fun deleteRemainingPhotos(): DomainResult<Unit>
 }

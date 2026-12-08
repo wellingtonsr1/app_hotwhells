@@ -56,6 +56,13 @@ public interface ImageStore {
     /** Remove todas as fotos do app — usado só pela exclusão total (T146). */
     public suspend fun deleteAll()
 
+    /**
+     * Caminhos relativos de todos os arquivos em `images/`, no formato gravado em
+     * `photo.path` ("images/<exemplar>/<arquivo>"). Usado pela auditoria de integridade
+     * e pela contagem de fotos pendentes; nunca apaga.
+     */
+    public suspend fun allRelativePaths(): List<String>
+
     public suspend fun exists(relativePath: String): Boolean
 
     public fun absolutePath(relativePath: String): File
@@ -196,6 +203,15 @@ public class FileImageStore @Inject constructor(
         if (root.exists() && !root.deleteRecursively()) {
             error("Não foi possível remover as fotos do armazenamento interno.")
         }
+    }
+
+    override suspend fun allRelativePaths(): List<String> = withContext(Dispatchers.IO) {
+        if (!root.exists()) return@withContext emptyList()
+        val base = context.filesDir
+        root.walkTopDown()
+            .filter { it.isFile }
+            .map { it.relativeTo(base).path.replace(File.separatorChar, '/') }
+            .toList()
     }
 
     override suspend fun exists(relativePath: String): Boolean = withContext(Dispatchers.IO) {

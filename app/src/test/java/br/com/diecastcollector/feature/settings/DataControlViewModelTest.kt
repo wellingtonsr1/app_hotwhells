@@ -9,6 +9,7 @@ import br.com.diecastcollector.domain.backup.ValidatedBackup
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.error.DomainResult
 import br.com.diecastcollector.domain.repository.DataControlRepository
+import br.com.diecastcollector.domain.repository.DeleteAllOutcome
 import br.com.diecastcollector.domain.repository.UserDataCounts
 import com.google.common.truth.Truth.assertThat
 import java.io.ByteArrayOutputStream
@@ -114,6 +115,27 @@ public class DataControlViewModelTest {
     }
 
     @Test
+    public fun exclusaoParcialExpoeFotosPendentesENovaTentativaConclui() = runBlocking {
+        dataControl.remainingOnDelete = 2
+        val viewModel = viewModel()
+        awaitState(viewModel) { it.counts.exemplars == 3 }
+
+        viewModel.deleteAll()
+        awaitState(viewModel) { it.deleted && it.photosPending == 2 }
+
+        // Banco apagado: o resultado parcial não é falha total nem sucesso completo.
+        assertThat(viewModel.state.value.failure).isNull()
+        assertThat(viewModel.state.value.counts.isEmpty).isTrue()
+
+        viewModel.retryRemainingPhotos()
+        awaitState(viewModel) { it.deleted && it.photosPending == null }
+
+        assertThat(dataControl.retriedPhotos).isTrue()
+        assertThat(viewModel.state.value.failure).isNull()
+        Unit
+    }
+
+    @Test
     public fun exportarGravaOPacoteEInformaOTamanho() = runBlocking {
         val output = ByteArrayOutputStream()
         val viewModel = viewModel()
@@ -161,13 +183,24 @@ private class FakeDataControl(
 
     var deleted: Boolean = false
     var failure: DomainError? = null
+    var remainingOnDelete: Int? = null
+    var retriedPhotos: Boolean = false
 
     override fun observeCounts(): Flow<UserDataCounts> = counts
 
-    override suspend fun deleteAll(): DomainResult<Unit> {
+    override suspend fun deleteAll(): DomainResult<DeleteAllOutcome> {
         failure?.let { return Result.failure(it) }
         deleted = true
         counts.value = UserDataCounts()
+        return Result.success(
+            remainingOnDelete?.let { DeleteAllOutcome.PhotosPending(it) }
+                ?: DeleteAllOutcome.Complete,
+        )
+    }
+
+    override suspend fun deleteRemainingPhotos(): DomainResult<Unit> {
+        retriedPhotos = true
+        remainingOnDelete = null
         return Result.success(Unit)
     }
 }

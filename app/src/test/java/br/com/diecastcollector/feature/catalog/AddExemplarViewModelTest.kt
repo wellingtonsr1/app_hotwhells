@@ -280,15 +280,22 @@ private class FakeAddExemplarRepository : ExemplarRepository {
         expectedRowVersion: Long,
     ): DomainResult<Exemplar> = Result.failure(DomainError.NotFound)
 
-    override suspend fun move(id: String, toLocationId: String?, note: String?): DomainResult<Unit> =
-        Result.success(Unit)
+    override suspend fun move(
+        id: String,
+        toLocationId: String?,
+        expectedRowVersion: Long,
+        note: String?,
+    ): DomainResult<Unit> = Result.success(Unit)
 
     override suspend fun reassignVariant(id: String, toVariantId: String): DomainResult<Unit> =
         Result.success(Unit)
 
     override suspend fun countByVariant(variantId: String): Int = existingCount
 
-    override suspend fun archive(id: String): DomainResult<Unit> = Result.success(Unit)
+    override suspend fun archive(
+        id: String,
+        expectedRowVersion: Long,
+    ): DomainResult<Unit> = Result.success(Unit)
 
     override suspend fun dependents(id: String): ExemplarDependents = ExemplarDependents()
 
