@@ -120,5 +120,17 @@ Dados da coleção → Localizações → Importar planilha → Relatórios →
 Exportar diagnóstico → Ajuda e Manual → Política de privacidade → Sobre o app
 ```
 
-Teste: `SettingsFocusDeviceTest` com `performKeyInput`/`assertIsFocused`; `heading()` cobre a
-navegação por cabeçalhos no leitor de tela, não substitui esta verificação.
+Teste: `SettingsKeyboardFocusDeviceTest`, no app real, com eventos de tecla do sistema;
+`heading()` cobre a navegação por cabeçalhos no leitor de tela, não substitui esta
+verificação.
+
+## 8. Linguagem visual (emenda de 2026-12-08)
+
+| Item | Regra |
+|---|---|
+| Grupo | um `Card` com linhas separadas por `HorizontalDivider` |
+| Cabeçalho | ícone + texto no acento do grupo; `heading()`, sem clique e sem foco |
+| Acento | por grupo e por tema, contraste ≥ 4,5:1 sobre o fundo |
+| Ícones de linha | decorativos; 24 dp; `onSurfaceVariant` |
+| Chevron | só em linhas que navegam; ausente no Lembrete (diálogo) e no Diagnóstico |
+| Alvo | linha inteira clicável, altura mínima 56 dp |

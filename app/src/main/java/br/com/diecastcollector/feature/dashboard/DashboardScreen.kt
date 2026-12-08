@@ -12,6 +12,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.Icon
 import br.com.diecastcollector.feature.settings.BackupReminder
 import br.com.diecastcollector.feature.settings.BackupWarningCard
 import androidx.compose.foundation.lazy.LazyColumn
@@ -98,6 +103,14 @@ internal fun DashboardContent(
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // Mesmo padrão de título da tela Ajustes: ícone da aba antes do texto.
+                Icon(
+                    imageVector = Icons.Filled.Home,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(30.dp),
+                )
+                Spacer(Modifier.width(12.dp))
                 Text(
                     text = stringResource(R.string.dashboard_title),
                     style = MaterialTheme.typography.headlineSmall,

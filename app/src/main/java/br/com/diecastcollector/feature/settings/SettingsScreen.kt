@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,17 +13,34 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import br.com.diecastcollector.ui.components.SelectionRadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,6 +50,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -39,6 +59,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
@@ -142,6 +163,13 @@ public fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.Settings,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(30.dp),
+                )
+                Spacer(Modifier.width(12.dp))
                 Text(
                     text = stringResource(R.string.settings_title),
                     style = MaterialTheme.typography.headlineSmall,
@@ -159,30 +187,43 @@ public fun SettingsScreen(
         )
 
         // Spec 018, FR-002/FR-003: grupo Dados e backup, nesta ordem.
-        SettingsSectionHeader(stringResource(R.string.settings_group_data_backup))
-        SettingsRow(
-            title = stringResource(R.string.settings_backup),
-            subtitle = stringResource(R.string.settings_backup_subtitle),
-            onClick = onBackup,
+        SettingsSectionHeader(
+            title = stringResource(R.string.settings_group_data_backup),
+            icon = Icons.Filled.Storage,
+            accent = GroupAccent.DATA,
         )
-        if (reminder != null) {
-            val overdue = reminder.isOverdue(now)
+        SettingsGroupCard {
             SettingsRow(
-                title = stringResource(R.string.settings_backup_reminder),
-                subtitle = reminderSummary(reminder, overdue),
-                subtitleColor = if (overdue) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                onClick = { showReminder = true },
+                title = stringResource(R.string.settings_backup),
+                subtitle = stringResource(R.string.settings_backup_subtitle),
+                icon = Icons.Filled.Archive,
+                onClick = onBackup,
+            )
+            if (reminder != null) {
+                val overdue = reminder.isOverdue(now)
+                SettingsDivider()
+                SettingsRow(
+                    title = stringResource(R.string.settings_backup_reminder),
+                    subtitle = reminderSummary(reminder, overdue),
+                    icon = Icons.Filled.Notifications,
+                    subtitleColor = if (overdue) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    // Abre um diálogo, não uma tela: sem chevron de navegação.
+                    showChevron = false,
+                    onClick = { showReminder = true },
+                )
+            }
+            SettingsDivider()
+            SettingsRow(
+                title = stringResource(R.string.settings_data_control),
+                subtitle = stringResource(R.string.settings_data_control_subtitle),
+                icon = Icons.Filled.Storage,
+                onClick = onDataControl,
             )
         }
-        SettingsRow(
-            title = stringResource(R.string.settings_data_control),
-            subtitle = stringResource(R.string.settings_data_control_subtitle),
-            onClick = onDataControl,
-        )
         // Spec 017, FR-004 / spec 018, FR-012: avisos condicionais depois dos três
         // cartões e antes do texto informativo. Intervalo 0 suprime o aviso.
         reminder?.let { current ->
@@ -205,50 +246,78 @@ public fun SettingsScreen(
         )
 
         // Spec 018, FR-006: grupo Organização da coleção.
-        SettingsSectionHeader(stringResource(R.string.settings_group_collection))
-        SettingsRow(
-            title = stringResource(R.string.locations_open),
-            subtitle = stringResource(R.string.locations_open_subtitle),
-            onClick = onLocations,
+        SettingsSectionHeader(
+            title = stringResource(R.string.settings_group_collection),
+            icon = Icons.Filled.Folder,
+            accent = GroupAccent.COLLECTION,
         )
+        SettingsGroupCard {
+            SettingsRow(
+                title = stringResource(R.string.locations_open),
+                subtitle = stringResource(R.string.locations_open_subtitle),
+                icon = Icons.Filled.Place,
+                onClick = onLocations,
+            )
+        }
 
         // Spec 018, FR-007: Importar planilha antes de Relatórios.
-        SettingsSectionHeader(stringResource(R.string.settings_group_import_reports))
-        SettingsRow(
-            title = stringResource(R.string.import_open),
-            subtitle = stringResource(R.string.import_open_subtitle),
-            onClick = onImport,
+        SettingsSectionHeader(
+            title = stringResource(R.string.settings_group_import_reports),
+            icon = Icons.Filled.UploadFile,
+            accent = GroupAccent.IMPORT,
         )
-        SettingsRow(
-            title = stringResource(R.string.reports_open),
-            subtitle = stringResource(R.string.reports_open_subtitle),
-            onClick = onReports,
-        )
+        SettingsGroupCard {
+            SettingsRow(
+                title = stringResource(R.string.import_open),
+                subtitle = stringResource(R.string.import_open_subtitle),
+                icon = Icons.Filled.UploadFile,
+                onClick = onImport,
+            )
+            SettingsDivider()
+            SettingsRow(
+                title = stringResource(R.string.reports_open),
+                subtitle = stringResource(R.string.reports_open_subtitle),
+                icon = Icons.Filled.BarChart,
+                onClick = onReports,
+            )
+        }
 
         // Spec 018, FR-008/FR-011: Diagnóstico → Ajuda e Manual → Política de
         // privacidade → Sobre o app.
-        SettingsSectionHeader(stringResource(R.string.settings_group_help_privacy))
-        DiagnosticsSection(
-            state = diagnostics,
-            onExport = onExportDiagnostics,
+        SettingsSectionHeader(
+            title = stringResource(R.string.settings_group_help_privacy),
+            icon = Icons.Filled.Info,
+            accent = GroupAccent.HELP,
         )
-        // Spec 012, FR-1001: a central de ajuda é uma opção de Ajustes, não uma sexta aba
-        // (D-01). Mesma forma dos demais cartões, com alvo de 48 dp herdado do Card.
-        SettingsRow(
-            title = stringResource(R.string.help_entry_title),
-            subtitle = stringResource(R.string.help_entry_subtitle),
-            onClick = onHelp,
-        )
-        SettingsRow(
-            title = stringResource(R.string.settings_privacy),
-            subtitle = stringResource(R.string.settings_privacy_subtitle),
-            onClick = onPrivacy,
-        )
-        SettingsRow(
-            title = stringResource(R.string.settings_about),
-            subtitle = stringResource(R.string.settings_about_subtitle),
-            onClick = onAbout,
-        )
+        SettingsGroupCard {
+            DiagnosticsSection(
+                state = diagnostics,
+                onExport = onExportDiagnostics,
+            )
+            SettingsDivider()
+            // Spec 012, FR-1001: a central de ajuda é uma opção de Ajustes, não uma sexta
+            // aba (D-01). Mesma forma das demais linhas, com alvo de 48 dp.
+            SettingsRow(
+                title = stringResource(R.string.help_entry_title),
+                subtitle = stringResource(R.string.help_entry_subtitle),
+                icon = Icons.Filled.MenuBook,
+                onClick = onHelp,
+            )
+            SettingsDivider()
+            SettingsRow(
+                title = stringResource(R.string.settings_privacy),
+                subtitle = stringResource(R.string.settings_privacy_subtitle),
+                icon = Icons.Filled.Security,
+                onClick = onPrivacy,
+            )
+            SettingsDivider()
+            SettingsRow(
+                title = stringResource(R.string.settings_about),
+                subtitle = stringResource(R.string.settings_about_subtitle),
+                icon = Icons.Filled.Info,
+                onClick = onAbout,
+            )
+        }
     }
     }
 
@@ -336,15 +405,25 @@ private fun DiagnosticsSection(
     state: DiagnosticsUiState,
     onExport: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.settings_diagnostics_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.BugReport,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(Modifier.width(16.dp))
+                Text(
+                    text = stringResource(R.string.settings_diagnostics_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
             Text(
                 text = stringResource(R.string.settings_diagnostics_subtitle),
                 style = MaterialTheme.typography.bodySmall,
@@ -381,7 +460,6 @@ private fun DiagnosticsSection(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
-        }
     }
 }
 
@@ -521,22 +599,65 @@ private fun reminderSummary(reminder: BackupReminder, overdue: Boolean): String 
     return "$interval · $status"
 }
 
+/** Identidade visual de cada grupo; as cores mudam com o tema para manter contraste. */
+private enum class GroupAccent(val light: Long, val dark: Long) {
+    DATA(0xFF006874, 0xFF56D4E6),
+    COLLECTION(0xFF2E6B30, 0xFF7BD389),
+    IMPORT(0xFF7A5900, 0xFFFFC857),
+    HELP(0xFF5B3F9E, 0xFFC0AAFF),
+}
+
+@Composable
+private fun GroupAccent.color(): Color {
+    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return Color(if (darkTheme) dark else light)
+}
+
 /**
  * Cabeçalho de grupo da tela Ajustes (spec 018, FR-009).
  *
- * Texto discreto, não interativo e anunciado como cabeçalho pelo leitor de tela. Fica
- * abaixo do título do cartão na hierarquia tipográfica e nunca vira `Card`.
+ * Ícone e texto usam o acento do grupo; o texto é anunciado como cabeçalho pelo leitor de
+ * tela e o conjunto não é clicável. As cores do claro foram escolhidas para ficar acima de
+ * 4,5:1 sobre o fundo.
  */
 @Composable
-private fun SettingsSectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun SettingsSectionHeader(title: String, icon: ImageVector, accent: GroupAccent) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 8.dp)
-            .semantics { heading() },
+            .padding(start = 4.dp, top = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = accent.color(),
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = accent.color(),
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
+/** Cartão único do grupo: linhas separadas por divisória, sem cartões soltos. */
+@Composable
+private fun SettingsGroupCard(content: @Composable ColumnScope.() -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(content = content)
+    }
+}
+
+@Composable
+private fun SettingsDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        color = MaterialTheme.colorScheme.outlineVariant,
     )
 }
 
@@ -544,23 +665,43 @@ private fun SettingsSectionHeader(title: String) {
 private fun SettingsRow(
     title: String,
     subtitle: String,
+    icon: ImageVector,
     onClick: () -> Unit,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    showChevron: Boolean = true,
 ) {
-    Card(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(24.dp),
+        )
+        Spacer(Modifier.width(16.dp))
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(text = title, style = MaterialTheme.typography.titleMedium)
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = subtitleColor,
+            )
+        }
+        if (showChevron) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
             )
         }
     }

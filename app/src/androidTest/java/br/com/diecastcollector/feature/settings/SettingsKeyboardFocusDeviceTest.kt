@@ -66,7 +66,8 @@ public class SettingsKeyboardFocusDeviceTest {
             R.string.settings_about,
         ).map { texto(it) }
 
-        assertEquals(ordem, focados.filter { it in ordem })
+        // O foco dá a volta ao fim da tela; a comparação cobre só a primeira passagem.
+        assertEquals(ordem, focados.filter { it in ordem }.take(ordem.size))
 
         val titulos = listOf(
             R.string.settings_group_data_backup,

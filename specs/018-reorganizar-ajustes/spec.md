@@ -218,3 +218,19 @@ anteriores para as tarefas operacionais.
   privacidade e informações". Nenhuma das duas funcionalidades é removida ou alterada.
 - Não há mudança de dados, migração de banco ou alteração de pacotes de backup nesta
   entrega.
+
+## Emenda visual — 2026-12-08
+
+Decisão posterior à implementação inicial, aprovada pelo usuário: manter o agrupamento da
+spec e adotar a linguagem visual de cartão único por grupo.
+
+- Cada grupo é **um cartão** com linhas separadas por divisória (em vez de um cartão por
+  opção).
+- Cabeçalhos ganham **ícone e cor de acento por grupo**; o texto continua `heading()` e não
+  clicável. As cores são escolhidas por tema para manter contraste ≥ 4,5:1 (medições em
+  `docs/validacao.md`).
+- Linhas de navegação mostram **chevron**; linhas que abrem diálogo (Lembrete) e o bloco de
+  Diagnóstico não mostram.
+- **Preservados**: Aparência no topo, Diagnóstico como primeiro item do grupo 4, avisos
+  condicionais depois das três linhas de backup e texto informativo ao final do grupo 1.
+- Nenhum texto, callback, destino ou regra de negócio muda; FR-001–FR-019 continuam válidos.

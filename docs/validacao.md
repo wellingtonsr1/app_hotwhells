@@ -2608,27 +2608,37 @@ diálogo, a grade e a nova tentativa não são cortados nem sobrepostos nas duas
 ### T015/T017 — reorganização de Ajustes (spec 018, 2026-12-08)
 
 Inspeção em emulador `hw_test` (API 36, x86_64, 1080×2340, 440 dpi), app de debug
-`br.com.diecastcollector.debug`, dados de instalação inicial (sem onboarding concluído
-além de “Começar”). Tema claro e escuro obtidos por `cmd uimode night no|yes`; a tela foi
-percorrida até o fim por gesto de rolagem.
+`br.com.diecastcollector.debug`, instalação inicial. Tema claro e escuro obtidos por
+`cmd uimode night no|yes`; a tela foi percorrida até o fim por gesto de rolagem. Capturas
+refeitas após a emenda visual (cartão único por grupo, ícones, chevrons).
 
 | Captura | Conteúdo | Arquivo |
 |---|---|---|
-| Claro, topo | Aparência + “Dados e backup” + aviso “Backup completo pendente” | `docs/validacao-018-ajustes-claro-topo.png` |
-| Claro, fim | Importação/relatórios + Ajuda/privacidade/informações | `docs/validacao-018-ajustes-claro-fim.png` |
+| Claro, topo | título com engrenagem, Aparência, “Dados e backup” em cartão único + aviso | `docs/validacao-018-ajustes-claro-topo.png` |
+| Claro, fim | Importação/relatórios + Ajuda/privacidade/informações com Diagnóstico | `docs/validacao-018-ajustes-claro-fim.png` |
 | Escuro, topo | mesma composição, tema escuro | `docs/validacao-018-ajustes-escuro-topo.png` |
 | Escuro, fim | mesma composição, tema escuro | `docs/validacao-018-ajustes-escuro-fim.png` |
 
-Contraste medido nos pixels das capturas (WCAG 2.1, luminância relativa):
+Contraste dos acentos de grupo medido a partir dos valores de cor usados (WCAG 2.1,
+luminância relativa; fundo claro `#F4F1EE`, escuro `#121212`):
 
-| Elemento | Claro | Escuro |
-|---|---|---|
-| Cabeçalho de grupo (`labelLarge`, `onSurfaceVariant`) | 4,74:1 | 16,65:1 |
-| Texto informativo (`bodySmall`, `onSurfaceVariant`) | 4,74:1 | 16,65:1 |
+| Grupo | Acento no claro | Contraste claro | Acento no escuro | Contraste escuro |
+|---|---|---|---|---|
+| Dados e backup | `#006874` | 5,77:1 | `#56D4E6` | 10,67:1 |
+| Organização da coleção | `#2E6B30` | 5,72:1 | `#7BD389` | 10,28:1 |
+| Importação e relatórios | `#7A5900` | 5,73:1 | `#FFC857` | 12,18:1 |
+| Ajuda, privacidade e informações | `#5B3F9E` | 7,04:1 | `#C0AAFF` | 9,31:1 |
 
 Os quatro grupos aparecem na ordem da spec nos dois temas, sem corte, sobreposição ou
-rolagem horizontal; os cabeçalhos são visualmente distintos dos cartões e não têm forma de
-botão. Nenhum cartão sumiu em relação à tela anterior.
+rolagem horizontal. Aparência continua no topo; Diagnóstico e os avisos condicionais
+(`BackupWarningCard`/`PhotoMissingCard`) foram preservados. Linhas de navegação têm chevron;
+“Lembrete de backup” (abre diálogo) e o bloco de Diagnóstico não têm.
+
+Paisagem compacta e fonte 200% (T014): renderização em 640×360 dp com `fontScale = 2f`
+conferida nas capturas `docs/validacao-018-ajustes-paisagem-fonte200.png` (cabeçalho +
+linha) e `...-fim.png` (grupo 4). Ícones e chevrons permanecem alinhados, títulos e
+subtítulos quebram em duas linhas sem invadir o chevron, nada ultrapassa a largura e os
+quatro grupos continuam presentes.
 
 Travessia por teclado (T017) executada no app real com
 `SettingsKeyboardFocusDeviceTest`: 2/2 aprovados no emulador API 36. Tab percorre

@@ -147,6 +147,19 @@ inspeção manual isolada (não reprodutível); teste de ordem visual sem foco (
 
 ---
 
+### R-10 — Emenda visual: cartão único, ícones e chevrons (2026-12-08)
+
+**Decisão**: substituir os cartões soltos por um cartão por grupo, com divisórias, ícone e
+acento de cor no cabeçalho, e chevron nas linhas que navegam. Revisa R-01 (cabeçalho deixa
+de ser só texto neutro) e R-05 (passam a existir ícones novos).
+
+**Rationale**: reduz o ruído de 11 cartões flutuantes, dá affordance às linhas e mantém a
+cor como reforço — o ícone e o texto identificam o grupo mesmo sem cor.
+
+**Restrições**: acentos medidos nos dois temas (≥ 4,5:1, ver `docs/validacao.md`); ícones
+decorativos (`contentDescription = null`); títulos continuam `heading()` e sem foco;
+Diagnóstico, avisos e Aparência preservados.
+
 ## Pontos em aberto
 
 Nenhum. As decisões de produto foram fechadas na spec; as de execução, acima.

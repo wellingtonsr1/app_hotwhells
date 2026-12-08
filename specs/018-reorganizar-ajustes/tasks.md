@@ -141,3 +141,13 @@ fechar com T012–T017 para acessibilidade, responsividade, foco/teclado e regre
 
 Todas as tarefas seguem `- [ ] Tnnn [P?] [USn?] descrição com caminho`; tarefas de setup e
 polish não têm rótulo de história.
+
+---
+
+## Phase 7: Emenda visual (2026-12-08)
+
+Aprovada depois da entrega inicial; preserva requisitos, textos, callbacks e destinos.
+
+- [x] T018 Tornar cada grupo um cartão único com divisórias e linhas com ícone, chevron e alvo de 56 dp em `SettingsScreen.kt`, preservando Aparência, Diagnóstico e avisos (FR-001–FR-019, R-10). **Evidência**: `SettingsGroupCard`, `SettingsDivider`, `SettingsRow(icon, showChevron)`; Diagnóstico dentro do cartão do grupo 4.
+- [x] T019 Dar ícone e acento de cor por grupo ao cabeçalho, com cores por tema e contraste ≥ 4,5:1 (FR-009, SC-010, R-10). **Evidência**: `GroupAccent` claro/escuro; contrastes 5,72–7,04:1 no claro e 9,31–12,18:1 no escuro (`docs/validacao.md`).
+- [x] T020 Revalidar testes de ordem, callbacks, responsividade, foco/teclado e capturas nos dois temas (FR-014, FR-019, SC-006, SC-011). **Evidência**: Ajustes 21/21; `SettingsKeyboardFocusDeviceTest` 2/2 no app real; capturas refeitas em `docs/validacao.md`.
