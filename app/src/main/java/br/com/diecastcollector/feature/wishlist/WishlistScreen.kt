@@ -110,7 +110,6 @@ internal fun WishlistContent(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // Mesmo padrão de título da tela Ajustes: ícone da aba antes do texto.
@@ -124,8 +123,6 @@ internal fun WishlistContent(
                 Text(
                     text = stringResource(R.string.wishlist_title),
                     style = MaterialTheme.typography.headlineSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 HelpTopBarAction()

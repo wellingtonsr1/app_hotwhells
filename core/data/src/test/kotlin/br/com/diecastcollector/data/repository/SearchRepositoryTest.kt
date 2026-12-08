@@ -90,6 +90,32 @@ public class SearchRepositoryTest {
     }
 
     @Test
+    public fun `busca encontra nomes com hifen e dois pontos`(): Unit = runBlocking {
+        seedHyphenated()
+        val all = SearchFilters(statuses = ExemplarStatus.entries.toSet())
+
+        assertThat(repository.observeResults(all.copy(query = "F-150")).first().map { it.exemplarId })
+            .containsExactly("e5")
+        assertThat(repository.observeResults(all.copy(query = "f-150")).first().map { it.exemplarId })
+            .containsExactly("e5")
+        assertThat(repository.observeResults(all.copy(query = "GT-R")).first().map { it.exemplarId })
+            .containsExactly("e6")
+        assertThat(repository.observeResults(all.copy(query = "1:64")).first().map { it.exemplarId })
+            .containsExactly("e6")
+
+        // Todas as partes precisam existir: F e 150 isolados não respondem por F-150.
+        assertThat(repository.observeResults(all.copy(query = "F-150")).first().map { it.exemplarId })
+            .containsNoneOf("e7", "e8")
+
+        // Limitação declarada (SC-1908): a forma concatenada não entra nesta etapa.
+        assertThat(repository.observeResults(all.copy(query = "F150")).first()).isEmpty()
+
+        // Termo só com separadores volta à listagem normal, sem estado de nenhum resultado.
+        assertThat(repository.observeResults(all.copy(query = "---")).first().map { it.exemplarId })
+            .containsExactly("e5", "e6", "e7", "e8")
+    }
+
+    @Test
     public fun `status escolhido troca o recorte do acervo`(): Unit = runBlocking {
         seed()
 
@@ -290,6 +316,29 @@ public class SearchRepositoryTest {
         acquisition("a1", "e1", "2026-01-10", 12_000)
         acquisition("a2", "e2", "2026-02-01", 5_000)
         acquisition("a3", "e3", "2025-12-01", 30_000)
+    }
+
+    private suspend fun seedHyphenated() {
+        val db = database
+        val t = 0L
+        db.manufacturerDao().insert(ManufacturerEntity("m1", "Mattel", null, null, t, t))
+        db.seriesDao().insert(SeriesEntity("s2", "m1", "1:64", null, null, 2024, null, t, t))
+        db.colorDao().insert(ColorEntity("red", "Vermelho", null))
+
+        db.carModelDao().insert(model("model4", "m1", "F-150", "1:64"))
+        db.carModelDao().insert(model("model5", "m1", "GT-R", "1:64"))
+        db.carModelDao().insert(model("model6", "m1", "F", "1:64"))
+        db.carModelDao().insert(model("model7", "m1", "150", "1:64"))
+
+        db.variantDao().insert(variant("variant4", "model4", null, "red", 2024))
+        db.variantDao().insert(variant("variant5", "model5", "s2", "red", 2024))
+        db.variantDao().insert(variant("variant6", "model6", null, "red", 2024))
+        db.variantDao().insert(variant("variant7", "model7", null, "red", 2024))
+
+        db.exemplarDao().insert(exemplar("e5", "variant4", "HW-5", "LOOSE", "OWNED", null))
+        db.exemplarDao().insert(exemplar("e6", "variant5", "HW-6", "LOOSE", "OWNED", null))
+        db.exemplarDao().insert(exemplar("e7", "variant6", "HW-7", "LOOSE", "OWNED", null))
+        db.exemplarDao().insert(exemplar("e8", "variant7", "HW-8", "LOOSE", "OWNED", null))
     }
 
     private fun acquisition(id: String, exemplarId: String, date: String, price: Long) {

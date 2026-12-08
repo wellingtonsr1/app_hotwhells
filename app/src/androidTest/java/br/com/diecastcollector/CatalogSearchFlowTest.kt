@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -98,8 +99,34 @@ class CatalogSearchFlowTest {
         composeRule.onNode(hasSetTextAction()).assertDoesNotExist()
     }
 
+    @Test
+    fun hifenNoNomeEReconhecidoNaBusca() {
+        criarMiniatura("F-150")
+        abrirPesquisa("F-150")
+        waitForText("F-150")
+
+        // Limitação declarada (SC-1908): a forma concatenada não encontra o nome hifenizado.
+        composeRule.onNode(hasSetTextAction()).performTextClearance()
+        composeRule.onNode(hasSetTextAction()).performTextInput("F150")
+        waitForText(EMPTY_SEARCH)
+    }
+
+    @Test
+    fun termoSemLetrasNemNumerosVoltaAListagemNormal() {
+        criarMiniatura("F-150")
+        abrirPesquisa("---")
+
+        // Sem nenhuma sequência alfanumérica, a pesquisa não vira estado vazio.
+        waitForText("F-150")
+    }
+
     /** Acervo com uma variante e um exemplar, e a pesquisa aberta com «Twin» digitado. */
     private fun prepararPesquisa() {
+        criarMiniatura(TWIN_MILL)
+        abrirPesquisa("Twin")
+    }
+
+    private fun criarMiniatura(nome: String) {
         openCatalogTab()
         composeRule.onNodeWithText("+ Mini").performClick()
         waitForText("Nova miniatura")
@@ -109,16 +136,17 @@ class CatalogSearchFlowTest {
         }
         composeRule.onAllNodes(hasSetTextAction())[1].apply {
             performClick()
-            performTextInput(TWIN_MILL)
+            performTextInput(nome)
         }
         composeRule.onNodeWithText("Salvar miniatura").performScrollTo().performClick()
         waitForText("Cadastrar variante")
         composeRule.onNodeWithText("Salvar variante e exemplar").performScrollTo().performClick()
         waitForText("1 exemplar", substring = true)
+    }
 
+    private fun abrirPesquisa(termo: String) {
         composeRule.onNodeWithContentDescription(OPEN_SEARCH).performClick()
-        composeRule.onNode(hasSetTextAction()).performTextInput("Twin")
-        waitForText(TWIN_MILL)
+        composeRule.onNode(hasSetTextAction()).performTextInput(termo)
     }
 
     private fun openCatalogTab() {
@@ -142,6 +170,7 @@ class CatalogSearchFlowTest {
 
     private companion object {
         const val EMPTY_CATALOG = "Nenhuma miniatura ainda"
+        const val EMPTY_SEARCH = "Nenhum item encontrado"
         const val TWIN_MILL = "Twin Mill"
         const val OPEN_SEARCH = "Buscar no acervo"
         const val OPEN_VARIANT = "Aberta do acervo"

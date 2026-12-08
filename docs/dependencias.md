@@ -26,8 +26,11 @@ Todas as dependências externas utilizadas no projeto estão listadas com sua fi
 | `androidx.hilt:hilt-work` | 1.2.0 | Apache 2.0 | Injeta dependências nos `Worker`s do WorkManager | Gratuito | Substituível por `WorkerFactory` manual, sem Hilt. |
 | `androidx.documentfile:documentfile` | 1.0.1 | Apache 2.0 | Operações seguras com Storage Access Framework (SAF) para backup | Gratuito | Substituível por ContentResolver / DocumentContract nativo. |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-*` | 1.9.0 | Apache 2.0 | Concorrência estruturada, Flow e assincronismo em Kotlin | Gratuito | Core da linguagem Kotlin. |
+| `com.google.mlkit:barcode-scanning` | 17.3.0 | Apache 2.0 | Leitura on-device do código de barras da embalagem (US11) | Gratuito | Modelo ML Kit embutido; substituível por ZXing (`journeyapps:zxing-android-embedded`) ou leitura manual do código. |
 
 > **Removida em 2026-12-05:** `org.slf4j:slf4j-api:2.0.7` saiu de `core/data` com o diagnóstico local (spec 015, AF-02). Não tinha binding nem chamada viva e não era uma dependência registrada neste inventário (R.5).
+
+> **Removida em 2026-12-08:** `com.google.mlkit:text-recognition:16.0.1` (`mlkit-text`/`mlkitText`) saiu de `core/data` junto com `MlKitTextProvider` e `PackagingTextParser` (spec 019, AF-03). O OCR não tinha consumidor na interface; o código de barras (`mlkit-barcode`) permanece e agora está registrado acima (R.5).
 
 ---
 

@@ -57,7 +57,6 @@ dependencies {
     implementation(libs.documentfile)
     implementation(libs.coroutines.android)
     implementation(libs.mlkit.barcode)
-    implementation(libs.mlkit.text)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)

@@ -4,6 +4,7 @@ import androidx.sqlite.db.SimpleSQLiteQuery
 import br.com.diecastcollector.data.db.AppDatabase
 import br.com.diecastcollector.data.db.SearchIndexSync
 import br.com.diecastcollector.data.db.dao.SearchResultRow
+import br.com.diecastcollector.data.search.buildSearchMatch
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.error.DomainResult
 import br.com.diecastcollector.domain.model.CatalogSort
@@ -27,6 +28,9 @@ import kotlinx.coroutines.flow.map
  * A tabela FTS responde à parte textual; o resto são filtros relacionais. O SQL é montado
  * com placeholders — nenhum valor digitado é concatenado na consulta. A contagem exibida é
  * o tamanho da lista, sem uma segunda ida ao banco.
+ *
+ * O termo é preparado por [buildSearchMatch], que quebra em sequências alfanuméricas e
+ * emite um prefixo por sequência (spec 019, FR-115/FR-1901).
  */
 @Singleton
 public class SearchRepositoryImpl @Inject constructor(
@@ -39,7 +43,7 @@ public class SearchRepositoryImpl @Inject constructor(
         }
 
     override suspend fun variantIds(query: String, limit: Int): List<String> {
-        val match = query.toFtsMatch() ?: return emptyList()
+        val match = buildSearchMatch(query) ?: return emptyList()
         return database.searchIndexDao().searchVariantIds(match, limit)
     }
 
@@ -92,7 +96,7 @@ public class SearchRepositoryImpl @Inject constructor(
         val args = mutableListOf<Any?>()
         val sql = StringBuilder(BASE_QUERY).append(" WHERE 1 = 1")
 
-        filters.query.toFtsMatch()?.let { match ->
+        buildSearchMatch(filters.query)?.let { match ->
             sql.append(
                 " AND v.id IN (SELECT variant_id FROM search_index " +
                     "WHERE search_index MATCH ?)",
@@ -193,20 +197,6 @@ public class SearchRepositoryImpl @Inject constructor(
             args.add(value)
         }
         append(")")
-    }
-
-    /**
-     * `skyline r34` → `skyline* r34*`: ordem livre e prefixo tolerante (FR-115).
-     *
-     * O espaço é a conjunção implícita do FTS4. Usar o operador `AND` explícito faria a
-     * consulta voltar vazia no SQLite do Android, então os tokens são só justapostos.
-     */
-    private fun String.toFtsMatch(): String? {
-        val tokens = trim()
-            .split(Regex("\\s+"))
-            .map { token -> token.filter { it.isLetterOrDigit() } }
-            .filter { it.isNotEmpty() }
-        return if (tokens.isEmpty()) null else tokens.joinToString(" ") { "$it*" }
     }
 
     private fun SearchResultRow.toDomainOrNull(): SearchResultItem? {

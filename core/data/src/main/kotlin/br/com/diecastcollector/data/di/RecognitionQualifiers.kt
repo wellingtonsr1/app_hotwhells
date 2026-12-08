@@ -6,8 +6,3 @@ import javax.inject.Qualifier
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 public annotation class BarcodeRecognition
-
-/** Provedor de OCR de embalagem (ML Kit `text-recognition`, T125). */
-@Qualifier
-@Retention(AnnotationRetention.BINARY)
-public annotation class TextRecognition

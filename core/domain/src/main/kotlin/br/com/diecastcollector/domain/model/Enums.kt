@@ -32,4 +32,10 @@ public enum class WishlistStatus { WANTED, ACQUIRED, DISMISSED }
  * `CATALOG` não é leitura nova: marca a correspondência encontrada no acervo local, para
  * a tela poder mostrar de onde veio o dado.
  */
+/**
+ * Origem de uma proposta de reconhecimento.
+ *
+ * [OCR] não é mais produzido desde a spec 019 (FR-1909): o valor e o rótulo permanecem
+ * apenas para ler `recognition_result.source` gravado antes da remoção, via `valueOf`.
+ */
 public enum class RecognitionSource { PHOTO, OCR, BARCODE, CATALOG }

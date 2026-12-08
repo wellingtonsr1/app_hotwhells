@@ -20,7 +20,6 @@ import br.com.diecastcollector.data.repository.PhotoRepositoryImpl
 import br.com.diecastcollector.data.storage.AndroidPhotoProcessor
 import br.com.diecastcollector.data.storage.PhotoProcessor
 import br.com.diecastcollector.data.recognition.MlKitBarcodeProvider
-import br.com.diecastcollector.data.recognition.MlKitTextProvider
 import br.com.diecastcollector.data.repository.RealVehicleRepositoryImpl
 import br.com.diecastcollector.data.repository.RecognitionRepositoryImpl
 import br.com.diecastcollector.data.repository.SearchRepositoryImpl
@@ -256,9 +255,4 @@ public abstract class RepositoryModule {
     @Singleton
     @BarcodeRecognition
     public abstract fun bindBarcodeRecognition(impl: MlKitBarcodeProvider): RecognitionProvider
-
-    @Binds
-    @Singleton
-    @TextRecognition
-    public abstract fun bindTextRecognition(impl: MlKitTextProvider): RecognitionProvider
 }

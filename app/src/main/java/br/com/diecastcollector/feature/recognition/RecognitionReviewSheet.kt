@@ -301,6 +301,10 @@ internal fun fieldLabel(field: RecognitionField): String = stringResource(
     },
 )
 
+/**
+ * OCR só aparece aqui ao reabrir um resultado antigo: a spec 019 removeu o provedor e não
+ * existe fluxo que produza `RecognitionSource.OCR`; o rótulo fica para leitura histórica.
+ */
 @Composable
 private fun originLabel(source: RecognitionSource): String = stringResource(
     when (source) {
