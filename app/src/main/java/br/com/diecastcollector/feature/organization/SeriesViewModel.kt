@@ -52,7 +52,8 @@ public class SeriesViewModel @Inject constructor(
         selected,
         feedback,
     ) { all, chosen, message ->
-        Triple(all, chosen ?: all.firstOrNull()?.id, message)
+        // Sem escolha inicial: a tela só lista séries depois que o fabricante é escolhido.
+        Triple(all, chosen?.takeIf { id -> all.any { it.id == id } }, message)
     }.flatMapLatest { (all, effective, message) ->
         if (effective == null) {
             flowOf(SeriesUiState(manufacturers = all, loading = false, message = message))
@@ -75,6 +76,11 @@ public class SeriesViewModel @Inject constructor(
 
     public fun onSelectManufacturer(id: String) {
         selected.value = id
+    }
+
+    /** Volta ao estado sem fabricante escolhido, com a lista vazia. */
+    public fun onClearManufacturer() {
+        selected.value = null
     }
 
     public fun onAdd(name: String, parentId: String?) {

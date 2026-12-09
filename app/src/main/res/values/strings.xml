@@ -427,6 +427,14 @@
     <string name="series_add">+ Série</string>
     <string name="series_manufacturer">Fabricante</string>
     <string name="series_empty">Nenhuma série cadastrada para este fabricante.</string>
+    <string name="series_manufacturer_value">Fabricante: %1$s</string>
+    <string name="series_manufacturer_clear">Limpar fabricante</string>
+    <string name="series_search_hint">Buscar série…</string>
+    <string name="series_search_empty">Nenhuma série encontrada.</string>
+    <plurals name="series_count">
+        <item quantity="one">%1$d série</item>
+        <item quantity="other">%1$d séries</item>
+    </plurals>
     <string name="series_form_title">Nova série</string>
     <string name="series_rename_title">Renomear série</string>
     <string name="series_name">Nome da série</string>

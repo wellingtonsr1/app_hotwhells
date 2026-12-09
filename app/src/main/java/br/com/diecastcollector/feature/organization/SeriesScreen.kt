@@ -5,15 +5,26 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -27,10 +38,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,6 +55,30 @@ import br.com.diecastcollector.domain.model.Series
 import br.com.diecastcollector.ui.components.AdaptiveGrid
 import br.com.diecastcollector.ui.components.DialogList
 import br.com.diecastcollector.ui.components.MenuMaxHeight
+
+/**
+ * Correspondência do nome de série com o mesmo critério da Busca do acervo (spec 019):
+ * o termo é quebrado em sequências alfanuméricas e cada uma precisa ser prefixo de uma
+ * palavra do nome — sem exigir ordem, caixa ou acento.
+ */
+internal fun seriesNameMatches(name: String, query: String): Boolean {
+    val terms = query.split(NON_ALPHANUMERIC).filter { it.isNotEmpty() }
+    if (terms.isEmpty()) return true
+    val words = name.split(NON_ALPHANUMERIC)
+        .map { it.withoutAccents() }
+        .filter { it.isNotEmpty() }
+    return terms.all { term ->
+        val normalized = term.withoutAccents()
+        words.any { it.startsWith(normalized) }
+    }
+}
+
+private val NON_ALPHANUMERIC = Regex("[^\\p{L}\\p{N}]+")
+
+private fun String.withoutAccents(): String =
+    java.text.Normalizer.normalize(this, java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}+"), "")
+        .lowercase()
 
 /** Marcas de teste das linhas e dos menus de série (T323, T366). */
 public object SeriesTags {
@@ -72,6 +109,7 @@ public fun SeriesScreen(
         state = state,
         onBack = onBack,
         onSelectManufacturer = viewModel::onSelectManufacturer,
+        onClearManufacturer = viewModel::onClearManufacturer,
         onAdd = viewModel::onAdd,
         onRename = viewModel::onRename,
         onArchive = viewModel::onArchive,
@@ -85,6 +123,7 @@ internal fun SeriesContent(
     state: SeriesUiState,
     onBack: () -> Unit,
     onSelectManufacturer: (String) -> Unit,
+    onClearManufacturer: () -> Unit = {},
     onAdd: (name: String, parentId: String?) -> Unit,
     onRename: (id: String, name: String) -> Unit,
     onArchive: (id: String) -> Unit,
@@ -95,6 +134,12 @@ internal fun SeriesContent(
     var showAdd by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<Series?>(null) }
     var archiveTarget by remember { mutableStateOf<Series?>(null) }
+    // O termo mora no campo, não no fluxo do ViewModel: o eco assíncrono do estado
+    // reposicionava o cursor no início a cada letra ("|d").
+    var query by rememberSaveable { mutableStateOf("") }
+    val visibleItems = remember(state.items, query) {
+        if (query.isBlank()) state.items else state.items.filter { seriesNameMatches(it.name, query) }
+    }
 
     val messageText = state.message?.text()
 
@@ -108,6 +153,13 @@ internal fun SeriesContent(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { if (state.selectedManufacturerId != null) showAdd = true },
+            ) {
+                Text(stringResource(R.string.series_add))
+            }
+        },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -134,37 +186,85 @@ internal fun SeriesContent(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 ManufacturerPicker(state, onSelectManufacturer)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(
-                    onClick = { showAdd = true },
-                    enabled = state.selectedManufacturerId != null,
-                ) {
-                    Text(stringResource(R.string.series_add))
+                if (!state.loading && state.selectedManufacturerId != null) {
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.series_count,
+                            visibleItems.size,
+                            visibleItems.size,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (state.selectedManufacturerId != null) {
+                    Spacer(Modifier.weight(1f))
+                    // Limpa o seletor e volta ao estado sem fabricante escolhido.
+                    IconButton(onClick = onClearManufacturer) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(
+                                R.string.series_manufacturer_clear,
+                            ),
+                        )
+                    }
                 }
             }
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text(stringResource(R.string.series_search_hint)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = null,
+                    )
+                },
+                // O botão só existe com termo digitado, como na pesquisa da Coleção.
+                trailingIcon = if (query.isEmpty()) {
+                    null
+                } else {
+                    {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = stringResource(R.string.catalog_search_clear),
+                            )
+                        }
+                    }
+                },
+            )
 
             when {
                 state.loading -> Text(
                     text = stringResource(R.string.collections_loading),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                state.selectedManufacturerId == null -> Unit
                 state.items.isEmpty() -> Text(
                     text = stringResource(R.string.series_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                visibleItems.isEmpty() -> Text(
+                    text = stringResource(R.string.series_search_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 else -> AdaptiveGrid(
-                    // Nome da série mais duas ações: 280 dp mantém o cartão legível em
+                    // Nome da série e o menu de ações: 280 dp mantém o cartão legível em
                     // 1 coluna no celular e 2–3 no tablet (T319).
                     minItemSize = 280.dp,
-                    contentPadding = PaddingValues(bottom = 24.dp),
+                    contentPadding = PaddingValues(bottom = 96.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(state.items, key = { it.id }) { series ->
+                    items(visibleItems, key = { it.id }) { series ->
                         SeriesRow(
                             series = series,
                             onRename = { renameTarget = series },
@@ -230,13 +330,34 @@ private fun ManufacturerPicker(
     onSelectManufacturer: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    // Sem escolha, o chip é só o rótulo "Fabricante" — nunca "Fabricante: Fabricante".
     val selectedName = state.manufacturers
         .firstOrNull { it.id == state.selectedManufacturerId }
         ?.name
-        ?: stringResource(R.string.series_manufacturer)
+    val label = if (selectedName == null) {
+        stringResource(R.string.series_manufacturer)
+    } else {
+        stringResource(R.string.series_manufacturer_value, selectedName)
+    }
 
     Box {
-        TextButton(onClick = { expanded = true }) { Text(selectedName) }
+        AssistChip(
+            onClick = { expanded = true },
+            label = {
+                Text(
+                    text = label,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            trailingIcon = {
+                Icon(
+                    imageVector = Icons.Filled.ArrowDropDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
+        )
         // T366/FR-319: com muitos fabricantes o menu rola em vez de crescer sem limite.
         DropdownMenu(
             expanded = expanded,
@@ -264,23 +385,42 @@ private fun SeriesRow(
     onRename: () -> Unit,
     onArchive: () -> Unit,
 ) {
+    var expanded by remember { mutableStateOf(false) }
+
     Card(modifier = Modifier.fillMaxWidth().testTag(SeriesTags.ROW)) {
-        Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = series.name,
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = onRename) {
-                    Text(stringResource(R.string.collection_detail_edit))
+            Box {
+                IconButton(onClick = { expanded = true }) {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.common_more_actions),
+                    )
                 }
-                TextButton(onClick = onArchive) {
-                    Text(stringResource(R.string.collection_detail_archive))
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.collection_detail_edit)) },
+                        onClick = {
+                            expanded = false
+                            onRename()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.collection_detail_archive)) },
+                        onClick = {
+                            expanded = false
+                            onArchive()
+                        },
+                    )
                 }
             }
         }
