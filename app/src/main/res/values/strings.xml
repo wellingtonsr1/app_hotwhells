@@ -239,6 +239,7 @@
     <string name="settings_group_import_reports">Importação e relatórios</string>
     <string name="settings_group_help_privacy">Ajuda, privacidade e informações</string>
     <string name="settings_appearance">Aparência</string>
+    <string name="settings_appearance_color_scheme">Esquema de cores</string>
     <string name="settings_appearance_subtitle">Sistema acompanha o Android; Claro e Escuro valem sempre.</string>
     <string name="settings_appearance_system">Sistema</string>
     <string name="settings_appearance_light">Claro</string>

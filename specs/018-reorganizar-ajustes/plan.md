@@ -5,7 +5,7 @@
 
 **Input**: `specs/018-reorganizar-ajustes/spec.md` e as três clarificações de 2026-12-08
 (avisos condicionais depois dos três cartões; títulos como cabeçalhos de seção; Aparência
-isolada no topo, sem título próprio).
+no topo, com cabeçalho de grupo desde a emenda de 2026-12-09).
 
 **Artefatos desta fase**: [research.md](./research.md) · [data-model.md](./data-model.md) ·
 [contracts/ajustes-grupos.md](./contracts/ajustes-grupos.md) · [quickstart.md](./quickstart.md)
@@ -16,7 +16,7 @@ isolada no topo, sem título próprio).
 
 Reorganizar **apenas a apresentação** de `SettingsScreen`: os mesmos cartões, textos,
 callbacks e destinos passam a aparecer em quatro grupos com títulos discretos, mantendo
-Aparência isolada no topo, avisos condicionais dentro de "Dados e backup" e o texto sobre
+a seção Aparência no topo, avisos condicionais dentro de "Dados e backup" e o texto sobre
 armazenamento local como bloco final desse grupo.
 
 Abordagem em uma frase: **extrair um cabeçalho de seção reutilizável** (texto + semântica de
@@ -131,7 +131,7 @@ Resumo; detalhes em [research.md](./research.md).
 |---|---|
 | R-01 | Cabeçalho de seção = `Text` com `labelLarge`, `onSurfaceVariant` e semântica `heading()`; não é cartão |
 | R-02 | Quatro títulos literais: "Dados e backup", "Organização da coleção", "Importação e relatórios", "Ajuda, privacidade e informações" |
-| R-03 | Aparência fica antes do primeiro título, como cartão isolado; nenhum título "Preferências" |
+| R-03 | Aparência fica antes do primeiro grupo, com cabeçalho próprio e o cartão "Esquema de cores" (emenda de 2026-12-09; nenhum título "Preferências") |
 | R-04 | Avisos `BackupWarningCard`/`PhotoMissingCard` entram depois dos três cartões e antes do texto informativo |
 | R-05 | Nenhum ícone novo: `SettingsRow` atual não tem ícone; FR-010 preserva o padrão existente |
 | R-06 | Textos de cartão e o bloco informativo não mudam; só há 4 recursos novos de título |
@@ -166,7 +166,7 @@ dependência, migração, permissão ou rota nova. A seção fica vazia por deci
 | Testes existentes de Ajustes assumirem a ordem antiga | Atualizar apenas asserções de posição; manter todas as verificações de conteúdo e adicionar a ordem nova |
 | Cabeçalho virar “cartão” visual e competir com os itens | `Text` puro, `labelLarge`/`onSurfaceVariant`, sem `Card`/`clickable`; teste de ausência de clique |
 | Ordem quebrar com fonte 200% ou largura compacta | Teste em C/M/E e com `fontScale`; rolagem vertical já existente |
-| Aparência perder destaque ao sair de “primeiro cartão” | Mantê-la no topo, antes do primeiro grupo, coberta por teste |
+| Aparência perder destaque ao sair de “primeiro cartão” | Mantê-la no topo, como primeiro cabeçalho de grupo, com cartão "Esquema de cores" coberto por teste |
 | Texto informativo ser movido para fora do grupo | Teste de que ele é o último nó do grupo, após os avisos |
 | Reagrupamento prender o foco ou pular o botão de exportar do Diagnóstico | T017 percorre todos os cartões e o botão por Tab/D-pad, confirma foco visível e ausência de armadilha |
 | Diagnóstico ser tratado como cartão navegável | Manter a ação de exportar e o teste de callback existente |

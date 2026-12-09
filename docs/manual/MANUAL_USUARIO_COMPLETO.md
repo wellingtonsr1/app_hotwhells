@@ -2671,7 +2671,7 @@ tela: settings
 <div class="fig-row">
 <figure>
 <img src="capturas/28-ajustes.png" alt="Ajustes em modo claro">
-<figcaption>Figura 28.1 — Ajustes em modo claro, com o cartão Aparência no topo</figcaption>
+<figcaption>Figura 28.1 — Ajustes em modo claro, com o cabeçalho Aparência e o cartão Esquema de cores no topo</figcaption>
 </figure>
 
 <figure>
@@ -2691,18 +2691,21 @@ Toque na aba **Ajustes**.
 
 ### Identificação visual
 
-Título **Ajustes**, cartão **Aparência** no topo (com as opções **Sistema**, **Claro** e
-**Escuro**), cartão **Lembrete de backup**, cartão **Diagnóstico** (situação e **Exportar
-diagnóstico**) e sete entradas com título e subtítulo. No fim, a nota de funcionamento offline.
+Título **Ajustes**, cabeçalho de grupo **Aparência** no topo, com o cartão **Esquema de
+cores** abaixo dele (opções **Sistema**, **Claro** e **Escuro**), cartão **Lembrete de
+backup**, cartão **Diagnóstico** (situação e **Exportar diagnóstico**) e as demais entradas
+com título e subtítulo, cada grupo com seu cabeçalho e ícone. No fim, a nota de
+funcionamento offline.
 
 ### Elementos da tela
 
 | Elemento | Tipo | Onde fica | O que faz | Resultado |
 |---|---|---|---|---|
-| **Aparência** | cartão | topo | escolhe o tema do app | aplica na hora e guarda a escolha |
-| **Sistema** | opção | cartão Aparência | acompanha o tema do Android | paleta do Android |
-| **Claro** | opção | cartão Aparência | força a paleta clara | paleta clara |
-| **Escuro** | opção | cartão Aparência | força a paleta escura | paleta escura |
+| **Aparência** | cabeçalho de grupo | topo | identifica a seção de tema | — |
+| **Esquema de cores** | cartão | topo, sob o cabeçalho Aparência | escolhe o tema do app | aplica na hora e guarda a escolha |
+| **Sistema** | opção | cartão Esquema de cores | acompanha o tema do Android | paleta do Android |
+| **Claro** | opção | cartão Esquema de cores | força a paleta clara | paleta clara |
+| **Escuro** | opção | cartão Esquema de cores | força a paleta escura | paleta escura |
 | **Lembrete de backup** | cartão | abaixo da aparência | mostra intervalo e último backup | diálogo de configuração |
 | **A cada 30 dias · nenhum backup** | texto | cartão | estado do lembrete | — |
 | **Diagnóstico** | cartão | abaixo do lembrete de backup | registros técnicos e o que eles contêm | situação e botão de exportação |
@@ -2722,8 +2725,9 @@ diagnóstico**) e sete entradas com título e subtítulo. No fim, a nota de func
 ### Como utilizar
 
 1. Toque na entrada desejada.
-2. Em **Aparência**, toque em **Sistema**, **Claro** ou **Escuro**: a tela muda na hora e a
-   escolha continua valendo na próxima abertura do app.
+2. No cartão **Esquema de cores**, dentro da seção **Aparência**, toque em **Sistema**,
+   **Claro** ou **Escuro**: a tela muda na hora e a escolha continua valendo na próxima
+   abertura do app.
 3. No cartão de lembrete, escolha **Intervalo do lembrete** ou **Fazer backup agora**.
 4. Use **Localizações** antes de mover exemplares.
 5. No cartão **Diagnóstico**, toque em **Exportar diagnóstico** para salvar uma cópia dos
@@ -2740,7 +2744,7 @@ instalação ou depois que os arquivos antigos expiraram.
 
 Com o Android no modo escuro e **Sistema** escolhido, o app fica escuro como o sistema; ao
 marcar **Claro**, ele volta à paleta clara mesmo com o Android escuro, como nas Figuras 28.1
-e 28.2 — o cartão **Aparência** mostra a opção marcada e a troca é imediata.
+e 28.2 — o cartão **Esquema de cores** mostra a opção marcada e a troca é imediata.
 
 ### Regras e validações
 

@@ -13,17 +13,18 @@ para asserção.
 Ao abrir Ajustes, a árvore de composição deve conter, nesta ordem:
 
 1. Título da tela "Ajustes".
-2. Cartão "Aparência" (sem título de grupo).
-3. Cabeçalho "Dados e backup".
-4. Cartões "Backup e restauração", "Lembrete de backup", "Dados da coleção".
-5. Avisos condicionais, quando visíveis: "Backup completo pendente" e "Restauração incompleta".
-6. Texto informativo de armazenamento local/backup automático.
-7. Cabeçalho "Organização da coleção".
-8. Cartão "Localizações".
-9. Cabeçalho "Importação e relatórios".
-10. Cartões "Importar planilha", "Relatórios".
-11. Cabeçalho "Ajuda, privacidade e informações".
-12. Cartões "Diagnóstico", "Ajuda e Manual", "Política de privacidade", "Sobre o app".
+2. Cabeçalho "Aparência", com ícone e acento próprios (emenda de 2026-12-09).
+3. Cartão "Esquema de cores", com as opções de tema.
+4. Cabeçalho "Dados e backup".
+5. Cartões "Backup e restauração", "Lembrete de backup", "Dados da coleção".
+6. Avisos condicionais, quando visíveis: "Backup completo pendente" e "Restauração incompleta".
+7. Texto informativo de armazenamento local/backup automático.
+8. Cabeçalho "Organização da coleção".
+9. Cartão "Localizações".
+10. Cabeçalho "Importação e relatórios".
+11. Cartões "Importar planilha", "Relatórios".
+12. Cabeçalho "Ajuda, privacidade e informações".
+13. Cartões "Diagnóstico", "Ajuda e Manual", "Política de privacidade", "Sobre o app".
 
 ---
 
@@ -37,7 +38,10 @@ Ao abrir Ajustes, a árvore de composição deve conter, nesta ordem:
 | Texto | literal, sem abreviação |
 
 Teste: `onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))` deve conter
-exatamente os quatro títulos, na ordem.
+exatamente os cinco títulos ("Aparência" e os quatro grupos), na ordem.
+
+O título do cartão de tema é **"Esquema de cores"** e não é cabeçalho; só o cabeçalho
+"Aparência" é. Assim, o texto "Aparência" aparece uma única vez na árvore de semântica.
 
 ---
 
@@ -45,6 +49,8 @@ exatamente os quatro títulos, na ordem.
 
 | Elemento | Texto esperado |
 |---|---|
+| Cabeçalho da seção de tema | "Aparência" |
+| Título do cartão de tema | "Esquema de cores" |
 | Título do grupo 1 | "Dados e backup" |
 | Título do grupo 2 | "Organização da coleção" |
 | Título do grupo 3 | "Importação e relatórios" |
@@ -70,7 +76,7 @@ Teste: comparar com os recursos de string, sem duplicar o texto em código de pr
 | Ajuda e Manual | `onHelp` |
 | Política de privacidade | `onPrivacy` |
 | Sobre o app | `onAbout` |
-| Aparência | seleciona tema via `onAppearanceChange` (sem navegação) |
+| Esquema de cores (seção "Aparência") | seleciona tema via `onAppearanceChange` (sem navegação) |
 
 Teste: tocar em cada cartão e verificar o callback correspondente, um por um.
 
@@ -96,7 +102,7 @@ sistema em 200% sem truncamento de títulos/descrições.
 |---|---|
 | Claro | títulos e texto informativo com contraste ≥ 4,5:1 |
 | Escuro | idem |
-| Cor dos títulos | `onSurfaceVariant` (discreto, distinto do título do cartão) |
+| Cor dos cabeçalhos | acento do grupo, por tema (emenda de 2026-12-08); distinto do título do cartão |
 
 Teste: helper de contraste já usado em Ajustes; inspeção visual registrada nas capturas.
 
@@ -129,7 +135,7 @@ verificação.
 | Item | Regra |
 |---|---|
 | Grupo | um `Card` com linhas separadas por `HorizontalDivider` |
-| Cabeçalho | ícone + texto no acento do grupo; `heading()`, sem clique e sem foco |
+| Cabeçalho | ícone + texto no acento do grupo; `heading()`, sem clique e sem foco; vale também para "Aparência" |
 | Acento | por grupo e por tema, contraste ≥ 4,5:1 sobre o fundo |
 | Ícones de linha | decorativos; 24 dp; `onSurfaceVariant` |
 | Chevron | só em linhas que navegam; ausente no Lembrete (diálogo) e no Diagnóstico |

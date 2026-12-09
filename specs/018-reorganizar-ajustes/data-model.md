@@ -23,8 +23,9 @@ existem para tornar a ordem e a preservação verificáveis por teste.
 - O título não é clicável, não é cartão e não abre destino.
 - O título de grupo é anunciado como cabeçalho de seção pelo leitor de tela.
 
-**Fora dos grupos**: `Aparência` aparece uma única vez, antes do grupo 1, sem título de
-seção próprio, com as mesmas opções de tema.
+**Fora dos grupos**: a seção de tema aparece uma única vez, antes do grupo 1, com
+**cabeçalho de grupo "Aparência"** (ícone e acento próprios, emenda de 2026-12-09) e o
+cartão **"Esquema de cores"** logo abaixo, com as mesmas opções de tema.
 
 ---
 
@@ -43,8 +44,8 @@ seção próprio, com as mesmas opções de tema.
 - `NAVEGAVEL`: dispara navegação ao toque. Membros: Ajuda e Manual, Lembrete de backup,
   Localizações, Backup e restauração, Relatórios, Importar planilha, Dados da coleção,
   Sobre o app, Política de privacidade (9).
-- `CONTEUDO`: não navega; mantém ações internas. Membros: Aparência (seleção de tema) e
-  Diagnóstico (exportação).
+- `CONTEUDO`: não navega; mantém ações internas. Membros: Esquema de cores (seleção de
+tema, na seção "Aparência") e Diagnóstico (exportação).
 
 **Invariantes**
 
@@ -88,7 +89,8 @@ seção próprio, com as mesmas opções de tema.
 ## 5. Ordem canônica da tela
 
 ```text
-Aparência (cartão isolado, sem título)
+Aparência (cabeçalho de grupo)
+  Esquema de cores (cartão: Sistema, Claro, Escuro)
 Dados e backup
   Backup e restauração
   Lembrete de backup

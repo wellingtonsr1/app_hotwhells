@@ -41,7 +41,11 @@ abstração e lambdas de callback sem ganho); `stickyHeader` (a tela não é `La
 
 ---
 
-### R-03 — Aparência no topo, sem título próprio
+### R-03 — Aparência no topo, sem título próprio *(superada pela emenda de 2026-12-09)*
+
+> **Estado**: não vale mais. Desde a emenda de 2026-12-09 a seção tem cabeçalho de grupo
+> "Aparência" (ícone e acento próprios) e o cartão se chama "Esquema de cores". A decisão
+> continua registrada abaixo como histórico.
 
 **Decisão**: manter `AppearanceSection` como primeira composição depois do cabeçalho da
 tela, antes de "Dados e backup", sem `SettingsSectionHeader`.
@@ -51,7 +55,8 @@ duplicaria o texto e criaria um grupo de um item. A posição no topo preserva o
 atual e não interfere na ordem dos quatro grupos.
 
 **Alternativas consideradas**: título "Aparência" (duplicação); grupo "Preferências" (novo
-conceito fora da spec).
+conceito fora da spec). A duplicação deixou de existir quando o cartão passou a se chamar
+"Esquema de cores" (emenda de 2026-12-09).
 
 ---
 

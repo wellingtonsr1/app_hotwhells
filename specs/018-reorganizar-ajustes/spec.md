@@ -16,7 +16,7 @@ informações), preservando todos os cartões, textos, ações e destinos existe
 
 - Q: Quando o aviso de backup pendente ou o aviso de fotos ausentes estiverem visíveis, em que posição eles devem aparecer dentro do grupo "Dados e backup"? → A: Depois dos três cartões, antes do texto informativo.
 - Q: Os títulos dos quatro grupos devem ser anunciados pelo leitor de tela como cabeçalhos de seção? → A: Sim, os quatro títulos são cabeçalhos de seção.
-- Q: A seção de Aparência deve ter um título de seção acima do cartão ou apenas o cartão sozinho no topo? → A: Apenas o cartão Aparência no topo, sem título de seção.
+- Q: A seção de Aparência deve ter um título de seção acima do cartão ou apenas o cartão sozinho no topo? → A: Apenas o cartão Aparência no topo, sem título de seção. **(Revisto pela emenda de 2026-12-09: Aparência passa a ter cabeçalho de grupo e o cartão se chama «Esquema de cores».)**
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -139,9 +139,10 @@ anteriores para as tarefas operacionais.
 - **FR-010**: Cada cartão MUST manter título, descrição, ícone quando já aplicável e área
   de toque adequada; os cartões navegáveis MUST abrir o mesmo destino de hoje e os cartões
   de conteúdo (Aparência e Diagnóstico) MUST manter as mesmas ações de hoje.
-- **FR-011**: A tela MUST continuar exibindo **Aparência** como cartão isolado no topo,
-  **antes** do grupo "Dados e backup" e sem título de seção próprio, e **Diagnóstico** como
-  primeiro cartão do grupo "Ajuda, privacidade e informações".
+- **FR-011**: A tela MUST continuar exibindo a seção **Aparência** no topo, **antes** do
+  grupo "Dados e backup", com cabeçalho de grupo próprio e o cartão **«Esquema de cores»**
+  logo abaixo (emenda de 2026-12-09), e **Diagnóstico** como primeiro cartão do grupo
+  "Ajuda, privacidade e informações".
 - **FR-012**: Os avisos condicionais de backup pendente e de restauração incompleta MUST
   permanecer visíveis quando suas condições existirem e MUST aparecer dentro do grupo
   "Dados e backup", depois dos três cartões e antes do texto informativo.
@@ -213,9 +214,10 @@ anteriores para as tarefas operacionais.
 - A introdução de ícones novos só ocorre se o padrão atual de cartões já os suportar; não
   é objetivo desta spec redesenhar os cartões.
 - A tela continua dentro da aba Ajustes, sem nova rota de navegação principal.
-- Decisão registrada: Aparência permanece como cartão isolado no topo, sem título de
-  seção, antes de "Dados e backup"; Diagnóstico passa a ser o primeiro cartão de "Ajuda,
-  privacidade e informações". Nenhuma das duas funcionalidades é removida ou alterada.
+- Decisão registrada (revista pela emenda de 2026-12-09): Aparência permanece no topo,
+  antes de "Dados e backup", com cabeçalho de grupo e o cartão «Esquema de cores»;
+  Diagnóstico passa a ser o primeiro cartão de "Ajuda, privacidade e informações". Nenhuma
+  das duas funcionalidades é removida ou alterada.
 - Não há mudança de dados, migração de banco ou alteração de pacotes de backup nesta
   entrega.
 
@@ -234,3 +236,18 @@ spec e adotar a linguagem visual de cartão único por grupo.
 - **Preservados**: Aparência no topo, Diagnóstico como primeiro item do grupo 4, avisos
   condicionais depois das três linhas de backup e texto informativo ao final do grupo 1.
 - Nenhum texto, callback, destino ou regra de negócio muda; FR-001–FR-019 continuam válidos.
+
+## Emenda visual — 2026-12-09: Aparência com cabeçalho de grupo
+
+Decisão posterior, aprovada pelo usuário: a seção de tema deixa de ser um cartão solto no
+início da tela e passa a seguir a linguagem dos demais grupos.
+
+- **Aparência** vira cabeçalho de grupo, fora do cartão, com ícone e cor de acento próprios
+  (`GroupAccent.APPEARANCE`), igual aos quatro cabeçalhos já existentes.
+- O cartão em si passa a se chamar **«Esquema de cores»** (novo recurso
+  `settings_appearance_color_scheme`), com o mesmo subtítulo e as mesmas opções Sistema,
+  Claro e Escuro.
+- Continua sem rota nova, sem mudança de preferência, de texto de opção ou de callback.
+- FR-011 passa a valer nesta forma. As demais decisões e requisitos não mudam.
+- Evidência: `AppearanceSettingsTest`, `SettingsGroupingDeviceTest` e `RenderedContrastTest`
+  executados no emulador em 2026-12-09 (15 testes, 0 falhas).

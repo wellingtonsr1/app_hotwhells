@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
@@ -179,7 +180,13 @@ public fun SettingsScreen(
             }
         // Spec 006, FR-402: seção dentro de Ajustes, sem rota nova. Fica na mesma
         // FormColumn das demais opções, herdando o limite de 720 dp e a rolagem (Spec 005).
-        // Spec 018, FR-011: Aparência fica isolada no topo, sem título de seção.
+        // Spec 018, FR-011: Aparência fica isolada no topo, com o mesmo cabeçalho de grupo
+        // das outras seções; o cartão em si se chama «Esquema de cores».
+        SettingsSectionHeader(
+            title = stringResource(R.string.settings_appearance),
+            icon = Icons.Filled.Palette,
+            accent = GroupAccent.APPEARANCE,
+        )
         AppearanceSection(
             appearance = appearance,
             onAppearanceChange = onAppearanceChange,
@@ -533,7 +540,7 @@ private fun AppearanceSection(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                text = stringResource(R.string.settings_appearance),
+                text = stringResource(R.string.settings_appearance_color_scheme),
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
@@ -601,6 +608,7 @@ private fun reminderSummary(reminder: BackupReminder, overdue: Boolean): String 
 
 /** Identidade visual de cada grupo; as cores mudam com o tema para manter contraste. */
 private enum class GroupAccent(val light: Long, val dark: Long) {
+    APPEARANCE(0xFF9C2D5B, 0xFFF0B6CC),
     DATA(0xFF006874, 0xFF56D4E6),
     COLLECTION(0xFF2E6B30, 0xFF7BD389),
     IMPORT(0xFF7A5900, 0xFFFFC857),

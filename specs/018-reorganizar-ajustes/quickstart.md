@@ -51,7 +51,8 @@ suíte JVM deste projeto não usa Compose UI Test.
 **Esperado**:
 
 - quatro títulos com semântica de cabeçalho (`heading()`), na ordem;
-- Aparência antes do primeiro grupo e sem título próprio;
+- Aparência antes do primeiro grupo, com cabeçalho de grupo e o cartão "Esquema de
+  cores" (emenda de 2026-12-09);
 - avisos condicionais depois dos três cartões e antes do texto informativo;
 - texto informativo presente, integral e sem ação de clique;
 - 0 falhas.
@@ -115,7 +116,7 @@ Com o app instalado, em retrato:
 
 | Passo | Claro | Escuro |
 |---|---|---|
-| Aparência aparece antes de "Dados e backup", sem título de grupo | [ ] | [ ] |
+| Aparência aparece antes de "Dados e backup", com cabeçalho de grupo e o cartão "Esquema de cores" | [ ] | [ ] |
 | Grupo 1 tem os 3 cartões na ordem e o texto informativo ao final | [ ] | [ ] |
 | Avisos condicionais aparecem entre os cartões e o texto | [ ] | [ ] |
 | Grupo 2 tem só Localizações | [ ] | [ ] |
