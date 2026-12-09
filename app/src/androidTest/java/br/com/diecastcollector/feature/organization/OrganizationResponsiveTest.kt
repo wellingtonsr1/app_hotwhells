@@ -94,6 +94,50 @@ class OrganizationResponsiveTest {
         }
     }
 
+    /**
+     * «+ Série» só abre o formulário com fabricante escolhido: sem escolha o toque não
+     * abre nada; ao escolher o fabricante o mesmo botão volta a abrir o formulário.
+     */
+    @Test
+    fun criarSerieSoAbreComFabricanteEscolhido() {
+        var selected by mutableStateOf<String?>(null)
+        val now = Instant.parse("2026-01-01T00:00:00Z")
+        composeRule.setContent {
+            DiecastTheme {
+                WindowSizeFrame(width = 360.dp) {
+                    SeriesContent(
+                        state = SeriesUiState(
+                            manufacturers = listOf(
+                                Manufacturer(
+                                    id = "m1",
+                                    name = "Hot Wheels",
+                                    createdAt = now,
+                                    updatedAt = now,
+                                ),
+                            ),
+                            selectedManufacturerId = selected,
+                            loading = false,
+                        ),
+                        onBack = {},
+                        onSelectManufacturer = { selected = it },
+                        onAdd = { _, _ -> },
+                        onRename = { _, _ -> },
+                        onArchive = {},
+                        onMessageShown = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("+ Série").performClick()
+        composeRule.onNodeWithText("Nome da série").assertDoesNotExist()
+
+        composeRule.runOnUiThread { selected = "m1" }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("+ Série").performClick()
+        composeRule.onNodeWithText("Nome da série").assertExists()
+    }
+
     /** T367/FR-316: em paisagem o formulário de série rola e "Salvar série" fica visível. */
     @Test
     fun formularioDeSerieRolaEmPaisagem() {
