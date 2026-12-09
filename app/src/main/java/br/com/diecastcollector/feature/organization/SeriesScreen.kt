@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
@@ -30,6 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,6 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -154,10 +158,14 @@ internal fun SeriesContent(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { if (state.selectedManufacturerId != null) showAdd = true },
-            ) {
-                Text(stringResource(R.string.series_add))
+            if (state.selectedManufacturerId != null) {
+                ExtendedFloatingActionButton(onClick = { showAdd = true }) {
+                    Text(stringResource(R.string.series_add))
+                }
+            } else {
+                // Sem fabricante escolhido a série não tem onde encaixar: o botão fica
+                // apagado, fora do toque e marcado como desativado no leitor de tela.
+                DisabledAddButton()
             }
         },
     ) { padding ->
@@ -325,6 +333,32 @@ internal fun SeriesContent(
                 }
             },
         )
+    }
+}
+
+/**
+ * «+ Série» sem fabricante escolhido: mesma forma e posição do FAB estendido, sem
+ * `clickable` e com `disabled()` na semântica — toque nenhum abre o formulário.
+ */
+@Composable
+private fun DisabledAddButton() {
+    Surface(
+        modifier = Modifier
+            .heightIn(min = 56.dp)
+            .semantics { disabled() },
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.series_add),
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
     }
 }
 
