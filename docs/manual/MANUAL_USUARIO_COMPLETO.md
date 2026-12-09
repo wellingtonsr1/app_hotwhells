@@ -1886,28 +1886,36 @@ Ver e manter as séries do fabricante, com hierarquia, renomeação e arquivamen
 
 ### Identificação visual
 
-Título **Séries**, seletor de fabricante no topo (o nome do fabricante em vermelho),
-**+ Série** logo abaixo e **Voltar** à direita; cada série tem as ações **Renomear** e
+**Voltar** à esquerda, título **Séries** ao lado dele e **?** à direita. Sob o título
+ficam o seletor «Fabricante: Hot Wheels», a contagem de séries e o botão de limpar o
+fabricante; logo abaixo, o campo **Buscar série…**. A lista de séries fica no corpo e
+**+ Série** no canto inferior direito; cada série tem o menu **⋮** com **Editar** e
 **Arquivar**.
 
 ### Elementos da tela
 
 | Elemento | Tipo | Onde fica | O que faz | Resultado |
 |---|---|---|---|---|
-| seletor de **Fabricante** | seletor | topo | escolhe o fabricante | lista daquele fabricante |
-| **+ Série** | botão | topo, sob o seletor de fabricante | cria série | diálogo |
-| **Renomear** | botão | item | abre o diálogo de edição | — |
-| **Arquivar** | botão | item | arquiva a série | variantes perdem o agrupamento |
-| **Voltar** | botão | topo | retorna às coleções | — |
-| **Nome da série** | campo | diálogo | nome | — |
-| **Série superior** | seletor | diálogo | hierarquia | **Sem série superior** |
+| seletor de **Fabricante** | seletor | topo, sob o título | escolhe o fabricante | o chip mostra «Fabricante: nome» e a lista daquele fabricante |
+| contagem de séries | texto | ao lado do seletor | informa quantas séries o fabricante tem | «0 séries», «1 série», «12 séries» |
+| **Limpar fabricante** | botão | à direita do seletor | tira o filtro de fabricante | o chip volta a «Fabricante» e a lista mostra todas as séries |
+| **Buscar série…** | campo | topo, sob o seletor | filtra a lista pelo nome | lista só com as séries que casam |
+| **+ Série** | botão | canto inferior direito | cria série | diálogo **Nova série** |
+| **⋮** | botão | item da série | abre as ações da série | menu com **Editar** e **Arquivar** |
+| **Editar** | ação do menu | menu ⋮ | abre o diálogo **Renomear série** | — |
+| **Arquivar** | ação do menu | menu ⋮ | arquiva a série | variantes perdem o agrupamento |
+| **Nome da série** | campo | diálogo **Nova série** ou **Renomear série** | nome | — |
+| **Série superior** | seletor | diálogo **Nova série** ou **Renomear série** | hierarquia | **Sem série superior** |
 | **Salvar série** | botão | diálogo | grava | — |
+| **Voltar** | botão | topo, à esquerda | retorna às coleções | — |
+| **?** | botão | topo, à direita | abre a ajuda da tela | manual da tela |
 
 ### Como utilizar
 
-1. Escolha o **Fabricante**.
-2. Toque em **+ Série**, informe o nome e, se quiser, a série superior.
-3. Use **Renomear** ou **Arquivar** nos itens existentes.
+1. Escolha o **Fabricante** no seletor. Use **Limpar fabricante** para ver todas as séries.
+2. Toque em **+ Série**, no canto inferior direito, informe o nome e, se quiser, a série superior.
+3. Use **Buscar série…** para achar uma série pelo nome.
+4. Use **Editar** ou **Arquivar** no menu **⋮** das séries existentes.
 
 ### Exemplos
 
@@ -1922,8 +1930,9 @@ Fabricante `Hot Wheels`, série `Mainline 2025`, sem série superior.
 
 | Mensagem | Quando aparece | O que fazer |
 |---|---|---|
-| «Nenhuma série cadastrada para este fabricante.» | lista vazia | crie com **+ Série** |
-| «Arquivar série?» | ação | confirme |
+| «Nenhuma série cadastrada para este fabricante.» | fabricante sem séries | crie com **+ Série** |
+| «Nenhuma série encontrada.» | busca sem resultado | troque o texto da busca |
+| «Arquivar série?» | ação **Arquivar** | confirme |
 | «As variantes continuam existindo; elas só perdem o agrupamento por série.» | diálogo | — |
 
 ### Dicas
