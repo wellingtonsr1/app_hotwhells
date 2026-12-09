@@ -110,7 +110,8 @@ internal fun CollectionsContent(
                 Text(
                     text = stringResource(R.string.collections_title),
                     style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                    // Sem recuo extra: a folga até a seta é a mesma das demais telas.
+                    modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = onOpenSeries) {
                     Text(stringResource(R.string.collections_series_action))

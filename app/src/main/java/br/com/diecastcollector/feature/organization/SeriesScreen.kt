@@ -191,7 +191,8 @@ internal fun SeriesContent(
                 Text(
                     text = stringResource(R.string.series_title),
                     style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                    // Sem recuo extra: a folga até a seta é a mesma das demais telas.
+                    modifier = Modifier.weight(1f),
                 )
                 HelpTopBarAction()
             }
