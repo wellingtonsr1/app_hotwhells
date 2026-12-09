@@ -1,5 +1,6 @@
 package br.com.diecastcollector.perf
 
+import android.util.Log
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -51,6 +52,7 @@ public class SearchPerformanceTest {
     @Test
     public fun buscaFtsRespondeEmMenosDe300Ms() = runBlocking {
         val elapsed = measure { repository.observeResults(SearchFilters(query = "twin")).first() }
+        Log.i(TAG, "busca FTS (10.000 exemplares): ${elapsed}ms")
 
         assertTrue("busca levou ${elapsed}ms (limite 300ms)", elapsed < 300)
         // A busca padrão mostra só exemplares possuídos (OWNED): 4 de cada 5 semeados.
@@ -64,6 +66,7 @@ public class SearchPerformanceTest {
             results += repository.observeResults(SearchFilters()).first().size
         }
 
+        Log.i(TAG, "listagem completa (10.000 exemplares): ${elapsed}ms")
         assertTrue("listagem levou ${elapsed}ms (limite 1000ms)", elapsed < 1000)
         assertEquals(OWNED_TOTAL, results.single())
     }
@@ -80,6 +83,7 @@ public class SearchPerformanceTest {
             ).first()
         }
 
+        Log.i(TAG, "filtros combinados (10.000 exemplares): ${elapsed}ms")
         assertTrue("filtros combinados levaram ${elapsed}ms (limite 300ms)", elapsed < 300)
     }
 
@@ -91,6 +95,7 @@ public class SearchPerformanceTest {
 
         // Ordenar é uma listagem, não uma busca: R.7 dá 1 s para a lista (300 ms é para
         // pesquisa e filtros).
+        Log.i(TAG, "ordenação por ano (10.000 exemplares): ${elapsed}ms")
         assertTrue("ordenação levou ${elapsed}ms (limite 1000ms)", elapsed < 1000)
     }
 
@@ -164,6 +169,7 @@ public class SearchPerformanceTest {
     }
 
     private companion object {
+        const val TAG = "SearchPerf"
         const val VARIANT_COUNT = 100
         const val EXEMPLARS_PER_VARIANT = 100
         const val OWNED_PER_VARIANT = EXEMPLARS_PER_VARIANT * 4 / 5

@@ -48,7 +48,7 @@ pesquisar `F150` e confirmar a limitação declarada.
 
 - [X] T005 [US1] Criar `core/data/src/main/kotlin/br/com/diecastcollector/data/search/SearchQuery.kt` com a preparação do termo: separar por caracteres não alfanuméricos, descartar vazios, emitir `token*` justapostos e devolver `null` quando não houver token (R-01, FR-1901–FR-1906).
 - [X] T006 [US1] Passar `core/data/src/main/kotlin/br/com/diecastcollector/data/repository/SearchRepositoryImpl.kt` a usar a nova preparação em `observeResults` e `variantIds`, removendo a função privada antiga; manter placeholders e todo o resto da consulta intactos (FR-1907, FR-1908).
-- [X] T007 [P] [US1] Acrescentar a `app/src/androidTest/java/br/com/diecastcollector/feature/catalog/CatalogSearchScreenTest.kt` o caso de busca por `F-150` encontrando o item no Catálogo e o caso de termo só com separadores voltando à listagem normal, sem remover asserções existentes. **Aceite**: verde no emulador API 36.
+- [X] T007 [P] [US1] Acrescentar a `app/src/androidTest/java/br/com/diecastcollector/CatalogSearchFlowTest.kt` o caso de busca por `F-150` encontrando o item no Catálogo (`hifenNoNomeEReconhecidoNaBusca`) e o caso de termo só com separadores voltando à listagem normal (`termoSemLetrasNemNumerosVoltaAListagemNormal`), sem remover asserções existentes. **Aceite**: verde no emulador API 36.
 - [X] T008 [US1] Rodar `:core:data:testDebugUnitTest --tests '*SearchPerformanceTest*'` e registrar o tempo para 10.000 exemplares. **Aceite**: meta de 300 ms mantida; número real anotado, sem presumir.
 
 **Checkpoint**: US1 funcional e testável isoladamente; nenhuma mudança de UI além do comportamento de busca.

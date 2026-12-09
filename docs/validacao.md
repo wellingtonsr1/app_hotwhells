@@ -2645,3 +2645,54 @@ Travessia por teclado (T017) executada no app real com
 Aparência → Backup → Lembrete → Dados da coleção → Localizações → Importar planilha →
 Relatórios → Exportar diagnóstico → Ajuda e Manual → Política de privacidade → Sobre o app;
 títulos de seção não recebem foco; fechar o diálogo do lembrete devolve o foco ao cartão.
+
+## Spec 019 — busca tolerante e remoção do OCR — 2026-12-09
+
+Fechamento com medição real. Ambiente: emulador `hw_test` (API 36, 1080×2400 @420 dpi) e
+JDK 17 do projeto; testes de unidade em `:core:data` (Robolectric, SDK 33).
+
+### Busca (US1, T003–T008)
+
+`:core:data:testDebugUnitTest --tests '*SearchQueryTest*' --tests '*SearchRepositoryTest*'
+--tests '*SearchPerformanceTest*'` → `BUILD SUCCESSFUL in 1m 31s`, 23 testes, 0 falhas
+(`SearchQueryTest` 6, `SearchRepositoryTest` 12, `SearchPerformanceTest` 5). Log:
+`build-logs/t1108-search.log`.
+
+Tempos com **10.000 exemplares** (100 modelos × 100 exemplares, banco real em memória),
+medidos no aparelho por `br.com.diecastcollector.perf.SearchPerformanceTest`
+(`./gradlew :app:connectedDebugAndroidTest -P…class="br.com.diecastcollector.perf.SearchPerformanceTest"`,
+`BUILD SUCCESSFUL in 3m 15s`, 5/5 verdes) e lidos do logcat (`build-logs/t1110-perf-numbers.txt`):
+
+| Operação | Medido | Limite (R.7) |
+|---|---|---|
+| Busca FTS (`twin`) | **39 ms** | 300 ms |
+| Filtros combinados (fabricante + cor + condição) | **77 ms** | 300 ms |
+| Ordenação por ano | **206 ms** | 1 s |
+| Listagem completa | **359 ms** | 1 s |
+
+As mensagens `SearchPerf` agora saem por `Log.i` no próprio teste, para a próxima medição
+deixar o número no logcat em vez de só o resultado do assert.
+
+### Remoção do OCR (US2, T009–T015) e tamanho do APK
+
+`rg` não encontra `MlKitTextProvider`, `PackagingTextParser`, `@TextRecognition` nem
+`mlkit-text` em `app/` ou `core/`; as ocorrências restantes são de documentos históricos
+(`docs/auditoria-geral-2026-12-04.md`, `docs/avaliacao-app.md`, specs antigas). Em
+`core/data/.../recognition/` restam `MlKitBarcodeProvider.kt` e `BitmapSampling.kt`.
+
+Tamanho do APK de release, medido em duas árvores do git:
+
+| Momento | Commit | Arquivo | Tamanho |
+|---|---|---|---|
+| Antes da remoção | `0a5488b` (pai de `4c5b119`) | `app-release-unsigned.apk` | **40.227.710 B** (~38,4 MB) |
+| Depois (HEAD do fechamento) | `4a53c3e` | `app-release.apk` (assinado) | **20.994.839 B** (~20,0 MB) |
+
+Diferença: **−19.232.871 B (−18,3 MB)**. A causa é uma única biblioteca nativa,
+`libmlkit_google_ocr_pipeline.so`, que vinha de `com.google.mlkit:text-recognition-bundled-common:17.0.0`
+e somava 11,1 MB (arm64-v8a) + 6,8 MB (armeabi-v7a) dentro do APK, guardadas sem compressão.
+
+Ressalvas: (1) o build de referência é `unsigned` (a worktree não tem `keystore.properties`),
+e o bloco de assinatura do APK final ocupa poucos KB, sem efeito na conclusão; (2) entre os
+dois commits há também as specs 017/018, cuja mudança de código é pequena frente aos 18 MB da
+biblioteca. A linha de base registrada em T001 (40.239.998 B, 2026-12-08) difere do build de
+`0a5488b` em ~12 KB, dentro da variação de empacotamento entre builds.

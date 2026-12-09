@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-08
 
-**Status**: Draft — busca a corrigir; OCR decidido para remoção
+**Status**: Implementado (2026-12-09)
 
 **Input**: User description: "Etapa 4 — Busca e OCR (AF-06/AF-03): busca tolerante e fim do código morto. Objetivo: encontrar F-150/GT-R; APK menor ou recurso entregue. Dependências: decisão sobre OCR. Riscos: regressão na busca (testar acentos e prefixos). Esforço: P (busca) / M (OCR). Testes: unidade da tokenização; instrumentado de busca e de revisão. Conclusão: casos de teste verdes; nenhum código morto."
 
