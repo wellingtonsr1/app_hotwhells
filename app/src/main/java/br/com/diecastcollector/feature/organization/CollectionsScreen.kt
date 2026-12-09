@@ -95,9 +95,12 @@ internal fun CollectionsContent(
                 .padding(padding)
                 .padding(horizontal = 16.dp),
         ) {
+            // O espaçamento do topo fica na linha, não no título: assim seta, título e
+            // «Séries» dividem o mesmo centro vertical.
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BackTopBarAction(
@@ -107,9 +110,9 @@ internal fun CollectionsContent(
                 Text(
                     text = stringResource(R.string.collections_title),
                     style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f).padding(top = 12.dp, bottom = 4.dp),
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                 )
-                TextButton(onClick = onOpenSeries, modifier = Modifier.padding(top = 12.dp)) {
+                TextButton(onClick = onOpenSeries) {
                     Text(stringResource(R.string.collections_series_action))
                 }
                 HelpTopBarAction()

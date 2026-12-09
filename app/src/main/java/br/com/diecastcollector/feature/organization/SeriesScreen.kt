@@ -168,8 +168,12 @@ internal fun SeriesContent(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // Mesmo recuo do topo da tela de Coleções: a seta e o título ficam no
+            // mesmo centro, sem depender do padding de cada filho.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BackTopBarAction(
@@ -179,7 +183,7 @@ internal fun SeriesContent(
                 Text(
                     text = stringResource(R.string.series_title),
                     style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f).padding(top = 12.dp),
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                 )
                 HelpTopBarAction()
             }
