@@ -3736,7 +3736,7 @@ O Painel e os formulários foram regerados em 28/11/2026. Todas usam apenas dado
 | `15e-detalhe-exemplar-movido.png` | Detalhe do exemplar: movido | emulador `diecast_test` | 22/11/2026 | `árvore local` | sim |
 | `15f-exemplar-com-foto.png` | Exemplar com foto | emulador `diecast_test` | 22/11/2026 | `árvore local` | sim |
 | `16-colecoes-vazio.png` | Coleções vazio, com a seta e o título no recuo novo | emulador `hw_test` | 09/12/2026 | `árvore local` | sim |
-| `16b-colecoes-com-uma.png` | Coleções com uma | emulador `diecast_test` | 22/11/2026 | `árvore local` | sim |
+| `16b-colecoes-com-uma.png` | Coleções com uma coleção a 100% («1 de 1 unidades») | emulador `hw_test` | 09/12/2026 | `árvore local` | sim |
 | `17-detalhe-colecao-vazio.png` | Detalhe da coleção vazio | emulador `diecast_test` | 22/11/2026 | `árvore local` | sim |
 | `17b-adicionar-item-colecao.png` | Adicionar item à coleção | emulador `diecast_test` | 22/11/2026 | `árvore local` | sim |
 | `17c-detalhe-colecao-com-item.png` | Detalhe da coleção com item | emulador `diecast_test` | 22/11/2026 | `árvore local` | sim |
