@@ -92,15 +92,15 @@ internal fun CollectionsContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp),
+                .padding(padding),
         ) {
-            // O espaçamento do topo fica na linha, não no título: assim seta, título e
-            // «Séries» dividem o mesmo centro vertical.
+            // Recuo da seta igual ao de Ajuda e Manual: 4 dp mais os 12 dp do alvo de
+            // 48 dp põem o ícone a 16 dp da borda. O espaçamento do topo fica na linha,
+            // não no título: seta, título e «Séries» dividem o mesmo centro vertical.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 4.dp),
+                    .padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BackTopBarAction(
@@ -110,8 +110,10 @@ internal fun CollectionsContent(
                 Text(
                     text = stringResource(R.string.collections_title),
                     style = MaterialTheme.typography.headlineSmall,
-                    // Sem recuo extra: a folga até a seta é a mesma das demais telas.
-                    modifier = Modifier.weight(1f),
+                    // 4 dp depois do alvo da seta: mesma folga de Ajuda e Manual.
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 4.dp),
                 )
                 TextButton(onClick = onOpenSeries) {
                     Text(stringResource(R.string.collections_series_action))
@@ -123,13 +125,19 @@ internal fun CollectionsContent(
                 state.loading -> Text(
                     text = stringResource(R.string.collections_loading),
                     style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
                 state.isEmpty -> EmptyCollections()
                 else -> AdaptiveGrid(
                     // Percentual, nome e barra de progresso pedem cartão largo:
                     // 280 dp dá 1 coluna em 360, 2 em 700 e 3 em 1.000 dp (T317).
                     minItemSize = 280.dp,
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 8.dp,
+                        bottom = 96.dp,
+                    ),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -218,7 +226,7 @@ private fun EmptyCollections() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = 24.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 24.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(

@@ -172,16 +172,15 @@ internal fun SeriesContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp),
+                .padding(padding),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Mesmo recuo do topo da tela de Coleções: a seta e o título ficam no
-            // mesmo centro, sem depender do padding de cada filho.
+            // Recuo da seta igual ao de Ajuda e Manual: 4 dp mais os 12 dp do alvo de
+            // 48 dp põem o ícone a 16 dp da borda. O conteúdo abaixo mantém 16 dp.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 4.dp),
+                    .padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BackTopBarAction(
@@ -191,13 +190,17 @@ internal fun SeriesContent(
                 Text(
                     text = stringResource(R.string.series_title),
                     style = MaterialTheme.typography.headlineSmall,
-                    // Sem recuo extra: a folga até a seta é a mesma das demais telas.
-                    modifier = Modifier.weight(1f),
+                    // 4 dp depois do alvo da seta: mesma folga de Ajuda e Manual.
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 4.dp),
                 )
                 HelpTopBarAction()
             }
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -229,7 +232,9 @@ internal fun SeriesContent(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
                 singleLine = true,
                 placeholder = { Text(stringResource(R.string.series_search_hint)) },
                 leadingIcon = {
@@ -257,23 +262,30 @@ internal fun SeriesContent(
                 state.loading -> Text(
                     text = stringResource(R.string.collections_loading),
                     style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
                 state.selectedManufacturerId == null -> Unit
                 state.items.isEmpty() -> Text(
                     text = stringResource(R.string.series_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
                 visibleItems.isEmpty() -> Text(
                     text = stringResource(R.string.series_search_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
                 else -> AdaptiveGrid(
                     // Nome da série e o menu de ações: 280 dp mantém o cartão legível em
                     // 1 coluna no celular e 2–3 no tablet (T319).
                     minItemSize = 280.dp,
-                    contentPadding = PaddingValues(bottom = 96.dp),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = 96.dp,
+                    ),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {

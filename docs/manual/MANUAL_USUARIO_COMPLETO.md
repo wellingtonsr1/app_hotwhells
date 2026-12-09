@@ -3748,8 +3748,8 @@ O Painel e os formulários foram regerados em 28/11/2026. Todas usam apenas dado
 | `26b-localizacao-nova.png` | Nova localização | emulador `diecast_test` | 28/11/2026 | `árvore local` | sim |
 | `26c-localizacoes-com-caixa.png` | Localizações com caixa | emulador `diecast_test` | 22/11/2026 | `árvore local` | sim |
 | `27-inventario-localizacao.png` | Inventário por localização | emulador `diecast_test` | 22/11/2026 | `árvore local` | sim |
-| `28-ajustes.png` | Ajustes (modo claro, cartão Aparência) | emulador `hotwheels_test` | 28/11/2026 | `árvore local` | sim |
-| `28b-aparencia-escuro.png` | Ajustes em modo escuro | emulador `hotwheels_test` | 28/11/2026 | `árvore local` | sim |
+| `28-ajustes.png` | Ajustes (modo claro: cabeçalho Aparência e cartão Esquema de cores) | emulador `hw_test` | 09/12/2026 | `árvore local` | sim |
+| `28b-aparencia-escuro.png` | Ajustes em modo escuro, com Escuro selecionado | emulador `hw_test` | 09/12/2026 | `árvore local` | sim |
 | `29-backup.png` | Backup | emulador `diecast_test` | 22/11/2026 | `árvore local` | sim |
 | `29b-backup-criado.png` | Backup criado | emulador `diecast_test` | 22/11/2026 | `árvore local` | sim |
 | `29c-salvar-backup.png` | Salvar backup | emulador `diecast_test` | 22/11/2026 | `árvore local` | sim |
