@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-02
 
-**Status**: Draft — aguardando aprovação (G1)
+**Status**: Implementado, aguardando aprovação (G1) — 58/59 tarefas e 12 classes `Help*Test`; pendente T1050 (memória de figuras)
 
 **Input**: User description: "Integrar o Manual do Usuário diretamente ao aplicativo Android Diecast Collector, transformando-o em uma central de ajuda acessível dentro do próprio app. O usuário deve consultar as instruções de cada funcionalidade sem sair do aplicativo: central de ajuda com manual completo, índice organizado, pesquisa textual, perguntas frequentes, solução de problemas, ajuda contextual por tela, ajuda rápida de campos, ilustrações e histórico de leitura, tudo offline. O documento `docs/manual/MANUAL_USUARIO_COMPLETO.md` permanece como fonte oficial; o app não deve manter uma segunda versão do conteúdo. Não iniciar a implementação nesta etapa."
 

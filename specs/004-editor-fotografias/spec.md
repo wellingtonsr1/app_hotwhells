@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-23
 
-**Status**: Draft — esclarecida em 2026-11-26 (CL-004-01): aparência escolhida e neutralidade da edição
+**Status**: Implementado (2026-12-10) — `PhotoEditorScreen`, `PhotoEditDialog`, `PhotoEditorScreenTest`; 32/32 tarefas · esclarecida em 2026-11-26 (CL-004-01): aparência escolhida e neutralidade da edição
 
 **Input**: User description: "Preparar um editor de fotografias completo integrado ao aplicativo, permitindo capturar, editar, visualizar, organizar e salvar fotografias dos carrinhos sem sair do aplicativo."
 

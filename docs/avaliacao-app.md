@@ -1,5 +1,10 @@
 # Análise Técnica Profunda — Diecast Collector
 
+> **Estado atual (2026-12-10, spec 020):** este é um retrato estático de 2026-11-28, anterior
+> às specs 011 a 019. Nada aqui foi reescrito; para o estado vigente use o
+> [manual](./manual/MANUAL_USUARIO_COMPLETO.md) e a
+> [auditoria da documentação](./auditoria-documentacao-2026-12-10.md).
+
 **Data da análise:** 2026-11-28  
 **Escopo avaliado:** Módulos `:app`, `:core:domain`, `:core:data`, `:core:ui` e `:benchmark` (~36.236 linhas de Kotlin em `main`, 138 arquivos de teste).  
 **Método:** Inspeção estática do código-fonte, manifesto, configurações Gradle, schemas Room e relatório de Lint existente (`app/build/reports/lint-results-debug.txt`). *(Não houve execução de `./gradlew` nesta sessão devido a restrição de escrita no cache global do Gradle no sandbox.)*

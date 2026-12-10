@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-30
 
-**Status**: Draft — implementado e verificado
+**Status**: Implementado e verificado — 12/12 tarefas; `DuplicatesResponsiveTest` e captura `c-duplicados`
 
 **Input**: User description: "Adicionar fotografias das miniaturas na tela Duplicados do Diecast Collector, seguindo o padrão visual e o comportamento já utilizado na tela Catálogo. Não criar um mecanismo novo de fotografias: reutilizar exatamente a mesma origem (foto principal) e o mesmo padrão do Catálogo."
 

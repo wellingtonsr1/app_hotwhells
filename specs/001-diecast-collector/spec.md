@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-16
 
-**Status**: Ratified (v1)
+**Status**: Ratified (v1) · Auditoria 2026-12-10: entregue; pendente T138 (14 cenários do `quickstart.md` no aparelho)
 
 **Last Updated**: 2026-11-20 (Refinamento do escopo de entrega v1)
 

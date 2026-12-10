@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-08
 
-**Status**: Draft
+**Status**: Implementado (2026-12-10) — 20/20 tarefas; `SettingsGroupingDeviceTest` e capturas `c-ajustes` · aprovação formal não registrada
 
 **Input**: Descrição do usuário: reorganizar a tela Ajustes em quatro grupos funcionais
 (Dados e backup; Organização da coleção; Importação e relatórios; Ajuda, privacidade e

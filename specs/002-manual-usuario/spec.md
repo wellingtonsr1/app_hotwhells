@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-21
 
-**Status**: Draft
+**Status**: Entregue (2026-12-10) — `docs/manual` com `MANUAL_USUARIO_COMPLETO.pdf` (8.052.242 B) e verificação `verifyManualHelp`; 74/74 tarefas · aprovação formal não registrada
 
 **Input**: User description: "Produzir um manual profissional de usuário do Diecast Collector, em pt-BR, cobrindo todas as telas, botões, campos, ícones, filtros, indicadores e procedimentos realmente implementados, com capturas reais, diagramas, PDF e matriz de cobertura. A atividade é exclusivamente documental; nenhum código, banco, configuração ou interface pode ser alterado."
 

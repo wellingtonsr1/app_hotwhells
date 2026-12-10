@@ -1,10 +1,13 @@
 # Operação — Diecast Collector
 
 Guia de instalação, backup, restauração e solução de problemas da **v1 de uso pessoal**
-(0.1.0, Android 8.0 / API 26 ou superior). Ele descreve o aplicativo como ele está, sem
-prometer importação de planilha, relatórios em PDF/XLSX ou reconhecimento por câmera —
-esses blocos estão fora do escopo desta v1 (ver `specs/001-diecast-collector/tasks.md`,
-seção «Revisão de fechamento»).
+(0.1.0, Android 8.0 / API 26 ou superior). Ele descreve o aplicativo como ele está hoje:
+instalação, backup, restauração, exportação e exclusão. As demais funções entregues
+depois da v1 — importação de CSV, relatórios PDF/CSV/XLSX, leitura de código de barras,
+Duplicados, Lista de desejos, coleções, séries, localizações, diagnóstico local e a
+aparência (Sistema/Claro/Escuro) — estão descritas no
+[manual do usuário](./manual/MANUAL_USUARIO_COMPLETO.md) e no índice de funcionalidades
+([telas 16 a 34](./manual/INDICE_FUNCIONALIDADES.md) e capítulos 28 a 34).
 
 > **Regra de ouro:** o acervo vive num único banco SQLite dentro do aparelho. Antes de
 > desinstalar, trocar de celular ou limpar os dados do app, gere um **pacote de backup** e
@@ -209,7 +212,7 @@ diferentes: o backup feito em um restaura no outro, mas a instalação não é u
 | «Não foi possível gravar a exportação. Nada foi apagado.» | Destino sem permissão, sem espaço ou seletor cancelado | Escolha outro local com espaço livre e repita. A coleção não é alterada por uma exportação. |
 | «A exclusão não terminou. Tente de novo…» | Falha ao remover as fotos ou o banco | Tente de novo; se persistir, reinicie o aparelho e repita. Os registros já apagados não voltam, e o que restou aparece na contagem da própria tela. |
 | Lembrete diz que o backup está atrasado, mesmo após restaurar | A data do lembrete é a do último pacote **gravado**, não a do pacote restaurado | Faça um backup novo ou ajuste o intervalo em Ajustes. |
-| Backup demora ou parece parado | Pacotes grandes (fotos) são gravados com a tela aberta; não há trabalho em segundo plano nesta versão | Mantenha o app em primeiro plano até a mensagem «Backup criado». Não bloqueie a tela no meio. |
+| Backup demora ou parece parado | Pacotes grandes com fotos demoram; o trabalho roda no WorkManager e a notificação pode não aparecer sem a permissão de notificações (Android 13+) | Volte à tela de backup para ver o resultado. O trabalho continua em segundo plano mesmo com o app fechado. |
 | Erro ao anexar foto | Sem espaço no aparelho, imagem inválida ou limite de 1,5 MB por foto após compressão | Libere espaço e salve de novo: a captura pendente é mantida e o exemplar já criado não é duplicado. |
 | A busca não encontra um item recém-cadastrado | Índice de busca desatualizado após substituição manual do banco | Feche e reabra o app: o índice é reconstruído na abertura quando a contagem diverge. |
 | Não sei onde está o arquivo do backup | O seletor do sistema grava onde você escolheu; o app não mantém uma lista | Procure por `colecao-backup-*.zip` no local escolhido (Arquivos, Downloads, Drive etc.). |

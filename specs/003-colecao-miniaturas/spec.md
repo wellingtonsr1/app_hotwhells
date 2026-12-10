@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-23
 
-**Status**: Implemented (v1) — SC-003 atestado só na metade «abre em menos de 1 s» · Esclarecida em 2026-11-26 (CL-003-01/CL-003-02): identidade visual por modo de aparência, na spec e no contrato do cartão
+**Status**: Implemented (v1) — SC-003 atestado só na metade «abre em menos de 1 s» · Auditoria 2026-12-10: entregue; T029/T030 continuam abertas (medição de SC-003 em aparelho físico) · Esclarecida em 2026-11-26 (CL-003-01/CL-003-02): identidade visual por modo de aparência, na spec e no contrato do cartão
 
 **Input**: User description: "Melhoria visual da tela Coleção: cada cartão da listagem deve exibir uma miniatura fotográfica do carrinho à esquerda, com nome do modelo, fabricante, ano e quantidade de exemplares à direita, preservando pesquisa, filtros, navegação, botão de inclusão e a identidade visual atual."
 

@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-25
 
-**Status**: Draft — aguardando revisão e aprovação
+**Status**: Implementado, aguardando revisão e aprovação — 25/25 tarefas; `AppearanceSettingsTest` e ADR-006
 
 **Input**: User description: "Implementar a escolha de aparência pelo usuário no Diecast Collector, com as opções Sistema, Claro e Escuro, persistente e aplicada imediatamente, corrigindo a divergência entre o KDoc de `Theme.kt` e o comportamento real; preservar a identidade visual e a arquitetura (Specs 001, 003, 004 e 005)."
 

@@ -26,6 +26,45 @@ Esta spec trata da auditoria e da sincronização documental. Ela não altera o 
 - Q: O que conta como “tela principal” para exigir tópico de ajuda e cobertura no inventário? → A: Toda tela alcançável pelo usuário, incluindo detalhes, formulários e subfluxos.
 - Q: Ao reescrever documentos históricos, os achados originais devem ser preservados com status atualizado? → A: Substituir integralmente o conteúdo histórico pela descrição atual do app.
 
+## Proposta de mudança de decisão — 2026-12-10 (FR-021)
+
+**Status**: **aprovada em 2026-12-10**. Vale, desde a aprovação, a redação abaixo: nota de estado
+atual datada, com links, preservando as medições originais. A FR-021 e a FR-022 são atendidas
+assim, sem substituir os textos de `docs/validacao.md` e `docs/auditoria-geral-2026-12-04.md`.
+AD-006 e AD-007 foram encerrados como `histórico` no relatório de 2026-12-10, e a revalidação
+de fontes 200% foi executada (`validacao.md` §0).
+
+**Pedido**: manter `docs/validacao.md` e `docs/auditoria-geral-2026-12-04.md` como registros
+históricos datados, com nota de estado atual no topo e link para as specs que mudaram o app, em
+vez de substituir o conteúdo. Revoga-se, se aprovada, apenas a parte «substituir integralmente»
+da clarificação de 2026-12-09; o restante (capturas, relatório em `docs/`, cobertura de toda
+tela) não muda.
+
+**Motivo**:
+
+1. Os dois documentos são, em boa parte, **medições** (`e925c98` e `3be3215`: 51/68/235 testes
+   instrumentados, lint, abertura fria, APKs, cenários em 200%). Reescrever para o estado atual
+   exigiria reexecutar tudo; sem reexecução, o texto novo afirmaria números não medidos e
+   violaria o Artigo V.1 da Constituição.
+2. Parte do conteúdo **não é reproduzível por agente**: SC-011 exige uso real de usuários,
+   TalkBack exige leitor de tela no aparelho e a rolagem do macrobenchmark falha no
+   `swiftshader` (`Observed no renderthread slices`).
+3. O texto atual é a **única baseline registrada** de vários números (1.552 ms de abertura,
+   235/235, 26 casos de aparência, 48 capturas). A substituição apagaria a referência usada
+   pelas specs 003, 005 e 006.
+4. A nota de estado atual já resolve a contradição que gerou AD-006/AD-007: o leitor sabe que
+   o texto descreve 2026-11-20/2026-12-04 e onde está o estado vigente.
+
+**O que muda se aprovada**: FR-021 e FR-022 passam a exigir «nota de estado atual datada, com
+links, preservando as medições originais»; AD-006 e AD-007 encerram como `histórico` com
+motivo, no relatório de 2026-12-10; `research.md` R-05, contrato §6/§7, checklist e `tasks.md`
+são ajustados para a nova redação.
+
+**Custo da alternativa (reescrita integral)**: suíte instrumentada completa (~18 min), lint,
+release, 10 aberturas frias, macrobenchmark, análise de `screenrecord`, 14 cenários em fonte
+200%, TalkBack, 30 telas com captura — e SC-011 continua impossível sem usuários. Entrega:
+dois documentos reescritos e a baseline antiga perdida.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Auditar a documentação contra o aplicativo real (Priority: P1)
@@ -173,3 +212,34 @@ Como mantenedor, quero que cada afirmação relevante da documentação esteja l
 - Apenas as capturas de telas que mudaram são refeitas; as demais são validadas e mantidas, e dados pessoais ou de coleções reais não são usados.
 - A entrega desta spec é documental e não altera o comportamento do aplicativo; eventuais lacunas de produto são registradas como pendências separadas.
 - O trabalho é executado em etapas por fonte documental, priorizando manual e ajuda contextual por serem os artefatos consultados pelo usuário final.
+
+## Implementation status (2026-12-10)
+
+**Relatório da auditoria**: [docs/auditoria-documentacao-2026-12-10.md](../../docs/auditoria-documentacao-2026-12-10.md)
+
+Versão auditada: 0.1.0 (versionCode 1), commit `3be3215`. Executado:
+
+- inventário de 30 destinos a partir de `:app:manualRoutes`, com capítulo, tópico de ajuda e
+  figuras (FR-001, FR-016);
+- 12 achados classificados com evidência e estado final: 8 corrigidos (AD-001 a AD-005, AD-008,
+  AD-009 e AD-012), 0 históricos, 2 pendentes (AD-006 e AD-007, com proposta de mudança de
+  decisão acima) e 2 confirmações (AD-010, AD-011) (FR-002, FR-018);
+- 83 referências de imagem sobre 68 capturas, 0 ausente e 0 sem texto alternativo; 0 captura
+  órfã (FR-007, FR-008);
+- pacote de ajuda regenerado e conferido: `manualgen: 35 tópicos, 67 figuras (0 ausentes)` e
+  `verifyManualHelp` com hash `eb299e6e…4d91cba6` no commit `3be3215` (FR-009, FR-010);
+- `:app:assembleDebug` (53.985.340 B) e `:app:assembleRelease` (21.080.851 B) sem falha;
+- `:app:connectedDebugAndroidTest` com as classes de ajuda e das telas alteradas no emulador
+  `hw_test` (API 36): 66 testes, 0 ignorados, 0 falhas, `BUILD SUCCESSFUL in 7m 23s`
+  (FR-009);
+- conferência por reprodução (FR-020, SC-003): caminhada vazia + semeada do
+  `ResponsiveCapturesTest` no `hw_test`, 30 de 30 telas abertas e conferidas por captura
+  (37 PNGs, 0 imagem quebrada), relatório §3.1;
+- PDF do manual regerado do Markdown com WeasyPrint 70.0 (136 páginas).
+
+Pendências registradas com motivo e condição de conclusão (relatório §8): decisão sobre a
+reescrita de `auditoria-geral-2026-12-04.md` e `validacao.md` (AD-006, AD-007, com a proposta
+acima), revalidação de fonte 200% e duas observações de interface (P-02 e P-03, fora do
+escopo documental). P-01 está fechada: as 30 telas foram conferidas por captura. FR-020 e
+SC-003 ficam atendidos na classe compacta; média, expandida, paisagem e TalkBack não foram
+reconferidos nesta data.

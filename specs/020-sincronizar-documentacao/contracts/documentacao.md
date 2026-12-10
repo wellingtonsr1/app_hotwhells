@@ -137,6 +137,9 @@ usadas pelo manual atual (`Finalidade`, `Como acessar`, `Identificação visual`
 anteriores.
 
 - O documento descreve o estado atual, sem manter narrativa antiga concorrente (FR-021).
+  **Em revisão (2026-12-10)**: para documentos cujo valor principal é a medição, a proposta é
+  manter o texto original com nota de estado atual datada e links; depende de aprovação
+  registrada na spec.
 - Cada afirmação relevante aponta para a spec, ADR ou teste que a sustenta (FR-015).
 - Decisão de arquitetura registrada em ADR não é reescrita: ADR é registro histórico da
   decisão. Se a decisão mudou, um novo ADR é criado; o antigo permanece.
@@ -149,12 +152,15 @@ anteriores.
 
 ## 7. Critérios de aceite do contrato
 
-- [ ] Relatório cobre 100% das telas alcançáveis.
-- [ ] Todo achado tem evidência e estado final.
-- [ ] Manual, índice e matriz descrevem o mesmo conjunto de funcionalidades.
-- [ ] Toda captura de tela alterada foi refeita e tem texto alternativo.
-- [ ] Toda tela alcançável tem tópico de ajuda ou decisão de ausência.
-- [ ] `:tools:manualgen:test`, `:app:verifyManualHelp` e os testes instrumentados afetados
-      passam sem afrouxamento.
-- [ ] Documentos históricos descrevem o estado atual e linkam suas fontes.
-- [ ] Nenhum requisito aprovado foi alterado sem registro de governança.
+- [x] Relatório cobre 100% das telas alcançáveis (30 de 30 por rota, capítulo, tópico e figura)
+      e registra a conferência por captura (caminhada vazia + semeada no `hw_test`, 37 PNGs).
+- [x] Todo achado tem evidência e estado final (12 achados, 0 sem classificação).
+- [x] Manual, índice e matriz descrevem o mesmo conjunto de funcionalidades (0 órfão).
+- [x] Toda captura de tela alterada foi refeita e tem texto alternativo (68 imagens, 0 sem `alt`).
+- [x] Toda tela alcançável tem tópico de ajuda ou decisão de ausência (capítulo 7 excluído por decisão).
+- [x] `:tools:manualgen:test` e `:app:verifyManualHelp` passam; os testes instrumentados de
+      ajuda e das telas alteradas passam (66 testes, 0 falhas, `hw_test` API 36).
+- [ ] Documentos históricos descrevem o estado atual e linkam suas fontes — parcial: nota de
+      estado atual em `validacao.md`, `avaliacao-app.md` e `auditoria-geral-2026-12-04.md`;
+      reescrita integral pendente e com proposta de mudança de decisão (AD-006 e AD-007).
+- [x] Nenhum requisito aprovado foi alterado sem registro de governança.

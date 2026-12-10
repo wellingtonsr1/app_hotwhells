@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-30
 
-**Status**: Aprovada em 2026-11-30 — D-01 decidida (o toque no cartão do acervo abre a tela do modelo)
+**Status**: Aprovada em 2026-11-30 — D-01 decidida (o toque no cartão do acervo abre a tela do modelo) · Implementada (2026-12-10): 24/24 tarefas, captura `c-modelo-detalhe`
 
 **Input**: User description: "Uma tela de modelo (nome, escala, veículo real) com a lista das suas variantes, cada uma com 'Editar' e 'Adicionar exemplar'. Resolve a descoberta do 'Editar modelo', dá contexto ao catálogo e cria o nível de navegação que hoje não existe. É uma feature maior, com rota/tela/testes próprios."
 

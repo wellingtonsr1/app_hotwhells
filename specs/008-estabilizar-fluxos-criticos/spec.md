@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-29
 
-**Status**: Draft — aguardando revisão e aprovação
+**Status**: Implementado, aguardando revisão e aprovação — 53/53 tarefas
 
 **Input**: User description: "Estabilizar fluxos críticos de importação, captura/leitura de imagens, restauração de backup, diálogos adaptativos e reatividade da busca no aplicativo Android Diecast Collector, eliminando perdas silenciosas de dados, bloqueio da thread principal, vazamento de cache e inconsistências de estado, sem alterar o esquema do banco Room nem quebrar compatibilidade com backups existentes."
 

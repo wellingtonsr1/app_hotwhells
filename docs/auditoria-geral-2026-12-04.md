@@ -7,6 +7,45 @@
 
 > Este documento é o resultado de uma auditoria em modo somente leitura. Qualquer implementação depende de spec própria e aprovação posterior.
 
+> **Estado atual (2026-12-10, spec 020):** o texto das seções 1 a 17 descreve o repositório de
+> 04/12/2026 e fica como registro histórico. O fechamento dos sete achados do resumo executivo,
+> com a spec e a evidência de cada um, está na [§0](#0-fechamento-dos-achados--2026-12-10).
+> Esta é a decisão aprovada em 2026-12-10: texto original preservado, fechamento datado
+> ([spec 020 §Proposta de mudança de decisão](../specs/020-sincronizar-documentacao/spec.md#proposta-de-mudança-de-decisão--2026-12-10-fr-021)).
+
+---
+
+## 0. Fechamento dos achados — 2026-12-10
+
+Cada linha do resumo executivo, com a spec que a tratou e a evidência que existe hoje.
+
+| # | Achado de 04/12 | Situação | Spec | Evidência |
+|---|---|---|---|---|
+| 1 | Nenhum diagnóstico em produção | fechado | 015 | log estruturado, handler global e exportação; 68/68 tarefas; `docs/validacao.md` §16–§19 |
+| 2 | Importação XLSX insegura (AF-01) | fechado | 014 | XXE desabilitado, limite de ZIP, unescape único; 39/39 tarefas; `XlsxReaderTest` |
+| 3 | OCR de embalagem sem fluxo de UI (AF-03) | fechado por decisão | 019 | decisão de escopo registrada na spec 019 (sem fluxo de UI, código morto removido) |
+| 4 | Backup automático sem as fotos (AF-04) | fechado | 017 | 21/21 tarefas; `BackupIntegrityTest`, `RestorationIntegrityTest`, `BackupPromiseTextTest` |
+| 5 | «Nada sai do aparelho» × `allowBackup` (AF-05) | fechado | 017 | texto do Ajustes alinhado ao comportamento, coberto por `BackupPromiseTextTest` |
+| 6 | Busca não acha `F-150`/`GT-R` (AF-06) | fechado | 019 | tokenização tolerante; `SearchText`, `CatalogSearchFlowTest` |
+| 7 | Evidências NFR e documentação desatualizada (AF-15) | parcial | 020 | documentação sincronizada nesta auditoria; **SC-011** (usuários) e **T138** continuam abertas |
+
+O sétimo item não fecha por completo: SC-011 exige uso real de usuários e a T138 exige os 14
+cenários manuais. Os dois continuam registrados como pendência.
+
+### 0.1 Remedição de 10/12/2026
+
+| Verificação | Resultado |
+|---|---|
+| Suíte JVM | 699 testes, 6 falhas de ambiente de teste (Robolectric/SQLite no Windows); detalhe em `docs/validacao.md` §0.2 |
+| `:app:lintDebug` | 0 erros, 30 avisos |
+| `:app:assembleDebug` / `:app:assembleRelease` | 53.302.927 B / 21.080.851 B |
+| SC-012, fonte 200% | **reprova**: 9 falhas instrumentadas e 4 cortes visuais (`docs/validacao.md` §0.4) |
+
+O achado AF-07 (`fontScale` preso em 1×) está corrigido: com `font_scale 2.0` os rótulos da
+barra inferior e das abas crescem, como mostra a captura de tela do Catálogo em
+`build/responsive/fonte200/device-catalogo.png`. Os itens AF-08 e AF-10 a AF-17 não foram
+reauditados nesta rodada.
+
 ---
 
 ## 1. Resumo executivo
@@ -433,11 +472,11 @@ AF-15 (documentação), `-dontwarn`.
 
 - **Objetivo:** log estruturado + handler global + exportação. **Problemas:** AF-02, AF-14 (correlação). **Módulos:** `:core:data`, `:app`. **Benefícios:** suporte e causa-raiz. **Dependências:** Etapa 0. **Riscos:** vazar dado sensível (V.7) — auditar campos. **Esforço:** P/M. **Testes:** unidade do logger, teste de crash simulado em instrumentado, verificação de que preço/nota não entram no log. **Conclusão:** crash gera entrada com nível/timestamp/correlação e exportação funciona.
 
-### Etapa 3 — Integridade da restauração (AF-04/AF-05/AF-13)
+### Etapa 3 — Integridade da restauração (AF-04/AF-05/AF-13) ---> OK (spec 017)
 
 - **Objetivo:** alinhar promessa, backup automático e concorrência. **Problemas:** AF-04, AF-05, AF-13, AF-14. **Módulos:** `:app`, `:core:data`. **Benefícios:** confiança do colecionador. **Dependências:** decisão de produto (G2/G5). **Riscos:** mudar `allowBackup` afeta atualização; exigir emenda. **Esforço:** M. **Testes:** restauração com fotos ausentes/presentes; teste de corrida com `row_version`. **Conclusão:** texto e comportamento consistentes; restauração testada.
 
-### Etapa 4 — Busca e OCR (AF-06/AF-03)
+### Etapa 4 — Busca e OCR (AF-06/AF-03) ---> OK (spec 019)
 
 - **Objetivo:** busca tolerante e fim do código morto. **Problemas:** AF-06, AF-03. **Módulos:** `:core:data`, `:app`. **Benefícios:** encontrar `F-150`/`GT-R`; APK menor ou recurso entregue. **Dependências:** decisão sobre OCR. **Riscos:** regressão na busca (testar acentos e prefixos). **Esforço:** P (busca) / M (OCR). **Testes:** unidade da tokenização; instrumentado de busca e de revisão. **Conclusão:** casos de teste verdes; nenhum código morto.
 

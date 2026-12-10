@@ -50,18 +50,19 @@ Os elementos de cada tela estão na tabela «Elementos da tela» do capítulo co
 | Painel | 15 | [5. Painel](MANUAL_USUARIO_COMPLETO.md#5-painel) |
 | Catálogo | 9 | [6. Catálogo](MANUAL_USUARIO_COMPLETO.md#6-catalogo) |
 | Busca | 23 | [7. Busca](MANUAL_USUARIO_COMPLETO.md#7-busca) |
-| Cadastro inicial | 4 | [8. Cadastro inicial](MANUAL_USUARIO_COMPLETO.md#8-cadastro-inicial) |
+| Cadastro inicial | 6 | [8. Cadastro inicial](MANUAL_USUARIO_COMPLETO.md#8-cadastro-inicial) |
 | Formulário de variante e primeiro exemplar | 14 | [9. Formulário de variante e primeiro exemplar](MANUAL_USUARIO_COMPLETO.md#9-formulario-de-variante-e-primeiro-exemplar) |
 | Incompletos | 6 | [10. Incompletos](MANUAL_USUARIO_COMPLETO.md#10-incompletos) |
 | Edição de modelo | 10 | [11. Edição de modelo](MANUAL_USUARIO_COMPLETO.md#11-edicao-de-modelo) |
+| Tela do modelo | 13 | [36. Tela do modelo](MANUAL_USUARIO_COMPLETO.md#36-tela-do-modelo) |
 | Edição de variante | 7 | [12. Edição de variante](MANUAL_USUARIO_COMPLETO.md#12-edicao-de-variante) |
 | Adicionar exemplar | 9 | [13. Adicionar exemplar](MANUAL_USUARIO_COMPLETO.md#13-adicionar-exemplar) |
-| Lista de exemplares | 4 | [14. Lista de exemplares](MANUAL_USUARIO_COMPLETO.md#14-lista-de-exemplares) |
+| Lista de exemplares | 5 | [14. Lista de exemplares](MANUAL_USUARIO_COMPLETO.md#14-lista-de-exemplares) |
 | Detalhe do exemplar | 20 | [15. Detalhe do exemplar](MANUAL_USUARIO_COMPLETO.md#15-detalhe-do-exemplar) |
 | Coleções | 7 | [16. Coleções](MANUAL_USUARIO_COMPLETO.md#16-colecoes) |
 | Detalhe de coleção | 9 | [17. Detalhe de coleção](MANUAL_USUARIO_COMPLETO.md#17-detalhe-de-colecao) |
 | Formulário de coleção | 5 | [18. Formulário de coleção](MANUAL_USUARIO_COMPLETO.md#18-formulario-de-colecao) |
-| Séries | 8 | [19. Séries](MANUAL_USUARIO_COMPLETO.md#19-series) |
+| Séries | 13 | [19. Séries](MANUAL_USUARIO_COMPLETO.md#19-series) |
 | Leitura de código de barras | 11 | [20. Leitura de código de barras](MANUAL_USUARIO_COMPLETO.md#20-leitura-de-codigo-de-barras) |
 | Duplicados | 5 | [21. Duplicados](MANUAL_USUARIO_COMPLETO.md#21-duplicados) |
 | Negociação | 12 | [22. Negociação](MANUAL_USUARIO_COMPLETO.md#22-negociacao) |
@@ -70,7 +71,7 @@ Os elementos de cada tela estão na tabela «Elementos da tela» do capítulo co
 | Financeiro | 10 | [25. Financeiro](MANUAL_USUARIO_COMPLETO.md#25-financeiro) |
 | Localizações | 9 | [26. Localizações](MANUAL_USUARIO_COMPLETO.md#26-localizacoes) |
 | Conteúdo da localização | 3 | [27. Conteúdo da localização](MANUAL_USUARIO_COMPLETO.md#27-conteudo-da-localizacao) |
-| Ajustes | 16 | [28. Ajustes](MANUAL_USUARIO_COMPLETO.md#28-ajustes) |
+| Ajustes | 20 | [28. Ajustes](MANUAL_USUARIO_COMPLETO.md#28-ajustes) |
 | Backup e restauração | 8 | [29. Backup e restauração](MANUAL_USUARIO_COMPLETO.md#29-backup-e-restauracao) |
 | Relatórios | 5 | [30. Relatórios](MANUAL_USUARIO_COMPLETO.md#30-relatorios) |
 | Importação | 6 | [31. Importação](MANUAL_USUARIO_COMPLETO.md#31-importacao) |

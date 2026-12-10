@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-07
 
-**Status**: Draft — aguardando revisão antes de `/speckit-plan`
+**Status**: Executado, aguardando revisão — 30 tarefas concluídas; resultado em `docs/validacao.md` (identificador `016-2026-12-07-020547`) · os logs `build-logs/016-*` citados não estão mais na pasta
 
 **Input**: User description: "Etapa 0 — Baseline verificável (bloqueante para as demais): registrar build/lint/testes atuais. Problemas: AF-15 (status divergente). Módulos: todos. Benefícios: toda correção passa a ter 'antes/depois'. Dependências: JDK 17 + SDK 36. Riscos: falhas pré-existentes (T501). Esforço: P. Testes: `assembleDebug`, `lint`, `:core:*:test`, `:app:testDebugUnitTest`; guardar log. Conclusão: relatório com hashes, data, contagens e falhas nomeadas."
 

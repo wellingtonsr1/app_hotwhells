@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-01
 
-**Status**: Draft — aguardando aprovação (G1)
+**Status**: Implementado, aguardando aprovação (G1) — 24/24 tarefas; `CatalogSearchFlowTest`, `CatalogSearchScreenTest`, `CatalogSearchPerformanceTest`
 
 **Input**: User description: "A pesquisa iniciada na tela Catálogo deve acontecer dentro da própria tela, sem navegar para a tela Busca. Ao tocar na lupa, o campo de pesquisa aparece no Catálogo; ao digitar, a listagem do Catálogo é atualizada automaticamente a cada caractere, sem Enter; ao limpar, a listagem normal volta. A tela Busca existente permanece para os demais fluxos."
 

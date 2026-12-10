@@ -1,7 +1,7 @@
 # Limitações da Documentação — Diecast Collector
 
 **Versão documentada**: 0.1.0 (versionCode 1) · **Carimbo de geração**: commit e data do `manifest.json` do pacote de ajuda (`:app:generateManualHelp`), o mesmo exibido na central e conferido por `:app:verifyManualHelp`
-**Data da apuração**: 22/11/2026 · **Ambiente**: emulador `diecast_test` (API 36, headless)
+**Data da apuração**: 10/12/2026 (revisão da spec 020) · **Ambiente**: emulador `hw_test` (API 36), usado nas capturas e na conferência visual das 30 telas
 
 Este documento declara o que **não** pôde ser comprovado por captura ou execução real. Nenhuma
 tela, botão ou comportamento foi inventado: onde não há evidência, o manual aponta para a
@@ -12,6 +12,8 @@ limitação correspondente.
 | ID | Item | Tipo | Impacto no manual | Status |
 |---|---|---|---|---|
 | lac-01 | Leitura real de código de barras | hardware ausente | tela documentada; decodificação não concluída | aberta |
+| lac-02 | Inspeção visual das 30 telas no aparelho | conferência feita em 10/12/2026 | 30 de 30 telas percorridas e conferidas por captura no `hw_test`; só na classe compacta e sem TalkBack | fechada |
+| lac-04 | Revalidação de fonte 200% (SC-012) | medida em 10/12/2026 | repetida com `font_scale 2.0`: reprovou primeiro (9 falhas e 4 cortes), foi corrigida e passou (`OK (68 tests)`) | fechada |
 
 As lacunas anteriores desta documentação foram **fechadas** em 22/11/2026:
 
@@ -55,6 +57,19 @@ As lacunas anteriores desta documentação foram **fechadas** em 22/11/2026:
 - Nomes internos de condição nos relatórios (`SEALED`, `LOOSE`, …): verificados no PDF, no CSV e
   no XLSX e documentados no capítulo 30.
 
+## lac-02 e lac-04 — revisão de 2026-12-10
+
+- **lac-02 (fechada em 10/12/2026)**: no emulador `hw_test`, a caminhada `vazia` e a
+  `semeada` do `ResponsiveCapturesTest` abriram as 30 telas e gravaram 37 capturas; todas
+  foram conferidas uma a uma, sem imagem quebrada e sem título divergente. A conferência
+  cobre a classe compacta (411×914 dp); média, expandida, paisagem, TalkBack e fonte 200%
+  não entraram. Ver
+  [auditoria-documentacao-2026-12-10.md](../auditoria-documentacao-2026-12-10.md) §3.1.
+- **lac-04 (fechada em 10/12/2026)**: a medição de fonte 200% foi repetida no `hw_test` com
+  `font_scale 2.0`. A primeira execução teve 9 falhas e 4 cortes de texto. Os cortes foram
+  corrigidos (abas do Catálogo, rótulo «Cor principal», ação «Remover» e ângulos de foto) e a
+  bateria de 68 testes passou (`OK (68 tests)`). Detalhe em `docs/validacao.md` §0.4.
+
 ## Registro de revisões
 
 | Data | Revisor | Escopo | Resultado |
@@ -64,3 +79,7 @@ As lacunas anteriores desta documentação foram **fechadas** em 22/11/2026:
 | 22/11/2026 | Buffy (Codebuff) | validação: links, imagens, PDF | aprovado com lacunas declaradas |
 | 22/11/2026 | Buffy (Codebuff) | fechamento de lacunas de captura (variante, foto, restauração) | 3 lacunas fechadas |
 | 22/11/2026 | Buffy (Codebuff) | abertura dos relatórios PDF/CSV/XLSX | 1 lacuna fechada |
+| 10/12/2026 | Buffy (Codebuff) | auditoria da spec 020: rotas, capítulos, ajuda, índice, matriz, capturas | aprovado com lac-01, lac-02 e lac-04 |
+| 10/12/2026 | Buffy (Codebuff) | PDF regerado do Markdown com WeasyPrint 70.0 (136 páginas, 8.052.242 B) | PDF em dia com a fonte; lac-03 fechada |
+| 10/12/2026 | Buffy (Codebuff) | conferência visual das 30 telas no `hw_test` com captura | lac-02 fechada; 2 observações de interface (O-01, O-02) |
+| 10/12/2026 | Buffy (Codebuff) | medição de fonte 200% e fechamento das specs 001–019 | lac-04 fechada; SC-012 reprova com evidência |

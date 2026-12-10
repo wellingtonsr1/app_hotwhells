@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-07
 
-**Status**: Planejada — artefatos de plano e tarefas em [plan.md](./plan.md) e [tasks.md](./tasks.md)
+**Status**: Implementado (2026-12-10) — 21/21 tarefas; `BackupIntegrityTest`, `RestorationIntegrityTest`, `BackupPromiseTextTest` (artefatos em [plan.md](./plan.md) e [tasks.md](./tasks.md))
 
 **Input**: User description: "### Etapa 3 — Integridade da restauração (AF-04/AF-05/AF-13)
 

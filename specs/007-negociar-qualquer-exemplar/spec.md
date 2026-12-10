@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-27
 
-**Status**: Draft — aguardando revisão e aprovação
+**Status**: Implementado, aguardando revisão e aprovação — 29/31 tarefas; pendentes T501 (baseline antes do código) e T530 (quickstart manual, §13)
 
 **Input**: User description: "Ampliar as funcionalidades de venda e troca do Diecast Collector: hoje só é possível negociar pelo fluxo Catálogo → Duplicados → Negociar, e a tela Duplicados lista apenas variantes com mais de um exemplar OWNED. A evolução deve permitir disponibilizar para venda ou troca qualquer exemplar da coleção, mesmo quando for a única unidade da variante, mantendo o módulo Duplicados existente e a regra de duplicidade (mesma variante com mais de um exemplar OWNED)."
 

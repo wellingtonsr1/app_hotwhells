@@ -5,16 +5,112 @@ emulador. Este documento registra o que foi executado, o que ficou de fora e o v
 explícito de cada critério de sucesso pedido pela tarefa (SC-003, SC-005, SC-009, SC-011,
 SC-012 e SC-014).
 
-> **Resumo:** a v1 passa em SC-003 (escopo entregue), SC-005, SC-009 (com ressalva) e
+> **Resumo (execução de `e925c98`):** a v1 passa em SC-003 (escopo entregue), SC-005, SC-009 (com ressalva) e
 > SC-014. **SC-011 não foi medida** e **SC-012 reprova em fonte 200%**, com defeitos
 > reproduzíveis listados na seção 5. A T138 **não fecha** enquanto esses pontos e os
 > cenários fora do escopo não forem tratados.
+>
+> **Estado atual:** não use os vereditos das seções 1 a 19 como estado vigente. Eles descrevem
+> o commit `e925c98` (2026-11-20) e ficam como registro histórico. A medição de 2026-12-10 está
+> na [§0](#0-estado-atual--medido-em-2026-12-10). A decisão de manter o texto original com
+> nota datada foi aprovada em 2026-12-10
+> ([spec 020 §Proposta de mudança de decisão](../specs/020-sincronizar-documentacao/spec.md#proposta-de-mudança-de-decisão--2026-12-10-fr-021)).
 >
 > **Atualização de 2026-11-21:** esta é a execução histórica de 2026-11-20. Desde então os
 > defeitos da T130 foram corrigidos em código, o backup/restauração/importação passaram a
 > rodar no WorkManager (T134) e o release ganhou Baseline Profile (T135). **Nada disso foi
 > revalidado nos 14 cenários** — a seção 8 registra o que mudou e o que continua pendente;
 > os vereditos das seções 4 e 6 valem para o commit `e925c98`.
+
+## 0. Estado atual — medido em 2026-12-10
+
+Rodada de 10/12/2026, com a árvore de trabalho local (`origin/main` = `3be3215` mais as
+mudanças documentais da spec 020). Logs em `build-logs/020-*`.
+
+### 0.1 Ambiente
+
+| Item | Valor |
+|---|---|
+| Aparelho | emulador `hw_test`, Android 16 (API 36), 1080×2400, 420 dpi (411 dp) |
+| Fonte do sistema | `font_scale` = 1.0 nas medições JVM e 2.0 nas de acessibilidade |
+| JDK | 17 (`.tools/jdk17`) |
+| APK de debug | 53.302.927 B |
+| APK de release | 21.080.851 B |
+
+### 0.2 Suíte JVM
+
+| Módulo | Testes | Falhas |
+|---|---|---|
+| `:app:testDebugUnitTest` | 281 | 0 |
+| `:core:domain:test` | 82 | 0 |
+| `:core:data:testDebugUnitTest` | 336 | 5 |
+| `:core:ui:testDebugUnitTest` | 0 | 0 |
+| **Total** | **699** | **5** |
+
+As 5 falhas restantes são do ambiente JVM, não da regra de produto (AD-013):
+
+- `DataControlRepositoryTest` (4) e `RestorePerformanceTest` (1): o `clearAllTables` gerado pelo
+  Room apaga `car_model` antes de `variant` e conta com `PRAGMA defer_foreign_keys` (SDK ≥ 21).
+  O SQLite que o Robolectric usa no JVM ignora esse pragma, então a FK falha na hora
+  (`FOREIGN KEY constraint failed`, code 1811).
+- Prova no aparelho: com 1 modelo, 1 variante e 1 exemplar semeados, `Ajustes → Dados da coleção
+  → Excluir todos os dados` mostrou «Dados excluídos», deixou as contagens em 0 e o app seguiu
+  rodando.
+- A sexta falha, `TransferWorkerCorrelationTest > inspecaoERestauracaoMantemCorrelacoesProprias`,
+  era do teste: no Windows, `Uri.fromFile` gera caminho «/C:/…» e o `ContentResolver` não abre o
+  arquivo (`FileNotFoundException`). O teste passou a usar URI de conteúdo com fluxo registrado e
+  agora passa; nenhuma linha do produto mudou.
+
+### 0.3 Lint e build
+
+| Verificação | Resultado |
+|---|---|
+| `:app:lintDebug` | 0 erros, 30 avisos |
+| `:app:assembleDebug` | sucesso |
+| `:app:assembleRelease` | sucesso |
+
+### 0.4 SC-012 — fonte 200% em janela compacta
+
+**Veredito: passa.** A primeira medição de 10/12/2026 reprovou (9 falhas e 4 cortes); os
+defeitos foram corrigidos no mesmo dia e a medição foi repetida.
+
+Primeira medição (registro): 68 testes com 9 falhas e 4 cortes visuais — aba «Duplicados»
+cortada no Catálogo, «Cor principal» em três linhas, «Remover» com uma letra por linha e chip
+«Lateral es…» cortado.
+
+Correções aplicadas:
+
+| Arquivo | Correção |
+|---|---|
+| `CatalogScreen.kt` | com fonte ≥ 130% os quatro atalhos quebram em duas linhas |
+| `AdaptiveFieldPair.kt` | com fonte ≥ 130% o par de campos empilha |
+| `PhotoGrid.kt` | com fonte ≥ 130% os ângulos de foto quebram em linhas |
+| `CollectionDetailScreen.kt` | as duas ações do item quebram em linhas |
+| `ExemplarOfferSheet.kt` | botões fixos fora da área rolável |
+| `WindowSizeRule.kt` (teste) | a moldura de teste também fixa o `fontScale` na `LocalConfiguration` |
+| `ListsResponsiveTest`, `HelpAccessibilityTest` | séries com fabricante escolhido; rolar até «Ajuda e Manual» antes do toque |
+
+Resultado da repetição, com `font_scale 2.0` no `hw_test`:
+
+| Verificação | Resultado |
+|---|---|
+| 68 testes de responsividade e acessibilidade | **`OK (68 tests)`** |
+| Percurso semeado, 21 capturas | 4 telas corrigidas reconferidas: Catálogo, detalhe da coleção, editar variante e ficha (chips de foto em `c-grade-fotos`) |
+| Mesma bateria com fonte 100% | `OK (68 tests)` |
+
+Ressalva: uma execução da bateria em 100% teve 1 falha em
+`ordemDasAbasSegueALeituraNoTrilho`; o teste passou isolado e a repetição deu `OK (68 tests)`.
+Fica registrado como instabilidade do teste, não como defeito do aplicativo.
+
+### 0.5 O que não foi medido nesta rodada
+
+- SC-003 (rolagem fluida), SC-005, SC-009 e SC-014: sem nova execução.
+- SC-011: exige uso real de usuários.
+- Os 14 cenários do `quickstart.md` (T138).
+- TalkBack com áudio e macrobenchmark: o emulador roda sem áudio e a rolagem do macrobenchmark
+  falha no `swiftshader`.
+
+---
 
 ## 1. Ambiente e build
 
