@@ -176,6 +176,9 @@
     <!-- Lista de desejos (US6, FR-057–FR-064). -->
     <string name="wishlist_title">Lista de desejos</string>
     <string name="wishlist_add">Novo desejo</string>
+    <string name="wishlist_search_open">Buscar na lista de desejos</string>
+    <string name="wishlist_search_hint">Nome do desejo</string>
+    <string name="wishlist_search_empty_title">Nenhum desejo encontrado</string>
     <string name="wishlist_loading">Carregando desejos…</string>
     <string name="wishlist_empty_title">Nada na lista de desejos</string>
     <string name="wishlist_empty_hint">Registre o que você procura para encontrar depois, com valor máximo e link de referência.</string>

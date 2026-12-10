@@ -73,9 +73,8 @@ public class WishlistScreenTest {
     }
 
     /**
-     * T341/T343 (FR-309): em 360 dp com fonte 200% o título não invade a ação
-     * "Novo desejo" nem é cortado a uma letra. A ação fica na linha de baixo do
-     * cabeçalho, então o que não pode haver é sobreposição vertical.
+     * T341/T343 (FR-309): em 360 dp com fonte 200% o título não é cortado a uma letra
+     * e a ação "Novo desejo" (FAB estendido, como o «+ Mini») continua inteira na tela.
      */
     @Test
     public fun cabecalhoMantemTituloEAcaoInteirosEm360ComFonteDobrada() {
