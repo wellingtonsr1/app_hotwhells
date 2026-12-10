@@ -32,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MenuBook
@@ -289,19 +290,27 @@ public fun SettingsScreen(
             )
         }
 
-        // Spec 018, FR-008/FR-011: Diagnóstico → Ajuda e Manual → Política de
-        // privacidade → Sobre o app.
+        // Diagnóstico em seção própria (Ferramentas e suporte), antes de Ajuda, privacidade
+        // e informações, que mantém apenas as três linhas de navegação.
         SettingsSectionHeader(
-            title = stringResource(R.string.settings_group_help_privacy),
-            icon = Icons.Filled.Info,
-            accent = GroupAccent.HELP,
+            title = stringResource(R.string.settings_group_tools_support),
+            icon = Icons.Filled.Build,
+            accent = GroupAccent.TOOLS,
         )
         SettingsGroupCard {
             DiagnosticsSection(
                 state = diagnostics,
                 onExport = onExportDiagnostics,
             )
-            SettingsDivider()
+        }
+
+        // Spec 018, FR-008/FR-011: Ajuda e Manual → Política de privacidade → Sobre o app.
+        SettingsSectionHeader(
+            title = stringResource(R.string.settings_group_help_privacy),
+            icon = Icons.Filled.Info,
+            accent = GroupAccent.HELP,
+        )
+        SettingsGroupCard {
             // Spec 012, FR-1001: a central de ajuda é uma opção de Ajustes, não uma sexta
             // aba (D-01). Mesma forma das demais linhas, com alvo de 48 dp.
             SettingsRow(
@@ -612,6 +621,7 @@ private enum class GroupAccent(val light: Long, val dark: Long) {
     DATA(0xFF006874, 0xFF56D4E6),
     COLLECTION(0xFF2E6B30, 0xFF7BD389),
     IMPORT(0xFF7A5900, 0xFFFFC857),
+    TOOLS(0xFF3D6470, 0xFF8CD7E8),
     HELP(0xFF5B3F9E, 0xFFC0AAFF),
 }
 

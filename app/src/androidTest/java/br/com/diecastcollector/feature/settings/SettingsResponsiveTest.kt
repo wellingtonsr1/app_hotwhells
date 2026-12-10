@@ -125,6 +125,7 @@ class SettingsResponsiveTest {
             "Dados e backup",
             "Organização da coleção",
             "Importação e relatórios",
+            "Ferramentas e suporte",
             "Ajuda, privacidade e informações",
             "Backup e restauração",
             "Localizações",

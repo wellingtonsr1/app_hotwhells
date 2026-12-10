@@ -73,6 +73,7 @@ public class SettingsKeyboardFocusDeviceTest {
             R.string.settings_group_data_backup,
             R.string.settings_group_collection,
             R.string.settings_group_import_reports,
+            R.string.settings_group_tools_support,
             R.string.settings_group_help_privacy,
         ).map { texto(it) }
         assertTrue("Título de seção recebeu foco: $focados", focados.none { it in titulos })

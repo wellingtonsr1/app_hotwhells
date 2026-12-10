@@ -132,8 +132,9 @@ public class SettingsGroupingDeviceTest {
             texto(R.string.settings_group_import_reports),
             texto(R.string.import_open),
             texto(R.string.reports_open),
-            texto(R.string.settings_group_help_privacy),
+            texto(R.string.settings_group_tools_support),
             texto(R.string.settings_diagnostics_title),
+            texto(R.string.settings_group_help_privacy),
             texto(R.string.help_entry_title),
             texto(R.string.settings_privacy),
             texto(R.string.settings_about),
@@ -215,6 +216,7 @@ public class SettingsGroupingDeviceTest {
             texto(R.string.settings_group_data_backup),
             texto(R.string.settings_group_collection),
             texto(R.string.settings_group_import_reports),
+            texto(R.string.settings_group_tools_support),
             texto(R.string.settings_group_help_privacy),
         )
 
