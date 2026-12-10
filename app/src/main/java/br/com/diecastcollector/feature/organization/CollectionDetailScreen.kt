@@ -40,6 +40,7 @@ import br.com.diecastcollector.domain.model.CollectionItemStatus
 import br.com.diecastcollector.ui.components.AdaptableCardActions
 import br.com.diecastcollector.ui.components.AdaptiveGrid
 import br.com.diecastcollector.ui.components.CardAction
+import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.ItemThumbnail
 import br.com.diecastcollector.ui.components.ProgressBar
 
@@ -382,7 +383,13 @@ private fun ItemRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                // As duas ações quebram em linhas quando não cabem lado a lado: com fonte a
+                // 200% «Remover» ficava com uma letra por linha ao lado de «Marcar como não
+                // colecionável».
+                FlowChipGroup(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
                     TextButton(onClick = onToggleNonCollectible, enabled = enabled) {
                         Text(
                             text = stringResource(

@@ -14,7 +14,10 @@
     <string name="error_recognition_unavailable">Reconhecimento indisponível. Preencha os campos manualmente.</string>
 
     <!-- Snackbars de AddExemplarViewModel (T131) -->
-    <string name="add_exemplar_duplicate_variant">Esta variante já tem %1$d exemplar(es).</string>
+    <plurals name="add_exemplar_duplicate_variant">
+        <item quantity="one">Esta variante já tem %1$d exemplar.</item>
+        <item quantity="other">Esta variante já tem %1$d exemplares.</item>
+    </plurals>
     <string name="add_exemplar_invalid_value">Valor inválido. Use, por exemplo, 59,90.</string>
     <string name="add_exemplar_invalid_date">Data inválida. Use dd/mm/aaaa.</string>
     <string name="add_exemplar_success_single">Exemplar %1$s cadastrado.</string>

@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
@@ -215,7 +216,11 @@ internal fun CatalogContent(
             // dentro de si; da média em diante há espaço para quebrar em duas linhas e
             // mostrar os quatro atalhos de uma vez (T316, FR-309).
             val windowSizeClass = LocalWindowSizeClass.current
-            if (windowSizeClass.isMediumOrWider) {
+            // Com fonte ampliada os quatro atalhos não cabem numa linha nem na compacta: a
+            // linha rolável deixava «Duplicados» cortado («Di»). Nesse caso o grupo quebra em
+            // duas linhas, como já acontece da janela média em diante.
+            val fonteAmpliada = LocalDensity.current.fontScale >= 1.3f
+            if (windowSizeClass.isMediumOrWider || fonteAmpliada) {
                 FlowChipGroup {
                     CatalogShortcuts(
                         hasIncomplete = state.hasIncomplete,

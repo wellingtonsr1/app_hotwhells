@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
@@ -139,7 +140,9 @@ class HelpAccessibilityTest {
     private fun openHelpHub() {
         composeRule.onNodeWithText("Ajustes").performClick()
         waitForText("Ajuda e Manual")
-        composeRule.onNodeWithText("Ajuda e Manual").performClick()
+        // Em fonte 200% o cartão fica abaixo da dobra; sem rolar até ele o toque cai fora da
+        // janela e a central não abre.
+        composeRule.onNodeWithText("Ajuda e Manual").performScrollTo().performClick()
         waitForText("Manual completo")
     }
 

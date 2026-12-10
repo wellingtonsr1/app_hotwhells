@@ -31,6 +31,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
@@ -147,9 +148,15 @@ class TransferWorkerCorrelationTest {
             files = emptyList(),
         )
 
+        // URI de conteúdo com fluxo registrado, não `Uri.fromFile`: no Windows o caminho do
+        // `file://` sai como «/C:/…» e o `ContentResolver` não abre o arquivo (FileNotFoundException).
+        // O caminho do produto (`openInputStream`) é o mesmo; só a origem do fluxo muda.
+        val sourceUri = Uri.parse("content://br.com.diecastcollector.test/inspect.zip")
+        Shadows.shadowOf(application.contentResolver)
+            .registerInputStream(sourceUri, source.inputStream())
         val inspectResult = newWorker(
             action = TransferOutput.ACTION_INSPECT,
-            uri = Uri.fromFile(source),
+            uri = sourceUri,
         ).doWork()
         assertThat(inspectResult).isInstanceOf(Result.Success::class.java)
 

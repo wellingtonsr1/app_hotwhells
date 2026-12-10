@@ -1,6 +1,9 @@
 package br.com.diecastcollector.feature.catalog
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -33,7 +36,7 @@ class AddExemplarScreenTest {
     private val state = AddExemplarUiState(
         variantId = "v1",
         condition = Condition.SEALED,
-        duplicateNotice = UiMessage(R.string.add_exemplar_duplicate_variant, 2),
+        duplicateNotice = UiMessage.plural(R.plurals.add_exemplar_duplicate_variant, 2),
     )
 
     private fun setContent(onConditionChange: (Condition) -> Unit = {}) {
@@ -127,8 +130,46 @@ class AddExemplarScreenTest {
     fun avisoDeVarianteRepetidaNaoBloqueiaSalvar() {
         setContent()
 
-        composeRule.onNodeWithText("Esta variante já tem 2 exemplar(es).").assertIsDisplayed()
+        composeRule.onNodeWithText("Esta variante já tem 2 exemplares.").assertIsDisplayed()
         composeRule.onNodeWithText("Salvar exemplar").performClick()
+    }
+
+    /**
+     * O aviso segue o plural do português: «1 exemplar» e «3 exemplares».
+     *
+     * O texto antigo era «N exemplar(es)», que não é plural nem leitura de leitor de tela.
+     */
+    @Test
+    fun avisoUsaPluralParaUmEComTresExemplares() {
+        var aviso by mutableStateOf(
+            UiMessage.plural(R.plurals.add_exemplar_duplicate_variant, 1),
+        )
+        composeRule.setContent {
+            DiecastTheme {
+                AddExemplarContent(
+                    state = state.copy(duplicateNotice = aviso),
+                    contentPadding = PaddingValues(0.dp),
+                    onConditionChange = {},
+                    onLocationChange = {},
+                    onPriceChange = {},
+                    onShippingChange = {},
+                    onDiscountChange = {},
+                    onDateChange = {},
+                    onStoreChange = {},
+                    onNotesChange = {},
+                    onSave = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Esta variante já tem 1 exemplar.").assertIsDisplayed()
+
+        composeRule.runOnUiThread {
+            aviso = UiMessage.plural(R.plurals.add_exemplar_duplicate_variant, 3)
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Esta variante já tem 3 exemplares.").assertIsDisplayed()
     }
 
     @Test

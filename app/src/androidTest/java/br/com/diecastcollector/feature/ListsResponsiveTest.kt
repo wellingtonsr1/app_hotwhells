@@ -74,7 +74,13 @@ class ListsResponsiveTest {
     fun seriesEm700TemDuasColunas() {
         render(width = 700.dp) {
             SeriesContent(
-                state = SeriesUiState(items = seriesItems(), loading = false),
+                // A tela pede o fabricante antes de listar (Art. VI.2): sem ele o conteúdo
+                // é vazio de propósito e não há cartão para contar colunas.
+                state = SeriesUiState(
+                    items = seriesItems(),
+                    selectedManufacturerId = "m1",
+                    loading = false,
+                ),
                 onBack = {},
                 onSelectManufacturer = {},
                 onAdd = { _, _ -> },

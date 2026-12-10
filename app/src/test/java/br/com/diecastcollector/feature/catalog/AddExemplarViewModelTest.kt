@@ -86,7 +86,8 @@ class AddExemplarViewModelTest {
         val model = viewModel()
 
         assertThat(model.state.value.duplicateNotice?.resId)
-            .isEqualTo(R.string.add_exemplar_duplicate_variant)
+            .isEqualTo(R.plurals.add_exemplar_duplicate_variant)
+        assertThat(model.state.value.duplicateNotice?.quantity).isEqualTo(2)
         assertThat(model.state.value.duplicateNotice?.args).contains(2)
     }
 

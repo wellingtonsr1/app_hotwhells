@@ -363,7 +363,7 @@ private fun AddExemplarPreview() {
         AddExemplarContent(
             state = AddExemplarUiState(
                 variantId = "v1",
-                duplicateNotice = UiMessage(R.string.add_exemplar_duplicate_variant, 2),
+                duplicateNotice = UiMessage.plural(R.plurals.add_exemplar_duplicate_variant, 2),
             ),
             contentPadding = PaddingValues(0.dp),
             onConditionChange = {},

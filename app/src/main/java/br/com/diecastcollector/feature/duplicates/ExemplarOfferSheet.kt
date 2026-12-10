@@ -88,83 +88,91 @@ public fun ExemplarOfferSheet(
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        // Os botões ficam fora da área rolável: com fonte a 200% eles caíam abaixo da dobra
+        // e sumiam da folha. O conteúdo rola, as ações permanecem visíveis.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(bottom = 24.dp),
         ) {
-            Text(
-                text = stringResource(R.string.duplicates_sheet_title),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            Text(
-                text = listOfNotNull(
-                    subject.internalCode,
-                    subject.title.takeIf { it.isNotBlank() },
-                ).joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.duplicates_sheet_title),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Text(
+                    text = listOfNotNull(
+                        subject.internalCode,
+                        subject.title.takeIf { it.isNotBlank() },
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
 
-            Text(
-                text = stringResource(R.string.duplicates_sheet_availability),
-                style = MaterialTheme.typography.labelLarge,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DuplicateAvailability.entries.take(2).forEach { option ->
-                    FilterChip(
-                        selected = availability == option,
-                        onClick = { availability = option },
-                        label = { Text(stringResource(option.labelRes())) },
-                    )
+                Text(
+                    text = stringResource(R.string.duplicates_sheet_availability),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DuplicateAvailability.entries.take(2).forEach { option ->
+                        FilterChip(
+                            selected = availability == option,
+                            onClick = { availability = option },
+                            label = { Text(stringResource(option.labelRes())) },
+                        )
+                    }
                 }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DuplicateAvailability.entries.drop(2).forEach { option ->
-                    FilterChip(
-                        selected = availability == option,
-                        onClick = { availability = option },
-                        label = { Text(stringResource(option.labelRes())) },
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DuplicateAvailability.entries.drop(2).forEach { option ->
+                        FilterChip(
+                            selected = availability == option,
+                            onClick = { availability = option },
+                            label = { Text(stringResource(option.labelRes())) },
+                        )
+                    }
                 }
-            }
 
-            Text(
-                text = stringResource(R.string.duplicates_sheet_condition),
-                style = MaterialTheme.typography.labelLarge,
-            )
-            // Cinco condições: em janela compacta com fonte ampliada a linha única
-            // deixava a última fora da tela; o grupo passa a quebrar (T327, FR-313).
-            FlowChipGroup {
-                Condition.entries.forEach { option ->
-                    FilterChip(
-                        selected = condition == option,
-                        onClick = { condition = option },
-                        label = { Text(stringResource(option.labelRes())) },
-                    )
+                Text(
+                    text = stringResource(R.string.duplicates_sheet_condition),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                // Cinco condições: em janela compacta com fonte ampliada a linha única
+                // deixava a última fora da tela; o grupo passa a quebrar (T327, FR-313).
+                FlowChipGroup {
+                    Condition.entries.forEach { option ->
+                        FilterChip(
+                            selected = condition == option,
+                            onClick = { condition = option },
+                            label = { Text(stringResource(option.labelRes())) },
+                        )
+                    }
                 }
-            }
 
-            OutlinedTextField(
-                value = priceText,
-                onValueChange = { priceText = it },
-                label = { Text(stringResource(R.string.duplicates_sheet_price)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = notes,
-                onValueChange = { notes = it },
-                label = { Text(stringResource(R.string.duplicates_sheet_notes)) },
-                minLines = 2,
-                modifier = Modifier.fillMaxWidth(),
-            )
+                OutlinedTextField(
+                    value = priceText,
+                    onValueChange = { priceText = it },
+                    label = { Text(stringResource(R.string.duplicates_sheet_price)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text(stringResource(R.string.duplicates_sheet_notes)) },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 horizontalArrangement = Arrangement.End,
             ) {
                 TextButton(onClick = onDismiss) {

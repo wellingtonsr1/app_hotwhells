@@ -90,8 +90,8 @@ public class AddExemplarViewModel @Inject constructor(
                 if (existing > 0) {
                     _state.update {
                         it.copy(
-                            duplicateNotice = UiMessage(
-                                R.string.add_exemplar_duplicate_variant,
+                            duplicateNotice = UiMessage.plural(
+                                R.plurals.add_exemplar_duplicate_variant,
                                 existing,
                             ),
                         )

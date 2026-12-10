@@ -216,12 +216,21 @@ class ResponsiveCapturesTest {
         esperar()
         capturar("$classe-catalogo-com-dados")
 
+        // Ficha do modelo: lista as variantes catalogadas.
+        rota(Destination.ModelDetail.routeFor("model1"), "$classe-modelo-detalhe")
+
         // Modelos que pararam no primeiro passo (FR-029).
         rota(Destination.Incomplete.route, "$classe-incompletos")
 
         // Passo 2 do cadastro: variante, primeiro exemplar e fotos.
         rota(Destination.VariantForm.routeFor("model1"), "$classe-variante")
-        rota(Destination.VariantEdit.routeFor("variant-a"), "$classe-variante-edicao")
+        // Edição de variante: o registro vem do banco, então os valores chegam depois do
+        // primeiro quadro. Espera o ano semeado antes de capturar; sem isso a captura pega a
+        // tela ainda vazia ou com o rótulo do campo na posição de repouso (O-01).
+        irPara(Destination.VariantEdit.routeFor("variant-a"))
+        composeRule.waitUntil(10_000) { existe("2024") }
+        capturar("$classe-variante-edicao")
+        voltarRota()
         rota(Destination.ModelForm.routeFor("model1"), "$classe-modelo")
         rota(Destination.AddExemplar.routeFor("variant-a"), "$classe-exemplar-form")
 
@@ -439,6 +448,13 @@ class ResponsiveCapturesTest {
      * arquivos depois.
      */
     private fun capturar(nome: String, dialogo: Boolean = false) {
+        // `captureToImage` desenha a composição sem avançar o relógio de animação: o rótulo
+        // de um campo que sobe ao receber o valor aparece sobre o valor, um quadro que o
+        // usuário nunca vê. Avançar o relógio e esperar o ocioso resolve para as animações
+        // do M3 (150–300 ms).
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.waitForIdle()
         val bitmap = try {
             // Com um diálogo aberto existem duas raízes (tela e janela do diálogo): a última é
             // a que o usuário está vendo.

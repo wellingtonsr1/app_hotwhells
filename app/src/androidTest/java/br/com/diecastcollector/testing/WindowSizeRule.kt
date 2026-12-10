@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import android.content.res.Configuration
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Density
@@ -53,8 +56,16 @@ public fun WindowSizeFrame(
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
+    // `LocalConfiguration` também carrega o `fontScale`: sem esta cópia, o teste herdava a
+    // fonte do aparelho e uma tela com regra por `fontScale` (Painel, por exemplo) mudava as
+    // colunas mesmo com a caixa em 360/700/1.000 dp.
+    val configuracao = LocalConfiguration.current
+    val configuracaoDaCaixa = remember(configuracao, fontScale) {
+        Configuration(configuracao).apply { this.fontScale = fontScale }
+    }
     CompositionLocalProvider(
         LocalDensity provides Density(density = density.density, fontScale = fontScale),
+        LocalConfiguration provides configuracaoDaCaixa,
         LocalWindowSizeClass provides windowSizeClassOf(width, height),
     ) {
         Box(

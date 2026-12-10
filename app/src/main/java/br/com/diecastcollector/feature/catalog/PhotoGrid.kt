@@ -43,12 +43,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import br.com.diecastcollector.R
 import br.com.diecastcollector.domain.model.PhotoAngle
+import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.LocalWindowSizeClass
 import br.com.diecastcollector.ui.components.MediaDialogScaffold
 import br.com.diecastcollector.ui.components.isExpanded
@@ -124,19 +126,29 @@ public fun PhotoGrid(
 
         // Seletor de ângulo para a próxima foto (FR-020). Exceção justificada à quebra de
         // chips: são 9 ângulos e, quebrando em linhas, o seletor ocuparia mais altura que
-        // a própria miniatura; a rolagem horizontal mantém um único gesto.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
+        // a própria miniatura; a rolagem horizontal mantém um único gesto. Com fonte a partir
+        // de 130% a linha rolável mostrava só dois chips por vez e cortava «Lateral esquerda»,
+        // então o grupo passa a quebrar em linhas.
+        val fonteAmpliada = LocalDensity.current.fontScale >= 1.3f
+        val seletores: @Composable () -> Unit = {
             PhotoAngle.entries.forEach { angle ->
                 FilterChip(
                     selected = selectedAngle == angle,
                     onClick = { selectedAngle = angle },
                     label = { Text(stringResource(angle.labelRes())) },
                 )
+            }
+        }
+        if (fonteAmpliada) {
+            FlowChipGroup(horizontalArrangement = Arrangement.spacedBy(6.dp)) { seletores() }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                seletores()
             }
         }
 
