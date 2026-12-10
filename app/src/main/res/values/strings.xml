@@ -460,6 +460,9 @@
     <string name="locations_loading">Carregando localizações…</string>
     <string name="locations_empty_title">Nenhuma localização ainda</string>
     <string name="locations_empty_hint">Crie ambientes, estantes e caixas para saber onde cada miniatura está.</string>
+    <string name="locations_search_open">Buscar localizações</string>
+    <string name="locations_search_hint">Buscar localização</string>
+    <string name="locations_search_empty_title">Nenhuma localização encontrada</string>
     <plurals name="locations_exemplar_count">
         <item quantity="one">%1$d exemplar</item>
         <item quantity="other">%1$d exemplares</item>
@@ -501,6 +504,9 @@
     <string name="inventory_loading">Carregando inventário…</string>
     <string name="inventory_empty">Nenhum exemplar nesta localização.</string>
     <string name="inventory_includes_children">Inclui as sublocalizações</string>
+    <string name="inventory_search_open">Buscar exemplares</string>
+    <string name="inventory_search_hint">Buscar exemplar nesta localização</string>
+    <string name="inventory_search_empty">Nenhum exemplar encontrado</string>
     <string name="location_type_environment">Ambiente</string>
     <string name="location_type_cabinet">Armário</string>
     <string name="location_type_rack">Estante</string>

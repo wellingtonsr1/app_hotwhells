@@ -9,11 +9,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import br.com.diecastcollector.ui.components.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
@@ -29,11 +37,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -87,6 +100,17 @@ internal fun LocationsContent(
     var addParentId by remember { mutableStateOf<String?>(null) }
     var renameTarget by remember { mutableStateOf<LocationRowModel?>(null) }
     var deleteTarget by remember { mutableStateOf<LocationRowModel?>(null) }
+    // Busca no mesmo formato do Catálogo e da Lista de desejos: a lupa troca o
+    // cabeçalho pelo campo inline, e o termo filtra os cards sem sair da tela.
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val visibleRows = remember(state.rows, query) {
+        if (query.isBlank()) {
+            state.rows
+        } else {
+            state.rows.filter { locationSearchMatches(it.name, query) }
+        }
+    }
 
     val message = state.message?.asText()
     LaunchedEffect(state.message) {
@@ -111,36 +135,70 @@ internal fun LocationsContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp),
+                .padding(padding),
         ) {
-            // T1059: o recuo de 12 dp vai na `Row`, não no título — no título ele cabia na
-            // altura do botão de 48 dp e sumia, e o cabeçalho subia em relação às telas
-            // de formulário (Backup, Relatórios), que já recuam 12 dp do topo.
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BackTopBarAction(
-                    onClick = onBack,
-                    contentDescription = stringResource(R.string.locations_back),
+            if (searchOpen) {
+                LocationSearchField(
+                    query = query,
+                    hint = stringResource(R.string.locations_search_hint),
+                    onQueryChange = { query = it },
+                    onClearSearch = { query = "" },
+                    onCloseSearch = {
+                        query = ""
+                        searchOpen = false
+                    },
+                    modifier = Modifier.padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
                 )
-                Text(
-                    text = stringResource(R.string.locations_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f),
-                )
-                HelpTopBarAction()
+            } else {
+                // Mesmo recuo de Coleções e Séries: 4 dp mais os 12 dp do alvo de 48 dp põem a
+                // seta a 16 dp da borda; o topo de 8 dp alinha o cabeçalho às demais telas.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BackTopBarAction(
+                        onClick = onBack,
+                        contentDescription = stringResource(R.string.locations_back),
+                    )
+                    Text(
+                        text = stringResource(R.string.locations_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        // 4 dp depois do alvo da seta: mesma folga de Coleções e Séries.
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 4.dp),
+                    )
+                    IconButton(
+                        onClick = { searchOpen = true },
+                        // 48 dp explícitos: alvo mínimo de toque, como na lupa do Catálogo.
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Icon(
+                            Icons.Filled.Search,
+                            contentDescription = stringResource(R.string.locations_search_open),
+                        )
+                    }
+                    // A lupa vem antes da ajuda: busca é a ação principal do cabeçalho.
+                    HelpTopBarAction()
+                }
             }
 
             when {
                 state.loading -> Text(
                     text = stringResource(R.string.locations_loading),
                     style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                // Nenhum resultado é estado próprio, como no Catálogo: o campo e o termo
+                // continuam acima e a mensagem ocupa o lugar da lista.
+                visibleRows.isEmpty() && query.isNotBlank() -> LocationNoResults(
+                    title = stringResource(R.string.locations_search_empty_title),
+                    onClearSearch = { query = "" },
                 )
                 state.isEmpty -> Column(
-                    modifier = Modifier.padding(top = 24.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
@@ -157,11 +215,16 @@ internal fun LocationsContent(
                     // Localização tem recuo de hierarquia e três ações: 300 dp mantém
                     // 1 coluna no celular e 2–3 no tablet sem apertar os botões (T320).
                     minItemSize = 300.dp,
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 8.dp,
+                        bottom = 96.dp,
+                    ),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    items(state.rows, key = { it.id }) { row ->
+                    items(visibleRows, key = { it.id }) { row ->
                         LocationRow(
                             row = row,
                             onOpen = { onOpenContents(row.id) },
@@ -211,6 +274,114 @@ internal fun LocationsContent(
             },
             onDismiss = { deleteTarget = null },
         )
+    }
+}
+
+/**
+ * Correspondência do nome da localização com o mesmo critério da busca de Catálogo,
+ * Coleções e Lista de desejos (spec 019): o termo é quebrado em sequências alfanuméricas e
+ * cada uma precisa ser prefixo de uma palavra do nome — sem exigir ordem, caixa ou acento.
+ */
+internal fun locationSearchMatches(name: String, query: String): Boolean {
+    val terms = query.split(LOCATION_NON_ALPHANUMERIC).filter { it.isNotEmpty() }
+    if (terms.isEmpty()) return true
+    val words = name.split(LOCATION_NON_ALPHANUMERIC)
+        .map { it.withoutAccents() }
+        .filter { it.isNotEmpty() }
+    return terms.all { term ->
+        val normalized = term.withoutAccents()
+        words.any { it.startsWith(normalized) }
+    }
+}
+
+private val LOCATION_NON_ALPHANUMERIC = Regex("[^\\p{L}\\p{N}]+")
+
+private fun String.withoutAccents(): String =
+    java.text.Normalizer.normalize(this, java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}+"), "")
+        .lowercase()
+
+/**
+ * Campo de pesquisa inline, na mesma forma do Catálogo: volta, campo com dica e limpar
+ * quando houver termo. Encerrar devolve o cabeçalho normal e limpa o termo.
+ */
+@Composable
+internal fun LocationSearchField(
+    query: String,
+    hint: String,
+    onQueryChange: (String) -> Unit,
+    onClearSearch: () -> Unit,
+    onCloseSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val fieldFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) { fieldFocus.requestFocus() }
+    Row(
+        // `widthIn` antes de `fillMaxWidth`: na ordem inversa o `fillMaxWidth` fixa a
+        // largura do pai e o limite de 720 dp é ignorado.
+        modifier = modifier
+            .widthIn(max = 720.dp)
+            .fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(
+            onClick = {
+                keyboard?.hide()
+                onCloseSearch()
+            },
+            modifier = Modifier.size(48.dp),
+        ) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.catalog_search_close),
+            )
+        }
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier
+                .weight(1f)
+                .focusRequester(fieldFocus),
+            singleLine = true,
+            placeholder = { Text(hint) },
+        )
+        // O botão só existe com termo digitado; limpar não fecha nem tira o foco.
+        if (query.isNotEmpty()) {
+            IconButton(onClick = onClearSearch, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.catalog_search_clear),
+                )
+            }
+        }
+    }
+}
+
+/** Nenhuma localização para o termo: mesma mensagem e ação de limpar do Catálogo. */
+@Composable
+internal fun LocationNoResults(title: String, onClearSearch: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = stringResource(R.string.catalog_search_empty_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        TextButton(onClick = onClearSearch) {
+            Text(stringResource(R.string.catalog_search_clear))
+        }
     }
 }
 

@@ -185,11 +185,16 @@ internal fun BarcodeScanContent(
     FormColumn(
         modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing),
         scrollable = true,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // Mesmo recuo de Coleções e Séries: 4 dp mais os 12 dp do alvo põem a seta a
+        // 16 dp da borda. O padding de 4 dp do FormColumn vale para a linha toda; o
+        // conteúdo abaixo recebe os 12 dp restantes para continuar a 16 dp.
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(end = 12.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BackTopBarAction(
@@ -199,202 +204,210 @@ internal fun BarcodeScanContent(
             Text(
                 text = stringResource(R.string.recognition_barcode_title),
                 style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f),
+                // 4 dp depois do alvo da seta: mesma folga de Coleções e Séries.
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
             )
             HelpTopBarAction()
         }
 
-        Text(
-            text = stringResource(R.string.recognition_barcode_intro),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-
-        OutlinedTextField(
-            value = state.typedCode,
-            onValueChange = onTypedCodeChange,
-            label = { Text(stringResource(R.string.recognition_barcode_code_label)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Button(
-                onClick = onReadTypedCode,
-                enabled = !state.busy && !reading && state.typedCode.isNotBlank(),
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(stringResource(R.string.recognition_barcode_read))
-            }
-            OutlinedButton(
-                onClick = onUseCamera,
-                enabled = !state.busy && !reading,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(stringResource(R.string.recognition_barcode_camera))
-            }
-        }
+            Text(
+                text = stringResource(R.string.recognition_barcode_intro),
+                style = MaterialTheme.typography.bodyMedium,
+            )
 
-        if (reading) {
+            OutlinedTextField(
+                value = state.typedCode,
+                onValueChange = onTypedCodeChange,
+                label = { Text(stringResource(R.string.recognition_barcode_code_label)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                Text(stringResource(R.string.media_reading_image))
-            }
-        }
-        if (readFailed) {
-            Text(
-                text = stringResource(R.string.media_read_error),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-
-        if (cameraDenied) {
-            Text(
-                text = stringResource(R.string.recognition_camera_denied),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-
-        if (state.busy) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CircularProgressIndicator(modifier = Modifier.padding(4.dp))
-                Text(stringResource(R.string.recognition_barcode_busy))
-            }
-        }
-
-        state.failure?.let { message ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                Button(
+                    onClick = onReadTypedCode,
+                    enabled = !state.busy && !reading && state.typedCode.isNotBlank(),
+                    modifier = Modifier.weight(1f),
                 ) {
-                    Text(
-                        text = stringResource(R.string.recognition_barcode_failure),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    Text(text = message.text(), style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = onDismissFailure) {
-                        Text(stringResource(R.string.recognition_review_dismiss))
-                    }
+                    Text(stringResource(R.string.recognition_barcode_read))
+                }
+                OutlinedButton(
+                    onClick = onUseCamera,
+                    enabled = !state.busy && !reading,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(stringResource(R.string.recognition_barcode_camera))
                 }
             }
-        }
 
-        val proposal = state.proposal
-        if (proposal != null) {
-            if (!proposal.identified) {
-                Text(
-                    text = stringResource(R.string.recognition_review_unidentified_title),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(R.string.recognition_review_unidentified_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            } else {
-                Text(
-                    text = stringResource(R.string.recognition_barcode_suggestions),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                proposal.suggestions.forEach { suggestion ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = fieldLabel(suggestion.field),
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = suggestion.value,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
+            if (reading) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Button(onClick = onReview, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.recognition_barcode_review))
-                    }
-                    OutlinedButton(onClick = onSaveReading, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.recognition_barcode_save))
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text(stringResource(R.string.media_reading_image))
+                }
+            }
+            if (readFailed) {
+                Text(
+                    text = stringResource(R.string.media_read_error),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+
+            if (cameraDenied) {
+                Text(
+                    text = stringResource(R.string.recognition_camera_denied),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+
+            if (state.busy) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.padding(4.dp))
+                    Text(stringResource(R.string.recognition_barcode_busy))
+                }
+            }
+
+            state.failure?.let { message ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.recognition_barcode_failure),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Text(text = message.text(), style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = onDismissFailure) {
+                            Text(stringResource(R.string.recognition_review_dismiss))
+                        }
                     }
                 }
             }
 
-            if (state.hasMatches) {
-                Text(
-                    text = stringResource(R.string.recognition_barcode_matches),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                state.matches.forEach { match ->
-                    val selected = match.exemplarId == state.selectedExemplarId
-                    MatchCard(
-                        match = match,
-                        selected = selected,
-                        onClick = { onSelectMatch(match.exemplarId) },
+            val proposal = state.proposal
+            if (proposal != null) {
+                if (!proposal.identified) {
+                    Text(
+                        text = stringResource(R.string.recognition_review_unidentified_title),
+                        style = MaterialTheme.typography.titleMedium,
                     )
+                    Text(
+                        text = stringResource(R.string.recognition_review_unidentified_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.recognition_barcode_suggestions),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    proposal.suggestions.forEach { suggestion ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = fieldLabel(suggestion.field),
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = suggestion.value,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(onClick = onReview, modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.recognition_barcode_review))
+                        }
+                        OutlinedButton(onClick = onSaveReading, modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.recognition_barcode_save))
+                        }
+                    }
                 }
-                val selectedMatch = state.matches
-                    .firstOrNull { it.exemplarId == state.selectedExemplarId }
-                Button(
-                    onClick = { selectedMatch?.let { onUseVariant(it.variantId) } },
-                    enabled = selectedMatch != null,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.recognition_barcode_use_variant))
+
+                if (state.hasMatches) {
+                    Text(
+                        text = stringResource(R.string.recognition_barcode_matches),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    state.matches.forEach { match ->
+                        val selected = match.exemplarId == state.selectedExemplarId
+                        MatchCard(
+                            match = match,
+                            selected = selected,
+                            onClick = { onSelectMatch(match.exemplarId) },
+                        )
+                    }
+                    val selectedMatch = state.matches
+                        .firstOrNull { it.exemplarId == state.selectedExemplarId }
+                    Button(
+                        onClick = { selectedMatch?.let { onUseVariant(it.variantId) } },
+                        enabled = selectedMatch != null,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.recognition_barcode_use_variant))
+                    }
+                } else {
+                    Text(
+                        text = stringResource(R.string.recognition_barcode_no_match),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.recognition_barcode_manual_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(
+                        onClick = { onCreateManual(state.rawCode) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.recognition_barcode_create_manual))
+                    }
                 }
-            } else {
+            }
+
+            if (state.recordedId != null) {
                 Text(
-                    text = stringResource(R.string.recognition_barcode_no_match),
+                    text = if (state.recordedFields.isEmpty()) {
+                        stringResource(R.string.recognition_barcode_recorded_code)
+                    } else {
+                        stringResource(R.string.recognition_barcode_recorded_fields)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = stringResource(R.string.recognition_barcode_manual_hint),
+                    text = stringResource(R.string.recognition_barcode_no_exemplar),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedButton(
-                    onClick = { onCreateManual(state.rawCode) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.recognition_barcode_create_manual))
-                }
             }
-        }
-
-        if (state.recordedId != null) {
-            Text(
-                text = if (state.recordedFields.isEmpty()) {
-                    stringResource(R.string.recognition_barcode_recorded_code)
-                } else {
-                    stringResource(R.string.recognition_barcode_recorded_fields)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = stringResource(R.string.recognition_barcode_no_exemplar),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

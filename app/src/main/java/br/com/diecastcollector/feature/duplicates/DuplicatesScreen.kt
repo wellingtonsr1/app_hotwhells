@@ -103,12 +103,14 @@ internal fun DuplicatesContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp),
+                .padding(padding),
         ) {
+            // Recuo da seta igual ao de Coleções e Séries: 4 dp mais os 12 dp do alvo de
+            // 48 dp põem o ícone a 16 dp da borda.
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BackTopBarAction(
@@ -118,7 +120,10 @@ internal fun DuplicatesContent(
                 Text(
                     text = stringResource(R.string.duplicates_title),
                     style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f).padding(top = 12.dp, bottom = 4.dp),
+                    // 4 dp depois do alvo da seta: mesma folga de Coleções e Séries.
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 4.dp),
                 )
                 HelpTopBarAction()
             }
@@ -127,9 +132,10 @@ internal fun DuplicatesContent(
                 state.loading -> Text(
                     text = stringResource(R.string.duplicates_loading),
                     style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
                 state.groups.isEmpty() -> Column(
-                    modifier = Modifier.padding(top = 24.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
@@ -146,7 +152,12 @@ internal fun DuplicatesContent(
                     // Cada grupo traz os exemplares e duas ações por linha: 320 dp evita
                     // cartão apertado e ainda dá 2–3 colunas em 1.000 dp (T321).
                     minItemSize = 320.dp,
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 8.dp,
+                        bottom = 24.dp,
+                    ),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
