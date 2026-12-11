@@ -362,7 +362,9 @@ private fun WishlistCard(
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            // A miniatura é menor que o bloco de texto; centralizada, ela ficava abaixo
+            // do título. Alinhada ao topo, acompanha a primeira linha do conteúdo.
+            verticalAlignment = Alignment.Top,
         ) {
             val title = entry.title.ifBlank { stringResource(R.string.wishlist_untitled) }
             ItemThumbnail(
