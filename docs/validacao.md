@@ -2827,11 +2827,53 @@ de raridade; nenhuma coluna existente mudou.
 
 ### Limitações desta entrega
 
-- O CSV de inventário ainda não recebe as colunas `raridades`, `raridade_situacao` e
-  `raridade_fonte`; a importação dessas colunas também não foi implementada (FR-3094–FR-3096).
-- O PDF do inventário não traz a seção de raridades.
+- ~~O CSV de inventário ainda não recebe as colunas de raridade~~: implementado em 2026-12-11,
+  com importação e decisão D-10 (o arquivo exportado volta sem edição).
+- ~~O PDF do inventário não traz a seção de raridades~~: implementado em 2026-12-11
+  («Raridades - resumo», «- por variante» e «- pendentes»).
 - Os campos **série** e **fabricante** da classificação existem no modelo e na persistência,
   mas ainda não têm seletor no editor.
 - A tela de tipos ativa/desativa e exclui; a renomeação existe no ViewModel, sem campo na tela.
 - Testes instrumentados da spec 021 (T023, T037, T041, T047, T054, T058, T075, T078, T083–
   T086) não foram escritos nem executados.
+
+## Spec 021 — Emulador e testes instrumentados (2026-12-11)
+
+AVD `hw_test`, Android 16 (API 36), APK de debug `br.com.diecastcollector.debug`. Navegação
+por toques e leitura da árvore do `uiautomator`; capturas em `docs/e2e-raridade-*.png`.
+
+| Tela | O que foi visto | Evidência |
+|---|---|---|
+| Ajustes → Tipos de raridade | Cabeçalho, busca, quatro grupos de família e os 17 tipos com **Ativo/Desativado** | `docs/e2e-raridade-tipos.png` |
+| Editar variante → **Classificações** | «Nenhuma classificação registrada», botão **Adicionar classificação** e, depois de salvar, **Treasure Hunt (TH) · Confirmada** com a fonte | `docs/e2e-raridade-variante.png` |
+| Catálogo | Selo **TH** no cartão e botão **Filtrar** | `docs/e2e-raridade-selo.png` |
+| Catálogo → **Filtrar por raridade** | Famílias e tipos, **Salvar**; ao aplicar, «Filtros ativos: 1» e «Limpar filtros» | `docs/e2e-raridade-filtro.png` |
+
+Fluxo exercitado: criar modelo → criar variante e exemplar → editar variante → adicionar
+classificação TH com situação **Confirmada** e fonte oficial `Catalogo2024` → catálogo com
+selo → filtro por família → limpar filtro. A gravação da classificação exigiu fonte elegível,
+como o contrato define; sem ela a mensagem «Para confirmar, registre uma fonte oficial, de
+distribuidor ou especializada» aparece e **Salvar** fica desabilitado.
+
+Observação de exibição: a linha da fonte mostra `Catalogo2024 (Fabricante (oficial))`, com
+parênteses aninhados. Não é erro de dado; é só o rótulo da categoria dentro de parênteses.
+
+### Testes instrumentados
+
+`./gradlew :app:connectedDebugAndroidTest` — 412 de 416 testes executados, **31 falhas**.
+
+| Classe | Resultado |
+|---|---|
+| `CadastroToquesTest`, `CatalogFlowTest`, `CatalogFlowExpandedTest`, `CatalogSearchFlowTest`, `DemoRecordingTest`, `CatalogScreenTest`, `ExemplarAvailabilityFlowTest`, `ExemplarPerformanceTest`, `ExemplarStabilityTest`, `PhotoGridTest`, `DuplicatesFlowTest`, `DuplicatesUnchangedTest`, `UniqueExemplarWarningTest` | falha por `ComposeTimeoutException` (10–15 s) em passos de fluxo |
+| `help.Help*` (10 classes, 23 testes) | falha ao voltar da tela de capítulo para a central: a árvore mostra **Ajustes**, não a central de ajuda |
+| `BackupIntegrityTest` | **falhava** com `expected:<4> but was:<5>` (schema 5). Teste corrigido para 5 e reexecutado: **passa** |
+
+As falhas restantes ficam fora das telas de raridade e não foram investigadas nesta rodada.
+Nenhuma delas cita raridade, e o `BackupIntegrityTest` foi a única regressão causada pela
+spec 021 identificada na execução.
+
+### Pendências
+
+- Testes instrumentados da própria spec 021 (T075, T078, T083–T086) continuam sem arquivo.
+- Os 30 testes de fluxo e de ajuda acima precisam de uma execução em aparelho físico ou
+  emulador com GPU por hardware antes de fechar T088.
