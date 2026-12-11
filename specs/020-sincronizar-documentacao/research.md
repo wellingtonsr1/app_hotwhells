@@ -86,12 +86,10 @@ antigo deixa de afirmar um estado que não existe.
 **Alternativas consideradas**: preservar achados antigos com status (rejeitada pelo usuário);
 criar novo documento ao lado do antigo (duas versões conflitantes).
 
-**Estado em 2026-12-10 — R-05 suspensa**: a substituição integral não foi executada. Os dois
-documentos são, em boa parte, medições que exigem reexecução (suíte instrumentada, lint,
-abertura fria, macrobenchmark, 200%, TalkBack, SC-011 com usuários) e a baseline de `e925c98`
-seria perdida. A proposta de mudança de decisão está na
-[spec](./spec.md#proposta-de-mudança-de-decisão--2026-12-10-fr-021) e aguarda aprovação;
-enquanto isso, AD-006 e AD-007 seguem pendentes.
+**Estado em 2026-12-10 — R-05 substituída**: a FR-021 foi aprovada na
+[spec](./spec.md#proposta-de-mudança-de-decisão--2026-12-10-fr-021) e a substituição integral
+foi revogada. Os dois documentos mantêm o texto original com nota de estado atual datada e
+links, preservando as medições de `e925c98`; AD-006 e AD-007 encerraram como `histórico`.
 
 ---
 

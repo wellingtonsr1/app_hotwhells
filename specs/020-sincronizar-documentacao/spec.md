@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-09
 
-**Status**: Draft
+**Status**: Implementado (2026-12-10) — 15 achados encerrados (11 corrigidos, 2 históricos, 0 pendentes), 30 de 30 telas conferidas, capítulos do manual reproduzidos no app (§3.4) e estados de carregando/erro catalogados por tela (§3.5); 39/39 tarefas
 
 **Input**: User description: "SPEC — Auditoria, atualização e sincronização da documentação e do manual. Objetivo: revisar e atualizar integralmente a documentação do Diecast Collector com base na implementação real do aplicativo, garantindo consistência entre código-fonte, Constituição, SPECs, planos, documentação técnica, manual e ajuda contextual."
 
@@ -207,7 +207,7 @@ Como mantenedor, quero que cada afirmação relevante da documentação esteja l
 - A versão auditada é o aplicativo construído a partir do código atual da branch principal, com dados de exemplo representativos do uso real.
 - A Constituição permanece como autoridade máxima; em caso de conflito, a documentação é corrigida, não a Constituição.
 - Requisitos aprovados em specs anteriores continuam válidos, salvo decisão de governança registrada.
-- Documentos históricos de auditoria e validação são reescritos para o estado atual, substituindo o conteúdo anterior e mantendo ligação com specs e decisões de governança.
+- Documentos históricos de auditoria e validação mantêm o texto original com nota de estado atual datada e links (FR-021 aprovada em 2026-12-10), preservando as medições e a ligação com specs e decisões de governança.
 - O manual, o índice e a ajuda contextual são mantidos em português brasileiro e usam os mesmos nomes de tela do aplicativo.
 - Apenas as capturas de telas que mudaram são refeitas; as demais são validadas e mantidas, e dados pessoais ou de coleções reais não são usados.
 - A entrega desta spec é documental e não altera o comportamento do aplicativo; eventuais lacunas de produto são registradas como pendências separadas.
@@ -221,25 +221,33 @@ Versão auditada: 0.1.0 (versionCode 1), commit `3be3215`. Executado:
 
 - inventário de 30 destinos a partir de `:app:manualRoutes`, com capítulo, tópico de ajuda e
   figuras (FR-001, FR-016);
-- 12 achados classificados com evidência e estado final: 8 corrigidos (AD-001 a AD-005, AD-008,
-  AD-009 e AD-012), 0 históricos, 2 pendentes (AD-006 e AD-007, com proposta de mudança de
-  decisão acima) e 2 confirmações (AD-010, AD-011) (FR-002, FR-018);
+- 15 achados classificados com evidência e estado final: 11 corrigidos (AD-001 a AD-005 e
+  AD-008 a AD-015), 2 históricos (AD-006 e AD-007, com a FR-021 aprovada) e 2 confirmações
+  (AD-010, AD-011); nenhuma pendência aberta (FR-002, FR-018);
 - 83 referências de imagem sobre 68 capturas, 0 ausente e 0 sem texto alternativo; 0 captura
   órfã (FR-007, FR-008);
 - pacote de ajuda regenerado e conferido: `manualgen: 35 tópicos, 67 figuras (0 ausentes)` e
-  `verifyManualHelp` com hash `eb299e6e…4d91cba6` no commit `3be3215` (FR-009, FR-010);
-- `:app:assembleDebug` (53.985.340 B) e `:app:assembleRelease` (21.080.851 B) sem falha;
+  `verifyManualHelp` com hash `37b017b5…b8e884e` no commit `b829257` (FR-009, FR-010);
+- `:app:assembleDebug` (54.654.244 B) e `:app:assembleRelease` (21.080.623 B) sem falha, recompilados após AD-015 com a ajuda embarcada conferida em `assets/manual/`;
 - `:app:connectedDebugAndroidTest` com as classes de ajuda e das telas alteradas no emulador
   `hw_test` (API 36): 66 testes, 0 ignorados, 0 falhas, `BUILD SUCCESSFUL in 7m 23s`
   (FR-009);
 - conferência por reprodução (FR-020, SC-003): caminhada vazia + semeada do
   `ResponsiveCapturesTest` no `hw_test`, 30 de 30 telas abertas e conferidas por captura
   (37 PNGs, 0 imagem quebrada), relatório §3.1;
-- PDF do manual regerado do Markdown com WeasyPrint 70.0 (136 páginas).
+- PDF do manual regerado do Markdown com WeasyPrint 70.0 (136 páginas, 8.198.749 B);
+- estados de carregando e erro catalogados nas 30 telas, com spinner do Painel e validação do
+  cadastro inicial capturados (relatório §3.5, `docs/capturas-t024/`).
 
-Pendências registradas com motivo e condição de conclusão (relatório §8): decisão sobre a
-reescrita de `auditoria-geral-2026-12-04.md` e `validacao.md` (AD-006, AD-007, com a proposta
-acima), revalidação de fonte 200% e duas observações de interface (P-02 e P-03, fora do
-escopo documental). P-01 está fechada: as 30 telas foram conferidas por captura. FR-020 e
+Fechamento em 2026-12-10: P-01, P-02 e P-03 fechadas (30 telas conferidas por captura; O-01
+não se reproduz no app; aviso de duplicado em `plurals`); AD-013 fechada (1 falha de teste
+corrigida, 5 de ambiente JVM); a revalidação em fonte 200% reprovou na primeira medição
+(AD-014), foi corrigida e passou (`OK (68 tests)` em `font_scale 2.0`); `validacao.md` e
+`auditoria-geral-2026-12-04.md` receberam a medição vigente com a FR-021 aprovada. FR-020 e
 SC-003 ficam atendidos na classe compacta; média, expandida, paisagem e TalkBack não foram
-reconferidos nesta data.
+reconferidos nesta data. T024 foi executada em 10/12/2026 (11 capítulos reproduzidos pela UI,
+relatório §3.4) e T005 foi concluída com a matriz de estados por tela (relatório §3.5). A
+validação do cadastro inicial revelou a divergência de mensagem do capítulo 8, corrigida em
+AD-015 e acompanhada da regeneração da ajuda e do PDF. As limitações restantes (captura dos
+textos de carregando das listas e indução dos painéis de falha de E/S) estão declaradas no
+relatório §10.

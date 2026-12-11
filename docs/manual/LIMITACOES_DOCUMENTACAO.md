@@ -83,3 +83,4 @@ As lacunas anteriores desta documentação foram **fechadas** em 22/11/2026:
 | 10/12/2026 | Buffy (Codebuff) | PDF regerado do Markdown com WeasyPrint 70.0 (136 páginas, 8.052.242 B) | PDF em dia com a fonte; lac-03 fechada |
 | 10/12/2026 | Buffy (Codebuff) | conferência visual das 30 telas no `hw_test` com captura | lac-02 fechada; 2 observações de interface (O-01, O-02) |
 | 10/12/2026 | Buffy (Codebuff) | medição de fonte 200% e fechamento das specs 001–019 | lac-04 fechada; SC-012 reprova com evidência |
+| 10/12/2026 | Buffy (Codebuff) | matriz de carregando/erro das 30 telas (T005) e correção da mensagem do cadastro inicial (AD-015) | ajuda e PDF regerados; 15 achados, 0 pendentes |

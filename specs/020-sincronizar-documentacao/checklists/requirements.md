@@ -32,9 +32,8 @@
 ## Notes
 
 - Escopo explicitamente documental: a spec não altera comportamento do aplicativo e registra lacunas de produto como pendências separadas.
-- Documentos históricos são **reescritos** para o estado atual (clarificação de 2026-12-09), mantendo ligação com as specs que sustentam o texto novo.
-- **Em revisão (2026-12-10)**: proposta de manter os dois documentos de medição com nota de estado atual, em vez de reescrever; aguarda aprovação (ver `spec.md`, “Proposta de mudança de decisão”).
-- Nenhuma clarificação pendente. Sessão de 2026-12-09 definiu: documentos históricos reescritos, capturas refeitas só para telas que mudaram, relatório em `docs/auditoria-documentacao-<data>.md`, cobertura de toda tela alcançável e substituição integral do conteúdo histórico.
+- Documentos históricos: a reescrita integral (clarificação de 2026-12-09) foi revogada pela FR-021; valem nota de estado atual datada e links, preservando as medições originais.
+- Nenhuma clarificação pendente. Sessão de 2026-12-09 definiu: capturas refeitas só para telas que mudaram, relatório em `docs/auditoria-documentacao-<data>.md` e cobertura de toda tela alcançável; a substituição integral do conteúdo histórico foi revogada pela FR-021 (2026-12-10).
 
 ## Implementation status (2026-12-10)
 
@@ -46,6 +45,8 @@
 - [x] Pacote de ajuda regenerado e conferido por `:app:verifyManualHelp` (FR-009).
 - [x] `:tools:manualgen:test`, `:app:assembleDebug` e `:app:assembleRelease` sem falha.
 - [x] Conferência visual das 30 telas (FR-020, SC-003): caminhada vazia + semeada no `hw_test`, 37 capturas, 0 imagem quebrada; classe compacta apenas (relatório §3.1).
-- [ ] Substituição integral dos documentos históricos (FR-021) — AD-006 e AD-007 pendentes; os arquivos receberam nota de estado atual e há proposta de mudança de decisão registrada na spec.
-- [x] PDF do manual regerado do Markdown com WeasyPrint 70.0 (AD-008): 136 páginas, 8.052.242 B.
+- [x] FR-021 atendida pela via aprovada: `validacao.md` e `auditoria-geral-2026-12-04.md` receberam a medição vigente no topo; AD-006 e AD-007 encerrados como `histórico`.
+- [x] PDF do manual regerado do Markdown com WeasyPrint 70.0 (AD-008, AD-015): 136 páginas, 8.198.749 B.
+- [x] Capítulos alterados e amostra reproduzidos no app (T024): 11 capítulos, com a divergência de mensagem do capítulo 8 corrigida (AD-015); capturas em `docs/capturas-t024/` e tabela na §3.4 do relatório.
+- [x] Estados de carregando e erro catalogados nas 30 telas (T005): matriz na §3.5 do relatório, spinner do Painel e validação do cadastro capturados em `docs/capturas-t024/`.
 - [x] Testes instrumentados de ajuda e de telas (FR-009, T029 e T036): 66 testes, 0 falhas em `hw_test` (API 36).

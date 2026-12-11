@@ -880,9 +880,9 @@ Captura `04-cadastro-preenchido.png`: fabricante `Hot Wheels`, modelo
 
 | Mensagem | Quando aparece | O que fazer |
 |---|---|---|
-| «Informe o fabricante.» | nome em branco | preencha o campo |
-| «Informe o modelo.» | nome em branco | preencha o campo |
-| «Escala deve estar no formato 1:N, como 1:64.» | escala inválida | corrija para `1:64` |
+| «Não foi possível salvar: Informe o fabricante.» | fabricante em branco | preencha o campo |
+| «Não foi possível salvar: Informe o modelo.» | modelo em branco | preencha o campo |
+| «Não foi possível salvar: Escala deve estar no formato 1:N, como 1:64.» | escala inválida | corrija para `1:64` |
 
 ### Dicas
 

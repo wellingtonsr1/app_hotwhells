@@ -9,8 +9,8 @@ de produção, banco, navegação, permissões e dependências.
 **Cobertura**: 30 de 30 destinos verificados por rota, capítulo, tópico, figura e conferência
 visual com captura no emulador `hw_test`; 6 telas exercitadas também por 66 testes
 instrumentados.
-**Limitações**: conferência feita na classe compacta (411×914 dp), sem TalkBack e sem fonte
-200%; ver §10.
+**Limitações**: conferência feita na classe compacta (411×914 dp) e sem TalkBack; a
+revalidação de fonte 200% foi remedida em 10/12/2026 (§0 do `validacao.md`); ver §10.
 
 Spec de origem: [specs/020-sincronizar-documentacao/spec.md](../specs/020-sincronizar-documentacao/spec.md)
 · contexto técnico: [plan.md](../specs/020-sincronizar-documentacao/plan.md).
@@ -21,20 +21,20 @@ Spec de origem: [specs/020-sincronizar-documentacao/spec.md](../specs/020-sincro
 
 | Classificação | Achados | Corrigidos | Históricos | Pendentes |
 |---|---|---|---|---|
-| desatualizado | 4 | 4 | 0 | 0 |
+| desatualizado | 5 | 5 | 0 | 0 |
 | contraditório | 6 | 4 | 2 | 0 |
 | ausente | 1 | 1 | 0 | 0 |
 | obsoleto | 1 | 1 | 0 | 0 |
 | correto (confirmado) | 2 | — | — | — |
-| **Total** | **14** | **10** | **2** | **0** |
+| **Total** | **15** | **11** | **2** | **0** |
 
-Estado final: 10 corrigidos (AD-001 a AD-005, AD-008, AD-009, AD-012, AD-013 e AD-014), 2
+Estado final: 11 corrigidos (AD-001 a AD-005 e AD-008 a AD-015), 2
 históricos (AD-006 e AD-007, encerrados com a aprovação da FR-021 e com a remediação de 10/12),
 nenhuma pendência aberta (§9) e 2 confirmações (AD-010 e AD-011).
 
 Números do resumo conferem com a tabela da §4.
 
-Além dos 12 achados, a auditoria das 19 specs (§5, T013 e T031) achou 12 descrições de
+Além dos 15 achados, a auditoria das 19 specs (§5, T013 e T031) achou 12 descrições de
 estado desatualizadas e nenhum requisito do escopo sem implementação.
 
 ---
@@ -46,14 +46,15 @@ estado desatualizadas e nenhum requisito do escopo sem implementação.
 | Destinos reais | `./gradlew :app:manualRoutes` | 30 destinos em `app/build/generated/manual/routes.txt` |
 | Fonte do manual | `./gradlew :tools:manualgen:test` | `BUILD SUCCESSFUL` (parser, marcação `help`, rotas e figuras) |
 | Pacote de ajuda | `./gradlew :app:generateManualHelp` | `manualgen: 35 tópicos, 67 figuras (0 ausentes), 1612 termos, 8605 KB` |
-| Sincronia do pacote | `./gradlew :app:verifyManualHelp` | `Pacote de ajuda confere com a fonte (eb299e6e…4d91cba6) e o commit 3be3215.` |
+| Sincronia do pacote | `./gradlew :app:verifyManualHelp` | `Pacote de ajuda confere com a fonte (37b017b5…b8e884e) e o commit b829257.` |
 | Cruzamento manual ↔ rotas ↔ matriz ↔ índice | script de leitura (`re`) sobre os três documentos | ver achados AD-001 a AD-012 |
 | Figuras | `<img src>` vs `docs/manual/capturas/` | 83 referências, 68 arquivos, 0 ausentes, 0 sem `alt`, 0 arquivos não usados |
-| APKs | `./gradlew :app:assembleDebug :app:assembleRelease` | `BUILD SUCCESSFUL in 4m 59s`; `app-debug.apk` 53.985.340 B, `app-release.apk` 21.080.851 B |
-| PDF do manual | script do `specs/002-manual-usuario/quickstart.md` §4 com WeasyPrint 70.0 | `PDF gerado: … 8052242 B`; 136 páginas; conferido com pypdf |
+| APKs | `./gradlew :app:assembleDebug :app:assembleRelease` (auditoria e recompilação após AD-015) | `BUILD SUCCESSFUL`; na recompilação final `app-debug.apk` 54.654.244 B e `app-release.apk` 21.080.623 B, ambos com o texto novo do capítulo 8 em `assets/manual/topics/` |
+| PDF do manual | script do `specs/002-manual-usuario/quickstart.md` §4 com WeasyPrint 70.0 | `PDF gerado: … 8198749 B`; 136 páginas (`pdfinfo`/`PyPDF2`) |
 | Conferência visual das 30 telas | `ResponsiveCapturesTest` (vazia e semeada) por `am instrument` + `adb pull` | `OK (1 test)` em cada caminhada; 37 PNGs na 1ª rodada e 16 + 21 na recaptura; 30 destinos conferidos (§3.1) |
 | Remedição de 10/12 (fonte 200%) | `:app:testDebugUnitTest`, `:core:*:test`, `:app:lintDebug`, builds, `am instrument` com `font_scale 2.0` | 699 testes JVM com 6 falhas de ambiente; lint 0 erros e 30 avisos; 68 testes de responsividade/acessibilidade com 9 falhas; 21 capturas com 4 cortes (§0 do `validacao.md`) |
 | Ajuda e telas alteradas | `./gradlew :app:connectedDebugAndroidTest` com 10 classes (comando completo em §2.1) | `Finished 66 tests on hw_test(AVD) - 16`, `0 skipped`, `0 failed`, `BUILD SUCCESSFUL in 7m 23s` |
+| Reprodução dos capítulos (T024) | `:app:assembleDebug` de HEAD, instalação em `hw_test_26` e passos dos capítulos 16, 17, 18, 19, 28 e da amostra 5, 13–15, 26–27 pela UI | 11 capítulos conferidos sem divergência (§3.4); APK anterior de 09/12 trocado pelo de HEAD |
 
 ### 2.1 Testes instrumentados executados
 
@@ -219,8 +220,8 @@ erro de renderização; nenhum texto de título divergente do capítulo correspo
 capturas ficam em `build/responsive/conferencia-30/` (diretório de build, fora do git).
 
 **Limite da caminhada**: o percurso mostra o título, os elementos e o estado vazio de cada
-tela, não cada passo dos capítulos do manual; isso segue em T024. Também não foram exercitados
-carregando/erro em todas as telas, TalkBack nem fonte 200%.
+tela, não cada passo dos capítulos do manual; a reprodução dos capítulos foi feita à parte
+(§3.4). Também não foram exercitados carregando/erro em todas as telas nem TalkBack.
 
 ### 3.2 Observações de interface
 
@@ -311,6 +312,80 @@ Seis telas não têm teste de fluxo próprio: lista de exemplares, formulário d
 séries, relatórios, sobre e privacidade. Todas têm captura conferida (§3.1), capítulo e
 tópico de ajuda com resolução verificada por `HelpContextualTest`.
 
+### 3.4 Reprodução dos capítulos do manual (T024, 2026-12-10)
+
+APK de debug recompilado de `b829257` com `:app:assembleDebug` (`manualgen: 35 tópicos,
+67 figuras, 0 ausentes`) e instalado em `hw_test_26` (API 36, 1080×1920, fonte 100%), pacote
+`br.com.diecastcollector.debug`. O APK anterior era de 09/12/2026 e ainda mostrava «1
+exemplar(es)»; a recompilação de HEAD confirmou o plural corrigido. Dados (fabricante, modelo,
+variante, exemplar, coleção, série e localização) criados pela própria interface. Capturas em
+[`docs/capturas-t024/`](capturas-t024/).
+
+| Cap. | Tela | Passos do capítulo | Observado | Evidência |
+|---|---|---|---|---|
+| 16 (alterado) | `catalog/collections` | Catálogo → Coleções | Título **Coleções**, **Séries** e **Voltar** no topo, «Nenhuma coleção ainda» e a dica de criar a primeira, **+ Coleção** no canto inferior direito | `t024-16-colecoes.png` |
+| 18 | `collections/form` | **+ Coleção** → preencher | Título **Nova coleção**, campos **Nome da coleção** e **Descrição (opcional)**, **Coleção superior** / **Sem coleção superior**, **Salvar coleção** e **Cancelar**; «Skyline 2025» criada | `t024-18-formulario.png` |
+| 17 | `collections/{id}` | abrir a coleção; **+ Item** → **Variante** → escolher | Nome, percentual, **Voltar**, **Editar**, **Arquivar**, «0 de 0 unidades», **Faltando (0)**, **Itens da coleção**; folha «Adicionar item» com **Buscar…**, **Variante**, **Modelo** e **Fechar**; ao adicionar, `100%`, «1 de 1 unidades» e «Item adicionado à coleção.» | `t024-17-detalhe-com-item.png` |
+| 19 (alterado) | `catalog/series` | Coleções → **Séries**; filtrar, buscar, criar, menu ⋮ | **Voltar** à esquerda, título **Séries**, **?** à direita, chip «Fabricante: Hot Wheels», contagem «0 séries»/«1 série», **Limpar fabricante**, **Buscar série…**, **+ Série** e ⋮ com **Editar**/**Arquivar**; «Nenhuma série cadastrada para este fabricante.», «Nenhuma série encontrada.» na busca e «Série criada.»; **Editar** abre **Renomear série** | `t024-19-series.png`, `t024-19-busca-vazia.png` |
+| 28 (alterado) | `settings` | aba **Ajustes**; trocar o tema | Cabeçalho de grupo **Aparência** e cartão **Esquema de cores** com **Sistema**, **Claro** e **Escuro**; **Escuro** aplicou a paleta na hora e marcou a opção; **Claro** restaurou | `t024-28-ajustes-escuro.png` |
+| 5 (amostra) | `dashboard` | aba **Painel** | Contagens coerentes com o cadastro: 1 Exemplar, 1 Modelo, 1 Variante, 1 Fabricante, 0 Séries (a série criada não está em uso), 1 Coleção; aviso de backup pendente | `t024-05-painel.png` |
+| 13 (amostra) | `catalog/variant/{id}/add` | Exemplares → **+ Exemplar** | «Esta variante já tem 1 exemplar.» (plural corrigido), **Condição**, **Localização**, preço/frete/desconto e **Data da compra** | `t024-13-exemplar-plural.png` |
+| 14 (amostra) | `catalog/variant/{id}` | Catálogo → **Ver exemplares** | Título **Exemplares**, modelo e ano, **Ver modelo**/**Editar modelo**, cartão `HW-000001`, «Lacrado · Sem localização», **Disponibilidade**, **Negociar** e **+ Exemplar** | `t024-14-lista-exemplares.png` |
+| 15 (amostra) | `exemplar` | tocar no cartão do exemplar | Título `HW-000001`, datas de cadastro/alteração, **Condição**, **Embalagem** (Lacrada/Aberta/Danificada/Sem embalagem/Não informada), **Observações**, **Salvar alterações** e **Fotografias** com os quatro ângulos | `t024-15-detalhe-exemplar.png` |
+| 26 (amostra) | `locations` | Ajustes → **Localizações** | «Nenhuma localização ainda», **+ Local**; «Caixa 1» criada como **Prateleira**, com **Sublocal**, **Renomear**, **Excluir** e «0 exemplares» | `t024-26-localizacoes.png` |
+| 27 (amostra) | `locations/{id}` | tocar em **Caixa 1** | Título **Caixa 1**, busca e «Nenhum exemplar nesta localização.»; a contagem «N exemplares · Inclui as sublocalizações» só aparece com inventário (o capítulo já registra a mensagem de vazio) | `t024-27-localizacao.png` |
+
+Resultado: os passos, títulos, ações e mensagens dos capítulos alterados e da amostra
+coincidem com o manual, com uma exceção: a validação do cadastro inicial mostra o prefixo
+«Não foi possível salvar: …», que o capítulo 8 não registrava — corrigido em AD-015. A única
+variação de estado é a do capítulo 27 (a contagem só aparece com inventário), já coberta pela
+mensagem registrada no próprio capítulo. O aviso de variante repetida estava errado apenas no
+APK anterior à correção de 10/12, não no código de HEAD.
+
+### 3.5 Estados de carregando e erro por tela (T005, 2026-12-10)
+
+Levantamento no código de cada destino e conferência no `hw_test_26`, com o APK de HEAD; onde o
+estado depende de dados, a evidência de tela é a da §3.4. `—` significa que a tela não tem esse
+estado; nesse caso a ausência é a conclusão registrada, não uma falha de verificação.
+
+| # | Tela (rota) | Carregando | Erro | Evidência |
+|---|---|---|---|---|
+| 1 | Painel (`dashboard`) | spinner central (`DashboardScreen.kt:133-135`), capturado na abertura | `ErrorBody` com «Não foi possível ler a coleção» (`:137`, `:151-168`); não reproduzido (ver §10) | `t024-05-carregando.png` |
+| 2 | Catálogo (`catalog`) | — (a flag existe, mas a tela decide por busca/vazio/lista, `CatalogScreen.kt:252-256`) | — (leitura Room; falha não modelada) | §3.1 |
+| 3 | Cadastro inicial (`catalog/create`) | — | snackbar «Não foi possível salvar: Informe o fabricante.» (validação, `CreateCatalogEntryScreen.kt:49-55`, `strings.xml:8`) | `t024-08-validacao.png` |
+| 4 | Formulário de variante (`catalog/variant/{modelId}`) | — (usa `saving`, `VariantFormViewModel.kt:84`) | snackbar de falha (`VariantFormScreen.kt:188-208`) | §3.1 |
+| 5 | Incompletos (`catalog/incomplete`) | — (flag não renderizada) | snackbar de falha (`IncompleteEntriesScreen.kt:78-91`) | §3.1 |
+| 6 | Edição de modelo (`catalog/model/{modelId}`) | spinner enquanto carrega (`ModelFormScreen.kt:119-121`) | erro inline por campo, de «Informe o nome do modelo.» a «Não foi possível salvar. Tente de novo.» (`:286-291`, `:310-316`) | §3.1 |
+| 7 | Tela do modelo (`catalog/model/{modelId}/detail`) | spinner (`ModelDetailScreen.kt:123`) | `notFound` com «Modelo não encontrado» (`:126`); falha de leitura não modelada | §3.1 |
+| 8 | Edição de variante (`catalog/variant/{variantId}/edit`) | — (mesmo formulário da linha 4) | snackbar de falha | §3.1 |
+| 9 | Adicionar exemplar (`exemplar/add/{variantId}`) | — | snackbar de falha e aviso de variante repetida (`AddExemplarScreen.kt:64-70`) | `t024-13-exemplar-plural.png` |
+| 10 | Lista de exemplares (`catalog/variant/{variantId}/exemplars`) | — (flag não renderizada) | snackbar de falha (`ExemplarListScreen.kt:73-98`) | `t024-14-lista-exemplares.png` |
+| 11 | Detalhe do exemplar (`exemplar/{exemplarId}`) | spinner (`ExemplarDetailScreen.kt:236`) | `notFound` «Exemplar não encontrado…» (`:239`) e snackbar de falha (`:112-120`) | `t024-15-detalhe-exemplar.png` |
+| 12 | Coleções (`catalog/collections`) | texto «Carregando coleções…» (`CollectionsScreen.kt:125-127`) | — (leitura Room; falha não modelada) | `t024-16-colecoes.png` |
+| 13 | Detalhe de coleção (`collections/{collectionId}`) | texto «Carregando coleções…» (`CollectionDetailScreen.kt:122-124`) | «Coleção não encontrada. Ela pode ter sido arquivada.» (`strings.xml:428`) e snackbar | `t024-17-detalhe-com-item.png` |
+| 14 | Formulário de coleção (`collections/form`) | — | snackbar de validação/falha (`CollectionFormScreen.kt:80-93`) | `t024-18-formulario.png` |
+| 15 | Séries (`catalog/series`) | texto «Carregando coleções…» (`SeriesScreen.kt:262-264`) | snackbar de falha (`:137-159`) e «Nenhuma série encontrada.» na busca | `t024-19-series.png`, `t024-19-busca-vazia.png` |
+| 16 | Código de barras (`catalog/barcode`) | spinner da câmera/leitura (`BarcodeScanScreen.kt:258,284`) | «Não foi possível ler a imagem. Tente escolher o arquivo novamente.» (`:264`, `strings.xml:808`); recusa de câmera não reproduzida (§10) | §3.1 |
+| 17 | Duplicados (`duplicates`) | texto «Carregando duplicados…» (`DuplicatesScreen.kt:132-134`) | snackbar de falha (`:88-94`) | §3.1 |
+| 18 | Negociação (`duplicates/{exemplarId}/negotiation`) | texto «Carregando negociação…» (`NegotiationScreen.kt:114-116`) | snackbar de falha (`:65-78`) | §3.1 |
+| 19 | Lista de desejos (`wishlist`) | texto «Carregando desejos…» (`WishlistScreen.kt:180-182`) | snackbar de falha (`WishlistViewModel.kt:46-91`) | §3.1 |
+| 20 | Formulário de desejo (`wishlist/form`) | — | snackbar de falha (`WishlistFormScreen.kt:52-58`) | §3.1 |
+| 21 | Financeiro (`finance`) | — (flag não renderizada) | — (leitura Room; falha não modelada) | §3.1 |
+| 22 | Localizações (`locations`) | texto «Carregando localizações…» (`LocationsScreen.kt:189-191`) | snackbar `LocationsMessage.Failure` (`LocationsViewModel.kt:37-41`, `:98-118`) | `t024-26-localizacoes.png` |
+| 23 | Conteúdo da localização (`locations/{locationId}`) | texto «Carregando inventário…» (`LocationContentsScreen.kt:136-138`) | — (leitura Room; falha não modelada) | `t024-27-localizacao.png` |
+| 24 | Ajustes (`settings`) | — | mensagens de diagnóstico com cor de erro (`SettingsScreen.kt:469-482`, `:512-529`) | `t024-28-ajustes-escuro.png` |
+| 25 | Backup e restauração (`settings/backup`) | spinner e «Trabalhando…» (`BackupScreen.kt:154`, `strings.xml:674`) | painel de falha tipada (`BackupScreen.kt:174-176`, `:377-386`) | §3.1 |
+| 26 | Relatórios (`settings/reports`) | spinner (`ReportsScreen.kt:158`) | painel «Não foi possível gerar o relatório» (`:172-174`) | §3.1 |
+| 27 | Importação (`settings/import`) | spinner (`ImportScreen.kt:126`) | painel «Não foi possível importar» (`:149`) e relatório de erros | §3.1 |
+| 28 | Dados da coleção (`settings/data`) | spinner e «Trabalhando…» (`DataControlScreen.kt:187`, `strings.xml:758`) | painel de falha de exportação/exclusão (`:263-271`) | §3.1 |
+| 29 | Sobre (`settings/about`) | — | — (tela estática) | §3.1 |
+| 30 | Privacidade (`settings/privacy`) | — | — (tela estática) | §3.1 |
+
+Resultado: 17 telas exibem carregando (spinner ou texto) e 24 exibem algum erro (painel,
+snackbar, validação ou `notFound`); 6 telas não têm estado de erro modelado e 13 não
+renderizam carregando. Nenhuma afirmação do manual sobre carregar/erro foi contrariada,
+exceto a mensagem do capítulo 8 (AD-015).
+
 ---
 
 ## 4. Achados
@@ -326,7 +401,8 @@ tópico de ajuda com resolução verificada por `HelpContextualTest`.
 | AD-007 | Validação | `validacao.md`, veredito «SC-012 reprova em fonte 200%» | contraditório | alto | veredito é de `e925c98` (2026-11-20); não há reexecução registrada em fonte 200% depois das correções | histórico — remedido em 10/12 (§0 do `validacao.md`): reprova de novo, agora com evidência (AD-014) |
 | AD-013 | Suíte JVM | `:app` e `:core:data` na execução de 10/12 | contraditório | médio | 699 testes, 6 falhas: 5 de ambiente (SQLite do Robolectric ignora `defer_foreign_keys`) e 1 do teste (`Uri.fromFile` no Windows) | corrigido: teste ajustado; 5 falhas de ambiente com prova no aparelho |
 | AD-014 | Acessibilidade | SC-012 em `font_scale 2.0` no `hw_test` | contraditório | alto | 68 testes de responsividade e acessibilidade: 9 falhas; 4 cortes nas capturas das telas (`c-catalogo-com-dados`, `c-variante`, `c-colecao`, `c-ficha`) | corrigido em 10/12: 4 telas ajustadas e `OK (68 tests)` em 2.0 |
-| AD-008 | Manual publicado | `MANUAL_USUARIO_COMPLETO.pdf` | obsoleto | médio | PDF era anterior às mudanças dos capítulos 16, 19 e 28. Regenerado com WeasyPrint 70.0 em 10/12/2026: 136 páginas, 8.052.242 B, com «Aparência», «Esquema de cores», «Buscar série» e «Tela do modelo» no texto extraído | corrigido |
+| AD-015 | Cadastro inicial | `MANUAL_USUARIO_COMPLETO.md`, capítulo 8, tabela de mensagens: «Informe o fabricante.», «Informe o modelo.» e «Escala deve estar no formato 1:N, como 1:64.» | desatualizado | baixo | o app exibe o texto com o prefixo de `error_validation`: «Não foi possível salvar: …» (snackbar capturado em `t024-08-validacao.png`); as três linhas do manual foram corrigidas | corrigido |
+| AD-008 | Manual publicado | `MANUAL_USUARIO_COMPLETO.pdf` | obsoleto | médio | PDF era anterior às mudanças dos capítulos 16, 19 e 28. Regenerado com WeasyPrint 70.0 em 10/12/2026: 136 páginas, 8.198.749 B, com «Aparência», «Esquema de cores», «Buscar série» e «Tela do modelo» no texto extraído; regerado de novo após AD-015 | corrigido |
 | AD-009 | Avaliação do app | `avaliacao-app.md` (2026-11-28) | desatualizado | baixo | análise estática anterior a nove specs; nada contradiz o app atual, mas o retrato está velho | corrigido (nota de estado) |
 | AD-010 | Figuras | manual completo | correto | — | 83 referências, 68 arquivos, 0 ausentes, 0 sem `alt`, 0 órfãs | confirmado |
 | AD-011 | Ajuda contextual | pacote gerado + `HelpResolver` | correto | — | 30 rotas cobertas por `tela:`, 35 tópicos, capítulo 7 excluído por decisão | confirmado |
@@ -350,7 +426,7 @@ código. Os itens fora do escopo já estão declarados nas próprias specs (S-01
 | Spec | Tema | Status anterior | Situação em 10/12/2026 | Evidência |
 |---|---|---|---|---|
 | 001 | Aplicativo v1 | Ratified | entregue; T138 aberta | 159/160 tarefas; `assembleDebug`/`assembleRelease` (§2) |
-| 002 | Manual de usuário | Draft | entregue (documento) | 74/74 tarefas; `docs/manual/MANUAL_USUARIO_COMPLETO.pdf`, 8.052.242 B; `verifyManualHelp` |
+| 002 | Manual de usuário | Draft | entregue (documento) | 74/74 tarefas; `docs/manual/MANUAL_USUARIO_COMPLETO.pdf`, 8.198.749 B; `verifyManualHelp` |
 | 003 | Miniatura na lista | Implemented (v1) | entregue; SC-003 só pela metade | 28/30 tarefas; T029/T030 abertas (aparelho físico) |
 | 004 | Editor de fotografias | Draft | entregue | 32/32 tarefas; `PhotoEditorScreen`, `PhotoEditDialog`, `PhotoEditorScreenTest` |
 | 005 | Interface responsiva | Draft | entregue; aprovação pendente | 72/72 tarefas; 30 telas conferidas (§3.1); SC-012 em 200% não remedido (AD-007) |
@@ -386,10 +462,11 @@ Os textos de decisão das specs não foram alterados: onde havia `Draft — agua
 | Arquivo | O que mudou | Evidência da correção |
 |---|---|---|
 | `docs/manual/MATRIZ_COBERTURA.md` | cabeçalho com a conferência de 2026-12-10; linha 3 passa a «histórico»; contagens 6/6, 5/5, 13/13, 13/13 e 20/20; 68 imagens; rodapé com o comando de conferência | script de cruzamento sem divergência de contagem |
+| `docs/manual/MANUAL_USUARIO_COMPLETO.md` (cap. 8) | mensagens de validação passam a citar o prefixo exibido «Não foi possível salvar: …» | `t024-08-validacao.png` e `strings.xml` (`error_validation`) |
 | `docs/manual/INDICE_FUNCIONALIDADES.md` | contagens de elementos atualizadas e linha «Tela do modelo» (13) | mesma tabela do manual |
 | `docs/operacao.md` | abertura descreve as funções entregues e aponta os capítulos; linha do backup corrigida para o WorkManager | capítulos 20, 28–34 e `TransferWorker*` |
 | `docs/matriz-sc-testes.md` | data de revisão, nota de estado atual, situação de SC-006, SC-007 e SC-010 e troca do link absoluto `file:///home/wellington/…` por link relativo | capítulos, capturas citados e verificação de que o alvo do link existe |
-| `docs/manual/MANUAL_USUARIO_COMPLETO.pdf` | regerado do Markdown de 10/12/2026 com `manual.css` | `PDF gerado: docs/manual/MANUAL_USUARIO_COMPLETO.pdf 8052242 B`; pypdf: 136 páginas; termos dos capítulos 19, 28 e 36 presentes |
+| `docs/manual/MANUAL_USUARIO_COMPLETO.pdf` | regerado do Markdown de 10/12/2026 com `manual.css` | `PDF gerado: docs/manual/MANUAL_USUARIO_COMPLETO.pdf 8198749 B`; `pdfinfo`/PyPDF2: 136 páginas; termos dos capítulos 19, 28 e 36 presentes |
 | `docs/avaliacao-app.md` | nota de estado atual no cabeçalho | §10 |
 | `docs/manual/LIMITACOES_DOCUMENTACAO.md` | lacunas novas (verificação no aparelho e PDF) | §9 |
 
@@ -403,16 +480,17 @@ o arquivo sem erro.
 
 | Arquivo | Situação | Observação |
 |---|---|---|
-| `docs/auditoria-geral-2026-12-04.md` | pendente de reescrita, com decisão proposta | recebe nota de estado atual; o conteúdo continua descrevendo o estado de 04/12/2026 (AD-006) |
-| `docs/validacao.md` | pendente de reexecução, com decisão proposta | registro de `e925c98`; o veredito de SC-012 não foi revisto (AD-007) |
+| `docs/auditoria-geral-2026-12-04.md` | histórico com nota de estado atual (FR-021) | o conteúdo descreve 04/12/2026; a §0 registra o fechamento dos sete achados (AD-006) |
+| `docs/validacao.md` | histórico com medição vigente (FR-021) | a §0 traz a medição de 10/12/2026 (699 testes JVM, lint, APKs, SC-012 em 200%); o texto de `e925c98` foi preservado (AD-007) |
 | `docs/avaliacao-app.md` | nota de estado atual | retrato estático de 2026-11-28 |
 | `docs/operacao.md` | reescrito no que contradizia o app | AD-003 e AD-004 |
 | `docs/matriz-sc-testes.md` | reescrito nas linhas de escopo | AD-005 |
 | `docs/manual/MANUAL_USUARIO_COMPLETO.pdf` | derivado vigente do Markdown | AD-008 corrigido |
 
-A decisão da spec 020 de substituir integralmente os documentos históricos **não** foi
-aplicada aos três primeiros: substituir o texto sem reexecutar os cenários trocaria medições
-reais por afirmações não verificadas, contra o Artigo V.1. A pendência está registrada em §9.
+A FR-021 aprovada em 2026-12-10 substituiu a reescrita integral por nota de estado atual
+datada com links, preservando as medições originais (Artigo V.1). `validacao.md` recebeu a
+medição de 10/12/2026 na §0 e `auditoria-geral-2026-12-04.md` a nota de fechamento; AD-006 e
+AD-007 encerraram como `histórico` (§9).
 
 ---
 
@@ -425,6 +503,7 @@ reais por afirmações não verificadas, contra o Artigo V.1. A pendência está
 | Removidas | 0 | — |
 | Órfãs | 0 | nenhum arquivo em `capturas/` sem uso |
 | Evidência nova desta auditoria | 1 | `validacao-variante-edicao-rotulos.png`, citada na §3.2 |
+| Capturas da conferência T024 | 14 | `docs/capturas-t024/`, uma por capítulo reproduzido (§3.4) e os estados de carregando/erro do Painel e do cadastro (§3.5) |
 
 O manual usa 83 referências de imagem sobre 68 arquivos (algumas figuras aparecem em mais de
 um capítulo). `generateManualHelp` confirmou 67 figuras empacotadas, 0 ausentes.
@@ -466,10 +545,22 @@ seção: `validacao.md` §0 (699 testes JVM, lint, APKs, SC-012 em 200%) e `audi
 - **Um tamanho de tela**: a conferência visual rodou só na classe compacta (411×914 dp).
   Média, expandida e paisagem foram capturadas pelo mesmo teste em rodadas anteriores, não
   conferidas nesta data.
-- **Passos do manual**: a caminhada confirma tela, título, elementos e estado vazio; não
-  executa cada passo dos capítulos (T024 segue aberta).
-- **Estados de carregando e erro**: observados só onde o percurso chegou; não há cobertura
-  sistemática de erro em todas as telas.
+- **Passos do manual**: os capítulos alterados e uma amostra de não alterados foram
+  reproduzidos em 10/12/2026 (§3.4); os 36 capítulos não foram percorridos por inteiro.
+- **Estados de carregando e erro**: catalogados nas 30 telas (§3.5), mas só o spinner do
+  Painel e a validação do cadastro inicial foram capturados. Os textos «Carregando …» das
+  listas não apareceram em frame (leitura local conclui antes do `screencap`), e os painéis de
+  falha de backup, relatórios, importação e dados exigiriam falha de E/S induzida.
+- **Erro de leitura do Painel**: o `ErrorBody` existe, mas não foi reproduzido — o
+  `SupportSQLite` apaga e recria o banco corrompido (logcat: «deleting the database file»).
+  A recusa de câmera no código de barras também não foi observada: revogar `CAMERA` por `pm`
+  derrubou o `GrantPermissionsActivity` do sistema no emulador (crash do
+  `com.google.android.packageinstaller`, não do app).
+- **TalkBack**: não foi exercitado; a semântica das telas de ajuda é coberta por
+  `HelpAccessibilityTest`.
+- **Carregamento não forçado**: telas como Catálogo, Financeiro, Incompletos e Lista de
+exemplares têm a flag `loading` no estado, mas não a renderizam; a conferência registra a
+ausência, não um atraso artificial.
 - **Sem medição de desempenho**: nenhuma meta de tempo foi reavaliada.
 - **ADRs e Constituição**: conferidos por leitura, não reescritos por decisão da spec.
 
@@ -485,12 +576,16 @@ e conferidas por captura, sem imagem quebrada e sem título divergente. As diver
 contagem e as contradições de `operacao.md` e `matriz-sc-testes.md` foram corrigidas e
 verificadas por comando.
 
-O PDF do manual foi regerado do Markdown atual (136 páginas) e está em dia com a fonte.
+O PDF do manual foi regerado do Markdown atual (136 páginas, 8.198.749 B) e está em dia com a
+fonte; a ajuda embarcada foi regenerada e confere com o novo hash (`37b017b5…b8e884e`).
 P-01 está fechada. Com a FR-021 aprovada, `validacao.md` e `auditoria-geral-2026-12-04.md`
 ganharam a medição vigente (§0 de cada um) e AD-006 e AD-007 fecharam como histórico. A
 revalidação em fonte 200% foi feita, reprovou na primeira medição (AD-014) e passou depois da
 correção: `OK (68 tests)` em `font_scale 2.0`. AD-013 também fechou: 1 falha era do teste e 5
-são do ambiente JVM, com a exclusão total verificada no aparelho. Não há pendência aberta.
+são do ambiente JVM, com a exclusão total verificada no aparelho. T024 foi executada em
+10/12/2026: 11 capítulos reproduzidos pela UI (§3.4), com a divergência de mensagem do capítulo
+8 corrigida (AD-015) e a ajuda e o PDF regerados. T005 foi concluída com a matriz de
+carregando/erro das 30 telas (§3.5). Não há pendência aberta.
 Nenhuma delas foi apresentada como concluída. O-01 foi conferida no app e não é defeito; a
 observação O-02 foi corrigida (P-03 fechada). O processo de atualização futura
 está descrito em

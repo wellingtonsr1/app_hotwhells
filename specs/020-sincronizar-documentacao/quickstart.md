@@ -105,13 +105,13 @@ APKs continuam instaláveis. Conferir o tamanho e registrar no relatório.
 
 Abrir `docs/auditoria-documentacao-<data>.md` e verificar:
 
-- [ ] inventário cobre 100% das telas alcançáveis;
-- [ ] todo achado tem classificação, evidência e estado final;
-- [ ] toda captura de tela alterada foi refeita e tem texto alternativo;
-- [ ] documentos históricos descrevem o estado atual e linkam suas fontes;
-- [ ] pendências têm motivo, impacto, responsável e condição de conclusão;
-- [ ] limitações de cobertura estão declaradas;
-- [ ] a spec 020 linka o relatório.
+- [x] inventário cobre 100% das telas alcançáveis;
+- [x] todo achado tem classificação, evidência e estado final;
+- [x] toda captura de tela alterada foi refeita e tem texto alternativo;
+- [x] documentos históricos têm nota de estado atual e links (FR-021 aprovada);
+- [x] pendências têm motivo, impacto, responsável e condição de conclusão;
+- [x] limitações de cobertura estão declaradas;
+- [x] a spec 020 linka o relatório.
 
 ---
 
