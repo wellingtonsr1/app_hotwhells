@@ -56,8 +56,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
 import br.com.diecastcollector.ui.components.HelpTopBarAction
+import br.com.diecastcollector.domain.model.RarityFilter
+import br.com.diecastcollector.domain.model.RaritySummary
 import br.com.diecastcollector.domain.model.VariantSummary
 import br.com.diecastcollector.ui.components.AdaptiveGrid
+import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.ItemThumbnail
 import br.com.diecastcollector.ui.components.LocalWindowSizeClass
@@ -103,6 +106,8 @@ public fun CatalogScreen(
         onCloseSearch = viewModel::onCloseSearch,
         onClearSearch = viewModel::onClearSearch,
         onQueryChange = viewModel::onQueryChange,
+        onApplyRarityFilter = viewModel::onApplyRarityFilter,
+        onClearRarityFilter = viewModel::onClearRarityFilter,
         modifier = modifier,
     )
 }
@@ -122,6 +127,8 @@ internal fun CatalogContent(
     onCloseSearch: () -> Unit = {},
     onClearSearch: () -> Unit = {},
     onQueryChange: (String) -> Unit = {},
+    onApplyRarityFilter: (RarityFilter) -> Unit = {},
+    onClearRarityFilter: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -249,9 +256,43 @@ internal fun CatalogContent(
                 }
             }
 
+            var rarityFilterOpen by remember { mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(
+                    selected = !state.rarityFilter.isEmpty,
+                    onClick = { rarityFilterOpen = true },
+                    label = {
+                        Text(
+                            if (state.rarityFilterCount > 0) {
+                                stringResource(R.string.rarity_filter_active_count, state.rarityFilterCount)
+                            } else {
+                                stringResource(R.string.rarity_filter)
+                            },
+                        )
+                    },
+                )
+                if (!state.rarityFilter.isEmpty) {
+                    TextButton(onClick = onClearRarityFilter) {
+                        Text(stringResource(R.string.rarity_filter_clear))
+                    }
+                }
+            }
+            if (rarityFilterOpen) {
+                RarityFilterSheet(
+                    types = state.rarityTypes,
+                    initial = state.rarityFilter,
+                    onDismiss = { rarityFilterOpen = false },
+                    onApply = { filter ->
+                        rarityFilterOpen = false
+                        onApplyRarityFilter(filter)
+                    },
+                )
+            }
+
             when {
                 // Nenhum resultado é estado próprio (D-07): o campo e o termo continuam
                 // acima, e a mensagem ocupa o lugar da grade, não o do acervo vazio.
+                state.rarityEmpty -> RarityEmpty(onClearFilters = onClearRarityFilter)
                 state.noResults -> NoResults(onClearSearch = onClearSearch)
                 state.isEmpty -> EmptyCatalog()
                 else -> AdaptiveGrid(
@@ -265,6 +306,7 @@ internal fun CatalogContent(
                     items(state.variants, key = { it.variantId }) { variant ->
                         VariantCard(
                             variant = variant,
+                            badge = state.badges[variant.variantId],
                             onClick = { onVariantClick(variant) },
                             onOpenExemplars = { onOpenExemplars(variant.variantId) },
                         )
@@ -373,6 +415,7 @@ private fun CatalogShortcuts(
 @Composable
 private fun VariantCard(
     variant: VariantSummary,
+    badge: RaritySummary? = null,
     onClick: () -> Unit,
     onOpenExemplars: () -> Unit,
 ) {
@@ -405,6 +448,7 @@ private fun VariantCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    badge?.let { RarityBadgeMark(it, Modifier.padding(top = 4.dp)) }
                 }
             }
             // O atalho fica abaixo do texto: com a miniatura ao lado, na mesma linha ele
@@ -500,6 +544,34 @@ private fun NoResults(onClearSearch: () -> Unit) {
                 modifier = Modifier.padding(top = 8.dp),
             ) {
                 Text(stringResource(R.string.catalog_search_clear))
+            }
+        }
+    }
+}
+
+/** Nenhuma variante atende ao filtro de raridade (FR-3082, estado vazio). */
+@Composable
+private fun RarityEmpty(onClearFilters: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(24.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.rarity_empty_filtered),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+            )
+            TextButton(
+                onClick = onClearFilters,
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                Text(stringResource(R.string.rarity_filter_clear))
             }
         }
     }

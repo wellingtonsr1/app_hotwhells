@@ -37,6 +37,14 @@ public data class InventoryReportRow(
     @ColumnInfo(name = "variant_label") val variantLabel: String?,
     @ColumnInfo(name = "exemplar_condition") val condition: String,
     @ColumnInfo(name = "photo_count") val photoCount: Int,
+    /** Fabricante do modelo; o CSV exportado precisa dele para voltar na importação. */
+    @ColumnInfo(name = "manufacturer_name") val manufacturerName: String,
+    /** Classificações de escopo variante, separadas por `;` (spec 021, contrato §4.1). */
+    @ColumnInfo(name = "rarities") val rarities: String? = null,
+    @ColumnInfo(name = "rarity_status") val rarityStatus: String? = null,
+    @ColumnInfo(name = "rarity_source") val raritySource: String? = null,
+    /** Error Cars do próprio exemplar, separados por `;`. */
+    @ColumnInfo(name = "error_cars") val errorCars: String? = null,
 )
 
 /** Projeção de variante com campo faltando: o outro caso de FR-029. */
@@ -187,12 +195,49 @@ public interface ExemplarDao {
         """
         SELECT e.internal_code AS internal_code,
                m.name AS model_name,
+               mfr.name AS manufacturer_name,
                c.name AS variant_label,
                e.condition AS exemplar_condition,
-               (SELECT COUNT(*) FROM photo p WHERE p.exemplar_id = e.id) AS photo_count
+               (SELECT COUNT(*) FROM photo p WHERE p.exemplar_id = e.id) AS photo_count,
+               (SELECT GROUP_CONCAT(t.code, ';')
+                FROM rarity_classification rc
+                JOIN rarity_type t ON t.id = rc.rarity_type_id
+                WHERE rc.variant_id = e.variant_id AND rc.exemplar_id IS NULL) AS rarities,
+               (SELECT rc.status FROM rarity_classification rc
+                WHERE rc.variant_id = e.variant_id AND rc.exemplar_id IS NULL
+                ORDER BY CASE rc.status WHEN 'CONFIRMED' THEN 3 WHEN 'DISPUTED' THEN 2
+                                        WHEN 'REPORTED' THEN 1 ELSE 0 END DESC,
+                         rc.created_at
+                LIMIT 1) AS rarity_status,
+               (SELECT s.title || '|' ||
+                    CASE s.category
+                        WHEN 'MANUFACTURER_OFFICIAL' THEN 'oficial'
+                        WHEN 'DISTRIBUTOR' THEN 'distribuidor'
+                        WHEN 'SPECIALIST_PUBLICATION' THEN 'publicacao'
+                        WHEN 'COLLECTOR' THEN 'colecionador'
+                        WHEN 'USER' THEN 'usuario'
+                        ELSE 'outra'
+                    END
+
+                FROM rarity_source s
+                JOIN rarity_classification rc ON rc.id = s.classification_id
+                WHERE rc.variant_id = e.variant_id AND rc.exemplar_id IS NULL
+                ORDER BY CASE rc.status WHEN 'CONFIRMED' THEN 3 WHEN 'DISPUTED' THEN 2
+                                        WHEN 'REPORTED' THEN 1 ELSE 0 END DESC,
+                         CASE WHEN s.category IN
+                             ('MANUFACTURER_OFFICIAL', 'DISTRIBUTOR', 'SPECIALIST_PUBLICATION')
+                             THEN 0 ELSE 1 END,
+                         COALESCE(s.consulted_at, s.created_at),
+                         s.id
+                LIMIT 1) AS rarity_source,
+               (SELECT GROUP_CONCAT(t.code, ';')
+                FROM rarity_classification rc
+                JOIN rarity_type t ON t.id = rc.rarity_type_id
+                WHERE rc.exemplar_id = e.id) AS error_cars
         FROM exemplar e
         JOIN variant v ON v.id = e.variant_id
         JOIN car_model m ON m.id = v.model_id
+        JOIN manufacturer mfr ON mfr.id = m.manufacturer_id
         LEFT JOIN color c ON c.id = v.primary_color_id
         WHERE e.status = 'OWNED'
         ORDER BY m.name COLLATE NOCASE, e.internal_code

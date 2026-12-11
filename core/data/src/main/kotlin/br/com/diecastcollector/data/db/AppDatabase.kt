@@ -48,6 +48,12 @@ import br.com.diecastcollector.data.db.entity.MovementEntity
 import br.com.diecastcollector.data.db.entity.NegotiationEntity
 import br.com.diecastcollector.data.db.entity.NegotiationEventEntity
 import br.com.diecastcollector.data.db.entity.PhotoEntity
+import br.com.diecastcollector.data.db.dao.RarityDao
+import br.com.diecastcollector.data.db.entity.RarityClassificationEntity
+import br.com.diecastcollector.data.db.entity.RarityClassificationPhotoEntity
+import br.com.diecastcollector.data.db.entity.RaritySourceEntity
+import br.com.diecastcollector.data.db.entity.RarityTypeEntity
+import br.com.diecastcollector.data.db.entity.RarityTypeManufacturerEntity
 import br.com.diecastcollector.data.db.entity.RealVehicleEntity
 import br.com.diecastcollector.data.db.entity.RecognitionResultEntity
 import br.com.diecastcollector.data.db.entity.SearchIndexEntity
@@ -64,6 +70,7 @@ import br.com.diecastcollector.data.db.entity.WishlistItemEntity
  * e `negotiation.received_exemplar_id` (exemplar recebido na troca, FR-071).
  * A v3 acrescenta a foto do item de desejo. A v4 acrescenta a edição não destrutiva de
  * fotografia (`original_path`, `edit_params`, `edited_at`) — tudo nulo por padrão.
+ * A v5 acrescenta as cinco tabelas de classificação de raridade (spec 021).
  *
  * Regras que valem para toda abertura:
  * - `PRAGMA foreign_keys = ON` — sem isso o SQLite ignora as FKs declaradas (Art. I.5);
@@ -100,8 +107,13 @@ import br.com.diecastcollector.data.db.entity.WishlistItemEntity
         AppSettingEntity::class,
         SearchIndexEntity::class,
         DuplicateOfferEntity::class,
+        RarityTypeEntity::class,
+        RarityTypeManufacturerEntity::class,
+        RarityClassificationEntity::class,
+        RaritySourceEntity::class,
+        RarityClassificationPhotoEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 public abstract class AppDatabase : RoomDatabase() {
@@ -165,6 +177,9 @@ public abstract class AppDatabase : RoomDatabase() {
 
     /** Contagens do que a exclusão total vai apagar (T146). */
     public abstract fun dataControlDao(): DataControlDao
+
+    /** Tipos e classificações de raridade (FR-3060–FR-3101). */
+    public abstract fun rarityDao(): RarityDao
 
     public companion object {
         public const val DATABASE_NAME: String = "diecast.db"
@@ -246,6 +261,110 @@ public abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+
+        /**
+         * v4 → v5: tabelas de raridade (spec 021). Tudo aditivo: nenhuma coluna de tabela
+         * existente muda e nenhuma variante é reescrita. O seed dos 17 tipos roda no
+         * callback de abertura, não aqui, para ser idempotente a cada abertura.
+         *
+         * Como nas migrações anteriores, o índice parcial de `variant` sai antes da
+         * validação do Room e volta no callback.
+         */
+        public val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX IF EXISTS `index_variant_fingerprint_active`")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `rarity_type` (" +
+                        "`id` TEXT NOT NULL, `code` TEXT NOT NULL, `name` TEXT NOT NULL, " +
+                        "`family` TEXT NOT NULL, `target_scope` TEXT NOT NULL, " +
+                        "`description` TEXT, `identifying_features` TEXT, " +
+                        "`is_system` INTEGER NOT NULL, `is_active` INTEGER NOT NULL, " +
+                        "`sort_order` INTEGER NOT NULL, `archived_at` INTEGER, " +
+                        "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_rarity_type_code` " +
+                        "ON `rarity_type` (`code`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_rarity_type_family_sort_order` " +
+                        "ON `rarity_type` (`family`, `sort_order`)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `rarity_type_manufacturer` (" +
+                        "`rarity_type_id` TEXT NOT NULL, `manufacturer_id` TEXT NOT NULL, " +
+                        "PRIMARY KEY(`rarity_type_id`, `manufacturer_id`), " +
+                        "FOREIGN KEY(`rarity_type_id`) REFERENCES `rarity_type`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE RESTRICT, " +
+                        "FOREIGN KEY(`manufacturer_id`) REFERENCES `manufacturer`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE RESTRICT)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_rarity_type_manufacturer_manufacturer_id` " +
+                        "ON `rarity_type_manufacturer` (`manufacturer_id`)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `rarity_classification` (" +
+                        "`id` TEXT NOT NULL, `rarity_type_id` TEXT NOT NULL, " +
+                        "`variant_id` TEXT NOT NULL, `exemplar_id` TEXT, `status` TEXT NOT NULL, " +
+                        "`edition_name` TEXT, `series_id` TEXT, `year` INTEGER, " +
+                        "`manufacturer_id` TEXT, `edition_code` TEXT, " +
+                        "`production_quantity` INTEGER, `region` TEXT, `event_name` TEXT, " +
+                        "`store_name` TEXT, `special_features` TEXT, `notes` TEXT, " +
+                        "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`id`), " +
+                        "FOREIGN KEY(`rarity_type_id`) REFERENCES `rarity_type`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE RESTRICT, " +
+                        "FOREIGN KEY(`variant_id`) REFERENCES `variant`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE RESTRICT, " +
+                        "FOREIGN KEY(`exemplar_id`) REFERENCES `exemplar`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE RESTRICT, " +
+                        "FOREIGN KEY(`series_id`) REFERENCES `series`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE RESTRICT, " +
+                        "FOREIGN KEY(`manufacturer_id`) REFERENCES `manufacturer`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE RESTRICT)",
+                )
+                listOf(
+                    "index_rarity_classification_variant_id` ON `rarity_classification` (`variant_id`",
+                    "index_rarity_classification_exemplar_id` ON `rarity_classification` (`exemplar_id`",
+                    "index_rarity_classification_rarity_type_id` ON `rarity_classification` (`rarity_type_id`",
+                    "index_rarity_classification_status` ON `rarity_classification` (`status`",
+                    "index_rarity_classification_series_id` ON `rarity_classification` (`series_id`",
+                    "index_rarity_classification_manufacturer_id` ON `rarity_classification` (`manufacturer_id`",
+                ).forEach { index ->
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `$index)")
+                }
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `rarity_source` (" +
+                        "`id` TEXT NOT NULL, `classification_id` TEXT NOT NULL, " +
+                        "`category` TEXT NOT NULL, `title` TEXT NOT NULL, `reference` TEXT, " +
+                        "`consulted_at` INTEGER, `notes` TEXT, `created_at` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`id`), " +
+                        "FOREIGN KEY(`classification_id`) REFERENCES `rarity_classification`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_rarity_source_classification_id` " +
+                        "ON `rarity_source` (`classification_id`)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `rarity_classification_photo` (" +
+                        "`classification_id` TEXT NOT NULL, `photo_id` TEXT NOT NULL, " +
+                        "`caption` TEXT, `sort_order` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`classification_id`, `photo_id`), " +
+                        "FOREIGN KEY(`classification_id`) REFERENCES `rarity_classification`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE, " +
+                        "FOREIGN KEY(`photo_id`) REFERENCES `photo`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_rarity_classification_photo_photo_id` " +
+                        "ON `rarity_classification_photo` (`photo_id`)",
+                )
+            }
+        }
+
         /** Executado em toda abertura; `onCreate` roda só na criação do arquivo. */
         public val CALLBACK: Callback = object : Callback() {
             override fun onOpen(db: SupportSQLiteDatabase) {
@@ -253,12 +372,17 @@ public abstract class AppDatabase : RoomDatabase() {
                 // Recriado aqui, e não só em `onCreate`: a validação de migração exige que o
                 // índice parcial não exista, então ele precisa voltar depois dela.
                 createPartialFingerprintIndex(db)
+                createPartialRarityIndexes(db)
+                // Tipos predefinidos; INSERT OR IGNORE preserva nome e estado do usuário.
+                RaritySeed.install(db)
                 // Índice de busca auto-mantido; idempotente a cada abertura (FR-114–FR-122).
                 SearchIndexSync.install(db)
             }
 
             override fun onCreate(db: SupportSQLiteDatabase) {
                 createPartialFingerprintIndex(db)
+                createPartialRarityIndexes(db)
+                RaritySeed.install(db)
             }
         }
 
@@ -267,6 +391,23 @@ public abstract class AppDatabase : RoomDatabase() {
                 "CREATE UNIQUE INDEX IF NOT EXISTS " +
                     "index_variant_fingerprint_active " +
                     "ON variant(fingerprint) WHERE archived_at IS NULL",
+            )
+        }
+
+        /**
+         * Unicidade por tipo e alvo (I-R3): um índice para classificação de variante, outro
+         * para a de exemplar. São parciais e por isso não aparecem no schema exportado.
+         */
+        private fun createPartialRarityIndexes(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS index_rarity_variant_type " +
+                    "ON rarity_classification(variant_id, rarity_type_id) " +
+                    "WHERE exemplar_id IS NULL",
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS index_rarity_exemplar_type " +
+                    "ON rarity_classification(exemplar_id, rarity_type_id) " +
+                    "WHERE exemplar_id IS NOT NULL",
             )
         }
     }

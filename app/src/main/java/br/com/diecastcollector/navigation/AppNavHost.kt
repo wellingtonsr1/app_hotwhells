@@ -77,6 +77,7 @@ import br.com.diecastcollector.feature.organization.SeriesScreen
 import br.com.diecastcollector.feature.recognition.BarcodeScanScreen
 import br.com.diecastcollector.feature.settings.AboutScreen
 import br.com.diecastcollector.feature.settings.DataControlRoute
+import br.com.diecastcollector.feature.settings.RarityTypesRoute
 import br.com.diecastcollector.feature.settings.PrivacyPolicyScreen
 import br.com.diecastcollector.feature.settings.SettingsRoute
 import br.com.diecastcollector.feature.reports.ReportsScreen
@@ -260,6 +261,9 @@ public sealed class Destination(public val route: String) {
 
     /** Exportação aberta e exclusão total dos dados do aparelho (T146). */
     public data object DataControl : Destination("settings/data")
+
+    /** Catálogo local de tipos de raridade (spec 021, FR-3062). */
+    public data object RarityTypes : Destination("settings/rarity-types")
     public data object SettingsAbout : Destination("settings/about")
     public data object SettingsPrivacy : Destination("settings/privacy")
 
@@ -832,6 +836,7 @@ public fun AppNavHost(
                         onLocations = { navController.navigate(Destination.Locations.route) },
                         onBackup = { navController.navigate(Destination.Backup.route) },
                         onDataControl = { navController.navigate(Destination.DataControl.route) },
+                        onRarityTypes = { navController.navigate(Destination.RarityTypes.route) },
                         onReports = { navController.navigate(Destination.Reports.route) },
                         onImport = { navController.navigate(Destination.Import.route) },
                     )
@@ -847,6 +852,9 @@ public fun AppNavHost(
                 }
                 composable(Destination.DataControl.route) {
                     DataControlRoute(onBack = { navController.popBackStack() })
+                }
+                composable(Destination.RarityTypes.route) {
+                    RarityTypesRoute(onBack = { navController.popBackStack() })
                 }
                 composable(Destination.SettingsAbout.route) {
                     AboutScreen(onBack = { navController.popBackStack() })

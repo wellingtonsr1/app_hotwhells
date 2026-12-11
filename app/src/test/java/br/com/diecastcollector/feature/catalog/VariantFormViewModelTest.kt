@@ -27,8 +27,11 @@ import br.com.diecastcollector.domain.repository.VariantRepository
 import br.com.diecastcollector.domain.usecase.AddExemplarUseCase
 import br.com.diecastcollector.diagnostic.OperationKind
 import br.com.diecastcollector.diagnostic.RecordingOperationTracker
+import br.com.diecastcollector.testing.FakeRarityRepository
 import br.com.diecastcollector.domain.usecase.CreateVariantUseCase
 import br.com.diecastcollector.domain.usecase.MergeVariantsUseCase
+import br.com.diecastcollector.domain.usecase.RemoveRarityClassification
+import br.com.diecastcollector.domain.usecase.SaveRarityClassification
 import br.com.diecastcollector.domain.usecase.SplitVariantUseCase
 import br.com.diecastcollector.domain.usecase.UpdateVariantUseCase
 import com.google.common.truth.Truth.assertThat
@@ -78,6 +81,7 @@ class VariantFormViewModelTest {
     }
 
     private val tracker = RecordingOperationTracker()
+    private val rarities = FakeRarityRepository()
 
     private fun viewModel(): VariantFormViewModel = VariantFormViewModel(
         createVariant = CreateVariantUseCase(models, variants, fixedClock),
@@ -91,6 +95,9 @@ class VariantFormViewModelTest {
         exemplarRepository = exemplars,
         mergeVariants = MergeVariantsUseCase(variants),
         splitVariant = SplitVariantUseCase(variants, exemplars),
+        rarityRepository = rarities,
+        saveRarity = SaveRarityClassification(rarities),
+        removeRarity = RemoveRarityClassification(rarities),
         operations = tracker,
     )
 

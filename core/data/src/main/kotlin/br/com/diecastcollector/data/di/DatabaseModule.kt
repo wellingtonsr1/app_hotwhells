@@ -17,6 +17,7 @@ import br.com.diecastcollector.data.repository.ManufacturerRepositoryImpl
 import br.com.diecastcollector.data.repository.LocationRepositoryImpl
 import br.com.diecastcollector.data.repository.NegotiationRepositoryImpl
 import br.com.diecastcollector.data.repository.PhotoRepositoryImpl
+import br.com.diecastcollector.data.repository.RarityRepositoryImpl
 import br.com.diecastcollector.data.storage.AndroidPhotoProcessor
 import br.com.diecastcollector.data.storage.PhotoProcessor
 import br.com.diecastcollector.data.recognition.MlKitBarcodeProvider
@@ -48,6 +49,7 @@ import br.com.diecastcollector.domain.repository.LocationRepository
 import br.com.diecastcollector.domain.repository.NegotiationRepository
 import br.com.diecastcollector.domain.repository.PhotoIntegrityRepository
 import br.com.diecastcollector.domain.repository.PhotoRepository
+import br.com.diecastcollector.domain.repository.RarityRepository
 import br.com.diecastcollector.domain.repository.RealVehicleRepository
 import br.com.diecastcollector.domain.repository.RecognitionRepository
 import br.com.diecastcollector.domain.repository.SearchRepository
@@ -83,6 +85,7 @@ public object DatabaseModule {
                 AppDatabase.MIGRATION_1_2,
                 AppDatabase.MIGRATION_2_3,
                 AppDatabase.MIGRATION_3_4,
+                AppDatabase.MIGRATION_4_5,
             )
             .build()
 
@@ -148,6 +151,10 @@ public abstract class RepositoryModule {
     @Binds
     @Singleton
     public abstract fun bindPhotoRepository(impl: PhotoRepositoryImpl): PhotoRepository
+
+    @Binds
+    @Singleton
+    public abstract fun bindRarityRepository(impl: RarityRepositoryImpl): RarityRepository
 
     @Binds
     @Singleton

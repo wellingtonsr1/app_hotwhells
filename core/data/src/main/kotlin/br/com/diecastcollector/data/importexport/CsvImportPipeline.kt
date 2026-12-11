@@ -74,10 +74,14 @@ public object CsvImportPipeline {
         "cores_secundarias", "tipo_carroceria", "material", "rodas", "base", "decoracao",
         "condicao", "condicao_embalagem", "codigo_interno", "data_aquisicao", "preco", "frete",
         "desconto", "moeda", "loja", "vendedor", "localizacao", "observacoes",
-    )
+    ) + RarityImportFormat.COLUMNS
 
-    private val CONDITIONS: Set<String> =
-        setOf("lacrado", "solto", "danificado", "restaurado", "incompleto")
+    // Rótulos em pt-BR e os códigos do domínio: o CSV exportado traz o código (`SEALED`),
+    // então aceitar os dois vocabulários mantém o arquivo do app reimportável.
+    private val CONDITIONS: Set<String> = setOf(
+        "lacrado", "solto", "danificado", "restaurado", "incompleto",
+        "sealed", "loose", "damaged", "restored", "incomplete",
+    )
     private val PACKAGING: Set<String> =
         setOf("lacrada", "aberta", "danificada", "sem embalagem")
 
@@ -221,6 +225,10 @@ public object CsvImportPipeline {
                 problem("localizacao", ImportErrorCode.INVALID_LOCATION_HIERARCHY, "Hierarquia inválida (use > entre níveis)")
             }
         }
+
+        // Spec 021: formato de raridade (situação, fonte, confirmação). A existência do
+        // tipo depende do banco e é validada em `CsvImportService`.
+        problems += RarityImportFormat.problems(row.lineNumber, values)
 
         var duplicate = false
         val internalCode = values["codigo_interno"]?.trim().orEmpty()

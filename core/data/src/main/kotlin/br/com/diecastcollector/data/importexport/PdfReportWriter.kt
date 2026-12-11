@@ -14,6 +14,22 @@ public data class PdfReportRow(
     val photos: Int,
 )
 
+/**
+ * Seção extra do PDF: uma tabela própria, em página nova, depois do inventário (spec 021,
+ * contrato §4.2). [widths] são frações da largura útil e devem somar 1.
+ */
+public data class PdfReportSection(
+    val title: String,
+    val headers: List<String>,
+    val widths: List<Float>,
+    val rows: List<List<String>>,
+    val footer: String? = null,
+) {
+    init {
+        require(headers.size == widths.size) { "Cabeçalhos e larguras com tamanhos diferentes" }
+    }
+}
+
 /** Filtros aplicados ao relatório; aparecem no cabeçalho (FR-127). */
 public data class PdfReportFilters(
     val modelName: String? = null,
@@ -55,14 +71,15 @@ public object PdfReportWriter {
     private const val TITLE_TOP = 42f
     private const val SUBTITLE_TOP = 58f
 
-    private val COLUMNS = arrayOf("Código", "Modelo", "Variante", "Condição", "Fotos")
-    private val COLUMN_WIDTHS = floatArrayOf(0.22f, 0.30f, 0.22f, 0.15f, 0.11f)
+    private val INVENTORY_HEADERS = listOf("Código", "Modelo", "Variante", "Condição", "Fotos")
+    private val INVENTORY_WIDTHS = listOf(0.22f, 0.30f, 0.22f, 0.15f, 0.11f)
 
     public fun write(
         rows: List<PdfReportRow>,
         filters: PdfReportFilters = PdfReportFilters(),
         generatedAt: Date = Date(),
         title: String = "Inventário de Miniaturas",
+        sections: List<PdfReportSection> = emptyList(),
     ): PdfReportResult {
         val dateText = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(generatedAt)
 
@@ -71,7 +88,7 @@ public object PdfReportWriter {
         var pageNumber = 1
 
         var topY = drawPageHeader(content, title, dateText, filters, pageNumber)
-        topY = drawTableHeader(content, topY)
+        topY = drawTableHeader(content, topY, INVENTORY_HEADERS, INVENTORY_WIDTHS, size = 11)
 
         rows.forEachIndexed { index, row ->
             if (topY + ROW_HEIGHT > PAGE_HEIGHT - MARGIN) {
@@ -79,14 +96,56 @@ public object PdfReportWriter {
                 pageNumber++
                 content = StringBuilder()
                 topY = drawPageHeader(content, title, dateText, filters, pageNumber)
-                topY = drawTableHeader(content, topY)
+                topY = drawTableHeader(content, topY, INVENTORY_HEADERS, INVENTORY_WIDTHS, size = 11)
             }
-            drawRow(content, topY, row, shaded = index % 2 == 0)
+            drawRow(
+                content = content,
+                top = topY,
+                values = listOf(
+                    row.internalCode,
+                    row.model,
+                    row.variant,
+                    row.condition,
+                    row.photos.toString(),
+                ),
+                widths = INVENTORY_WIDTHS,
+                size = 10,
+                shaded = index % 2 == 0,
+            )
             topY += ROW_HEIGHT
         }
 
         drawTotals(content, topY + 18f, rows.size)
         pages.add(content.toString())
+
+        sections.forEach { section ->
+            content = StringBuilder()
+            pageNumber++
+            var sectionTop = drawPageHeader(content, section.title, dateText, filters, pageNumber)
+            sectionTop = drawTableHeader(content, sectionTop, section.headers, section.widths)
+            section.rows.forEachIndexed { index, values ->
+                if (sectionTop + ROW_HEIGHT > PAGE_HEIGHT - MARGIN) {
+                    pages.add(content.toString())
+                    pageNumber++
+                    content = StringBuilder()
+                    sectionTop = drawPageHeader(content, section.title, dateText, filters, pageNumber)
+                    sectionTop = drawTableHeader(content, sectionTop, section.headers, section.widths)
+                }
+                drawRow(content, sectionTop, values, section.widths, shaded = index % 2 == 0)
+                sectionTop += ROW_HEIGHT
+            }
+            section.footer?.let { footer ->
+                // O rodapé precisa de duas linhas livres; senão vai para a página seguinte.
+                if (sectionTop + 32f > PAGE_HEIGHT - MARGIN) {
+                    pages.add(content.toString())
+                    pageNumber++
+                    content = StringBuilder()
+                    sectionTop = drawPageHeader(content, section.title, dateText, filters, pageNumber)
+                }
+                drawNote(content, sectionTop + 18f, footer)
+            }
+            pages.add(content.toString())
+        }
 
         val bytes = assemblePdf(pages)
         return PdfReportResult(bytes = bytes, pageCount = pageNumber, totalExemplares = rows.size)
@@ -120,34 +179,41 @@ public object PdfReportWriter {
         return top + 6f
     }
 
-    private fun drawTableHeader(content: StringBuilder, top: Float): Float {
+    private fun drawTableHeader(
+        content: StringBuilder,
+        top: Float,
+        headers: List<String>,
+        widths: List<Float>,
+        size: Int = 10,
+    ): Float {
         fillRect(content, MARGIN, top, PAGE_WIDTH - 2 * MARGIN, TABLE_HEADER_HEIGHT, gray = 0.85f)
 
         val usableWidth = PAGE_WIDTH - 2 * MARGIN
         var x = MARGIN
-        for (index in COLUMNS.indices) {
-            text(content, x + 4f, top + 15f, 11, bold = true, value = COLUMNS[index])
-            x += usableWidth * COLUMN_WIDTHS[index]
+        headers.forEachIndexed { index, header ->
+            val cellWidth = usableWidth * widths[index]
+            text(content, x + 4f, top + 15f, size, bold = true, value = ellipsize(header, cellWidth - 8f))
+            x += cellWidth
         }
         return top + TABLE_HEADER_HEIGHT
     }
 
-    private fun drawRow(content: StringBuilder, top: Float, row: PdfReportRow, shaded: Boolean) {
+    private fun drawRow(
+        content: StringBuilder,
+        top: Float,
+        values: List<String>,
+        widths: List<Float>,
+        size: Int = 9,
+        shaded: Boolean,
+    ) {
         if (shaded) {
             fillRect(content, MARGIN, top, PAGE_WIDTH - 2 * MARGIN, ROW_HEIGHT, gray = 0.96f)
         }
-        val values = arrayOf(
-            row.internalCode,
-            row.model,
-            row.variant,
-            row.condition,
-            row.photos.toString(),
-        )
         val usableWidth = PAGE_WIDTH - 2 * MARGIN
         var x = MARGIN
-        for (index in values.indices) {
-            val cellWidth = usableWidth * COLUMN_WIDTHS[index]
-            text(content, x + 4f, top + 12f, 10, bold = false, value = ellipsize(values[index], cellWidth - 8f))
+        values.forEachIndexed { index, value ->
+            val cellWidth = usableWidth * widths[index]
+            text(content, x + 4f, top + 12f, size, bold = false, value = ellipsize(value, cellWidth - 8f))
             x += cellWidth
         }
     }
@@ -155,6 +221,11 @@ public object PdfReportWriter {
     private fun drawTotals(content: StringBuilder, top: Float, total: Int) {
         text(content, MARGIN, top, 12, bold = true, value = "Total de exemplares: $total")
     }
+
+    private fun drawNote(content: StringBuilder, top: Float, note: String) {
+        text(content, MARGIN, top, 9, bold = false, value = note)
+    }
+
 
     private fun text(
         content: StringBuilder,

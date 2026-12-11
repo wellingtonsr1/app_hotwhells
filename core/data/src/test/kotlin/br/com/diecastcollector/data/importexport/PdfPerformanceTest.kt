@@ -42,6 +42,29 @@ class PdfPerformanceTest {
         assertThat(result.pageCount).isEqualTo(1)
     }
 
+    @Test
+    fun `secao de raridades longa pagina sem perder linha`() {
+        val sectionRows = List(200) { index ->
+            listOf("Modelo $index", "Variante", "Fabricante", "TH", "confirmada", "Fonte $index")
+        }
+        val section = PdfReportSection(
+            title = "Raridades - por variante",
+            headers = listOf("Modelo", "Variante", "Fabricante", "Tipos", "Situação", "Fonte"),
+            widths = listOf(0.22f, 0.12f, 0.14f, 0.13f, 0.12f, 0.27f),
+            rows = sectionRows,
+        )
+
+        val result = PdfReportWriter.write(buildRows(1), sections = listOf(section))
+        val text = String(result.bytes, Charsets.ISO_8859_1)
+
+        // 1 página do inventário + várias da seção: nada foi cortado.
+        assertThat(result.pageCount).isGreaterThan(3)
+        assertThat(text).contains("Modelo 0")
+        assertThat(text).contains("Modelo 199")
+        assertThat(text).contains("Raridades - por variante")
+        assertThat(text.split("Página ").size - 1).isEqualTo(result.pageCount)
+    }
+
     private fun buildRows(count: Int): List<PdfReportRow> = List(count) { index ->
         val n = index + 1
         PdfReportRow(

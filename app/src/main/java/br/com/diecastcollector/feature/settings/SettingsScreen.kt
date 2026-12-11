@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.runtime.Composable
@@ -92,6 +93,7 @@ public fun SettingsRoute(
     onLocations: () -> Unit,
     onBackup: () -> Unit,
     onDataControl: () -> Unit,
+    onRarityTypes: () -> Unit = {},
     onReports: () -> Unit,
     onImport: () -> Unit,
     modifier: Modifier = Modifier,
@@ -112,6 +114,7 @@ public fun SettingsRoute(
         onLocations = onLocations,
         onBackup = onBackup,
         onDataControl = onDataControl,
+        onRarityTypes = onRarityTypes,
         onReports = onReports,
         onImport = onImport,
         modifier = modifier,
@@ -139,6 +142,7 @@ public fun SettingsScreen(
     onLocations: () -> Unit = {},
     onBackup: () -> Unit = {},
     onDataControl: () -> Unit = {},
+    onRarityTypes: () -> Unit = {},
     onReports: () -> Unit = {},
     onImport: () -> Unit = {},
     reminder: BackupReminder? = null,
@@ -230,6 +234,13 @@ public fun SettingsScreen(
                 subtitle = stringResource(R.string.settings_data_control_subtitle),
                 icon = Icons.Filled.Storage,
                 onClick = onDataControl,
+            )
+            SettingsDivider()
+            SettingsRow(
+                title = stringResource(R.string.rarity_types_title),
+                subtitle = stringResource(R.string.rarity_types_subtitle),
+                icon = Icons.Filled.Star,
+                onClick = onRarityTypes,
             )
         }
         // Spec 017, FR-004 / spec 018, FR-012: avisos condicionais depois dos três

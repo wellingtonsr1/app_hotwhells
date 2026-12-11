@@ -2,6 +2,7 @@ package br.com.diecastcollector.feature.catalog
 
 import br.com.diecastcollector.domain.model.IncompleteEntry
 import br.com.diecastcollector.domain.model.VariantSummary
+import br.com.diecastcollector.testing.FakeRarityRepository
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -66,7 +67,9 @@ class CatalogSearchViewModelTest {
         variants: FakeCatalogVariantRepository = FakeCatalogVariantRepository(allVariants),
         models: FakeCatalogCarModelRepository = FakeCatalogCarModelRepository(),
         search: FakeCatalogSearchRepository = FakeCatalogSearchRepository(searchByTerm),
-    ): CatalogViewModel = CatalogViewModel(variants, models, search)
+    ): CatalogViewModel = CatalogViewModel(variants, models, search, rarities)
+
+    private val rarities = FakeRarityRepository()
 
     /** Liga o `stateIn` e deixa o estado inicial assentar. */
     private fun TestScope.observe(viewModel: CatalogViewModel) {

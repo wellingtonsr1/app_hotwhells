@@ -20,11 +20,13 @@ import br.com.diecastcollector.domain.model.LocationNode
 import br.com.diecastcollector.domain.model.LocationTree
 import br.com.diecastcollector.domain.model.LocationType
 import br.com.diecastcollector.domain.model.Movement
+import br.com.diecastcollector.domain.model.RarityStatus
 import br.com.diecastcollector.domain.model.Variant
 import br.com.diecastcollector.domain.model.VariantSummary
 import br.com.diecastcollector.domain.repository.HistoryRepository
 import br.com.diecastcollector.domain.repository.LocationRepository
 import br.com.diecastcollector.domain.repository.VariantRepository
+import br.com.diecastcollector.domain.usecase.RarityRules
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID
@@ -169,6 +171,51 @@ public class VariantRepositoryImpl @Inject constructor(
         }
     }
 
+    /**
+     * Consolida as classificações de variante na união (data-model.md §8, RN-08).
+     *
+     * Quando o destino já tem o mesmo tipo, a situação mais forte vence, as fontes das duas
+     * são anexadas à vencedora e o histórico registra a consolidação. Error Car fica no
+     * exemplar e acompanha a movimentação, sem cópia.
+     */
+    private suspend fun consolidateRarities(
+        absorbedId: String,
+        targetId: String,
+        now: Instant,
+    ) {
+        val dao = database.rarityDao()
+        dao.collidingVariantClassifications(absorbedId, targetId).forEach { absorbed ->
+            val target = dao.findVariantClassification(targetId, absorbed.rarityTypeId)
+                ?: return@forEach
+            val absorbedStatus = runCatching { RarityStatus.valueOf(absorbed.status) }
+                .getOrDefault(RarityStatus.PENDING)
+            val targetStatus = runCatching { RarityStatus.valueOf(target.status) }
+                .getOrDefault(RarityStatus.PENDING)
+            val strongest = if (RarityRules.compareStrength(absorbedStatus, targetStatus) > 0) {
+                absorbedStatus
+            } else {
+                targetStatus
+            }
+            dao.sourcesOf(absorbed.id).forEach { source ->
+                dao.insertSource(source.copy(id = UUID.randomUUID().toString(), classificationId = target.id))
+            }
+            dao.deleteClassification(absorbed.id)
+            dao.updateClassification(
+                target.copy(status = strongest.name, updatedAt = now.toEpochMilli()),
+            )
+            auditLogWriter.record(
+                entityType = "rarity_classification",
+                entityId = target.id,
+                field = "status",
+                oldValue = targetStatus.name,
+                newValue = strongest.name,
+                source = "rarity",
+                at = now,
+            )
+        }
+        dao.moveVariantClassifications(absorbedId, targetId, now.toEpochMilli())
+    }
+
     override suspend fun archive(id: String): DomainResult<Unit> = try {
         database.variantDao().archive(id, Instant.now(clock).toEpochMilli())
         Result.success(Unit)
@@ -185,6 +232,7 @@ public class VariantRepositoryImpl @Inject constructor(
         transactionRunner.inTransaction {
             val now = Instant.now(clock)
             database.variantDao().findById(absorbedId) ?: throw DomainError.NotFound
+            consolidateRarities(absorbedId, targetId, now)
             val moved = database.exemplarDao()
                 .reassignVariant(absorbedId, targetId, now.toEpochMilli())
             database.variantDao().archive(absorbedId, now.toEpochMilli())

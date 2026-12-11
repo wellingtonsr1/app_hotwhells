@@ -2,8 +2,12 @@ package br.com.diecastcollector.feature.catalog
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.diecastcollector.domain.model.RarityFilter
+import br.com.diecastcollector.domain.model.RaritySummary
+import br.com.diecastcollector.domain.model.RarityType
 import br.com.diecastcollector.domain.model.VariantSummary
 import br.com.diecastcollector.domain.repository.CarModelRepository
+import br.com.diecastcollector.domain.repository.RarityRepository
 import br.com.diecastcollector.domain.repository.SearchRepository
 import br.com.diecastcollector.domain.repository.VariantRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -38,10 +42,22 @@ public data class CatalogUiState(
     val incompleteCount: Int = 0,
     val query: String = "",
     val searchOpen: Boolean = false,
+    val badges: Map<String, RaritySummary> = emptyMap(),
+    val rarityTypes: List<RarityType> = emptyList(),
+    val rarityFilter: RarityFilter = RarityFilter(),
 ) {
-    public val isEmpty: Boolean get() = !loading && variants.isEmpty() && query.isBlank()
-    public val noResults: Boolean get() = !loading && variants.isEmpty() && query.isNotBlank()
+    public val isEmpty: Boolean
+        get() = !loading && variants.isEmpty() && query.isBlank() && rarityFilter.isEmpty
+    public val noResults: Boolean
+        get() = !loading && variants.isEmpty() && query.isNotBlank()
     public val hasIncomplete: Boolean get() = incompleteCount > 0
+
+    /** Nenhuma variante atende ao filtro de raridade (com ou sem termo). */
+    public val rarityEmpty: Boolean
+        get() = !loading && variants.isEmpty() && !rarityFilter.isEmpty
+
+    public val rarityFilterCount: Int
+        get() = rarityFilter.typeIds.size + rarityFilter.families.size + rarityFilter.statuses.size
 }
 
 /**
@@ -57,10 +73,12 @@ public class CatalogViewModel @Inject constructor(
     variantRepository: VariantRepository,
     carModelRepository: CarModelRepository,
     searchRepository: SearchRepository,
+    rarityRepository: RarityRepository,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
     private val searchOpen = MutableStateFlow(false)
+    private val rarityFilter = MutableStateFlow(RarityFilter())
 
     /** Uma única coleta do acervo, compartilhada entre o estado e o gatilho da consulta. */
     private val variants: Flow<List<VariantSummary>> = variantRepository.observeSummaries()
@@ -85,25 +103,52 @@ public class CatalogViewModel @Inject constructor(
             if (term.isBlank()) {
                 flowOf(null)
             } else {
-                variants
-                    .map { searchRepository.variantIds(term, CATALOG_SEARCH_LIMIT).toSet() }
-                    .distinctUntilChanged()
+                combine(variants, rarityRepository.observeBadges()) { all, badges ->
+                    // FR-3085: o termo também encontra pelo nome do tipo de raridade
+                    // («chase», «treasure»), sem tocar no índice FTS4 existente.
+                    val needle = term.trim().lowercase()
+                    val byRarity = badges.filterValues { summary ->
+                        summary.badges.any { badge -> badge.typeName.lowercase().contains(needle) }
+                    }.keys
+                    searchRepository.variantIds(term, CATALOG_SEARCH_LIMIT).toSet() + byRarity
+                }.distinctUntilChanged()
             }
         }
 
+    /** Termo, campo aberto e ids da busca, num pacote só: `combine` tipado vai até cinco. */
+    private val searchState = combine(query, searchOpen, matchingIds) { term, open, ids ->
+        Triple(term, open, ids)
+    }
+
+    /** Metadados da lista: incompletos, selos, filtro e tipos do seletor. */
+    private val rarityState = combine(
+        carModelRepository.observeIncomplete(),
+        rarityRepository.observeBadges(),
+        rarityFilter,
+        rarityRepository.observeTypes(),
+    ) { incomplete, badges, filter, types ->
+        RarityMeta(incomplete.size, badges, filter, types)
+    }
+
     public val state: StateFlow<CatalogUiState> = combine(
         variants,
-        carModelRepository.observeIncomplete(),
-        query,
-        searchOpen,
-        matchingIds,
-    ) { allVariants, incomplete, term, open, ids ->
+        searchState,
+        rarityState,
+    ) { allVariants, search, rarity ->
+        val bySearch = if (search.third == null) {
+            allVariants
+        } else {
+            allVariants.filter { it.variantId in search.third.orEmpty() }
+        }
         CatalogUiState(
-            variants = if (ids == null) allVariants else allVariants.filter { it.variantId in ids },
+            variants = bySearch.filter { rarity.filter.accepts(rarity.badges[it.variantId]) },
             loading = false,
-            incompleteCount = incomplete.size,
-            query = term,
-            searchOpen = open,
+            incompleteCount = rarity.incompleteCount,
+            query = search.first,
+            searchOpen = search.second,
+            badges = rarity.badges,
+            rarityTypes = rarity.types,
+            rarityFilter = rarity.filter,
         )
     }.stateIn(
             scope = viewModelScope,
@@ -130,6 +175,22 @@ public class CatalogViewModel @Inject constructor(
         query.value = ""
         searchOpen.value = false
     }
+
+    /** Aplica o filtro de raridade sem tocar no termo (FR-3084). */
+    public fun onApplyRarityFilter(filter: RarityFilter) {
+        rarityFilter.value = filter
+    }
+
+    public fun onClearRarityFilter() {
+        rarityFilter.value = RarityFilter()
+    }
+
+    private data class RarityMeta(
+        val incompleteCount: Int,
+        val badges: Map<String, RaritySummary>,
+        val filter: RarityFilter,
+        val types: List<RarityType>,
+    )
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

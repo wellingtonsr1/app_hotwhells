@@ -970,6 +970,8 @@ public class FileBackupService @Inject constructor(
             "movement", "acquisition", "valuation", "collection", "collection_item",
             "wishlist_item", "negotiation", "negotiation_event", "recognition_result",
             "history_entry", "app_setting", "search_index", "duplicate_offer",
+            "rarity_type", "rarity_type_manufacturer", "rarity_classification",
+            "rarity_source", "rarity_classification_photo",
         )
 
         /** Tabelas exportadas em JSON/CSV; `search_index` é derivado e fica de fora. */
@@ -982,11 +984,15 @@ public class FileBackupService @Inject constructor(
             "acquisition", "valuation", "movement", "collection", "collection_item",
             "wishlist_item", "negotiation", "negotiation_event", "recognition_result",
             "history_entry", "app_setting", "duplicate_offer",
+            "rarity_type", "rarity_type_manufacturer", "rarity_classification",
+            "rarity_source", "rarity_classification_photo",
         )
 
         /** Colunas da chave primária de cada tabela (só as que importam ao mesclar). */
         val PRIMARY_KEYS: Map<String, List<String>> = mapOf(
             "variant_secondary_color" to listOf("variant_id", "color_id"),
+            "rarity_type_manufacturer" to listOf("rarity_type_id", "manufacturer_id"),
+            "rarity_classification_photo" to listOf("classification_id", "photo_id"),
             "app_setting" to listOf("key"),
         ).withDefault { listOf("id") }
 

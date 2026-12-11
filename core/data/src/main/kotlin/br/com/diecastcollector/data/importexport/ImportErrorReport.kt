@@ -16,6 +16,27 @@ public enum class ImportErrorCode(public val code: String) {
 
     /** `veiculo_real` sem marca + modelo, ou ano sem veículo real (FR-618, D-04). */
     INCOMPLETE_REAL_VEHICLE("E010"),
+
+    /** Situação de raridade fora do domínio (spec 021, contrato §2.1). */
+    RARITY_INVALID_STATUS("E020"),
+
+    /** «confirmada» sem fonte de categoria elegível. */
+    RARITY_SOURCE_INELIGIBLE("E021"),
+
+    /** Fonte de raridade sem título. */
+    RARITY_SOURCE_INVALID("E022"),
+
+    /** Tipo de raridade inexistente no catálogo local. */
+    RARITY_TYPE_UNKNOWN("E023"),
+
+    /** Tipo de raridade desativado: o importador não reativa. */
+    RARITY_TYPE_INACTIVE("E024"),
+
+    /** Tipo de escopo exemplar (Error Car) não é aceito por CSV. */
+    RARITY_TYPE_EXEMPLAR_ONLY("E025"),
+
+    /** «contestada» sem fonte: o CSV não tem coluna de observação para sustentar o debate. */
+    RARITY_DISPUTE_WITHOUT_SOURCE("E026"),
 }
 
 /** Um problema de validação de uma linha, com o código e o valor que o originou. */

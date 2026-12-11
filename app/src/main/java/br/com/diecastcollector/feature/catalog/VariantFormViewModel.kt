@@ -12,7 +12,13 @@ import br.com.diecastcollector.domain.repository.CarModelRepository
 import br.com.diecastcollector.domain.repository.ColorRepository
 import br.com.diecastcollector.domain.repository.ExemplarRepository
 import br.com.diecastcollector.domain.repository.NewExemplar
+import br.com.diecastcollector.domain.model.RarityClassification
+import br.com.diecastcollector.domain.model.RarityClassificationDraft
+import br.com.diecastcollector.domain.model.RarityStatus
+import br.com.diecastcollector.domain.model.RarityTargetScope
+import br.com.diecastcollector.domain.model.RarityType
 import br.com.diecastcollector.domain.repository.PhotoRepository
+import br.com.diecastcollector.domain.repository.RarityRepository
 import br.com.diecastcollector.domain.repository.SeriesRepository
 import br.com.diecastcollector.domain.repository.VariantRepository
 import br.com.diecastcollector.domain.usecase.AddExemplarUseCase
@@ -21,6 +27,8 @@ import br.com.diecastcollector.domain.usecase.CreateVariantUseCase
 import br.com.diecastcollector.domain.usecase.MergeVariantsUseCase
 import br.com.diecastcollector.domain.usecase.SplitVariantUseCase
 import br.com.diecastcollector.domain.usecase.UpdateVariantInput
+import br.com.diecastcollector.domain.usecase.RemoveRarityClassification
+import br.com.diecastcollector.domain.usecase.SaveRarityClassification
 import br.com.diecastcollector.domain.usecase.UpdateVariantUseCase
 import br.com.diecastcollector.ui.UiMessage
 import br.com.diecastcollector.ui.toUiMessage
@@ -94,6 +102,13 @@ public data class VariantFormUiState(
     /** União ou arquivamento concluídos: a tela volta para a lista. */
     val variantClosed: Boolean = false,
     val runningAction: Boolean = false,
+    /** Tipos ativos do catálogo local, para o seletor da seção de raridade. */
+    val rarityTypes: List<RarityType> = emptyList(),
+    /** Classificações de escopo variante da variante em edição. */
+    val rarityClassifications: List<RarityClassification> = emptyList(),
+    /** Classificações de escopo exemplar (Error Car) dos exemplares da variante. */
+    val exemplarClassifications: List<RarityClassification> = emptyList(),
+    val raritySaving: Boolean = false,
 )
 
 /**
@@ -118,6 +133,9 @@ public class VariantFormViewModel @Inject constructor(
     private val exemplarRepository: ExemplarRepository,
     private val mergeVariants: MergeVariantsUseCase,
     private val splitVariant: SplitVariantUseCase,
+    private val rarityRepository: RarityRepository,
+    private val saveRarity: SaveRarityClassification,
+    private val removeRarity: RemoveRarityClassification,
     private val operations: OperationTracker,
 ) : ViewModel() {
 
@@ -481,6 +499,7 @@ public class VariantFormViewModel @Inject constructor(
                         manufacturerCode = variant.manufacturerCode.orEmpty(),
                     )
                 }
+                reloadRarities(variantId)
             } catch (error: Throwable) {
                 _state.update { it.copy(loading = false, message = error.toMessage()) }
             }
@@ -520,6 +539,82 @@ public class VariantFormViewModel @Inject constructor(
         val variantId = editingVariantId ?: throw DomainError.NotFound
         val modelId = variants.findById(variantId)?.modelId ?: throw DomainError.NotFound
         return resolveSeries(modelId, name)
+    }
+
+    /** Grava a classificação e recarrega o resumo da ficha (FR-3060–FR-3073). */
+    public fun onSaveRarity(draft: RarityClassificationDraft) {
+        val variantId = editingVariantId ?: return
+        if (_state.value.raritySaving) return
+        _state.update { it.copy(raritySaving = true) }
+        viewModelScope.launch {
+            saveRarity(draft.copy(variantId = variantId)).fold(
+                onSuccess = {
+                    _state.update { it.copy(raritySaving = false, message = UiMessage(R.string.rarity_saved)) }
+                    reloadRarities(variantId)
+                },
+                onFailure = { error ->
+                    val message = if (error == DomainError.Duplicate) {
+                        UiMessage(R.string.error_rarity_duplicate)
+                    } else {
+                        error.toUiMessage(R.string.error_generic_save)
+                    }
+                    _state.update { it.copy(raritySaving = false, message = message) }
+                },
+            )
+        }
+    }
+
+    /** Remove a classificação; fotos, notas e valores ficam como estão (FR-3091). */
+    public fun onRemoveRarity(classificationId: String) {
+        val variantId = editingVariantId ?: return
+        if (_state.value.raritySaving) return
+        _state.update { it.copy(raritySaving = true) }
+        viewModelScope.launch {
+            removeRarity(classificationId).fold(
+                onSuccess = {
+                    _state.update { it.copy(raritySaving = false, message = UiMessage(R.string.rarity_removed)) }
+                    reloadRarities(variantId)
+                },
+                onFailure = { error ->
+                    _state.update { it.copy(raritySaving = false, message = error.toUiMessage(R.string.error_generic_save)) }
+                },
+            )
+        }
+    }
+
+    /** Error Car é da unidade física: grava no exemplar, sem selo na variante (D-01). */
+    public fun onAddErrorCar(exemplarId: String) {
+        val variantId = editingVariantId ?: return
+        val type = _state.value.rarityTypes.firstOrNull {
+            it.targetScope == RarityTargetScope.EXEMPLAR && it.code == "ERROR_CAR"
+        } ?: _state.value.rarityTypes.firstOrNull { it.targetScope == RarityTargetScope.EXEMPLAR }
+        if (type == null) {
+            _state.update { it.copy(message = UiMessage(R.string.rarity_section_empty)) }
+            return
+        }
+        onSaveRarity(
+            RarityClassificationDraft(
+                typeId = type.id,
+                variantId = variantId,
+                exemplarId = exemplarId,
+                status = RarityStatus.REPORTED,
+            ),
+        )
+    }
+
+    /** Recarrega tipos e classificações de uma variante sem tocar nos campos do formulário. */
+    private suspend fun reloadRarities(variantId: String) {
+        val types = rarityRepository.observeTypes(includeInactive = true).first()
+        val classifications = rarityRepository.observeByVariant(variantId).first()
+        val exemplarClassifications = _state.value.exemplars
+            .flatMap { exemplar -> rarityRepository.observeByExemplar(exemplar.id).first() }
+        _state.update {
+            it.copy(
+                rarityTypes = types,
+                rarityClassifications = classifications,
+                exemplarClassifications = exemplarClassifications,
+            )
+        }
     }
 
     private fun Throwable.toMessage(): UiMessage = when (this) {

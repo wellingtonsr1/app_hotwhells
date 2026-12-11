@@ -41,6 +41,9 @@ import br.com.diecastcollector.ui.components.HelpTopBarAction
 import androidx.compose.ui.Alignment
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.domain.model.PhotoAngle
+import br.com.diecastcollector.domain.model.RarityClassification
+import br.com.diecastcollector.domain.model.RarityClassificationDraft
+import br.com.diecastcollector.domain.model.RarityType
 import br.com.diecastcollector.ui.components.AdaptiveFieldPair
 import br.com.diecastcollector.ui.components.DialogList
 import br.com.diecastcollector.ui.components.FlowChipGroup
@@ -140,6 +143,12 @@ public fun VariantEditScreen(
         onMessageShown = viewModel::onMessageShown,
         showExemplarSection = false,
         showActions = true,
+        rarityTypes = state.rarityTypes,
+        rarityClassifications = state.rarityClassifications,
+        exemplarClassifications = state.exemplarClassifications,
+        onSaveRarity = viewModel::onSaveRarity,
+        onRemoveRarity = viewModel::onRemoveRarity,
+        onAddErrorCar = viewModel::onAddErrorCar,
         onArchive = viewModel::onArchive,
         onMerge = viewModel::onMergeInto,
         onSplit = viewModel::onSplitInto,
@@ -184,6 +193,12 @@ internal fun VariantFormContent(
     runningAction: Boolean = false,
     createdAt: Instant? = null,
     updatedAt: Instant? = null,
+    rarityTypes: List<RarityType> = emptyList(),
+    rarityClassifications: List<RarityClassification> = emptyList(),
+    exemplarClassifications: List<RarityClassification> = emptyList(),
+    onSaveRarity: (RarityClassificationDraft) -> Unit = {},
+    onRemoveRarity: (String) -> Unit = {},
+    onAddErrorCar: (String) -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var photoToRemove by remember { mutableStateOf<String?>(null) }
@@ -386,6 +401,38 @@ internal fun VariantFormContent(
                         scope.launch { snackbarHostState.showSnackbar(permissionDeniedMessage) }
                     },
                 )
+            }
+
+            if (showActions) {
+                var rarityEditorOpen by remember { mutableStateOf(false) }
+                var rarityEditing by remember { mutableStateOf<RarityClassification?>(null) }
+                RaritySection(
+                    classifications = rarityClassifications,
+                    exemplarClassifications = exemplarClassifications,
+                    exemplars = exemplars,
+                    itemsEnabled = true,
+                    onAdd = {
+                        rarityEditing = null
+                        rarityEditorOpen = true
+                    },
+                    onEdit = { classification ->
+                        rarityEditing = classification
+                        rarityEditorOpen = true
+                    },
+                    onRemove = { classification -> onRemoveRarity(classification.id) },
+                    onAddErrorCar = onAddErrorCar,
+                )
+                if (rarityEditorOpen) {
+                    RarityEditorSheet(
+                        types = rarityTypes,
+                        initial = rarityEditing,
+                        onDismiss = { rarityEditorOpen = false },
+                        onSave = { draft ->
+                            rarityEditorOpen = false
+                            onSaveRarity(draft)
+                        },
+                    )
+                }
             }
 
             Button(

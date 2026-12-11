@@ -32,7 +32,8 @@ public class HelpContextualCoverageTest {
             (topic.screens + topic.covers).map { route -> route to topic.id }
         }
 
-        assertThat(declared).hasSize(30)
+        // 30 telas da spec 012 + a tela de tipos de raridade coberta pelo capítulo 32.
+        assertThat(declared).hasSize(31)
         declared.forEach { (route, expected) ->
             val target = HelpResolver.resolve(route, manifest)
             assertThat(target?.topicId).isEqualTo(expected)
@@ -91,14 +92,16 @@ public class HelpContextualCoverageTest {
         // Sem associação paralela: nenhuma rota pertence a dois capítulos (T026).
         assertThat(declared.map { it.first }).containsNoDuplicates()
 
-        // O mapa tela → capítulo da spec 012 continua: 30 telas e nenhuma cobertura em uso.
+        // O mapa tela → capítulo da spec 012 continua: 30 telas; a tela de tipos de
+        // raridade (spec 021) é coberta pelo capítulo 32 e abre no início.
         assertThat(manifest.topics.sumOf { it.screens.size }).isEqualTo(30)
-        assertThat(manifest.topics.sumOf { it.covers.size }).isEqualTo(0)
+        assertThat(manifest.topics.sumOf { it.covers.size }).isEqualTo(1)
 
         // O resolver devolve exatamente o capítulo declarado pelo metadado da tela.
         declared.forEach { (route, topicId) ->
+            val covered = manifest.topics.first { it.id == topicId }.covers.contains(route)
             assertThat(HelpResolver.resolve(route, manifest))
-                .isEqualTo(HelpTarget(topicId, openAtStart = false))
+                .isEqualTo(HelpTarget(topicId, openAtStart = covered))
         }
     }
 

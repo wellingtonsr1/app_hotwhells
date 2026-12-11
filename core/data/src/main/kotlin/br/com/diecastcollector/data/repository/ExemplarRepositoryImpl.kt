@@ -239,6 +239,13 @@ public class ExemplarRepositoryImpl @Inject constructor(
                 expectedVersion = current.rowVersion,
             )
             if (updated == 0) throw DomainError.StaleWrite
+            // Classificação de escopo exemplar (Error Car) acompanha a unidade; a de
+            // escopo variante fica na origem (data-model.md §8).
+            database.rarityDao().moveExemplarClassifications(
+                exemplarId = id,
+                targetId = toVariantId,
+                now = now.toEpochMilli(),
+            )
             auditLogWriter.record(
                 entityType = ENTITY_TYPE,
                 entityId = id,
@@ -299,6 +306,21 @@ public class ExemplarRepositoryImpl @Inject constructor(
             database.exemplarDao().findById(id) ?: throw DomainError.NotFound
             val deps = dependents(id)
             if (deps.hasAny) throw DomainError.Blocked(blockedMessage(deps))
+
+            // Error Car é da unidade física: encerra com histórico antes de remover o
+            // exemplar, senão a FK RESTRICT bloquearia a exclusão (data-model.md §8).
+            database.rarityDao().classificationsOfExemplar(id).forEach { classification ->
+                database.rarityDao().deleteClassification(classification.id)
+                auditLogWriter.record(
+                    entityType = "rarity_classification",
+                    entityId = classification.id,
+                    field = "deleted",
+                    oldValue = classification.status,
+                    newValue = "exemplar excluído",
+                    source = "rarity",
+                    at = Instant.now(clock),
+                )
+            }
 
             database.exemplarDao().deleteById(id)
             auditLogWriter.record(

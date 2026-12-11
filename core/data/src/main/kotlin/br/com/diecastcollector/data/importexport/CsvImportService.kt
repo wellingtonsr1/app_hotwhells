@@ -13,12 +13,17 @@ import br.com.diecastcollector.data.db.entity.ColorEntity
 import br.com.diecastcollector.data.db.entity.ExemplarEntity
 import br.com.diecastcollector.data.db.entity.LocationEntity
 import br.com.diecastcollector.data.db.entity.ManufacturerEntity
+import br.com.diecastcollector.data.db.entity.RarityClassificationEntity
+import br.com.diecastcollector.data.db.entity.RaritySourceEntity
+import br.com.diecastcollector.data.db.entity.RarityTypeEntity
 import br.com.diecastcollector.data.db.entity.RealVehicleEntity
 import br.com.diecastcollector.data.db.entity.SeriesEntity
 import br.com.diecastcollector.data.db.entity.VariantEntity
 import br.com.diecastcollector.data.db.entity.VariantSecondaryColorEntity
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.domain.model.PackagingCondition
+import br.com.diecastcollector.domain.model.RarityStatus
+import br.com.diecastcollector.domain.usecase.RarityRules
 import br.com.diecastcollector.domain.usecase.CreateVariantUseCase
 import java.util.Locale
 import java.util.UUID
@@ -65,7 +70,7 @@ public class CsvImportService @Inject constructor(
     /** Pré-visualização com os códigos internos existentes e a estimativa de criações. */
     public suspend fun preview(text: String): ImportPreview = withContext(Dispatchers.IO) {
         val existing = database.exemplarDao().allInternalCodes().toSet()
-        val preview = CsvImportPipeline.preview(text, existing)
+        val preview = withRarityTypes(CsvImportPipeline.preview(text, existing))
         preview.copy(creationEstimate = estimate(preview))
     }
 
@@ -74,18 +79,26 @@ public class CsvImportService @Inject constructor(
         now: Long = System.currentTimeMillis(),
     ): ImportApplyResult = withContext(Dispatchers.IO) {
         val existing = database.exemplarDao().allInternalCodes().toSet()
-        val preview = CsvImportPipeline.preview(text, existing)
+        val preview = withRarityTypes(CsvImportPipeline.preview(text, existing))
         val counters = ImportCounters()
+        val rarityTypes = database.rarityDao().allTypes()
 
         database.withTransaction {
             val catalog = ImportCatalogIndex.load(database)
             for (row in preview.rows) {
                 if (row.isInvalid) {
                     counters.invalid++
-                    if (row.duplicate) counters.skippedDuplicates++
+                    if (row.duplicate) {
+                        counters.skippedDuplicates++
+                        // Duplicata só pelo código: o exemplar já existe, mas a raridade da
+                        // linha ainda vale (contrato §2.1, item 8). Nada mais é gravado.
+                        if (row.problems.all { it.code == ImportErrorCode.DUPLICATE }) {
+                            applyRaritiesToExisting(row, now, rarityTypes)
+                        }
+                    }
                     continue
                 }
-                if (applyRow(row, catalog, counters, now)) {
+                if (applyRow(row, catalog, counters, now, rarityTypes)) {
                     counters.imported++
                 } else {
                     counters.skippedDuplicates++
@@ -229,6 +242,7 @@ public class CsvImportService @Inject constructor(
         catalog: ImportCatalogIndex,
         counters: ImportCounters,
         now: Long,
+        rarityTypes: List<RarityTypeEntity>,
     ): Boolean {
         val values = row.values
         val audits = ArrayList<PendingAuditEntry>()
@@ -401,6 +415,9 @@ public class CsvImportService @Inject constructor(
             )
         }
 
+        // Spec 021: classificação de escopo variante, idempotente por (tipo, variante).
+        applyRarities(row, variant.id, now, audits, rarityTypes)
+
         val locationPath = ImportValueParsers
             .splitHierarchy(values["localizacao"].nullable())
             .filter { it.isNotEmpty() }
@@ -534,6 +551,178 @@ public class CsvImportService @Inject constructor(
 
         auditLogWriter.recordAll(audits)
         return true
+    }
+
+
+    /**
+     * Aplica só a raridade de uma linha duplicada, na variante do exemplar já existente.
+     *
+     * Sem isso, reimportar o CSV nunca subiria a situação de uma classificação, porque a
+     * linha inteira é pulada pela duplicata do `codigo_interno`.
+     */
+    private suspend fun applyRaritiesToExisting(
+        row: ImportRowResult,
+        now: Long,
+        rarityTypes: List<RarityTypeEntity>,
+    ) {
+        val code = row.values["codigo_interno"]?.trim().orEmpty()
+        if (code.isEmpty()) return
+        val exemplar = database.exemplarDao().findByInternalCode(code) ?: return
+        val audits = ArrayList<PendingAuditEntry>()
+        applyRarities(row, exemplar.variantId, now, audits, rarityTypes)
+        auditLogWriter.recordAll(audits)
+    }
+
+    /**
+     * Acrescenta os erros de raridade que dependem do catálogo: tipo inexistente, tipo
+     * desativado e tipo de escopo exemplar (Error Car continua manual na ficha).
+     */
+    private suspend fun withRarityTypes(preview: ImportPreview): ImportPreview {
+        val types = database.rarityDao().allTypes()
+        val rows = preview.rows.map { row ->
+            row.copy(problems = row.problems + rarityTypeProblems(row, types))
+        }
+        return preview.copy(
+            rows = rows,
+            validRows = rows.count { it.isValid },
+            invalidRows = rows.count { it.isInvalid },
+            duplicateRows = rows.count { it.duplicate },
+        )
+    }
+
+    private fun rarityTypeProblems(
+        row: ImportRowResult,
+        types: List<RarityTypeEntity>,
+    ): List<ImportProblem> {
+        val tokens = RarityImportFormat.typeTokens(row.values[RarityImportFormat.COLUMN_TYPES])
+        return tokens.mapNotNull { token ->
+            val normalized = RarityImportFormat.normalize(token)
+            val type = types.firstOrNull { RarityImportFormat.normalize(it.code) == normalized }
+                ?: types.firstOrNull { RarityImportFormat.normalize(it.name) == normalized }
+            when {
+                type == null -> ImportProblem(
+                    row.line,
+                    RarityImportFormat.COLUMN_TYPES,
+                    ImportErrorCode.RARITY_TYPE_UNKNOWN,
+                    "Tipo de raridade desconhecido",
+                    token,
+                )
+                !type.isActive -> ImportProblem(
+                    row.line,
+                    RarityImportFormat.COLUMN_TYPES,
+                    ImportErrorCode.RARITY_TYPE_INACTIVE,
+                    "Tipo de raridade desativado; reative antes de importar.",
+                    token,
+                )
+                type.targetScope != "VARIANT" -> ImportProblem(
+                    row.line,
+                    RarityImportFormat.COLUMN_TYPES,
+                    ImportErrorCode.RARITY_TYPE_EXEMPLAR_ONLY,
+                    "Este tipo é registrado na ficha do exemplar, não por CSV.",
+                    token,
+                )
+                else -> null
+            }
+        }
+    }
+
+    /**
+     * Grava as classificações da linha (contrato §2.1, itens 5–9).
+     *
+     * `confirmada` só chega ao banco com fonte elegível — a validação já recusou a linha de
+     * outro modo. Reimportar não duplica: a chave é (tipo, variante) e a situação só sobe.
+     */
+    private suspend fun applyRarities(
+        row: ImportRowResult,
+        variantId: String,
+        now: Long,
+        audits: MutableList<PendingAuditEntry>,
+        rarityTypes: List<RarityTypeEntity>,
+    ) {
+        val values = row.values
+        val tokens = RarityImportFormat.typeTokens(values[RarityImportFormat.COLUMN_TYPES])
+        if (tokens.isEmpty()) return
+
+        val source = RarityImportFormat.source(values[RarityImportFormat.COLUMN_SOURCE])
+        // A validação já garantiu fonte elegível para «confirmada» e fonte para «contestada»,
+        // então a situação pedida é gravada como veio.
+        val status = RarityImportFormat.status(values[RarityImportFormat.COLUMN_STATUS])
+        val dao = database.rarityDao()
+
+        tokens.forEach { token ->
+            val normalized = RarityImportFormat.normalize(token)
+            val type = rarityTypes.firstOrNull {
+                RarityImportFormat.normalize(it.code) == normalized
+            } ?: rarityTypes.firstOrNull {
+                RarityImportFormat.normalize(it.name) == normalized
+            } ?: return@forEach
+
+            val existing = dao.findVariantClassification(variantId, type.id)
+            if (existing == null) {
+                val id = newId()
+                dao.insertClassification(
+                    RarityClassificationEntity(
+                        id = id,
+                        rarityTypeId = type.id,
+                        variantId = variantId,
+                        exemplarId = null,
+                        status = status.name,
+                        createdAt = now,
+                        updatedAt = now,
+                    ),
+                )
+                source?.let { draft ->
+                    dao.insertSource(
+                        RaritySourceEntity(
+                            id = newId(),
+                            classificationId = id,
+                            category = draft.category.name,
+                            title = draft.title,
+                            reference = draft.reference,
+                            consultedAt = null,
+                            notes = null,
+                            createdAt = now,
+                        ),
+                    )
+                }
+                audits += PendingAuditEntry(
+                    entityType = "rarity_classification",
+                    entityId = id,
+                    field = "created",
+                    oldValue = null,
+                    newValue = type.name,
+                    source = "import",
+                )
+            } else {
+                val current = runCatching { RarityStatus.valueOf(existing.status) }
+                    .getOrDefault(RarityStatus.PENDING)
+                if (RarityRules.compareStrength(status, current) > 0) {
+                    dao.updateClassification(existing.copy(status = status.name, updatedAt = now))
+                    audits += PendingAuditEntry(
+                        entityType = "rarity_classification",
+                        entityId = existing.id,
+                        field = "status",
+                        oldValue = current.name,
+                        newValue = status.name,
+                        source = "import",
+                    )
+                }
+                if (source != null && dao.sourcesOf(existing.id).none { it.title == source.title }) {
+                    dao.insertSource(
+                        RaritySourceEntity(
+                            id = newId(),
+                            classificationId = existing.id,
+                            category = source.category.name,
+                            title = source.title,
+                            reference = source.reference,
+                            consultedAt = null,
+                            notes = null,
+                            createdAt = now,
+                        ),
+                    )
+                }
+            }
+        }
     }
 
     private suspend fun writeAcquisition(
@@ -712,13 +901,14 @@ public class CsvImportService @Inject constructor(
 
     private fun String?.nullable(): String? = this?.trim()?.takeUnless { it.isEmpty() }
 
-    private fun conditionName(raw: String?): String = when (raw.nullable()?.lowercase(Locale.ROOT)) {
-        "lacrado" -> Condition.SEALED.name
-        "danificado" -> Condition.DAMAGED.name
-        "restaurado" -> Condition.RESTORED.name
-        "incompleto" -> Condition.INCOMPLETE.name
-        else -> Condition.LOOSE.name
-    }
+    private fun conditionName(raw: String?): String =
+        when (raw.nullable()?.lowercase(Locale.ROOT)) {
+            "lacrado", "sealed" -> Condition.SEALED.name
+            "danificado", "damaged" -> Condition.DAMAGED.name
+            "restaurado", "restored" -> Condition.RESTORED.name
+            "incompleto", "incomplete" -> Condition.INCOMPLETE.name
+            else -> Condition.LOOSE.name
+        }
 
     private fun packagingName(raw: String?): String? =
         when (raw.nullable()?.lowercase(Locale.ROOT)) {

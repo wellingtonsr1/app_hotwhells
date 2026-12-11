@@ -167,6 +167,60 @@ public class MigrationTest {
     }
 
     /**
+     * v4 → v5 (spec 021): as cinco tabelas de raridade entram sem tocar no acervo. O
+     * `runMigrationsAndValidate` compara o banco migrado com `5.json`; o acervo existente
+     * continua intacto e nenhuma classificação é inventada.
+     */
+    @Test
+    public fun migracaoV4ParaV5AcrescentaTabelasDeRaridade() {
+        helper.createDatabase(TEST_DB_V5, 4).use { db ->
+            db.execSQL(
+                "INSERT INTO manufacturer (id, name, created_at, updated_at) " +
+                    "VALUES ('m1', 'Mattel', 0, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO car_model (id, manufacturer_id, name, scale, created_at, updated_at) " +
+                    "VALUES ('model1', 'm1', 'Twin Mill', '1:64', 0, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO variant (id, model_id, fingerprint, created_at, updated_at) " +
+                    "VALUES ('v1', 'model1', 'fp-v1', 0, 0)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            TEST_DB_V5,
+            5,
+            true,
+            AppDatabase.MIGRATION_4_5,
+        ).use { db ->
+            val tables = db.query(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'rarity%' ORDER BY name",
+            ).use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+            }
+            val variants = db.query("SELECT COUNT(*) FROM variant").use { cursor ->
+                cursor.moveToFirst()
+                cursor.getInt(0)
+            }
+            val classifications = db.query("SELECT COUNT(*) FROM rarity_classification").use { cursor ->
+                cursor.moveToFirst()
+                cursor.getInt(0)
+            }
+
+            assertThat(tables).containsExactly(
+                "rarity_classification",
+                "rarity_classification_photo",
+                "rarity_source",
+                "rarity_type",
+                "rarity_type_manufacturer",
+            )
+            assertThat(variants).isEqualTo(1)
+            assertThat(classifications).isEqualTo(0)
+        }
+    }
+
+    /**
      * Regressão do aparelho: no banco real, `variant` tem o índice parcial criado pelo
      * callback e o Room o inclui na validação da migração. Sem removê-lo antes de validar,
      * a abertura falha com «Migration didn't properly handle: variant».
@@ -331,13 +385,19 @@ public class MigrationTest {
 
     /** Toda migração registrada no banco; a ordem vem de `startVersion`. */
     private val migrations: List<Migration> =
-        listOf(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
+        listOf(
+            AppDatabase.MIGRATION_1_2,
+            AppDatabase.MIGRATION_2_3,
+            AppDatabase.MIGRATION_3_4,
+            AppDatabase.MIGRATION_4_5,
+        )
 
     private companion object {
         const val TEST_DB = "migration-test.db"
         const val TEST_DB_V2 = "migration-v2-test.db"
         const val TEST_DB_V3 = "migration-v3-test.db"
         const val TEST_DB_V4 = "migration-v4-test.db"
+        const val TEST_DB_V5 = "migration-v5-test.db"
         const val RUNTIME_DB = "runtime-test.db"
         const val MIGRATED_DB = "migrated-runtime-test.db"
         const val PARTIAL_INDEX_SQL =

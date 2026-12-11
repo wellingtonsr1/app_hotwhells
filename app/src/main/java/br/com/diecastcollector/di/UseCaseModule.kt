@@ -7,6 +7,7 @@ import br.com.diecastcollector.domain.repository.ExemplarRepository
 import br.com.diecastcollector.domain.repository.FinanceRepository
 import br.com.diecastcollector.domain.repository.ManufacturerRepository
 import br.com.diecastcollector.domain.repository.NegotiationRepository
+import br.com.diecastcollector.domain.repository.RarityRepository
 import br.com.diecastcollector.domain.repository.RecognitionRepository
 import br.com.diecastcollector.domain.repository.SearchRepository
 import br.com.diecastcollector.domain.repository.VariantRepository
@@ -17,7 +18,13 @@ import br.com.diecastcollector.domain.usecase.CollectionProgressUseCase
 import br.com.diecastcollector.domain.usecase.CreateCatalogEntryUseCase
 import br.com.diecastcollector.domain.usecase.CreateModelUseCase
 import br.com.diecastcollector.domain.usecase.CreateVariantUseCase
+import br.com.diecastcollector.domain.usecase.CreateRarityType
+import br.com.diecastcollector.domain.usecase.DeleteRarityType
 import br.com.diecastcollector.domain.usecase.MergeVariantsUseCase
+import br.com.diecastcollector.domain.usecase.RemoveRarityClassification
+import br.com.diecastcollector.domain.usecase.SaveRarityClassification
+import br.com.diecastcollector.domain.usecase.SaveRarityType
+import br.com.diecastcollector.domain.usecase.SetRarityTypeActive
 import br.com.diecastcollector.domain.usecase.SplitVariantUseCase
 import br.com.diecastcollector.domain.usecase.UpdateVariantUseCase
 import br.com.diecastcollector.domain.usecase.FinancialHistoryUseCase
@@ -75,6 +82,42 @@ public object UseCaseModule {
         variants: VariantRepository,
         clock: Clock,
     ): UpdateVariantUseCase = UpdateVariantUseCase(variants, clock)
+
+    @Provides
+    @Singleton
+    public fun provideSaveRarityClassification(
+        rarities: RarityRepository,
+    ): SaveRarityClassification = SaveRarityClassification(rarities)
+
+    @Provides
+    @Singleton
+    public fun provideRemoveRarityClassification(
+        rarities: RarityRepository,
+    ): RemoveRarityClassification = RemoveRarityClassification(rarities)
+
+    @Provides
+    @Singleton
+    public fun provideSaveRarityType(
+        rarities: RarityRepository,
+    ): SaveRarityType = SaveRarityType(rarities)
+
+    @Provides
+    @Singleton
+    public fun provideCreateRarityType(
+        save: SaveRarityType,
+    ): CreateRarityType = CreateRarityType(save)
+
+    @Provides
+    @Singleton
+    public fun provideSetRarityTypeActive(
+        rarities: RarityRepository,
+    ): SetRarityTypeActive = SetRarityTypeActive(rarities)
+
+    @Provides
+    @Singleton
+    public fun provideDeleteRarityType(
+        rarities: RarityRepository,
+    ): DeleteRarityType = DeleteRarityType(rarities)
 
     @Provides
     @Singleton
