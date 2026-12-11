@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-10
 
-**Status**: Esclarecida em 2026-12-10 (5 decisões resolvidas); pronta para `/speckit-plan`. Nenhuma implementação realizada.
+**Status**: Em implementação em 2026-12-11 — domínio, schema v5, telas de classificação e tipos, selo/filtro do Catálogo, backup e relatório XLSX prontos. Pendências e evidência em `tasks.md` e `docs/validacao.md`.
 
 **Input**: User description: "Criar um sistema de identificação e classificação de miniaturas especiais, raras, limitadas e diferenciadas (Treasure Hunt, Super Treasure Hunt, Chase, edições limitadas, variantes raras, Error Cars, edições especiais, exclusividades de evento, de loja e de distribuidor, séries especiais e outras), integrado ao cadastro, catálogo, filtros, busca, relatórios, fotografias, duplicados, desejos, financeiro e importação/exportação. Distinguir classificação, confirmação e fonte. Não classificar automaticamente por cor, aparência ou preço; não transformar em avaliação financeira."
 
@@ -131,6 +131,22 @@ Os nomes exibidos seguem o catálogo de tipos e o idioma do produto (pt-BR). Nom
 ### D-09 — Evolução futura explicitamente adiada
 
 Reconhecimento por foto/IA, catálogo mundial de referência e sincronização entre aparelhos não fazem parte desta SPEC. A modelagem deixa espaço para uma futura "sugestão automática", mas a v1 não a implementa.
+
+### D-10 — O CSV de inventário é reimportável sem edição
+
+O CSV do relatório de inventário serve também como arquivo de importação: exportar, corrigir em
+planilha e reimportar não exige renomear coluna nem acrescentar campo.
+
+Consequências:
+- O cabeçalho usa os nomes que o importador reconhece: `codigo_interno`, `modelo`, `fabricante`,
+  `condicao` e `variante` (esta ignorada na entrada), mais `raridades`,
+  `raridade_situacao`, `raridade_fonte` e `error_cars`.
+- `fabricante` entra no relatório só por causa disso; sem ele a importação recusa a linha com
+  `E001`.
+- `condicao` sai com o código do domínio (`SEALED`) e o importador aceita esse código e o rótulo
+  em pt-BR, para arquivos antigos continuarem válidos.
+- `error_cars` é exportado e ignorado na entrada: o tipo é de escopo exemplar e continua manual.
+- O PDF e o XLSX mantêm as mesmas colunas na tabela «Inventário».
 
 ## 5. Histórias de usuário
 

@@ -25,8 +25,8 @@ Aplicativo Android multi-módulo: `app/src/main/java/br/com/diecastcollector/`, 
 **Purpose**: preparar strings, baseline e registrar o estado de partida.
 
 - [ ] T001 Registrar baseline em `docs/validacao.md`: schema v4, contagem atual de testes de `:core:domain`, `:core:data`, `:app` e comando usado (sem alterar resultados existentes)
-- [ ] T002 Adicionar em `app/src/main/res/values/strings.xml` os nomes pt-BR das famílias (Busca de tesouro, Chase e especiais, Variantes, Outras), situações (Confirmada, Informada pelo colecionador, Pendente de confirmação, Contestada) e categorias de fonte
-- [ ] T003 Adicionar em `app/src/main/res/values/strings.xml` as mensagens `RARITY_*` do contrato (`contracts/rarity-classification.md`, seção 2) e os rótulos de acessibilidade de selo, filtro e limpeza, seguindo a terminologia do contrato §7 (sem "rara" isolado)
+- [x] T002 Adicionar em `app/src/main/res/values/strings.xml` os nomes pt-BR das famílias (Busca de tesouro, Chase e especiais, Variantes, Outras), situações (Confirmada, Informada pelo colecionador, Pendente de confirmação, Contestada) e categorias de fonte
+- [x] T003 Adicionar em `app/src/main/res/values/strings.xml` as mensagens `RARITY_*` do contrato (`contracts/rarity-classification.md`, seção 2) e os rótulos de acessibilidade de selo, filtro e limpeza, seguindo a terminologia do contrato §7 (sem "rara" isolado)
 
 ---
 
@@ -36,23 +36,23 @@ Aplicativo Android multi-módulo: `app/src/main/java/br/com/diecastcollector/`, 
 
 **⚠️ CRITICAL**: não iniciar US1–US5 antes de T020.
 
-- [ ] T004 [P] Criar enums e modelos em `core/domain/src/main/kotlin/br/com/diecastcollector/domain/model/RarityModels.kt`: `RarityFamily`, `RarityTargetScope`, `RarityStatus` (ordem CONFIRMED > DISPUTED > REPORTED > PENDING), `RaritySourceCategory`, `RarityType`, `RaritySource`, `RarityClassification`, `RaritySummary`, `RarityFilter`
-- [ ] T005 [P] Implementar `core/domain/src/main/kotlin/br/com/diecastcollector/domain/usecase/RarityRules.kt`: categorias elegíveis (`MANUFACTURER_OFFICIAL`, `DISTRIBUTOR`, `SPECIALIST_PUBLICATION`), situação mais forte, validação de tiragem (> 0), ano (1900–2100), nome de tipo (1–80, único sem caixa/acento) e chave lógica `(tipo, alvo)`
-- [ ] T006 Criar a interface `core/domain/src/main/kotlin/br/com/diecastcollector/domain/repository/RarityRepository.kt` com observação de tipos/classificações/selos, contagens de relatório, salvar e remover (depende de T004)
-- [ ] T007 [P] Criar `core/data/src/main/kotlin/br/com/diecastcollector/data/db/entity/RarityTypeEntity.kt` (`code` único, `name` 1–80, `family`, `target_scope`, `is_system`, `is_active`, `sort_order`, `archived_at`, timestamps)
-- [ ] T008 [P] Criar `core/data/src/main/kotlin/br/com/diecastcollector/data/db/entity/RarityTypeManufacturerEntity.kt` (PK composta `rarity_type_id` + `manufacturer_id`, FKs `RESTRICT`)
-- [ ] T009 [P] Criar `core/data/src/main/kotlin/br/com/diecastcollector/data/db/entity/RarityClassificationEntity.kt` com os campos e FKs do `data-model.md` §3.3, inclusive `exemplar_id` anulável, `status`, `production_quantity` (> 0), `edition_code` ≤ 60 e `notes`
-- [ ] T010 [P] Criar `core/data/src/main/kotlin/br/com/diecastcollector/data/db/entity/RaritySourceEntity.kt` (`classification_id` FK CASCADE, `category`, `title` 1–160, `reference`, `consulted_at`)
-- [ ] T011 [P] Criar `core/data/src/main/kotlin/br/com/diecastcollector/data/db/entity/RarityClassificationPhotoEntity.kt` (PK composta `classification_id` + `photo_id`, FKs CASCADE, `caption`, `sort_order`)
-- [ ] T012 Criar `core/data/src/main/kotlin/br/com/diecastcollector/data/db/dao/RarityDao.kt`: observação de tipos ativos, observação de classificações por variante/exemplar, observação de selos, consultas de relatório e operações de escrita (depende de T007–T011)
-- [ ] T013 Atualizar `core/data/src/main/kotlin/br/com/diecastcollector/data/db/AppDatabase.kt`: versão 5, registrar as 5 entidades/DAOs, `MIGRATION_4_5` aditiva e criação dos índices únicos parciais `index_rarity_variant_type` e `index_rarity_exemplar_type` no `CALLBACK` (depende de T007–T012)
-- [ ] T014 Criar `core/data/src/main/kotlin/br/com/diecastcollector/data/db/RaritySeed.kt` com os 17 tipos, IDs estáveis e os textos de `description`/`identifying_features` do `data-model.md` §4 e §4.1, usando `INSERT OR IGNORE`; chamar `install(db)` no `CALLBACK.onOpen` após o índice parcial
-- [ ] T015 Exportar `core/data/schemas/.../5.json` e conferir que nenhuma tabela existente mudou (depende de T013)
-- [ ] T016 Implementar `core/data/src/main/kotlin/br/com/diecastcollector/data/repository/RarityRepositoryImpl.kt` com mapeamento entidade↔domínio, agregação de `RaritySummary` e transações de gravação (depende de T006, T012)
-- [ ] T017 Registrar o binding de `RarityRepository` em `core/data/src/main/kotlin/br/com/diecastcollector/data/di/DatabaseModule.kt` (depende de T016)
-- [ ] T018 [P] Criar `core/data/src/test/kotlin/br/com/diecastcollector/data/db/RarityMigrationTest.kt`: v4→v5 preserva modelo/variante/exemplar/foto/valor/histórico, cria as 5 tabelas, instala 17 tipos e não inventa classificações
-- [ ] T019 [P] Criar `core/domain/src/test/kotlin/br/com/diecastcollector/domain/usecase/RarityRulesTest.kt` cobrindo fonte elegível, situação mais forte, dedupe e validações de nome/tiragem/ano
-- [ ] T020 [P] Criar `core/data/src/test/kotlin/br/com/diecastcollector/data/repository/RarityRepositoryTest.kt` cobrindo seed, CRUD básico, unicidade por alvo e leitura de selos
+- [x] T004 [P] Criar enums e modelos em `core/domain/src/main/kotlin/br/com/diecastcollector/domain/model/RarityModels.kt`: `RarityFamily`, `RarityTargetScope`, `RarityStatus` (ordem CONFIRMED > DISPUTED > REPORTED > PENDING), `RaritySourceCategory`, `RarityType`, `RaritySource`, `RarityClassification`, `RaritySummary`, `RarityFilter`
+- [x] T005 [P] Implementar `core/domain/src/main/kotlin/br/com/diecastcollector/domain/usecase/RarityRules.kt`: categorias elegíveis (`MANUFACTURER_OFFICIAL`, `DISTRIBUTOR`, `SPECIALIST_PUBLICATION`), situação mais forte, validação de tiragem (> 0), ano (1900–2100), nome de tipo (1–80, único sem caixa/acento) e chave lógica `(tipo, alvo)`
+- [x] T006 Criar a interface `core/domain/src/main/kotlin/br/com/diecastcollector/domain/repository/RarityRepository.kt` com observação de tipos/classificações/selos, contagens de relatório, salvar e remover (depende de T004)
+- [x] T007 [P] Criar `core/data/src/main/kotlin/br/com/diecastcollector/data/db/entity/RarityTypeEntity.kt` (`code` único, `name` 1–80, `family`, `target_scope`, `is_system`, `is_active`, `sort_order`, `archived_at`, timestamps)
+- [x] T008 [P] Criar `core/data/src/main/kotlin/br/com/diecastcollector/data/db/entity/RarityTypeManufacturerEntity.kt` (PK composta `rarity_type_id` + `manufacturer_id`, FKs `RESTRICT`)
+- [x] T009 [P] Criar `core/data/src/main/kotlin/br/com/diecastcollector/data/db/entity/RarityClassificationEntity.kt` com os campos e FKs do `data-model.md` §3.3, inclusive `exemplar_id` anulável, `status`, `production_quantity` (> 0), `edition_code` ≤ 60 e `notes`
+- [x] T010 [P] Criar `core/data/src/main/kotlin/br/com/diecastcollector/data/db/entity/RaritySourceEntity.kt` (`classification_id` FK CASCADE, `category`, `title` 1–160, `reference`, `consulted_at`)
+- [x] T011 [P] Criar `core/data/src/main/kotlin/br/com/diecastcollector/data/db/entity/RarityClassificationPhotoEntity.kt` (PK composta `classification_id` + `photo_id`, FKs CASCADE, `caption`, `sort_order`)
+- [x] T012 Criar `core/data/src/main/kotlin/br/com/diecastcollector/data/db/dao/RarityDao.kt`: observação de tipos ativos, observação de classificações por variante/exemplar, observação de selos, consultas de relatório e operações de escrita (depende de T007–T011)
+- [x] T013 Atualizar `core/data/src/main/kotlin/br/com/diecastcollector/data/db/AppDatabase.kt`: versão 5, registrar as 5 entidades/DAOs, `MIGRATION_4_5` aditiva e criação dos índices únicos parciais `index_rarity_variant_type` e `index_rarity_exemplar_type` no `CALLBACK` (depende de T007–T012)
+- [x] T014 Criar `core/data/src/main/kotlin/br/com/diecastcollector/data/db/RaritySeed.kt` com os 17 tipos, IDs estáveis e os textos de `description`/`identifying_features` do `data-model.md` §4 e §4.1, usando `INSERT OR IGNORE`; chamar `install(db)` no `CALLBACK.onOpen` após o índice parcial
+- [x] T015 Exportar `core/data/schemas/.../5.json` e conferir que nenhuma tabela existente mudou (depende de T013)
+- [x] T016 Implementar `core/data/src/main/kotlin/br/com/diecastcollector/data/repository/RarityRepositoryImpl.kt` com mapeamento entidade↔domínio, agregação de `RaritySummary` e transações de gravação (depende de T006, T012)
+- [x] T017 Registrar o binding de `RarityRepository` em `core/data/src/main/kotlin/br/com/diecastcollector/data/di/DatabaseModule.kt` (depende de T016)
+- [x] T018 [P] Criar `core/data/src/test/kotlin/br/com/diecastcollector/data/db/RarityMigrationTest.kt`: v4→v5 preserva modelo/variante/exemplar/foto/valor/histórico, cria as 5 tabelas, instala 17 tipos e não inventa classificações
+- [x] T019 [P] Criar `core/domain/src/test/kotlin/br/com/diecastcollector/domain/usecase/RarityRulesTest.kt` cobrindo fonte elegível, situação mais forte, dedupe e validações de nome/tiragem/ano
+- [x] T020 [P] Criar `core/data/src/test/kotlin/br/com/diecastcollector/data/repository/RarityRepositoryTest.kt` cobrindo seed, CRUD básico, unicidade por alvo e leitura de selos
 
 **Checkpoint**: Schema v5, seed, repositório e testes de base prontos.
 
@@ -66,22 +66,22 @@ Aplicativo Android multi-módulo: `app/src/main/java/br/com/diecastcollector/`, 
 
 ### Tests for User Story 1
 
-- [ ] T021 [P] [US1] Criar `core/domain/src/test/kotlin/br/com/diecastcollector/domain/usecase/SaveRarityClassificationTest.kt`: TH/STH/Chase, situação padrão REPORTED, múltiplas classificações, duplicidade recusada, tiragem inválida
-- [ ] T022 [P] [US1] Criar `core/domain/src/test/kotlin/br/com/diecastcollector/domain/usecase/RemoveRarityClassificationTest.kt`: remoção idempotente, preservação de fotos/notas/valores, histórico de remoção
+- [x] T021 [P] [US1] Criar `core/domain/src/test/kotlin/br/com/diecastcollector/domain/usecase/SaveRarityClassificationTest.kt`: TH/STH/Chase, situação padrão REPORTED, múltiplas classificações, duplicidade recusada, tiragem inválida
+- [x] T022 [P] [US1] Criar `core/domain/src/test/kotlin/br/com/diecastcollector/domain/usecase/RemoveRarityClassificationTest.kt`: remoção idempotente, preservação de fotos/notas/valores, histórico de remoção
 - [ ] T023 [P] [US1] Criar `app/src/androidTest/java/br/com/diecastcollector/feature/catalog/RaritySectionTest.kt`: seção vazia recolhida, adicionar/editar/remover, mensagens de validação
 
 ### Implementation for User Story 1
 
-- [ ] T024 [US1] Implementar `core/domain/src/main/kotlin/br/com/diecastcollector/domain/usecase/RarityUseCases.kt` (`SaveRarityClassification`, `RemoveRarityClassification`, `SaveRarityType`, `SetRarityTypeActive`) com as pré/pós-condições do contrato §1 e `history_entry` (`entity_type = "rarity_classification"`)
-- [ ] T025 [US1] Implementar a gravação transacional de classificação e fontes em `RarityRepositoryImpl.kt`, incluindo o rebaixamento de CONFIRMED quando a última fonte elegível é removida
-- [ ] T026 [US1] Criar `app/src/main/java/br/com/diecastcollector/feature/catalog/RarityEditorSheet.kt`: seletor por família com busca, tipo, situação, fonte única (título/categoria/referência), campos essenciais e ações salvar/cancelar
-- [ ] T027 [US1] Criar `app/src/main/java/br/com/diecastcollector/feature/catalog/RaritySection.kt`: bloco recolhível, lista com tipo/situação/fonte, histórico e remoção com confirmação
-- [ ] T028 [US1] Integrar `RaritySection` e `RarityEditorSheet` em `app/src/main/java/br/com/diecastcollector/feature/catalog/VariantFormScreen.kt`, exibindo a seção apenas em edição e a dica "Salve a variante para registrar classificações" no cadastro novo
-- [ ] T029 [US1] Estender `app/src/main/java/br/com/diecastcollector/feature/catalog/VariantFormViewModel.kt` para carregar tipos ativos, classificação da variante e executar salvar/remover com feedback de sucesso/falha
+- [x] T024 [US1] Implementar `core/domain/src/main/kotlin/br/com/diecastcollector/domain/usecase/RarityUseCases.kt` (`SaveRarityClassification`, `RemoveRarityClassification`, `SaveRarityType`, `SetRarityTypeActive`) com as pré/pós-condições do contrato §1 e `history_entry` (`entity_type = "rarity_classification"`)
+- [x] T025 [US1] Implementar a gravação transacional de classificação e fontes em `RarityRepositoryImpl.kt`, incluindo o rebaixamento de CONFIRMED quando a última fonte elegível é removida
+- [x] T026 [US1] Criar `app/src/main/java/br/com/diecastcollector/feature/catalog/RarityEditorSheet.kt`: seletor por família com busca, tipo, situação, fonte única (título/categoria/referência), campos essenciais e ações salvar/cancelar
+- [x] T027 [US1] Criar `app/src/main/java/br/com/diecastcollector/feature/catalog/RaritySection.kt`: bloco recolhível, lista com tipo/situação/fonte, histórico e remoção com confirmação
+- [x] T028 [US1] Integrar `RaritySection` e `RarityEditorSheet` em `app/src/main/java/br/com/diecastcollector/feature/catalog/VariantFormScreen.kt`, exibindo a seção apenas em edição e a dica "Salve a variante para registrar classificações" no cadastro novo
+- [x] T029 [US1] Estender `app/src/main/java/br/com/diecastcollector/feature/catalog/VariantFormViewModel.kt` para carregar tipos ativos, classificação da variante e executar salvar/remover com feedback de sucesso/falha
 - [ ] T030 [US1] Adicionar em `app/src/main/java/br/com/diecastcollector/feature/catalog/ExemplarDetailViewModel.kt` e `ExemplarDetailScreen.kt` o fluxo "Registrar erro de fabricação", limitado a tipos `EXEMPLAR`, com vínculo ao exemplar e histórico
-- [ ] T031 [US1] Exibir em `RaritySection.kt` o bloco "Por exemplar" com os Error Cars da variante, código interno e atalho para a ficha do exemplar
-- [ ] T032 [US1] Criar `app/src/main/java/br/com/diecastcollector/feature/settings/RarityTypesScreen.kt` e `RarityTypesViewModel.kt`: listar por família, criar/editar tipo de usuário, ativar/desativar e excluir somente sem uso
-- [ ] T033 [US1] Adicionar a entrada "Tipos de raridade" em `app/src/main/java/br/com/diecastcollector/feature/settings/SettingsScreen.kt`
+- [x] T031 [US1] Exibir em `RaritySection.kt` o bloco "Por exemplar" com os Error Cars da variante, código interno e atalho para a ficha do exemplar
+- [x] T032 [US1] Criar `app/src/main/java/br/com/diecastcollector/feature/settings/RarityTypesScreen.kt` e `RarityTypesViewModel.kt`: listar por família, criar/editar tipo de usuário, ativar/desativar e excluir somente sem uso
+- [x] T033 [US1] Adicionar a entrada "Tipos de raridade" em `app/src/main/java/br/com/diecastcollector/feature/settings/SettingsScreen.kt`
 - [ ] T034 [US1] Registrar os dados complementares editáveis da classificação (edição, série, ano, fabricante, código, tiragem, região, evento, loja, descrição, observações) no editor, deixando todos opcionais
 - [ ] T035 [P] [US1] Criar `app/src/test/java/br/com/diecastcollector/feature/catalog/VariantFormRarityTest.kt` para estado de carregamento, salvamento e erro de fonte
 - [ ] T036 [P] [US1] Criar `app/src/test/java/br/com/diecastcollector/feature/settings/RarityTypesViewModelTest.kt` para ativar/desativar, nome duplicado e exclusão bloqueada
@@ -100,15 +100,15 @@ Aplicativo Android multi-módulo: `app/src/main/java/br/com/diecastcollector/`, 
 
 ### Tests for User Story 2
 
-- [ ] T039 [P] [US2] Criar `core/domain/src/test/kotlin/br/com/diecastcollector/domain/usecase/RarityConfirmationTest.kt`: CONFIRMED só com fonte elegível (SC-3022); colecionador/usuário mantém REPORTED; remover última fonte elegível rebaixa; DISPUTED exige fonte de qualquer categoria ou observação com ≥ 10 caracteres
-- [ ] T040 [P] [US2] Criar `core/data/src/test/kotlin/br/com/diecastcollector/data/repository/RarityFinancialIsolationTest.kt`: classificar/confirmar/remover não altera aquisição, avaliação, movimentos nem totais (SC-3027)
+- [x] T039 [P] [US2] Criar `core/domain/src/test/kotlin/br/com/diecastcollector/domain/usecase/RarityConfirmationTest.kt`: CONFIRMED só com fonte elegível (SC-3022); colecionador/usuário mantém REPORTED; remover última fonte elegível rebaixa; DISPUTED exige fonte de qualquer categoria ou observação com ≥ 10 caracteres
+- [x] T040 [P] [US2] Criar `core/data/src/test/kotlin/br/com/diecastcollector/data/repository/RarityFinancialIsolationTest.kt`: classificar/confirmar/remover não altera aquisição, avaliação, movimentos nem totais (SC-3027)
 - [ ] T041 [P] [US2] Estender `app/src/androidTest/.../RaritySectionTest.kt` com o cenário de fonte inelegível: opção Confirmada bloqueada e explicação visível
 
 ### Implementation for User Story 2
 
-- [ ] T042 [US2] Centralizar a validação de fonte e a mensagem `RARITY_SOURCE_INELIGIBLE` em `RarityRules.kt` e aplicá-la em `RarityUseCases.kt` e na importação futura, sem duplicar regra na UI
-- [ ] T043 [US2] Ajustar `RaritySection.kt`/`RarityEditorSheet.kt` para exibir situação como texto + ícone, nunca "rara" isolado (SC-3021), e mostrar a fonte resumida apenas quando existir; aplicar a terminologia do contrato §7
-- [ ] T044 [US2] Auditar `core/domain/src/main/kotlin/br/com/diecastcollector/domain/repository/RarityRepository.kt` e `RarityUseCases.kt`: nenhuma assinatura/importação referencia `valuation`/`acquisition`; registrar a evidência em `docs/validacao.md` (a cobertura comportamental fica em T040)
+- [x] T042 [US2] Centralizar a validação de fonte e a mensagem `RARITY_SOURCE_INELIGIBLE` em `RarityRules.kt` e aplicá-la em `RarityUseCases.kt` e na importação futura, sem duplicar regra na UI
+- [x] T043 [US2] Ajustar `RaritySection.kt`/`RarityEditorSheet.kt` para exibir situação como texto + ícone, nunca "rara" isolado (SC-3021), e mostrar a fonte resumida apenas quando existir; aplicar a terminologia do contrato §7
+- [x] T044 [US2] Auditar `core/domain/src/main/kotlin/br/com/diecastcollector/domain/repository/RarityRepository.kt` e `RarityUseCases.kt`: nenhuma assinatura/importação referencia `valuation`/`acquisition`; registrar a evidência em `docs/validacao.md` (a cobertura comportamental fica em T040)
 
 **Checkpoint**: classificação, confirmação e valor permanecem independentes.
 
@@ -122,20 +122,20 @@ Aplicativo Android multi-módulo: `app/src/main/java/br/com/diecastcollector/`, 
 
 ### Tests for User Story 3
 
-- [ ] T045 [P] [US3] Criar `core/data/src/test/kotlin/br/com/diecastcollector/data/db/RarityBadgeQueryTest.kt`: uma linha por tipo, variante arquivada fora, agregação correta de situação mais forte
+- [x] T045 [P] [US3] Criar `core/data/src/test/kotlin/br/com/diecastcollector/data/db/RarityBadgeQueryTest.kt`: uma linha por tipo, variante arquivada fora, agregação correta de situação mais forte
 - [ ] T046 [P] [US3] Criar `app/src/test/java/br/com/diecastcollector/feature/catalog/CatalogRarityFilterTest.kt`: OU entre tipos/situações, E entre dimensões, limpar busca preserva filtro e vice-versa
 - [ ] T047 [P] [US3] Criar `app/src/androidTest/java/br/com/diecastcollector/feature/catalog/CatalogRarityTest.kt`: selo, contagem, folha de detalhe, filtro, chips e estado vazio
 
 ### Implementation for User Story 3
 
-- [ ] T048 [US3] Implementar `RarityDao.observeBadges()` e a agregação `Map<variantId, RaritySummary>` em `RarityRepositoryImpl.kt` (depende de T012/T016)
-- [ ] T049 [US3] Estender `CatalogViewModel.kt` com estado de filtro (tipos, situações), aplicação OU/E em memória, união de IDs por nome de tipo na busca e preservação de estado
-- [ ] T050 [US3] Criar `app/src/main/java/br/com/diecastcollector/feature/catalog/RarityBadge.kt`: ícone + contagem, cor neutra, `contentDescription` com contagem e situação mais forte
-- [ ] T051 [US3] Criar `app/src/main/java/br/com/diecastcollector/feature/catalog/RarityFilterSheet.kt`: seções Tipo (por família) e Situação, seleção múltipla, limpar filtros e contagem de ativos
-- [ ] T052 [US3] Integrar em `CatalogScreen.kt`: selo no cartão, ação Filtrar no cabeçalho, chips ativos, estado vazio com "Limpar filtros" e "Limpar busca" separados, sem deslocar o layout existente
+- [x] T048 [US3] Implementar `RarityDao.observeBadges()` e a agregação `Map<variantId, RaritySummary>` em `RarityRepositoryImpl.kt` (depende de T012/T016)
+- [x] T049 [US3] Estender `CatalogViewModel.kt` com estado de filtro (tipos, situações), aplicação OU/E em memória, união de IDs por nome de tipo na busca e preservação de estado
+- [x] T050 [US3] Criar `app/src/main/java/br/com/diecastcollector/feature/catalog/RarityBadge.kt`: ícone + contagem, cor neutra, `contentDescription` com contagem e situação mais forte
+- [x] T051 [US3] Criar `app/src/main/java/br/com/diecastcollector/feature/catalog/RarityFilterSheet.kt`: seções Tipo (por família) e Situação, seleção múltipla, limpar filtros e contagem de ativos
+- [x] T052 [US3] Integrar em `CatalogScreen.kt`: selo no cartão, ação Filtrar no cabeçalho, chips ativos, estado vazio com "Limpar filtros" e "Limpar busca" separados, sem deslocar o layout existente
 - [ ] T053 [US3] Exibir resumo "N de M variantes classificadas" em `ModelDetailScreen.kt`/`ModelDetailViewModel.kt`, com atalho para o filtro
 - [ ] T054 [US3] Adicionar teste de performance em `app/src/androidTest/.../CatalogRarityPerformanceTest.kt` (ou estender o teste existente) medindo o filtro com 10.000 exemplares e registrando o valor (SC-3023)
-- [ ] T055 [US3] Validar busca por "chase"/"treasure" sem alterar `SearchIndexSync` nem o schema do FTS4; cobrir em `CatalogRarityFilterTest.kt`
+- [x] T055 [US3] Validar busca por "chase"/"treasure" sem alterar `SearchIndexSync` nem o schema do FTS4; cobrir em `CatalogRarityFilterTest.kt`
 - [ ] T056 [US3] Verificar `quickstart.md` §5 e registrar evidência em `docs/validacao.md`
 
 **Checkpoint**: descoberta completa no Catálogo, sem duplicar variantes.
@@ -155,11 +155,11 @@ Aplicativo Android multi-módulo: `app/src/main/java/br/com/diecastcollector/`, 
 
 ### Implementation for User Story 4
 
-- [ ] T059 [US4] Adicionar ao `RarityDao.kt` as operações de fontes e vínculo de fotos, e ao `RarityRepositoryImpl.kt` os métodos correspondentes (depende de T016)
-- [ ] T060 [US4] Ampliar `RarityEditorSheet.kt` com lista de fontes (adicionar/remover, categoria, título, referência, data da consulta) e validação de confirmação
+- [x] T059 [US4] Adicionar ao `RarityDao.kt` as operações de fontes e vínculo de fotos, e ao `RarityRepositoryImpl.kt` os métodos correspondentes (depende de T016)
+- [x] T060 [US4] Ampliar `RarityEditorSheet.kt` com lista de fontes (adicionar/remover, categoria, título, referência, data da consulta) e validação de confirmação
 - [ ] T061 [US4] Adicionar ao editor o seletor de fotos existentes do exemplar (`PhotoGrid`/repositório de fotos), com legenda e sem copiar arquivo
 - [ ] T062 [US4] Exibir a fonte principal e a contagem de fontes/fotos na `RaritySection.kt`, com atalho para o histórico
-- [ ] T063 [US4] Garantir que campos não aplicáveis ao tipo permaneçam ocultos ou desabilitados, sem validação obrigatória (contrato §1/Acessibilidade)
+- [x] T063 [US4] Garantir que campos não aplicáveis ao tipo permaneçam ocultos ou desabilitados, sem validação obrigatória (contrato §1/Acessibilidade)
 - [ ] T064 [US4] Verificar `quickstart.md` §3 (itens 7–9) e §6 e registrar em `docs/validacao.md`
 
 **Checkpoint**: classificação sustentável por evidências, sem novo armazenamento de fotos.
@@ -175,17 +175,17 @@ Aplicativo Android multi-módulo: `app/src/main/java/br/com/diecastcollector/`, 
 ### Tests for User Story 5
 
 - [ ] T065 [P] [US5] Criar `core/data/src/test/kotlin/br/com/diecastcollector/data/repository/RarityReportTest.kt`: contagem distinta por tipo (SC-3024), total sem soma de tipos, Error Car por exemplar, pendentes
-- [ ] T066 [P] [US5] Criar `core/data/src/test/kotlin/br/com/diecastcollector/data/importexport/RarityImportTest.kt`: colunas opcionais, tipo desconhecido/inativo, confirmação sem fonte recusada, reimportação idempotente
+- [x] T066 [P] [US5] Criar `core/data/src/test/kotlin/br/com/diecastcollector/data/importexport/RarityImportServiceTest.kt` (com `RarityImportFormatTest.kt` para o formato): colunas opcionais, tipo desconhecido/desativado, Error Car por CSV, confirmação sem fonte recusada, reimportação idempotente
 - [ ] T067 [P] [US5] Criar `core/data/src/test/kotlin/br/com/diecastcollector/data/storage/RarityBackupTest.kt`: roundtrip com tipos de seed e de usuário, fontes, fotos e histórico; restauração sobre banco com seed
 
 ### Implementation for User Story 5
 
-- [ ] T068 [US5] Adicionar as consultas de relatório em `RarityDao.kt` (`COUNT(DISTINCT variant_id)`, distribuição por fabricante/série/ano, pendentes) e expô-las em `RarityRepositoryImpl.kt`
-- [ ] T069 [US5] Estender `ReportsRepository.kt`: seções "Raridades — resumo", "por variante" e "pendentes" para XLSX/PDF e colunas `raridades`, `raridade_situacao`, `raridade_fonte`, `error_cars` no CSV de inventário
+- [x] T068 [US5] Adicionar as consultas de relatório em `RarityDao.kt` (`COUNT(DISTINCT variant_id)`, distribuição por fabricante/série/ano, pendentes) e expô-las em `RarityRepositoryImpl.kt`
+- [x] T069 [US5] Estender `ReportsRepository.kt`: colunas `raridades`, `raridade_situacao`, `raridade_fonte` e `error_cars` no CSV de inventário; planilhas "Raridades", "Por variante" e "Pendentes" no XLSX; seções "Raridades - resumo", "- por variante" e "- pendentes" no PDF de relatório, com o rodapé de contagem
 - [ ] T070 [US5] Ajustar `ReportsScreen.kt`/`ReportsViewModel.kt` para informar a inclusão do recorte e a regra de contagem, sem criar tela nova
-- [ ] T071 [US5] Adicionar `raridades`, `raridade_situacao`, `raridade_fonte` a `KNOWN_COLUMNS` em `CsvImportPipeline.kt` e validar os formatos do contrato
-- [ ] T072 [US5] Implementar em `CsvImportService.kt` a criação/atualização idempotente de classificações por tipo + variante, com erro localizado e sem confirmação inválida
-- [ ] T073 [US5] Incluir as 5 tabelas em `FileBackupService.TABLES`, `MERGE_ORDER` e `PRIMARY_KEYS` (`rarity_classification_photo` com PK composta), mantendo `search_index` fora
+- [x] T071 [US5] Adicionar `raridades`, `raridade_situacao`, `raridade_fonte` (e `error_cars`) a `KNOWN_COLUMNS` em `CsvImportPipeline.kt` e validar os formatos do contrato em `RarityImportFormat.kt`
+- [x] T072 [US5] Implementar em `CsvImportService.kt` a criação/atualização idempotente de classificações por tipo + variante, com erro localizado e sem confirmação inválida
+- [x] T073 [US5] Incluir as 5 tabelas em `FileBackupService.TABLES`, `MERGE_ORDER` e `PRIMARY_KEYS` (`rarity_classification_photo` com PK composta), mantendo `search_index` fora
 - [ ] T074 [US5] Verificar `quickstart.md` §7–§8 e registrar totais, arquivos gerados e roundtrip em `docs/validacao.md`
 
 **Checkpoint**: relatório e persistência completos, sem contagem dupla.
@@ -200,7 +200,7 @@ Aplicativo Android multi-módulo: `app/src/main/java/br/com/diecastcollector/`, 
 - [ ] T076 [US2] Criar `core/data/src/test/kotlin/br/com/diecastcollector/data/repository/RarityDuplicateIsolationTest.kt`: `fingerprint` e grupos de duplicados idênticos antes/depois de salvar, confirmar e remover classificação (FR-3065/FR-3079)
 - [ ] T077 [US1] Estender `core/domain/src/test/kotlin/br/com/diecastcollector/domain/usecase/SaveRarityClassificationTest.kt`: exemplar de outra variante rejeitado, escopo de tipo incompatível recusado, segundo Error Car do mesmo tipo no mesmo exemplar bloqueado (I-R1/I-R3) e DISPUTED sem fonte/observação curta recusado
 - [ ] T078 [US1] Criar `app/src/androidTest/java/br/com/diecastcollector/feature/catalog/RarityTapCountTest.kt`: da ficha até a classificação salva em ≤ 3 toques (SC-3020); registrar o número em `docs/validacao.md`
-- [ ] T079 [US1] Implementar/validar o split em `core/data/src/main/kotlin/br/com/diecastcollector/data/repository/ExemplarRepositoryImpl.kt` (`reassignVariant`): Error Car acompanha o exemplar, classificação de variante fica na origem e nada é copiado; cobrir em `core/data/src/test/.../RarityRepositoryTest.kt` (T22)
+- [x] T079 [US1] Implementar/validar o split em `core/data/src/main/kotlin/br/com/diecastcollector/data/repository/ExemplarRepositoryImpl.kt` (`reassignVariant`): Error Car acompanha o exemplar, classificação de variante fica na origem e nada é copiado; cobrir em `core/data/src/test/.../RarityRepositoryTest.kt` (T22)
 
 **Checkpoint**: gaps de aceitação G1, G2, G4, G5 e G7 fechados.
 
@@ -208,16 +208,16 @@ Aplicativo Android multi-módulo: `app/src/main/java/br/com/diecastcollector/`, 
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T080 [P] Implementar a consolidação de classificações em `SupportRepositories.kt` (`mergeVariants`) conforme `data-model.md` §8 e cobrir em `MergeVariantsUseCase`/teste dedicado
-- [ ] T081 [P] Encerrar Error Cars na exclusão física de exemplar em `ExemplarRepositoryImpl.kt`, gravando histórico antes de remover, e cobrir em teste de repositório
+- [x] T080 [P] Implementar a consolidação de classificações em `SupportRepositories.kt` (`mergeVariants`) conforme `data-model.md` §8 e cobrir em `MergeVariantsUseCase`/teste dedicado
+- [x] T081 [P] Encerrar Error Cars na exclusão física de exemplar em `ExemplarRepositoryImpl.kt`, gravando histórico antes de remover, e cobrir em teste de repositório
 - [ ] T082 [P] Garantir que arquivamento/reativação de variante não apague classificações e que elas saiam/voltem das projeções, com teste em `RarityRepositoryTest.kt`/`RarityBadgeQueryTest.kt`
 - [ ] T083 [P] Cobrir tema claro/escuro de selo, chips, folha e editor em `app/src/androidTest/.../RarityThemeTest.kt`
 - [ ] T084 [P] Cobrir 360 dp, tablet/dobrável, retrato/paisagem e fonte 200% em `app/src/androidTest/.../RarityResponsiveTest.kt`
 - [ ] T085 [P] Revisar rótulos de acessibilidade de selo, filtro, chips e editor com TalkBack; corrigir o que faltar em `strings.xml` e Composables
 - [ ] T086 [P] Cobrir modo avião em teste instrumentado de classificação, filtro, relatório e gestão de tipos (`RarityOfflineTest.kt`)
-- [ ] T087 Executar `./gradlew :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest` e corrigir falhas sem afrouxar testes
+- [x] T087 Executar `./gradlew :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest` e corrigir falhas sem afrouxar testes
 - [ ] T088 Executar `./gradlew :app:connectedDebugAndroidTest` em aparelho/emulador API 26+ e registrar contagem/falhas
-- [ ] T089 Executar `./gradlew :app:assembleDebug` e conferir que o schema 5 é o exportado, que não há dependência nova e que nenhum código novo chama rede (NFR-008); registrar a auditoria em `docs/validacao.md`
+- [x] T089 Executar `./gradlew :app:assembleDebug` e conferir que o schema 5 é o exportado, que não há dependência nova e que nenhum código novo chama rede (NFR-008); registrar a auditoria em `docs/validacao.md`
 - [ ] T090 Atualizar `docs/validacao.md` com T01–T24, tempos, capturas e limitações (CSV aplica uma situação por linha; Error Car é manual)
 - [ ] T091 Revisar a matriz de rastreabilidade da spec contra as tarefas em `specs/021-classificacao-raridades/spec.md` e registrar em `docs/validacao.md` requisito/tarefa/teste sem lacunas
 
@@ -280,7 +280,7 @@ US3:
 
 US5:
   T065 RarityReportTest.kt
-  T066 RarityImportTest.kt
+  T066 RarityImportFormatTest.kt + RarityImportServiceTest.kt
   T067 RarityBackupTest.kt
 
 Remediação:
@@ -313,6 +313,25 @@ Remediação:
 - Dev B: US3 (após T016).
 - Dev C: US5 relatórios/importação/backup (após Foundational).
 - Dev D: testes de tema/responsividade/acessibilidade (após US1).
+
+## Estado da implementação (2026-12-11)
+
+Implementadas as fases Setup, Foundational, US1 (núcleo), US2 e US3, mais backup, união de
+variantes, exclusão de exemplar e, em US5, o CSV de raridades (exportação no inventário e
+importação com validação de fonte) e as planilhas "Raridades" e "Pendentes" do XLSX.
+Pendentes: testes instrumentados, seção de raridades no PDF de relatório, planilha "por
+variante", seletores de série/fabricante no editor e resumo no detalhe do modelo. A evidência
+está em `docs/validacao.md`.
+
+### Limitações declaradas
+
+- **Uma situação por linha no CSV:** as colunas `raridade_situacao` e `raridade_fonte` valem
+  para todos os tipos da mesma linha. Para situações ou fontes diferentes por tipo, o usuário
+  ajusta depois na ficha da variante (contrato `rarity-import-export.md` §2.1, item 6).
+- **Error Car não entra por CSV:** o tipo de escopo `EXEMPLAR` é recusado com `E025`; o
+  registro continua manual na ficha do exemplar (contrato §2.1, item 9).
+- **Linha inválida não grava nada:** raridade inválida recusa a linha inteira, inclusive o
+  exemplar, porque a política atual do importador é por linha, não por campo.
 
 ## Notes
 

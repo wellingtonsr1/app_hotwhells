@@ -2792,3 +2792,46 @@ e o bloco de assinatura do APK final ocupa poucos KB, sem efeito na conclusão; 
 dois commits há também as specs 017/018, cuja mudança de código é pequena frente aos 18 MB da
 biblioteca. A linha de base registrada em T001 (40.239.998 B, 2026-12-08) difere do build de
 `0a5488b` em ~12 KB, dentro da variação de empacotamento entre builds.
+
+## Spec 021 — Classificação de raridades (2026-12-11)
+
+Implementação no working tree, sem commit de fechamento. Schema **v5** com as cinco tabelas
+de raridade; nenhuma coluna existente mudou.
+
+### Evidência de execução
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :core:domain:test` | `OK` — `RarityRulesTest` (11) e `SaveRarityClassificationTest` (6) |
+| `./gradlew :core:data:testDebugUnitTest --tests '*RarityRepositoryTest*' --tests '*MigrationTest*'` | `OK` — repositório (10) e migração (11), incluindo `migracaoV4ParaV5AcrescentaTabelasDeRaridade` |
+| `./gradlew :app:testDebugUnitTest` | `OK (281 tests)` |
+| `./gradlew :core:data:testDebugUnitTest` | 347 testes, 5 falhas — as mesmas de ambiente registradas em AD-013 |
+| `./gradlew :app:assembleDebug :app:lintDebug` | `BUILD SUCCESSFUL`; lint `0 errors` |
+| `:app:generateManualHelp` | `35 tópicos, 67 figuras, 1624 termos` |
+
+### O que ficou implementado
+
+- Tipos: seed idempotente de 17 tipos, criação/renomeação/ativação/exclusão lógica e tela
+  **Ajustes → Dados da coleção → Tipos de raridade**.
+- Classificação: uma ou várias por variante, situação e fontes independentes, campos
+  complementares, histórico em `history_entry` (`entity_type = rarity_classification`).
+- Error Car: registrado no exemplar; acompanha o exemplar no split e é encerrado com
+  histórico na exclusão física do exemplar.
+- União de variantes: consolida classificações do mesmo tipo pela situação mais forte (RN-08)
+  e preserva as fontes das duas.
+- Catálogo: selo no cartão, filtro por família/tipo/situação, estado vazio do filtro e busca
+  por nome do tipo de raridade sem tocar no FTS4.
+- Backup: as cinco tabelas entram em `TABLES`, `MERGE_ORDER` e `PRIMARY_KEYS`; o manifesto
+  passou a `schema_version = 5`.
+- Relatórios: o XLSX do inventário ganhou as planilhas **Raridades** e **Pendentes**.
+
+### Limitações desta entrega
+
+- O CSV de inventário ainda não recebe as colunas `raridades`, `raridade_situacao` e
+  `raridade_fonte`; a importação dessas colunas também não foi implementada (FR-3094–FR-3096).
+- O PDF do inventário não traz a seção de raridades.
+- Os campos **série** e **fabricante** da classificação existem no modelo e na persistência,
+  mas ainda não têm seletor no editor.
+- A tela de tipos ativa/desativa e exclui; a renomeação existe no ViewModel, sem campo na tela.
+- Testes instrumentados da spec 021 (T023, T037, T041, T047, T054, T058, T075, T078, T083–
+  T086) não foram escritos nem executados.

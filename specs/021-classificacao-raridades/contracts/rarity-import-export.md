@@ -83,16 +83,32 @@ Resultado: comportamento atual, sem classificação.
 
 ### 4.1 CSV de inventário
 
-Uma linha por exemplar (formato atual). Novas colunas ao final:
+Uma linha por exemplar. Cabeçalho, na ordem:
+
+```text
+codigo_interno,modelo,fabricante,variante,condicao,raridades,raridade_situacao,raridade_fonte,error_cars
+```
 
 | Coluna | Conteúdo |
 |---|---|
+| `codigo_interno` | código interno do exemplar |
+| `modelo` | nome do modelo |
+| `fabricante` | nome do fabricante do modelo |
+| `variante` | rótulo da variante (cor principal) ou «não informado»; ignorado na importação |
+| `condicao` | código do domínio (`SEALED`, `LOOSE`…) |
 | `raridades` | tipos de escopo variante da variante do exemplar, separados por `;` |
 | `raridade_situacao` | situação mais forte entre as classificações da variante |
-| `raridade_fonte` | título + categoria da fonte principal da classificação mais forte (mesma regra de `contracts/rarity-classification.md` §4.3) |
-| `error_cars` | tipos de escopo exemplar do próprio exemplar, separados por `;` |
+| `raridade_fonte` | `título\|categoria` da fonte principal da classificação mais forte (mesma regra de `contracts/rarity-classification.md` §4.3); categorias no vocabulário do importador |
+| `error_cars` | tipos de escopo exemplar do próprio exemplar, separados por `;`; ignorado na importação |
 
-Vazio quando não há classificação. Nenhum valor financeiro é adicionado ou alterado.
+#### D-10 — O arquivo exportado é o arquivo de importação
+
+- Exportar, editar em planilha e reimportar não exige renomear nem acrescentar coluna.
+- `fabricante` existe no relatório para satisfazer o campo obrigatório da importação.
+- `condicao` sai como código; o importador aceita código e rótulo em pt-BR.
+- `error_cars` é ignorado na entrada (tipo de escopo exemplar, fluxo manual).
+- `variante` é ignorada na entrada: a variante é resolvida por modelo + atributos + fingerprint.
+- Vazio quando não há classificação. Nenhum valor financeiro é adicionado ou alterado.
 
 ### 4.2 XLSX/PDF
 

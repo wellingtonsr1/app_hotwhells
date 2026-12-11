@@ -3081,6 +3081,26 @@ No PDF o total aparece como «Total de exemplares: 6»; no CSV e no XLSX o total
 só as linhas. O CSV é gravado com BOM e quebras CRLF, e o XLSX traz uma planilha chamada
 **Inventário** com esses mesmos valores como texto.
 
+O PDF e o XLSX incluem ainda o recorte de raridades (capítulo 32). No PDF ele vem depois do
+inventário, em três seções: **Raridades - resumo**, **Raridades - por variante** e
+**Raridades - pendentes**. O resumo fecha com a frase «Cada variante é contada uma vez por
+tipo; os totais gerais não somam tipos». No XLSX são três planilhas com o mesmo conteúdo:
+**Raridades**, **Por variante** e **Pendentes**. O CSV não tem esse recorte além das colunas
+de raridade por exemplar.
+
+O CSV traz as colunas `codigo_interno`, `modelo`, `fabricante`, `variante`, `condicao` e as
+quatro de raridade: `raridades`, `raridade_situacao`, `raridade_fonte` e `error_cars`.
+As três primeiras descrevem a variante do exemplar; `error_cars` lista os Error Cars do
+próprio exemplar. Os valores saem vazios quando não há classificação, e a situação sai no
+vocabulário do importador (`confirmada`, `informada`, `pendente`, `contestada`).
+
+Este CSV é também um arquivo de importação: para reimportar, não é preciso renomear nem
+acrescentar coluna. `error_cars` e `variante` são lidas e ignoradas — a variante é resolvida
+pelo modelo, e Error Car continua manual na ficha do exemplar.
+
+O CSV de exemplo em `exemplos/inventario-exemplo.csv` foi capturado antes da decisão D-10 e
+mantém o cabeçalho antigo; um arquivo gerado hoje sai com o cabeçalho acima.
+
 Os três arquivos gerados nesta sessão estão preservados em `exemplos/inventario-exemplo.pdf`,
 `exemplos/inventario-exemplo.csv` e `exemplos/inventario-exemplo.xlsx`.
 
@@ -3091,6 +3111,9 @@ Os três arquivos gerados nesta sessão estão preservados em `exemplos/inventar
 - As colunas são fixas: código interno, modelo, variante, condição e número de fotos.
 - A coluna **Condição** sai com o código interno em maiúsculas (`SEALED`, `LOOSE`, …), não com o
   rótulo em português que a tela mostra.
+- **Raridades:** `raridades` e `error_cars` trazem os códigos dos tipos separados por `;`
+  (`TH`, `STH`, `CHASE`). `raridade_situacao` traz a situação mais forte da variante e
+  `raridade_fonte` traz `título|categoria` da fonte principal, no mesmo formato que o importador lê.
 - A geração ocorre no aparelho, sem internet.
 
 ### Mensagens e situações especiais
@@ -3218,14 +3241,33 @@ Os arquivos usados estão em `exemplos/importacao-com-erros.csv` (entrada) e
   séries, coleções, marcas, veículos reais e locais serão criados.
 - A importação não cria movimentação de localização; a localização informada é o estado
   inicial do exemplar.
-- Condição aceita: lacrado, solto, danificado, restaurado, incompleto.
+- Condição aceita: lacrado, solto, danificado, restaurado, incompleto. O código do domínio
+  (`SEALED`, `LOOSE`, `DAMAGED`, `RESTORED`, `INCOMPLETE`) também é aceito, porque é o que o CSV
+  exportado traz.
+- **Raridades no CSV:** três colunas opcionais — `raridades` (tipos separados por `;`, por nome
+  ou código), `raridade_situacao` (`confirmada`, `informada`, `pendente`, `contestada`; ausente
+  vale `informada`) e `raridade_fonte` (`título|categoria|referência`; categorias: `oficial`,
+  `distribuidor`, `publicacao`, `colecionador`, `usuario`, `outra`).
+- **Confirmar exige fonte:** `raridade_situacao=confirmada` só é aceita com fonte `oficial`,
+  `distribuidor` ou `publicacao` e título preenchido. Sem isso a linha é recusada com `E021` e
+  nenhuma classificação dela é gravada.
+- **Tipo de raridade:** o tipo precisa existir e estar ativo em **Ajustes → Dados da coleção →
+  Tipos de raridade**. Tipo desconhecido dá `E023`; tipo desativado dá `E024`; Error Car
+  (`E025`) não entra por CSV, porque depende de um exemplar e é registrado na ficha dele.
+- **Uma situação por linha:** a situação e a fonte valem para todos os tipos daquela linha.
+  Para situações diferentes por tipo, ajuste depois na ficha da variante.
+- **Reimportar não duplica:** a classificação é única por tipo e variante; a situação só sobe
+  (por exemplo, de informada para confirmada) e a fonte nova é acrescentada.
 - Linhas inválidas não são gravadas; duplicatas são puladas e contadas.
 - A gravação só ocorre após a pré-visualização.
 - Duplicata também entra na contagem de **inválidas**; no exemplo, 1 duplicata dentro 7 inválidas.
 - O relatório de erros é um CSV com as colunas `linha`, `campo`, `codigo`, `mensagem` e
   `valor_informado`, com códigos `E001` (obrigatório vazio), `E002` (número inválido), `E003`
   (data inválida), `E004` (fora do domínio), `E005` (código duplicado), `E007` (hierarquia de
-  localização inválida), `E009` (aquisição sem data) e `E010` (veículo real incompleto).
+  localização inválida), `E009` (aquisição sem data), `E010` (veículo real incompleto) e, para
+  raridades, `E020` (situação desconhecida), `E021` (confirmada sem fonte elegível), `E022`
+  (fonte sem título), `E023` (tipo desconhecido), `E024` (tipo desativado) e `E025` (tipo de
+  Error Car) e `E026` (contestada sem fonte).
 - **Planilha XLSX/XLSM:** o app lê a primeira aba; abas adicionais são ignoradas com aviso.
   Aceita até 10.000 linhas e arquivo compactado de até 20 MB. Um pacote acima desses limites é
   recusado com `E012` e **nada é importado**. Macros de `.xlsm` são ignoradas e nunca executadas.
@@ -3266,6 +3308,7 @@ Os arquivos usados estão em `exemplos/importacao-com-erros.csv` (entrada) e
 
 <!-- help
 tela: settings/data
+cobre: settings/rarity-types
 -->
 
 
@@ -3316,6 +3359,13 @@ Título **Dados da coleção**, texto explicativo, **O que está no aparelho** c
 ### Exemplos
 
 Exportação do exemplo: «Pacote de 478 KB gravado no local escolhido. Guarde-o fora do aparelho.»
+
+### Tipos de raridade
+
+**Ajustes** → **Dados da coleção** → **Tipos de raridade** (`settings/rarity-types`) lista o
+catálogo local de tipos, agrupado por família. O usuário cria tipos próprios, renomeia,
+desativa e exclui apenas tipos sem uso; os 17 tipos predefinidos podem ser desativados, não
+excluídos. Desativar um tipo não apaga as classificações existentes.
 
 ### Regras e validações
 

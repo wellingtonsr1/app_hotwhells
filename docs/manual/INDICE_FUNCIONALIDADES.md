@@ -37,7 +37,7 @@ Cada ligação aponta para a âncora do capítulo no documento principal.
 | 29 | Backup e restauração | `settings/backup` | [29. Backup e restauração](MANUAL_USUARIO_COMPLETO.md#29-backup-e-restauracao) |
 | 30 | Relatórios | `settings/reports` | [30. Relatórios](MANUAL_USUARIO_COMPLETO.md#30-relatorios) |
 | 31 | Importação | `settings/import` | [31. Importação](MANUAL_USUARIO_COMPLETO.md#31-importacao) |
-| 32 | Dados da coleção | `settings/data` | [32. Dados da coleção](MANUAL_USUARIO_COMPLETO.md#32-dados-da-colecao) |
+| 32 | Dados da coleção e Tipos de raridade | `settings/data`, `settings/rarity-types` | [32. Dados da coleção](MANUAL_USUARIO_COMPLETO.md#32-dados-da-colecao) |
 | 33 | Sobre | `settings/about` | [33. Sobre](MANUAL_USUARIO_COMPLETO.md#33-sobre) |
 | 34 | Privacidade | `settings/privacy` | [34. Privacidade](MANUAL_USUARIO_COMPLETO.md#34-privacidade) |
 
