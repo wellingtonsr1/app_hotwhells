@@ -59,10 +59,12 @@ class ModelFormScreenTest {
         }
 
         composeRule.onNodeWithText("Modelo e veículo real").assertIsDisplayed()
-        composeRule.onNodeWithText("Nome do modelo").assertIsDisplayed()
-        composeRule.onNodeWithText("Veículo real").assertIsDisplayed()
-        composeRule.onNodeWithText("Plymouth Road Runner 1970").assertIsDisplayed()
-        composeRule.onNodeWithText("Novo veículo real").assertIsDisplayed()
+        // O cabeçalho agora fica fixo acima da coluna rolável, como em Coleções: os
+        // blocos abaixo da dobra precisam ser trazidos à vista antes da conferência.
+        composeRule.onNodeWithText("Nome do modelo").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Veículo real").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Plymouth Road Runner 1970").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Novo veículo real").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText("Salvar").performScrollTo().performClick()
         assertTrue(saved)

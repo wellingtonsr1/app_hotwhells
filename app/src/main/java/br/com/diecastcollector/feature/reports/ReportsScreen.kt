@@ -33,7 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
-import br.com.diecastcollector.ui.components.BackTopBarAction
+import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.data.importexport.ReportFormat
 import br.com.diecastcollector.data.importexport.ReportWriters
@@ -98,90 +98,88 @@ internal fun ReportsContent(
     modifier: Modifier = Modifier,
 ) {
     // T369: largura de leitura e rolagem próprias em E. Tela empilhada, sem Scaffold:
-    // reserva a barra de status e a de navegação aqui.
-    FormColumn(
-        modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing),
-        scrollable = true,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    // reserva a barra de status e a de navegação aqui; o cabeçalho ocupa a largura toda.
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        SubscreenTopBar(
+            title = stringResource(R.string.reports_title),
+            onBack = onBack,
+            backContentDescription = stringResource(R.string.reports_back),
         ) {
-            BackTopBarAction(
-                onClick = onBack,
-                contentDescription = stringResource(R.string.reports_back),
-            )
-            Text(
-                text = stringResource(R.string.reports_title),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f),
-            )
             HelpTopBarAction()
         }
-
-        Text(
-            text = stringResource(R.string.reports_intro),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-
-        Text(
-            text = stringResource(R.string.reports_format_label),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        FlowChipGroup {
-            ReportFormat.entries.forEach { format ->
-                FilterChip(
-                    selected = format == selectedFormat,
-                    onClick = { onSelectFormat(format) },
-                    label = { Text(formatLabel(format)) },
-                    enabled = !state.busy,
-                )
-            }
-        }
-
-        Button(
-            onClick = onGenerate,
-            enabled = !state.busy,
-            modifier = Modifier.fillMaxWidth(),
+        FormColumn(
+            modifier = Modifier.weight(1f),
+            scrollable = true,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.reports_generate))
-        }
 
-        if (state.busy) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CircularProgressIndicator(modifier = Modifier.padding(4.dp))
-                Text(stringResource(R.string.reports_busy))
-            }
-        }
+            Text(
+                text = stringResource(R.string.reports_intro),
+                style = MaterialTheme.typography.bodyMedium,
+            )
 
-        state.created?.let { result -> CreatedCard(result = result, onDismiss = onDismissMessage) }
-
-        state.failure?.let { detail ->
-            Card {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.reports_error_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.error,
+            Text(
+                text = stringResource(R.string.reports_format_label),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            FlowChipGroup {
+                ReportFormat.entries.forEach { format ->
+                    FilterChip(
+                        selected = format == selectedFormat,
+                        onClick = { onSelectFormat(format) },
+                        label = { Text(formatLabel(format)) },
+                        enabled = !state.busy,
                     )
-                    if (detail.isNotBlank()) {
+                }
+            }
+
+            Button(
+                onClick = onGenerate,
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.reports_generate))
+            }
+
+            if (state.busy) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.padding(4.dp))
+                    Text(stringResource(R.string.reports_busy))
+                }
+            }
+
+            state.created?.let { result -> CreatedCard(result = result, onDismiss = onDismissMessage) }
+
+            state.failure?.let { detail ->
+                Card {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                         Text(
-                            text = detail,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = stringResource(R.string.reports_error_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.error,
                         )
-                    }
-                    TextButton(onClick = onDismissMessage) {
-                        Text(stringResource(R.string.reports_dismiss))
+                        if (detail.isNotBlank()) {
+                            Text(
+                                text = detail,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(onClick = onDismissMessage) {
+                            Text(stringResource(R.string.reports_dismiss))
+                        }
                     }
                 }
             }

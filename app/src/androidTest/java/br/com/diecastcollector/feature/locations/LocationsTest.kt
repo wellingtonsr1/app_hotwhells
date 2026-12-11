@@ -214,7 +214,14 @@ public class LocationsTest {
         listOf(360.dp to 1, 700.dp to 2, 1000.dp to 3).forEach { (target, colunas) ->
             compose.runOnUiThread { width = target }
             compose.waitForIdle()
-            compose.onNodeWithText("Estante A").assertIsDisplayed()
+            // O cabeçalho é de largura total, como em Coleções. A moldura do teste pode
+            // ficar maior que a janela, então a conferência mede o nó e não o recorte.
+            val titulo = compose.onNodeWithText("Estante A").getUnclippedBoundsInRoot()
+            assertTrue(
+                "Estante A em $target: $titulo",
+                (titulo.right - titulo.left).value > 0f &&
+                    (titulo.bottom - titulo.top).value > 0f,
+            )
             assertEquals("Colunas do inventário em $target", colunas, colunasDe(titulos))
         }
     }

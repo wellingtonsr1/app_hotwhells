@@ -53,7 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
-import br.com.diecastcollector.ui.components.BackTopBarAction
+import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.Series
 import br.com.diecastcollector.ui.components.AdaptiveGrid
@@ -175,26 +175,11 @@ internal fun SeriesContent(
                 .padding(padding),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Recuo da seta igual ao de Ajuda e Manual: 4 dp mais os 12 dp do alvo de
-            // 48 dp põem o ícone a 16 dp da borda. O conteúdo abaixo mantém 16 dp.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            SubscreenTopBar(
+                title = stringResource(R.string.series_title),
+                onBack = onBack,
+                backContentDescription = stringResource(R.string.collections_back),
             ) {
-                BackTopBarAction(
-                    onClick = onBack,
-                    contentDescription = stringResource(R.string.collections_back),
-                )
-                Text(
-                    text = stringResource(R.string.series_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    // 4 dp depois do alvo da seta: mesma folga de Ajuda e Manual.
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 4.dp),
-                )
                 HelpTopBarAction()
             }
             Row(

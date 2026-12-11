@@ -36,7 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
-import br.com.diecastcollector.ui.components.BackTopBarAction
+import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.FormColumn
 import br.com.diecastcollector.domain.backup.BackupFailure
@@ -97,154 +97,151 @@ internal fun BackupContent(
     modifier: Modifier = Modifier,
 ) {
     // T362/T369: mesma largura de leitura e rolagem própria das demais telas de ajuste.
-    // Tela empilhada, sem Scaffold: reserva a barra de status e a de navegação aqui.
-    FormColumn(
-        modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing),
-        scrollable = true,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    // Tela empilhada, sem Scaffold: reserva a barra de status e a de navegação aqui; o
+    // cabeçalho ocupa a largura toda, como em Coleções.
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        SubscreenTopBar(
+            title = stringResource(R.string.backup_title),
+            onBack = onBack,
+            backContentDescription = stringResource(R.string.backup_back),
         ) {
-            BackTopBarAction(
-                onClick = onBack,
-                contentDescription = stringResource(R.string.backup_back),
-            )
-            Text(
-                text = stringResource(R.string.backup_title),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f),
-            )
             HelpTopBarAction()
         }
-
-        Text(
-            text = stringResource(R.string.backup_intro),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(
-            text = stringResource(R.string.backup_promise_shared),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Button(
-            onClick = onCreate,
-            enabled = !state.busy,
-            modifier = Modifier.fillMaxWidth(),
+        FormColumn(
+            modifier = Modifier.weight(1f),
+            scrollable = true,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.backup_create))
-        }
-        OutlinedButton(
-            onClick = onPick,
-            enabled = !state.busy,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(R.string.backup_restore))
-        }
-
-        if (state.busy) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CircularProgressIndicator(modifier = Modifier.padding(4.dp))
-                Text(stringResource(R.string.backup_busy))
-            }
-        }
-
-        state.created?.let { summary ->
-            SummaryCard(
-                title = stringResource(R.string.backup_created_title),
-                summary = summary,
-                onDismiss = onDismissMessage,
+            Text(
+                text = stringResource(R.string.backup_intro),
+                style = MaterialTheme.typography.bodyMedium,
             )
-        }
+            Text(
+                text = stringResource(R.string.backup_promise_shared),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
-        if (state.failure != null) {
-            Card {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+            Button(
+                onClick = onCreate,
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.backup_create))
+            }
+            OutlinedButton(
+                onClick = onPick,
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.backup_restore))
+            }
+
+            if (state.busy) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(R.string.backup_error_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    Text(text = stringResource(state.failure.messageRes()))
-                    state.failureDetail?.takeIf { it.isNotBlank() }?.let { detail ->
+                    CircularProgressIndicator(modifier = Modifier.padding(4.dp))
+                    Text(stringResource(R.string.backup_busy))
+                }
+            }
+
+            state.created?.let { summary ->
+                SummaryCard(
+                    title = stringResource(R.string.backup_created_title),
+                    summary = summary,
+                    onDismiss = onDismissMessage,
+                )
+            }
+
+            if (state.failure != null) {
+                Card {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                         Text(
-                            text = detail,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = stringResource(R.string.backup_error_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.error,
                         )
-                    }
-                    TextButton(onClick = onDismissMessage) {
-                        Text(stringResource(R.string.backup_dismiss))
+                        Text(text = stringResource(state.failure.messageRes()))
+                        state.failureDetail?.takeIf { it.isNotBlank() }?.let { detail ->
+                            Text(
+                                text = detail,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(onClick = onDismissMessage) {
+                            Text(stringResource(R.string.backup_dismiss))
+                        }
                     }
                 }
             }
-        }
 
-        state.merged?.let { summary ->
-            Card {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.backup_merged_title),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    CountsText(
-                        exemplars = summary.counts["exemplar"] ?: 0,
-                        photos = summary.imageCount,
-                    )
-                    Text(
-                        text = stringResource(R.string.backup_merged_body),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    Button(
-                        onClick = onRestart,
-                        modifier = Modifier.fillMaxWidth(),
+            state.merged?.let { summary ->
+                Card {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text(stringResource(R.string.backup_restart))
+                        Text(
+                            text = stringResource(R.string.backup_merged_title),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        CountsText(
+                            exemplars = summary.counts["exemplar"] ?: 0,
+                            photos = summary.imageCount,
+                        )
+                        Text(
+                            text = stringResource(R.string.backup_merged_body),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Button(
+                            onClick = onRestart,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.backup_restart))
+                        }
                     }
                 }
             }
-        }
 
-        state.restored?.let { summary ->
-            Card {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.backup_restored_title),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    CountsText(
-                        exemplars = summary.counts["exemplar"] ?: 0,
-                        photos = summary.imageCount,
-                    )
-                    Text(
-                        text = stringResource(R.string.backup_restored_body),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    Button(
-                        onClick = onRestart,
-                        modifier = Modifier.fillMaxWidth(),
+            state.restored?.let { summary ->
+                Card {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text(stringResource(R.string.backup_restart))
+                        Text(
+                            text = stringResource(R.string.backup_restored_title),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        CountsText(
+                            exemplars = summary.counts["exemplar"] ?: 0,
+                            photos = summary.imageCount,
+                        )
+                        Text(
+                            text = stringResource(R.string.backup_restored_body),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Button(
+                            onClick = onRestart,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.backup_restart))
+                        }
                     }
                 }
             }
-        }
     }
 
     state.pending?.let { pending ->
@@ -319,6 +316,7 @@ internal fun BackupContent(
                 }
             },
         )
+        }
     }
 }
 

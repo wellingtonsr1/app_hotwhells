@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.text.KeyboardOptions
@@ -28,7 +30,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
 import br.com.diecastcollector.ui.components.HelpFieldButton
 import br.com.diecastcollector.feature.help.HelpElementIds
-import br.com.diecastcollector.ui.components.BackTopBarAction
+import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.FormColumn
@@ -92,217 +94,214 @@ internal fun ModelFormContent(
     // T334: campos ≤ 720 dp centralizados; autocompletes acompanham a coluna.
     // A tela não passa por `Scaffold`, então ela mesma reserva as barras do sistema: sem
     // isso o título encostava na barra de status e o **Salvar** ficava atrás da barra de
-    // navegação do aparelho.
-    FormColumn(
-        modifier = modifier,
-        scrollable = true,
-        imeInsets = WindowInsets.safeDrawing,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    // navegação do aparelho. O cabeçalho ocupa a largura toda, como em Coleções.
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        SubscreenTopBar(
+            title = stringResource(R.string.model_form_title),
+            onBack = onBack,
+            backContentDescription = stringResource(R.string.model_form_back),
         ) {
-            BackTopBarAction(
-                onClick = onBack,
-                contentDescription = stringResource(R.string.model_form_back),
-            )
-            Text(
-                text = stringResource(R.string.model_form_title),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f),
-            )
             HelpTopBarAction()
         }
+        FormColumn(
+            modifier = Modifier.weight(1f),
+            scrollable = true,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
 
-        if (state.loading) {
-            CircularProgressIndicator()
-            return@FormColumn
-        }
+            if (state.loading) {
+                CircularProgressIndicator()
+                return@FormColumn
+            }
 
-                OutlinedTextField(
-            value = state.modelName,
-            onValueChange = onNameChange,
-            label = { Text(stringResource(R.string.model_form_name)) },
-            singleLine = true,
-            trailingIcon = {
-                HelpFieldButton(
-                    elementId = HelpElementIds.MODEL_FORM_NAME,
-                    label = stringResource(R.string.model_form_name),
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-                OutlinedTextField(
-            value = state.scale,
-            onValueChange = onScaleChange,
-            label = { Text(stringResource(R.string.model_form_scale)) },
-            singleLine = true,
-            trailingIcon = {
-                HelpFieldButton(
-                    elementId = HelpElementIds.MODEL_FORM_SCALE,
-                    label = stringResource(R.string.model_form_scale),
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-                OutlinedTextField(
-            value = state.bodyType,
-            onValueChange = onBodyTypeChange,
-            label = { Text(stringResource(R.string.model_form_body)) },
-            singleLine = true,
-            trailingIcon = {
-                HelpFieldButton(
-                    elementId = HelpElementIds.MODEL_FORM_BODY,
-                    label = stringResource(R.string.model_form_body),
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-                OutlinedTextField(
-            value = state.material,
-            onValueChange = onMaterialChange,
-            label = { Text(stringResource(R.string.model_form_material)) },
-            singleLine = true,
-            trailingIcon = {
-                HelpFieldButton(
-                    elementId = HelpElementIds.MODEL_FORM_MATERIAL,
-                    label = stringResource(R.string.model_form_material),
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-                OutlinedTextField(
-            value = state.countryOfManufacture,
-            onValueChange = onCountryChange,
-            label = { Text(stringResource(R.string.model_form_country)) },
-            singleLine = true,
-            trailingIcon = {
-                HelpFieldButton(
-                    elementId = HelpElementIds.MODEL_FORM_COUNTRY,
-                    label = stringResource(R.string.model_form_country),
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-                OutlinedTextField(
-            value = state.notes,
-            onValueChange = onNotesChange,
-            label = { Text(stringResource(R.string.model_form_notes)) },
-            minLines = 2,
-            trailingIcon = {
-                HelpFieldButton(
-                    elementId = HelpElementIds.MODEL_FORM_NOTES,
-                    label = stringResource(R.string.model_form_notes),
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
+                    OutlinedTextField(
+                value = state.modelName,
+                onValueChange = onNameChange,
+                label = { Text(stringResource(R.string.model_form_name)) },
+                singleLine = true,
+                trailingIcon = {
+                    HelpFieldButton(
+                        elementId = HelpElementIds.MODEL_FORM_NAME,
+                        label = stringResource(R.string.model_form_name),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+                    OutlinedTextField(
+                value = state.scale,
+                onValueChange = onScaleChange,
+                label = { Text(stringResource(R.string.model_form_scale)) },
+                singleLine = true,
+                trailingIcon = {
+                    HelpFieldButton(
+                        elementId = HelpElementIds.MODEL_FORM_SCALE,
+                        label = stringResource(R.string.model_form_scale),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+                    OutlinedTextField(
+                value = state.bodyType,
+                onValueChange = onBodyTypeChange,
+                label = { Text(stringResource(R.string.model_form_body)) },
+                singleLine = true,
+                trailingIcon = {
+                    HelpFieldButton(
+                        elementId = HelpElementIds.MODEL_FORM_BODY,
+                        label = stringResource(R.string.model_form_body),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+                    OutlinedTextField(
+                value = state.material,
+                onValueChange = onMaterialChange,
+                label = { Text(stringResource(R.string.model_form_material)) },
+                singleLine = true,
+                trailingIcon = {
+                    HelpFieldButton(
+                        elementId = HelpElementIds.MODEL_FORM_MATERIAL,
+                        label = stringResource(R.string.model_form_material),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+                    OutlinedTextField(
+                value = state.countryOfManufacture,
+                onValueChange = onCountryChange,
+                label = { Text(stringResource(R.string.model_form_country)) },
+                singleLine = true,
+                trailingIcon = {
+                    HelpFieldButton(
+                        elementId = HelpElementIds.MODEL_FORM_COUNTRY,
+                        label = stringResource(R.string.model_form_country),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+                    OutlinedTextField(
+                value = state.notes,
+                onValueChange = onNotesChange,
+                label = { Text(stringResource(R.string.model_form_notes)) },
+                minLines = 2,
+                trailingIcon = {
+                    HelpFieldButton(
+                        elementId = HelpElementIds.MODEL_FORM_NOTES,
+                        label = stringResource(R.string.model_form_notes),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.model_form_real_vehicle),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                HelpFieldButton(
+                    elementId = HelpElementIds.MODEL_FORM_REAL_VEHICLE,
+                    label = stringResource(R.string.model_form_real_vehicle),
+                )
+            }
             Text(
-                text = stringResource(R.string.model_form_real_vehicle),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
+                text = stringResource(R.string.model_form_real_vehicle_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            HelpFieldButton(
-                elementId = HelpElementIds.MODEL_FORM_REAL_VEHICLE,
-                label = stringResource(R.string.model_form_real_vehicle),
-            )
-        }
-        Text(
-            text = stringResource(R.string.model_form_real_vehicle_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        // Com vários veículos cadastrados a linha crescia para a direita e cortava os
-        // últimos chips em 360 dp; o grupo passa a quebrar linha (T328, FR-313).
-        FlowChipGroup {
-            FilterChip(
-                selected = state.realVehicleId == null,
-                onClick = { onSelectVehicle(null) },
-                label = { Text(stringResource(R.string.model_form_real_vehicle_none)) },
-            )
-            state.realVehicles.forEach { vehicle ->
+            // Com vários veículos cadastrados a linha crescia para a direita e cortava os
+            // últimos chips em 360 dp; o grupo passa a quebrar linha (T328, FR-313).
+            FlowChipGroup {
                 FilterChip(
-                    selected = state.realVehicleId == vehicle.id,
-                    onClick = { onSelectVehicle(vehicle.id) },
-                    label = {
-                        Text(
-                            listOfNotNull(
-                                vehicle.make,
-                                vehicle.model,
-                                vehicle.year?.toString(),
-                            ).joinToString(" "),
-                        )
+                    selected = state.realVehicleId == null,
+                    onClick = { onSelectVehicle(null) },
+                    label = { Text(stringResource(R.string.model_form_real_vehicle_none)) },
+                )
+                state.realVehicles.forEach { vehicle ->
+                    FilterChip(
+                        selected = state.realVehicleId == vehicle.id,
+                        onClick = { onSelectVehicle(vehicle.id) },
+                        label = {
+                            Text(
+                                listOfNotNull(
+                                    vehicle.make,
+                                    vehicle.model,
+                                    vehicle.year?.toString(),
+                                ).joinToString(" "),
+                            )
+                        },
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.model_form_new_vehicle),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            Text(
+                text = stringResource(R.string.model_form_new_vehicle_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+                value = state.vehicleMake,
+                onValueChange = onVehicleMakeChange,
+                label = { Text(stringResource(R.string.model_form_make)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = state.vehicleModel,
+                onValueChange = onVehicleModelChange,
+                label = { Text(stringResource(R.string.model_form_vehicle_model)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = state.vehicleYear,
+                    onValueChange = onVehicleYearChange,
+                    label = { Text(stringResource(R.string.model_form_vehicle_year)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedTextField(
+                    value = state.vehicleCountry,
+                    onValueChange = onVehicleCountryChange,
+                    label = { Text(stringResource(R.string.model_form_vehicle_country)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            state.error?.let { error ->
+                Text(
+                    text = stringResource(error.messageRes()),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+
+            Button(
+                onClick = onSave,
+                enabled = !state.saving,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    if (state.saving) {
+                        stringResource(R.string.model_form_saving)
+                    } else {
+                        stringResource(R.string.model_form_save)
                     },
                 )
             }
-        }
-
-        Text(
-            text = stringResource(R.string.model_form_new_vehicle),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        Text(
-            text = stringResource(R.string.model_form_new_vehicle_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        OutlinedTextField(
-            value = state.vehicleMake,
-            onValueChange = onVehicleMakeChange,
-            label = { Text(stringResource(R.string.model_form_make)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = state.vehicleModel,
-            onValueChange = onVehicleModelChange,
-            label = { Text(stringResource(R.string.model_form_vehicle_model)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = state.vehicleYear,
-                onValueChange = onVehicleYearChange,
-                label = { Text(stringResource(R.string.model_form_vehicle_year)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedTextField(
-                value = state.vehicleCountry,
-                onValueChange = onVehicleCountryChange,
-                label = { Text(stringResource(R.string.model_form_vehicle_country)) },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-        }
-
-        state.error?.let { error ->
-            Text(
-                text = stringResource(error.messageRes()),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-
-        Button(
-            onClick = onSave,
-            enabled = !state.saving,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(
-                if (state.saving) {
-                    stringResource(R.string.model_form_saving)
-                } else {
-                    stringResource(R.string.model_form_save)
-                },
-            )
         }
     }
 }

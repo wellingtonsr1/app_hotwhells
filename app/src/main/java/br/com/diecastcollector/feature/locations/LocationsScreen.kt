@@ -51,7 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
-import br.com.diecastcollector.ui.components.BackTopBarAction
+import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.LocationArchivePolicy
 import br.com.diecastcollector.domain.model.LocationType
@@ -150,26 +150,11 @@ internal fun LocationsContent(
                     modifier = Modifier.padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
                 )
             } else {
-                // Mesmo recuo de Coleções e Séries: 4 dp mais os 12 dp do alvo de 48 dp põem a
-                // seta a 16 dp da borda; o topo de 8 dp alinha o cabeçalho às demais telas.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                SubscreenTopBar(
+                    title = stringResource(R.string.locations_title),
+                    onBack = onBack,
+                    backContentDescription = stringResource(R.string.locations_back),
                 ) {
-                    BackTopBarAction(
-                        onClick = onBack,
-                        contentDescription = stringResource(R.string.locations_back),
-                    )
-                    Text(
-                        text = stringResource(R.string.locations_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        // 4 dp depois do alvo da seta: mesma folga de Coleções e Séries.
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 4.dp),
-                    )
                     IconButton(
                         onClick = { searchOpen = true },
                         // 48 dp explícitos: alvo mínimo de toque, como na lupa do Catálogo.

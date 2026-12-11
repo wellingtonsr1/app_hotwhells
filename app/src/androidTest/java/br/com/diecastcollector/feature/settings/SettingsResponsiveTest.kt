@@ -40,7 +40,8 @@ class SettingsResponsiveTest {
 
     @Test
     fun ajustesRespeitaLarguraDeLeitura() {
-        assertWidths(title = "Ajustes") {
+        // Ajustes é a tela-raiz, com título centralizado: não usa o cabeçalho «← Texto».
+        assertWidths(title = "Ajustes", headerLeftAligned = false) {
             SettingsScreen(onAbout = {}, onPrivacy = {})
         }
     }
@@ -199,7 +200,11 @@ class SettingsResponsiveTest {
         composeRule.onNodeWithText("Criar backup").assertExists()
     }
 
-    private fun assertWidths(title: String, content: @Composable () -> Unit) {
+    private fun assertWidths(
+        title: String,
+        headerLeftAligned: Boolean = true,
+        content: @Composable () -> Unit,
+    ) {
         val width = mutableStateOf(360.dp)
         composeRule.setContent {
             DiecastTheme {
@@ -216,11 +221,23 @@ class SettingsResponsiveTest {
             val frame = composeRule.onNodeWithTag(WindowSizeFrameTags.FRAME)
                 .getUnclippedBoundsInRoot()
             val bounds = composeRule.onNodeWithText(title).getUnclippedBoundsInRoot()
-            val column = minOf(target.value, 720f)
-            val left = (target.value - column) / 2f + frame.left.value
+            if (!headerLeftAligned) {
+                val column = minOf(target.value, 720f)
+                val left = (target.value - column) / 2f + frame.left.value
+                assertTrue(
+                    "$title em $target: ${bounds.left}..${bounds.right}, coluna $left..${left + column}",
+                    bounds.left.value >= left - 1f && bounds.right.value <= left + column + 1f,
+                )
+                return@forEach
+            }
+            // O cabeçalho é de largura total, como em Coleções: a seta fica a 16 dp da borda e
+            // o título começa depois do alvo de 48 dp mais 4 dp de folga. O corpo continua na
+            // coluna de 720 dp, conferida pelos testes de `FormColumn`.
+            val left = frame.left.value + 56f
             assertTrue(
-                "$title em $target: ${bounds.left}..${bounds.right}, coluna $left..${left + column}",
-                bounds.left.value >= left - 1f && bounds.right.value <= left + column + 1f,
+                "$title em $target: ${bounds.left}..${bounds.right}, início esperado $left",
+                bounds.left.value >= left - 8f && bounds.left.value <= left + 8f &&
+                    bounds.right.value <= frame.left.value + target.value - 16f + 1f,
             )
         }
     }

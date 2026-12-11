@@ -37,7 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
-import br.com.diecastcollector.ui.components.BackTopBarAction
+import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.Exemplar
 import br.com.diecastcollector.domain.model.Negotiation
@@ -77,73 +77,70 @@ public fun NegotiationScreen(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
-        // T337: valores longos não espremem o rótulo e o formulário mantém leitura.
-        FormColumn(
-            modifier = Modifier.padding(padding),
-            scrollable = true,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            SubscreenTopBar(
+                title = stringResource(R.string.negotiation_title),
+                onBack = onBack,
+                backContentDescription = stringResource(R.string.duplicates_back),
             ) {
-                BackTopBarAction(
-                    onClick = onBack,
-                    contentDescription = stringResource(R.string.duplicates_back),
-                )
-                Text(
-                    text = stringResource(R.string.negotiation_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f).padding(top = 12.dp, bottom = 4.dp),
-                )
                 HelpTopBarAction()
             }
+            // T337: valores longos não espremem o rótulo e o formulário mantém leitura.
+            FormColumn(
+                modifier = Modifier.weight(1f),
+                scrollable = true,
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
 
-            Text(
-                text = listOfNotNull(
-                    state.internalCode ?: stringResource(R.string.negotiation_exemplar_unknown),
-                    state.title.takeIf { it.isNotBlank() },
-                ).joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            when {
-                state.loading -> Text(
-                    text = stringResource(R.string.negotiation_loading),
+                Text(
+                    text = listOfNotNull(
+                        state.internalCode ?: stringResource(R.string.negotiation_exemplar_unknown),
+                        state.title.takeIf { it.isNotBlank() },
+                    ).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                else -> {
-                    val active = state.active
-                    if (active == null) {
-                        OpenNegotiationForm(
-                            state = state,
-                            onTypeChange = viewModel::onTypeChange,
-                            onCounterpartyChange = viewModel::onCounterpartyChange,
-                            onChannelChange = viewModel::onChannelChange,
-                            onAmountChange = viewModel::onAmountChange,
-                            onNotesChange = viewModel::onNotesChange,
-                            onReserveChange = viewModel::onReserveChange,
-                            onOpen = viewModel::onOpen,
-                        )
-                    } else {
-                        ActiveNegotiationCard(
-                            negotiation = active,
-                            state = state,
-                            onCloseSale = viewModel::onCloseSale,
-                            onCloseTrade = viewModel::onCloseTrade,
-                            onCancel = viewModel::onCancel,
-                        )
+
+                when {
+                    state.loading -> Text(
+                        text = stringResource(R.string.negotiation_loading),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    else -> {
+                        val active = state.active
+                        if (active == null) {
+                            OpenNegotiationForm(
+                                state = state,
+                                onTypeChange = viewModel::onTypeChange,
+                                onCounterpartyChange = viewModel::onCounterpartyChange,
+                                onChannelChange = viewModel::onChannelChange,
+                                onAmountChange = viewModel::onAmountChange,
+                                onNotesChange = viewModel::onNotesChange,
+                                onReserveChange = viewModel::onReserveChange,
+                                onOpen = viewModel::onOpen,
+                            )
+                        } else {
+                            ActiveNegotiationCard(
+                                negotiation = active,
+                                state = state,
+                                onCloseSale = viewModel::onCloseSale,
+                                onCloseTrade = viewModel::onCloseTrade,
+                                onCancel = viewModel::onCancel,
+                            )
+                        }
                     }
                 }
-            }
 
-            NegotiationHistoryScreen(
+                            NegotiationHistoryScreen(
                 negotiations = state.negotiations,
                 events = state.events,
             )
+            }
         }
     }
 }

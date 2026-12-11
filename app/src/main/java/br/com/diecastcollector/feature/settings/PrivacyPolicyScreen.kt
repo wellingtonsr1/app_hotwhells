@@ -17,10 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import br.com.diecastcollector.R
-import br.com.diecastcollector.ui.components.BackTopBarAction
+import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.Row
 import br.com.diecastcollector.ui.components.FormColumn
 
 /**
@@ -35,32 +33,34 @@ public fun PrivacyPolicyScreen(
     modifier: Modifier = Modifier,
 ) {
     // T369: a política mantém linha de leitura em E (FR-311). Tela empilhada, sem
-    // Scaffold: reserva a barra de status e a de navegação aqui.
-    FormColumn(
-        modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing),
-        scrollable = true,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    // Scaffold: reserva a barra de status e a de navegação aqui; o cabeçalho ocupa a
+    // largura toda, como em Coleções.
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BackTopBarAction(
-                onClick = onBack,
-                contentDescription = stringResource(R.string.privacy_back),
-            )
-            Text(
-                text = stringResource(R.string.privacy_title),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f),
-            )
+        SubscreenTopBar(
+            title = stringResource(R.string.privacy_title),
+            onBack = onBack,
+            backContentDescription = stringResource(R.string.privacy_back),
+        ) {
             HelpTopBarAction()
         }
-        Text(
-            text = stringResource(R.string.privacy_body),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(
-            text = stringResource(R.string.backup_promise_shared),
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        FormColumn(
+            modifier = Modifier.weight(1f),
+            scrollable = true,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.privacy_body),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                text = stringResource(R.string.backup_promise_shared),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
     }
 }
