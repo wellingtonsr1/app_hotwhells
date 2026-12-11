@@ -304,7 +304,17 @@ public class FileBackupService @Inject constructor(
         val tally = MergeTally()
         val mappings = HashMap<String, MutableMap<String, String?>>()
 
-        MERGE_ORDER.forEach { table ->
+        // Pacote antigo pode não ter as tabelas novas (spec 021): mescla só o que existe.
+        val backupTables = backupDb.rawQuery(
+            "SELECT name FROM sqlite_master WHERE type = 'table'",
+            null,
+        ).use { cursor ->
+            buildSet {
+                while (cursor.moveToNext()) add(cursor.getString(0))
+            }
+        }
+
+        MERGE_ORDER.filter { it in backupTables }.forEach { table ->
             val mapping = mappings.getOrPut(table) { HashMap() }
             val keys = PRIMARY_KEYS.getValue(table)
             var pending = readBackupRows(backupDb, table)
@@ -824,7 +834,18 @@ public class FileBackupService @Inject constructor(
                     "O banco do backup tem $brokenFks vínculo(s) quebrado(s).",
                 )
             }
-            TABLES.forEach { table ->
+            // Pacote de uma versão anterior não tem as tabelas que o schema atual
+            // ganhou. Só as tabelas que existem no banco do pacote entram na conferência;
+            // a migração do Room cria e popula as demais ao abrir o banco restaurado.
+            val existingTables = db.rawQuery(
+                "SELECT name FROM sqlite_master WHERE type = 'table'",
+                null,
+            ).use { cursor ->
+                buildSet {
+                    while (cursor.moveToNext()) add(cursor.getString(0))
+                }
+            }
+            TABLES.filter { it in existingTables }.forEach { table ->
                 val expected = declaredCounts[table]
                     ?: throw BackupException(
                         BackupFailure.COUNT_MISMATCH,

@@ -1,6 +1,7 @@
 package br.com.diecastcollector.data.storage
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import br.com.diecastcollector.data.db.AppDatabase
@@ -16,6 +17,7 @@ import br.com.diecastcollector.domain.backup.BackupFailure
 import br.com.diecastcollector.domain.backup.RestoreMode
 import com.google.common.truth.Truth.assertThat
 import java.io.File
+import java.security.MessageDigest
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -173,6 +175,59 @@ public class BackupServiceTest {
         val failure = runCatching { service.inspect(newer) }.exceptionOrNull()
 
         assertThat((failure as BackupException).failure).isEqualTo(BackupFailure.NEWER_SCHEMA)
+    }
+
+    /**
+     * Pacote criado antes das raridades (schema 4): não traz as cinco tabelas novas nem as
+     * contagens delas no manifesto. A conferência só olha as tabelas que o pacote tem, e a
+     * migração do Room cria as demais ao abrir o banco restaurado.
+     */
+    @Test
+    public fun pacoteAnteriorSemAsTabelasDeRaridadeEAceito() = runBlocking {
+        val packageFile = createPackage()
+
+        val oldDbFile = temp.newFile("antigo.db")
+        oldDbFile.writeBytes(readEntry(packageFile, "data/diecast.db"))
+        SQLiteDatabase.openDatabase(oldDbFile.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL("PRAGMA foreign_keys=OFF")
+            RARITY_TABLES.forEach { table ->
+                db.execSQL("DROP TABLE IF EXISTS \"$table\"")
+            }
+            db.version = 4
+        }
+        val oldDb = oldDbFile.readBytes()
+
+        val withOldDb = temp.newFile("banco-antigo.zip")
+        rewrite(packageFile, withOldDb) { name, bytes ->
+            if (name == "data/diecast.db") oldDb else bytes
+        }
+        val old = temp.newFile("antigo.zip")
+        rewrite(withOldDb, old) { name, bytes ->
+            if (name != "manifest.json") {
+                bytes
+            } else {
+                val manifest = JSONObject(bytes.toString(Charsets.UTF_8)).put("schema_version", 4)
+                val counts = manifest.getJSONObject("counts")
+                RARITY_TABLES.forEach { counts.remove(it) }
+                val files = manifest.getJSONArray("files")
+                for (index in 0 until files.length()) {
+                    val item = files.getJSONObject(index)
+                    if (item.getString("path") == "data/diecast.db") {
+                        item.put("bytes", oldDb.size.toLong())
+                        item.put("sha256", sha256Of(oldDb))
+                    }
+                }
+                manifest.toString().toByteArray()
+            }
+        }
+
+        val validated = service.inspect(old)
+        assertThat(validated.summary.schemaVersion).isEqualTo(4)
+        assertThat(validated.summary.counts).doesNotContainKey("rarity_type")
+
+        // Mesclar um pacote antigo não pode falhar por falta das tabelas novas.
+        service.restore(old, RestoreMode.MERGE)
+        assertThat(database.exemplarDao().countAll()).isEqualTo(1)
     }
 
     @Test
@@ -481,6 +536,10 @@ public class BackupServiceTest {
         return names
     }
 
+    private fun sha256Of(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it) }
+
     private fun readEntry(packageFile: File, name: String): ByteArray {
         ZipInputStream(packageFile.inputStream()).use { zip ->
             while (true) {
@@ -514,6 +573,14 @@ public class BackupServiceTest {
         directory.listFiles()?.any { it.name.startsWith("images.pre-restore-") } == true
 
     private companion object {
+        val RARITY_TABLES = listOf(
+            "rarity_classification_photo",
+            "rarity_source",
+            "rarity_classification",
+            "rarity_type_manufacturer",
+            "rarity_type",
+        )
+
         const val DB_NAME = "backup-service-test.db"
         val ORIGINAL_IMAGE = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
         val NEW_IMAGE = byteArrayOf(9, 9, 9, 9)
