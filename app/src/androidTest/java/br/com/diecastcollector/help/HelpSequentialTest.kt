@@ -118,7 +118,7 @@ class HelpSequentialTest {
     private fun openHelpHub() {
         composeRule.onNodeWithText("Ajustes").performClick()
         waitForText("Ajuda e Manual")
-        composeRule.onNodeWithText("Ajuda e Manual").performClick()
+        composeRule.onNodeWithText("Ajuda e Manual").performScrollTo().performClick()
         waitForText("Manual completo")
     }
 

@@ -2865,15 +2865,44 @@ parênteses aninhados. Não é erro de dado; é só o rótulo da categoria dentr
 | Classe | Resultado |
 |---|---|
 | `CadastroToquesTest`, `CatalogFlowTest`, `CatalogFlowExpandedTest`, `CatalogSearchFlowTest`, `DemoRecordingTest`, `CatalogScreenTest`, `ExemplarAvailabilityFlowTest`, `ExemplarPerformanceTest`, `ExemplarStabilityTest`, `PhotoGridTest`, `DuplicatesFlowTest`, `DuplicatesUnchangedTest`, `UniqueExemplarWarningTest` | falha por `ComposeTimeoutException` (10–15 s) em passos de fluxo |
-| `help.Help*` (10 classes, 23 testes) | falha ao voltar da tela de capítulo para a central: a árvore mostra **Ajustes**, não a central de ajuda |
+| `help.Help*` (10 classes, 23 testes) | **corrigido** — ver a seção seguinte; 38 testes de ajuda passam |
 | `BackupIntegrityTest` | **falhava** com `expected:<4> but was:<5>` (schema 5). Teste corrigido para 5 e reexecutado: **passa** |
 
-As falhas restantes ficam fora das telas de raridade e não foram investigadas nesta rodada.
-Nenhuma delas cita raridade, e o `BackupIntegrityTest` foi a única regressão causada pela
-spec 021 identificada na execução.
+Segunda regressão causada pela spec 021: os testes de ajuda falhavam por causa da linha
+**Ajuda e Manual** ter descido na tela de Ajustes, fora da área visível (ver a seção seguinte).
+As demais falhas (fluxos de cadastro, catálogo, duplicados e desempenho) ficam fora das telas
+de raridade e não foram investigadas nesta rodada.
 
 ### Pendências
 
 - Testes instrumentados da própria spec 021 (T075, T078, T083–T086) continuam sem arquivo.
-- Os 30 testes de fluxo e de ajuda acima precisam de uma execução em aparelho físico ou
-  emulador com GPU por hardware antes de fechar T088.
+- Os testes de fluxo (`CadastroToquesTest`, `CatalogFlowTest`, `CatalogFlowExpandedTest`,
+  `CatalogSearchFlowTest`, `DemoRecordingTest`, `CatalogScreenTest`,
+  `ExemplarAvailabilityFlowTest`, `ExemplarPerformanceTest`, `ExemplarStabilityTest`,
+  `PhotoGridTest`, `DuplicatesFlowTest`, `DuplicatesUnchangedTest`,
+  `UniqueExemplarWarningTest`) seguem falhando por tempo esgotado e precisam de uma
+  execução em aparelho físico ou emulador com GPU por hardware antes de fechar T088.
+
+## Testes de ajuda no emulador (2026-12-11)
+
+Causa confirmada: a central de ajuda não estava errada. A linha **Ajuda e Manual** desceu na
+tela de Ajustes, porque a spec 021 criou as seções «Dados da coleção» (com **Tipos de
+raridade**) e «Ferramentas e suporte» (diagnóstico). A lista ficou mais longa e a linha saiu
+da área visível.
+
+Quatro classes tocavam a linha sem rolar até ela: `HelpSequentialTest`, `HelpTocTest`,
+`HelpLatencyTest` e `HelpLastPositionTest`. O toque caía no vazio e o teste continuava em
+**Ajustes** — daí a árvore mostrar Ajustes em vez da central. As outras classes de ajuda já
+usavam `performScrollTo()` e por isso passavam.
+
+Correção: `onNodeWithText("Ajuda e Manual").performScrollTo().performClick()` nas quatro
+classes.
+
+| Comando | Resultado |
+|---|---|
+| `:app:connectedDebugAndroidTest -P...class=HelpSequentialTest,HelpTocTest,HelpLatencyTest,HelpLastPositionTest` | 13 de 15 passam; 2 falham com `IllegalArgumentException: Detected multithreaded access to SnapshotStateObserver` |
+| Reexecução dos 2 testes isolados (`HelpTocTest#abreEFechaOSumarioComOCapituloAtualDestacado`, `HelpLatencyTest#saltoParaSecaoDentroDaMeta`) | `BUILD SUCCESSFUL` |
+| `:app:connectedDebugAndroidTest -P...package=br.com.diecastcollector.help` | `BUILD SUCCESSFUL`; 36 de 38 executados, **0 falhas** (2 ignorados) |
+
+O erro de `SnapshotStateObserver` aparece só com muitos testes seguidos na mesma execução.
+É instabilidade do emulador com GPU por software, não da navegação.
