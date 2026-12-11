@@ -1743,7 +1743,7 @@ Título com o nome da coleção, percentual à direita, **Voltar**, **Editar**, 
 | **Buscar…** | campo | folha | procura variante/modelo | lista |
 | **Fechar** | botão | folha | fecha sem adicionar | — |
 | **Não colecionável** / **Colecionável** | botão | item | alterna se o item conta | recálculo |
-| **Remover** | botão | item | remove o item da coleção | recálculo |
+| **Remover** | botão | item | pede confirmação para remover o item | diálogo; se confirmar, recálculo |
 
 ### Como utilizar
 
@@ -1763,6 +1763,7 @@ estão na estante.».
 - O item só conta como atendido se existir exemplar possuído da variante (ou de alguma
   variante do modelo).
 - Arquivar não apaga itens nem variantes.
+- Remover tira o item só desta coleção: os exemplares continuam no acervo.
 
 ### Mensagens e situações especiais
 
@@ -1773,6 +1774,7 @@ estão na estante.».
 | «Nenhum item ainda. Toque em + Item…» | coleção vazia | adicione item |
 | «Item adicionado à coleção.» | após adicionar | — |
 | «Arquivar coleção?» | ação de arquivar | confirme |
+| «Remover este item da coleção?» | ação de remover | confirme em **Remover** |
 
 ### Dicas
 

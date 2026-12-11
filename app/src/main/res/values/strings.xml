@@ -425,6 +425,8 @@
     <string name="collection_detail_mark_non_collectible">Não colecionável</string>
     <string name="collection_detail_unmark_non_collectible">Colecionável</string>
     <string name="collection_detail_remove">Remover</string>
+    <string name="collection_detail_remove_title">Remover este item da coleção?</string>
+    <string name="collection_detail_remove_message">Ele sai desta coleção e do progresso. Os exemplares continuam no acervo — nada é apagado.</string>
     <string name="collection_detail_not_found">Coleção não encontrada. Ela pode ter sido arquivada.</string>
     <string name="collection_item_picker_title">Adicionar item</string>
     <string name="collection_item_picker_variant">Variante</string>
@@ -881,6 +883,12 @@
     <string name="wishlist_acquired">Desejo convertido em exemplar e aquisição.</string>
     <string name="wishlist_acquired_without_exemplar">Desejo marcado como adquirido. Ele não aponta para uma variante, então nenhum exemplar foi criado.</string>
     <string name="wishlist_dismissed">Desejo removido da lista em aberto.</string>
+    <string name="wishlist_buy_confirm_title">Marcar como comprado?</string>
+    <string name="wishlist_buy_confirm_message">Você confirma que adquiriu este item? O desejo será marcado como comprado e deixará de aparecer na lista de desejos ativos.</string>
+    <string name="wishlist_buy_confirm_action">Confirmar compra</string>
+    <string name="wishlist_dismiss_confirm_title">Desistir deste desejo?</string>
+    <string name="wishlist_dismiss_confirm_message">Você confirma que não deseja mais este item? O desejo será marcado como desistido e deixará de aparecer na lista de desejos ativos.</string>
+    <string name="wishlist_dismiss_confirm_action">Confirmar desistência</string>
     <string name="wishlist_error_save">Não foi possível salvar o desejo.</string>
     <string name="wishlist_error_photo">Não foi possível salvar a foto do desejo.</string>
     <string name="exemplar_acquisition_saved">Aquisição salva.</string>

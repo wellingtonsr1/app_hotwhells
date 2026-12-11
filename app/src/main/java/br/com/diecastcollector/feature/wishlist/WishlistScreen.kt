@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -115,6 +116,10 @@ internal fun WishlistContent(
     // lupa troca o cabeçalho pelo campo inline, sem empilhar as duas linhas.
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    // A ação só é executada depois da confirmação. Guardar o id, e não a entrada, evita
+    // manter um objeto mutável na composição e permite achar o desejo atual na lista.
+    var confirmBuyId by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmDismissId by rememberSaveable { mutableStateOf<String?>(null) }
     val visibleItems = remember(state.items, query) {
         if (query.isBlank()) {
             state.items
@@ -208,8 +213,8 @@ internal fun WishlistContent(
                             entry = entry,
                             working = state.workingId == entry.item.id,
                             onEdit = { onEdit(entry.item.id) },
-                            onBuy = { onBuy(entry) },
-                            onDismiss = { onDismiss(entry.item.id) },
+                            onBuy = { confirmBuyId = entry.item.id },
+                            onDismiss = { confirmDismissId = entry.item.id },
                         )
                     }
                 }
@@ -226,6 +231,55 @@ internal fun WishlistContent(
         ) {
             Text(stringResource(R.string.wishlist_add))
         }
+    }
+
+    val buyEntry = confirmBuyId?.let { id -> state.items.firstOrNull { it.item.id == id } }
+    if (buyEntry != null) {
+        AlertDialog(
+            onDismissRequest = { confirmBuyId = null },
+            title = { Text(stringResource(R.string.wishlist_buy_confirm_title)) },
+            text = { Text(stringResource(R.string.wishlist_buy_confirm_message)) },
+            confirmButton = {
+                TextButton(
+                    // Fecha antes de chamar: um segundo toque não encontra mais o diálogo.
+                    onClick = {
+                        confirmBuyId = null
+                        onBuy(buyEntry)
+                    },
+                ) {
+                    Text(stringResource(R.string.wishlist_buy_confirm_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmBuyId = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
+    }
+
+    if (confirmDismissId != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDismissId = null },
+            title = { Text(stringResource(R.string.wishlist_dismiss_confirm_title)) },
+            text = { Text(stringResource(R.string.wishlist_dismiss_confirm_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val id = confirmDismissId
+                        confirmDismissId = null
+                        if (id != null) onDismiss(id)
+                    },
+                ) {
+                    Text(stringResource(R.string.wishlist_dismiss_confirm_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDismissId = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
     }
 }
 

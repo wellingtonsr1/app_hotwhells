@@ -1,9 +1,11 @@
 package br.com.diecastcollector.feature.wishlist
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -16,6 +18,7 @@ import br.com.diecastcollector.domain.repository.WishlistEntry
 import br.com.diecastcollector.testing.WindowSizeFrame
 import br.com.diecastcollector.testing.WindowSizeFrameTags
 import br.com.diecastcollector.ui.theme.DiecastTheme
+import br.com.diecastcollector.ui.theme.ThemeMode
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -68,8 +71,180 @@ public class WishlistScreenTest {
         // Em 360 dp as três ações não cabem inteiras e viram menu (T342, FR-309).
         composeRule.onNodeWithContentDescription("Mais ações").performClick()
         composeRule.onNodeWithText("Abrir link").assertIsDisplayed()
+        // "Comprei" só abre a confirmação; nada é executado aqui.
         composeRule.onNodeWithText("Comprei").performClick()
-        assertEquals("w1", bought?.item?.id)
+        assertEquals(null, bought)
+    }
+
+    @Test
+    public fun compreiAbreDialogoDeConfirmacao() {
+        setBuyContent {}
+
+        composeRule.onNodeWithContentDescription("Mais ações").performClick()
+        composeRule.onNodeWithText("Comprei").performClick()
+
+        composeRule.onNodeWithText("Marcar como comprado?").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Marcar como comprado?").assertCountEquals(1)
+        composeRule.onNodeWithText("Cancelar").assertIsDisplayed()
+        composeRule.onNodeWithText("Confirmar compra").assertIsDisplayed()
+    }
+
+    @Test
+    public fun abrirDialogoDeCompraNaoAlteraODesejo() {
+        var bought: WishlistEntry? = null
+        setBuyContent { bought = it }
+
+        composeRule.onNodeWithContentDescription("Mais ações").performClick()
+        composeRule.onNodeWithText("Comprei").performClick()
+
+        composeRule.onNodeWithText("Marcar como comprado?").assertIsDisplayed()
+        assertEquals(null, bought)
+        composeRule.onNodeWithText("Em aberto").assertIsDisplayed()
+    }
+
+    @Test
+    public fun cancelarCompraNaoAlteraNenhumDado() {
+        var bought: WishlistEntry? = null
+        setBuyContent { bought = it }
+
+        composeRule.onNodeWithContentDescription("Mais ações").performClick()
+        composeRule.onNodeWithText("Comprei").performClick()
+        composeRule.onNodeWithText("Cancelar").performClick()
+
+        composeRule.onNodeWithText("Marcar como comprado?").assertDoesNotExist()
+        assertEquals(null, bought)
+        composeRule.onNodeWithText("Em aberto").assertIsDisplayed()
+    }
+
+    @Test
+    public fun confirmarCompraExecutaAOperacaoExistenteUmaUnicaVez() {
+        val compras = mutableListOf<WishlistEntry>()
+        setBuyContent { compras.add(it) }
+
+        composeRule.onNodeWithContentDescription("Mais ações").performClick()
+        composeRule.onNodeWithText("Comprei").performClick()
+        composeRule.onNodeWithText("Confirmar compra").performClick()
+
+        composeRule.onNodeWithText("Marcar como comprado?").assertDoesNotExist()
+        assertEquals(listOf("w1"), compras.map { it.item.id })
+    }
+
+    @Test
+    public fun desistirAbreDialogoDeConfirmacao() {
+        setDismissContent {}
+
+        composeRule.onNodeWithContentDescription("Mais ações").performClick()
+        composeRule.onNodeWithText("Desistir").performClick()
+
+        composeRule.onNodeWithText("Desistir deste desejo?").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Desistir deste desejo?").assertCountEquals(1)
+        composeRule.onNodeWithText("Cancelar").assertIsDisplayed()
+        composeRule.onNodeWithText("Confirmar desistência").assertIsDisplayed()
+    }
+
+    @Test
+    public fun abrirDialogoDeDesistenciaNaoAlteraODesejo() {
+        var desistidos = 0
+        setDismissContent { desistidos++ }
+
+        composeRule.onNodeWithContentDescription("Mais ações").performClick()
+        composeRule.onNodeWithText("Desistir").performClick()
+
+        composeRule.onNodeWithText("Desistir deste desejo?").assertIsDisplayed()
+        assertEquals(0, desistidos)
+        composeRule.onNodeWithText("Em aberto").assertIsDisplayed()
+    }
+
+    @Test
+    public fun cancelarDesistenciaNaoAlteraNenhumDado() {
+        var desistidos = 0
+        setDismissContent { desistidos++ }
+
+        composeRule.onNodeWithContentDescription("Mais ações").performClick()
+        composeRule.onNodeWithText("Desistir").performClick()
+        composeRule.onNodeWithText("Cancelar").performClick()
+
+        composeRule.onNodeWithText("Desistir deste desejo?").assertDoesNotExist()
+        assertEquals(0, desistidos)
+        composeRule.onNodeWithText("Em aberto").assertIsDisplayed()
+    }
+
+    @Test
+    public fun confirmarDesistenciaExecutaAOperacaoExistenteUmaUnicaVez() {
+        val desistidos = mutableListOf<String>()
+        setDismissContent { desistidos.add(it) }
+
+        composeRule.onNodeWithContentDescription("Mais ações").performClick()
+        composeRule.onNodeWithText("Desistir").performClick()
+        composeRule.onNodeWithText("Confirmar desistência").performClick()
+
+        composeRule.onNodeWithText("Desistir deste desejo?").assertDoesNotExist()
+        assertEquals(listOf("w1"), desistidos)
+    }
+
+    /**
+     * O diálogo segue o mesmo conteúdo no tema escuro e em 360 dp com fonte 200%, sem
+     * cortar os textos nem as ações.
+     */
+    @Test
+    public fun dialogoDeCompraPermaneceLegivelNoTemaEscuroComFonteDobrada() {
+        setBuyContent(darkTheme = true, fontScale = 2f) {}
+
+        composeRule.onNodeWithContentDescription("Mais ações").performClick()
+        composeRule.onNodeWithText("Comprei").performClick()
+
+        composeRule.onNodeWithText("Marcar como comprado?").assertIsDisplayed()
+        val botao = composeRule.onNodeWithText("Confirmar compra").getUnclippedBoundsInRoot()
+        assertTrue("Ação saiu da tela: ${botao.right}", botao.right.value <= 360f)
+    }
+
+    private fun openEntry(): WishlistEntry = WishlistEntry(
+        item = WishlistItem(
+            id = "w1",
+            priority = 2,
+            variantId = "variant1",
+            // Com o link, as três ações não cabem em 360 dp e viram o menu «Mais ações».
+            referenceUrl = "https://exemplo.com/anuncio",
+            createdAt = Instant.EPOCH,
+            updatedAt = Instant.EPOCH,
+        ),
+        title = "Mattel · Twin Mill",
+    )
+
+    private fun setBuyContent(
+        darkTheme: Boolean = false,
+        fontScale: Float = 1f,
+        onBuy: (WishlistEntry) -> Unit,
+    ) {
+        composeRule.setContent {
+            DiecastTheme(mode = if (darkTheme) ThemeMode.DARK else ThemeMode.LIGHT) {
+                WindowSizeFrame(width = 360.dp, fontScale = fontScale) {
+                    WishlistContent(
+                        state = WishlistUiState(items = listOf(openEntry()), loading = false),
+                        onAdd = {},
+                        onEdit = {},
+                        onBuy = onBuy,
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+    }
+
+    private fun setDismissContent(onDismiss: (String) -> Unit) {
+        composeRule.setContent {
+            DiecastTheme(mode = ThemeMode.LIGHT) {
+                WindowSizeFrame(width = 360.dp) {
+                    WishlistContent(
+                        state = WishlistUiState(items = listOf(openEntry()), loading = false),
+                        onAdd = {},
+                        onEdit = {},
+                        onBuy = {},
+                        onDismiss = onDismiss,
+                    )
+                }
+            }
+        }
     }
 
     /**

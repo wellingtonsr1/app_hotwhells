@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -121,6 +122,46 @@ public class CollectionDetailTest {
         compose.onAllNodesWithText("Não colecionável").onFirst().performClick()
 
         assertEquals("i1", toggled?.itemId)
+    }
+
+    /**
+     * «Remover» apaga a linha do item na coleção e não tem desfazer: pede confirmação,
+     * como o «Arquivar» do cabeçalho. O toque não pode executar nada antes disso.
+     */
+    @Test
+    public fun removerPedeConfirmacaoAntesDeApagar() {
+        val removed = mutableListOf<String>()
+        renderItems(onRemoveItem = { removed += it.itemId })
+
+        compose.onNodeWithText("Remover").performClick()
+
+        compose.onNodeWithText("Remover este item da coleção?").assertIsDisplayed()
+        assertTrue("O item saiu antes da confirmação", removed.isEmpty())
+    }
+
+    @Test
+    public fun cancelarRemocaoNaoApagaNada() {
+        val removed = mutableListOf<String>()
+        renderItems(onRemoveItem = { removed += it.itemId })
+
+        compose.onNodeWithText("Remover").performClick()
+        compose.onNodeWithText("Cancelar").performClick()
+
+        compose.onNodeWithText("Remover este item da coleção?").assertDoesNotExist()
+        assertTrue("Cancelar não pode remover", removed.isEmpty())
+        compose.onNodeWithText("Item 1").assertExists()
+    }
+
+    @Test
+    public fun confirmarRemocaoExecutaAOperacaoExistenteUmaUnicaVez() {
+        val removed = mutableListOf<String>()
+        renderItems(onRemoveItem = { removed += it.itemId })
+
+        compose.onNodeWithText("Remover").performClick()
+        compose.onNodeWithTag(CollectionDetailTags.CONFIRM_REMOVE).performClick()
+
+        compose.onNodeWithText("Remover este item da coleção?").assertDoesNotExist()
+        assertEquals(listOf("i1"), removed)
     }
 
     /**
@@ -274,6 +315,23 @@ public class CollectionDetailTest {
                         onMessageShown = {},
                     )
                 }
+            }
+        }
+    }
+
+    private fun renderItems(onRemoveItem: (CollectionItemStatus) -> Unit) {
+        compose.setContent {
+            DiecastTheme {
+                CollectionDetailContent(
+                    state = state(missing = emptyList(), items = listOf(ownedItem(1))),
+                    onBack = {},
+                    onEdit = {},
+                    onAdd = {},
+                    onToggleNonCollectible = {},
+                    onRemoveItem = onRemoveItem,
+                    onArchive = {},
+                    onMessageShown = {},
+                )
             }
         }
     }

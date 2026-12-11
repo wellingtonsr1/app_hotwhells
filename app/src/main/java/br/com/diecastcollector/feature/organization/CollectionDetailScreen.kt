@@ -47,6 +47,9 @@ import br.com.diecastcollector.ui.components.ProgressBar
 /** Marcas de teste dos itens da coleção (T323). */
 public object CollectionDetailTags {
     public const val ITEM: String = "collection-item"
+
+    /** Confirmação de remoção — o rótulo «Remover» também está no item da lista (T323). */
+    public const val CONFIRM_REMOVE: String = "collection-item-remove-confirm"
 }
 
 /**
@@ -97,6 +100,9 @@ internal fun CollectionDetailContent(
     val snackbarHostState = remember { SnackbarHostState() }
     var showPicker by remember { mutableStateOf(false) }
     var confirmArchive by remember { mutableStateOf(false) }
+    // Guarda o id, não o item: a confirmação remove sempre o item atual da lista.
+    var confirmRemoveId by remember { mutableStateOf<String?>(null) }
+    val confirmRemove = state.items.firstOrNull { it.itemId == confirmRemoveId }
 
     val messageText = state.message?.text()
 
@@ -195,7 +201,7 @@ internal fun CollectionDetailContent(
                             item = item,
                             enabled = !state.busy,
                             onToggleNonCollectible = { onToggleNonCollectible(item) },
-                            onRemove = { onRemoveItem(item) },
+                            onRemove = { confirmRemoveId = item.itemId },
                         )
                     }
                 }
@@ -229,6 +235,33 @@ internal fun CollectionDetailContent(
             },
             dismissButton = {
                 TextButton(onClick = { confirmArchive = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
+    }
+
+    // Remover tira o item do progresso e não tem desfazer: por isso pede confirmação,
+    // como o arquivamento. O diálogo fecha antes da chamada para o toque duplo não
+    // executar a remoção duas vezes.
+    if (confirmRemove != null) {
+        AlertDialog(
+            onDismissRequest = { confirmRemoveId = null },
+            title = { Text(stringResource(R.string.collection_detail_remove_title)) },
+            text = { Text(stringResource(R.string.collection_detail_remove_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmRemoveId = null
+                        onRemoveItem(confirmRemove)
+                    },
+                    modifier = Modifier.testTag(CollectionDetailTags.CONFIRM_REMOVE),
+                ) {
+                    Text(stringResource(R.string.collection_detail_remove))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRemoveId = null }) {
                     Text(stringResource(R.string.common_cancel))
                 }
             },

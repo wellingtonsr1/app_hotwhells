@@ -412,6 +412,8 @@ Primeira passada gerada do código (rótulos literais de `strings.xml`), refinad
 | `collection_detail_unmark_non_collectible` | Colecionável |
 | `collection_detail_mark_non_collectible` | Não colecionável |
 | `collection_detail_remove` | Remover |
+| `collection_detail_remove_title` | Remover este item da coleção? |
+| `collection_detail_remove_message` | Ele sai desta coleção e do progresso. Os exemplares continuam no acervo — nada é apagado. |
 
 ## CollectionFormScreen.kt
 

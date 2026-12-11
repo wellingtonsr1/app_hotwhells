@@ -95,6 +95,10 @@ public class WishlistViewModel @Inject constructor(
     }
 
     public fun onDismiss(id: String) {
+        // Mesma guarda do onBuy: uma confirmação em andamento não pode iniciar outra
+        // nem aceitar um segundo toque no botão.
+        if (feedback.value?.first != null) return
+        feedback.value = id to null
         viewModelScope.launch {
             val message = wishlistRepository.dismiss(id).exceptionOrNull()
                 ?.toUiMessage(R.string.wishlist_error_save) ?: DISMISSED
