@@ -377,16 +377,22 @@ private fun CatalogSearchField(
                 .focusRequester(fieldFocus),
             singleLine = true,
             placeholder = { Text(stringResource(R.string.search_hint)) },
+            // O botão só existe com termo digitado; limpar não fecha nem tira o foco do campo.
+            // Fica dentro do campo: o X limpa o texto, não fecha a pesquisa (a seta faz isso).
+            // 48 dp explícitos: abaixo do alvo mínimo de toque (FR-916, VII.10).
+            trailingIcon = if (query.isEmpty()) {
+                null
+            } else {
+                {
+                    IconButton(onClick = onClearSearch, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.catalog_search_clear),
+                        )
+                    }
+                }
+            },
         )
-        // O botão só existe com termo digitado; limpar não fecha nem tira o foco do campo.
-        if (query.isNotEmpty()) {
-            IconButton(onClick = onClearSearch, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    Icons.Filled.Close,
-                    contentDescription = stringResource(R.string.catalog_search_clear),
-                )
-            }
-        }
     }
 }
 

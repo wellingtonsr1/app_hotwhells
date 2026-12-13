@@ -4271,3 +4271,17 @@ Revisão do formulário «Novo desejo»/«Editar desejo» contra o padrão da sp
 - Testes: `WishlistFormScreenTest` (4/4) e `WishlistScreenTest`, `PrimaryActionTest`,
   `CardActionsContractTest`, `CardAffordanceTest`, `PhotoCaptureTest`,
   `ModelFormScreenTest` (34/34).
+
+## Catálogo — botão de limpar dentro do campo (2026-12-13)
+
+O X da pesquisa do Catálogo estava fora do campo, ao lado da seta. Parecia fechar a
+pesquisa. Agora é ícone final do campo, igual ao formulário de desejo: o X limpa o texto
+e a seta encerra a pesquisa.
+
+- Arquivo: `CatalogScreen.kt`, `CatalogSearchField` (`trailingIcon`).
+- Sem mudança de texto, de rótulo de acessibilidade ou de comportamento: o X aparece só
+  com termo digitado, limpa o termo e mantém campo e foco.
+- Evidência: `docs/e2e-catalogo-limpar.png` (tema escuro, X dentro do campo). No aparelho
+  o toque no X limpou o termo e o campo continuou aberto e focado.
+- Testes: `CatalogSearchScreenTest` → 22/22 (alvos de 48 dp conferidos).
+- Pendente: `WishlistScreen` e `LocationsScreen` mantêm o X fora do campo.
