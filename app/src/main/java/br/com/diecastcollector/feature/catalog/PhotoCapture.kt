@@ -62,6 +62,9 @@ public fun PhotoCaptureActions(
     onPermissionDenied: () -> Unit,
     modifier: Modifier = Modifier,
     openImageStream: ((Uri) -> InputStream?)? = null,
+    // Onde a foto não é a ação principal da tela, as duas cápsulas ficam iguais e à esquerda.
+    actionsAlignment: Alignment.Horizontal = Alignment.End,
+    galleryEmphasis: ActionEmphasis = ActionEmphasis.PRIMARY,
 ) {
     val context = LocalContext.current
     var pending by remember { mutableStateOf<PendingCapture?>(null) }
@@ -154,17 +157,17 @@ public fun PhotoCaptureActions(
         }
     }
 
-    // Ações compactas da seção 16: cápsulas do tamanho do rótulo, alinhadas à esquerda.
+    // Ações compactas da seção 16: cápsulas do tamanho do rótulo.
     // Duas caberem lado a lado em 360 dp; com a fonte em 200% a segunda vai para baixo,
     // sem apertar e sem dividir palavra (FR-4045/FR-4048).
     CompactActionRow(
         modifier = modifier,
-        alignment = Alignment.End,
+        alignment = actionsAlignment,
         actions = listOf(
             CardAction(
                 label = stringResource(R.string.photo_gallery),
                 onClick = { launchGallery() },
-                emphasis = ActionEmphasis.PRIMARY,
+                emphasis = galleryEmphasis,
                 enabled = !reading,
             ),
             CardAction(

@@ -821,7 +821,10 @@ public fun AppNavHost(
                         },
                     ),
                 ) {
-                    WishlistFormScreen(onSaved = { navController.popBackStack() })
+                    WishlistFormScreen(
+                        onSaved = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() },
+                    )
                 }
                 composable(Destination.Finance.route) {
                     FinanceScreen()

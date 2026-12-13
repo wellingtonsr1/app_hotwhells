@@ -4250,3 +4250,24 @@ Alinhamento e hierarquia das ações, conforme a revisão de UX:
   `ActionWindowTest`, `ActionCompactionTest`, `CardActionsContractTest`,
   `CardActionsBalanceTest`, `CardAffordanceTest`, `WishlistScreenTest`,
   `ModelDetailActionsTest` e `ModelDetailResponsiveTest` → 49/49.
+
+## Formulário de desejo — ajustes de UX (2026-12-13)
+
+Revisão do formulário «Novo desejo»/«Editar desejo» contra o padrão da spec 022:
+
+- Cabeçalho: `SubscreenTopBar` com seta de voltar, fora da rolagem, como nas outras
+  subtelas. Antes só o botão do sistema voltava.
+- Foto: «Galeria» e «Câmera» com o mesmo peso (`SECONDARY`) e cápsulas à esquerda.
+  «Galeria» era `PRIMARY` e competia com «Salvar desejo», a única ação principal.
+- Foto: «Remover foto» agora abre o diálogo «Remover esta foto?» e só remove na
+  confirmação. Antes limpava a foto no primeiro toque.
+- Busca de variante: lupa no início e botão «Limpar pesquisa» quando há termo.
+- Componente: `PhotoCaptureActions` ganhou `actionsAlignment` e `galleryEmphasis`; as
+  telas em que a foto é a ação principal seguem com «Galeria» preenchida à direita.
+- Salvar continua no fim do formulário, por decisão do usuário.
+- Evidência: `docs/e2e-desejos-formulario.png` (tema escuro, 360 dp). O diálogo de remoção
+  não foi visto no aparelho: o rascunho estava sem foto. Coberto por
+  `WishlistFormScreenTest`.
+- Testes: `WishlistFormScreenTest` (4/4) e `WishlistScreenTest`, `PrimaryActionTest`,
+  `CardActionsContractTest`, `CardAffordanceTest`, `PhotoCaptureTest`,
+  `ModelFormScreenTest` (34/34).

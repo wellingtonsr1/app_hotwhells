@@ -260,3 +260,5 @@ em 2026-12-13. Sem inspeção visual nesta rodada.
 | Editor de foto | Girar à esquerda / direita / Virar | 360 dp, fonte 200% | — | `FlowRow`; grupo quebra sem apertar rótulo |
 | Revisão de foto | Refazer / Cancelar | 360 dp | — | sem `weight`; 8 dp entre os dois |
 | Raridades | Adicionar raridade | 360 dp | — | largura pelo conteúdo, sem ocupar a seção |
+| Formulário de desejo | Galeria / Câmera | 360 dp, tema escuro | 36 dp de cápsula, 8 dp entre | as duas com contorno e à esquerda; nenhuma recebe o preenchimento de «Salvar desejo» (T093) |
+| Formulário de desejo | Remover foto | 360 dp | — | diálogo «Remover esta foto?» antes de limpar a foto |

@@ -200,6 +200,8 @@
     <string name="wishlist_open_link">Abrir link</string>
     <string name="wishlist_dismiss">Desistir</string>
     <string name="wishlist_form_title">Novo desejo</string>
+    <string name="wishlist_form_back">Voltar</string>
+    <string name="wishlist_form_photo_remove_message">A foto sai deste desejo. Nada do acervo é apagado.</string>
     <string name="wishlist_form_edit_title">Editar desejo</string>
     <string name="wishlist_form_free_text">O que você procura</string>
     <string name="wishlist_form_variant_search">Buscar variante no catálogo</string>

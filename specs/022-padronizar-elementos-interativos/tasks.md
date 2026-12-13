@@ -239,6 +239,7 @@ Aplicativo Android multi-módulo: `core/ui/src/main/kotlin/br/com/diecastcollect
 - [x] T091 Criar `ui/components/CompactActionRow.kt` e aplicar nas ações de seção do detalhe do exemplar e nos botões de foto (FR-4054)
 - [x] T090 Rodar as suítes das telas tocadas e registrar em `docs/validacao.md` o antes/depois da compactação (FR-4052)
 - [x] T092 Acrescentar `overflowActions` em `AdaptableCardActions`: as ações menos frequentes vão para o menu de três pontos, à direita, e as demais ficam como cápsulas à esquerda. Aplicar em `LocationsScreen` («Excluir» no menu) e ajustar `LocationsTest` (FR-4014/FR-4048)
+- [x] T093 Levar o formulário de desejo ao padrão: `SubscreenTopBar` com seta de voltar, «Galeria»/«Câmera» com o mesmo peso e à esquerda, lupa e botão de limpar na busca de variante e confirmação antes de remover a foto (`WishlistFormScreenTest`)
 
 **Checkpoint**: seção 16 pronta — SC-4015 a SC-4019 verificados com medição.
 
