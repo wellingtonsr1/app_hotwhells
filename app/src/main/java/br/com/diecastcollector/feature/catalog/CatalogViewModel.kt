@@ -1,5 +1,6 @@
 package br.com.diecastcollector.feature.catalog
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.diecastcollector.domain.model.RarityFilter
@@ -10,6 +11,7 @@ import br.com.diecastcollector.domain.repository.CarModelRepository
 import br.com.diecastcollector.domain.repository.RarityRepository
 import br.com.diecastcollector.domain.repository.SearchRepository
 import br.com.diecastcollector.domain.repository.VariantRepository
+import br.com.diecastcollector.navigation.RouteArgs
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,6 +47,8 @@ public data class CatalogUiState(
     val badges: Map<String, RaritySummary> = emptyMap(),
     val rarityTypes: List<RarityType> = emptyList(),
     val rarityFilter: RarityFilter = RarityFilter(),
+    /** Pedido vindo da ficha do modelo (T053): abrir a folha de filtro ao entrar. */
+    val openRarityFilter: Boolean = false,
 ) {
     public val isEmpty: Boolean
         get() = !loading && variants.isEmpty() && query.isBlank() && rarityFilter.isEmpty
@@ -74,11 +78,20 @@ public class CatalogViewModel @Inject constructor(
     carModelRepository: CarModelRepository,
     searchRepository: SearchRepository,
     rarityRepository: RarityRepository,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
     private val searchOpen = MutableStateFlow(false)
     private val rarityFilter = MutableStateFlow(RarityFilter())
+
+    /**
+     * Sinal de uso único da ficha do modelo (T053). Vem do `SavedStateHandle` e não de um
+     * campo local: o ViewModel do Catálogo continua vivo enquanto a ficha está aberta, então
+     * só o fluxo do handle percebe o pedido gravado na volta.
+     */
+    private val openRarityFilter: StateFlow<Boolean> =
+        savedStateHandle.getStateFlow(RouteArgs.OPEN_RARITY_FILTER, false)
 
     /** Uma única coleta do acervo, compartilhada entre o estado e o gatilho da consulta. */
     private val variants: Flow<List<VariantSummary>> = variantRepository.observeSummaries()
@@ -126,8 +139,9 @@ public class CatalogViewModel @Inject constructor(
         rarityRepository.observeBadges(),
         rarityFilter,
         rarityRepository.observeTypes(),
-    ) { incomplete, badges, filter, types ->
-        RarityMeta(incomplete.size, badges, filter, types)
+        openRarityFilter,
+    ) { incomplete, badges, filter, types, openFilter ->
+        RarityMeta(incomplete.size, badges, filter, types, openFilter)
     }
 
     public val state: StateFlow<CatalogUiState> = combine(
@@ -149,6 +163,7 @@ public class CatalogViewModel @Inject constructor(
             badges = rarity.badges,
             rarityTypes = rarity.types,
             rarityFilter = rarity.filter,
+            openRarityFilter = rarity.openRarityFilter,
         )
     }.stateIn(
             scope = viewModelScope,
@@ -185,11 +200,17 @@ public class CatalogViewModel @Inject constructor(
         rarityFilter.value = RarityFilter()
     }
 
+    /** Marca o pedido de abertura da folha como consumido, para não reabrir a cada volta. */
+    public fun onRarityFilterOpened() {
+        savedStateHandle[RouteArgs.OPEN_RARITY_FILTER] = false
+    }
+
     private data class RarityMeta(
         val incompleteCount: Int,
         val badges: Map<String, RaritySummary>,
         val filter: RarityFilter,
         val types: List<RarityType>,
+        val openRarityFilter: Boolean,
     )
 
     private companion object {

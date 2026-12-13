@@ -88,6 +88,8 @@ public data class VariantFormUiState(
     val savedVariantId: String? = null,
     /** `true` quando a tela está completando uma variante existente, não criando outra. */
     val editing: Boolean = false,
+    /** Variante em edição; usada pelo seletor de fotos do editor de raridade (T061). */
+    val variantId: String? = null,
     /** Edição: enquanto carrega, os campos vazios não podem ser salvos por engano. */
     val loading: Boolean = false,
     /** Data de criação/alteração da variante, exibida em edição (FR-032). */
@@ -475,6 +477,7 @@ public class VariantFormViewModel @Inject constructor(
                     it.copy(
                         editing = true,
                         loading = false,
+                        variantId = variantId,
                         createdAt = variant.createdAt,
                         updatedAt = variant.updatedAt,
                         siblingVariants = siblings,

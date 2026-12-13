@@ -36,7 +36,12 @@ public class BackupIntegrityTest {
         context.deleteDatabase(DB_NAME)
         database = Room.databaseBuilder(context, AppDatabase::class.java, DB_NAME)
             .addCallback(AppDatabase.CALLBACK)
-            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .addMigrations(
+                AppDatabase.MIGRATION_1_2,
+                AppDatabase.MIGRATION_2_3,
+                AppDatabase.MIGRATION_3_4,
+                AppDatabase.MIGRATION_4_5,
+            )
             .build()
         service = FileBackupService(context, database, Clock.systemUTC())
     }

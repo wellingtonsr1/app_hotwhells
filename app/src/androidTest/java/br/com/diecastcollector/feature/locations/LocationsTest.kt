@@ -236,7 +236,9 @@ public class LocationsTest {
         val nomes = (1..6).map { index -> "Zona $index" }
         compose.setContent {
             DiecastTheme {
-                WindowSizeFrame(width = width) {
+                // Moldura alta: as seis linhas precisam existir para a contagem de colunas.
+                // Os botões de ação da linha passaram a 48 dp de altura (SPEC 022, seção 15).
+                WindowSizeFrame(width = width, height = 1600.dp) {
                     LocationsContent(
                         state = state(
                             rows = nomes.mapIndexed { index, nome ->

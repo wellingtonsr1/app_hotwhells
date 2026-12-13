@@ -370,7 +370,7 @@ class VariantFormViewModelTest {
 
 }
 
-private fun variantOf(id: String): Variant = Variant(
+internal fun variantOf(id: String): Variant = Variant(
     id = id,
     modelId = "model-1",
     fingerprint = "fingerprint",
@@ -378,7 +378,7 @@ private fun variantOf(id: String): Variant = Variant(
     updatedAt = Instant.parse("2026-01-01T00:00:00Z"),
 )
 
-private class FakeCarModelRepository : CarModelRepository {
+internal class FakeCarModelRepository : CarModelRepository {
 
     override fun observeActive(): Flow<List<CarModel>> = flowOf(listOf(model()))
 
@@ -428,7 +428,7 @@ private class FakeCarModelRepository : CarModelRepository {
     )
 }
 
-private class FakeVariantRepository : VariantRepository {
+internal class FakeVariantRepository : VariantRepository {
 
     var createCalls: Int = 0
     var lastCreated: Variant? = null
@@ -478,7 +478,7 @@ private class FakeVariantRepository : VariantRepository {
     }
 }
 
-private class FakeExemplarRepository : ExemplarRepository {
+internal class FakeExemplarRepository : ExemplarRepository {
 
     var addCalls: Int = 0
     var lastDraft: NewExemplar? = null
@@ -545,7 +545,7 @@ private class FakeExemplarRepository : ExemplarRepository {
     override suspend fun delete(id: String): DomainResult<Unit> = Result.success(Unit)
 }
 
-private class FakePhotoRepository : PhotoRepository {
+internal class FakePhotoRepository : PhotoRepository {
 
     val added: MutableList<Pair<String, PhotoAngle>> = mutableListOf()
     val primaryCalls: MutableList<Pair<String, String>> = mutableListOf()
@@ -594,7 +594,7 @@ private class FakePhotoRepository : PhotoRepository {
         Result.failure(DomainError.NotFound)
 }
 
-private class FakeColorRepository : ColorRepository {
+internal class FakeColorRepository : ColorRepository {
 
     val all: MutableList<ColorItem> = mutableListOf()
 
@@ -610,7 +610,7 @@ private class FakeColorRepository : ColorRepository {
         )
 }
 
-private class FakeSeriesRepository : SeriesRepository {
+internal class FakeSeriesRepository : SeriesRepository {
 
     var lastManufacturerId: String? = null
     var lastName: String? = null

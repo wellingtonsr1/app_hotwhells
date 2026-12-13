@@ -283,7 +283,12 @@ private fun HelpIndex(
                         confirmClear = false
                         onClearHistory()
                     },
-                ) { Text(stringResource(R.string.help_history_clear)) }
+                ) {
+                    Text(
+                        text = stringResource(R.string.help_history_clear),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             },
             dismissButton = {
                 TextButton(onClick = { confirmClear = false }) {

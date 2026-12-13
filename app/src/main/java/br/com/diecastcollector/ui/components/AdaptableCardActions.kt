@@ -12,8 +12,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,55 +23,93 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import br.com.diecastcollector.R
 
-/** Uma ação de cartão ou de cabeçalho, com rótulo curto. */
+/**
+ * Uma ação de cartão ou de cabeçalho, com rótulo curto.
+ *
+ * [emphasis] escolhe o peso visual (SPEC 022, FR-4025). O padrão é `SECONDARY`, o mesmo
+ * desenho de antes da SPEC, para que a API continue compatível.
+ */
 public data class CardAction(
     public val label: String,
     public val onClick: () -> Unit,
+    public val emphasis: ActionEmphasis = ActionEmphasis.SECONDARY,
+    /** Mantém o estado de hoje: ação indisponível continua indisponível (FR-4027). */
+    public val enabled: Boolean = true,
 )
 
 /**
  * Ações lado a lado que viram menu quando não couberem (FR-309, FR-311).
  *
- * Cada ação reserva [minActionWidth] para o rótulo caber inteiro. Se a soma não couber na
- * largura do contêiner, as ações passam para um menu de três pontos em vez de serem
- * cortadas na borda ou amassarem o título.
+ * A largura de cada ação vem do próprio rótulo, com o padding do padrão compacto
+ * (seção 16, FR-4041/FR-4043). Os botões não são esticados: a sobra fica com o contêiner.
  *
- * A reserva é multiplicada pela escala de fonte do sistema: com a fonte em 200% o rótulo
- * ocupa o dobro e três ações em 360 dp passariam a ser elipsadas em vez de caber — o menu
- * mantém os rótulos inteiros (FR-327).
+ * O grupo só fica numa linha quando a soma medida dos rótulos cabe na largura disponível.
+ * Se não couber, as ações vão para o menu de três pontos com o rótulo inteiro — assim
+ * nenhuma palavra é dividida (FR-4045/FR-4048) e nenhum botão é apertado até «Exclu/ir».
+ *
+ * [minActionWidth] é o piso da área de toque, e não uma reserva de rótulo: no padrão
+ * compacto o botão pode ficar mais estreito que 96 dp, desde que não perca os 48 dp de
+ * toque (FR-4049). A decisão de caber usa a largura medida, não um chute por quantidade.
  */
 @Composable
 public fun AdaptableCardActions(
     actions: List<CardAction>,
     modifier: Modifier = Modifier,
-    minActionWidth: Dp = 96.dp,
+    minActionWidth: Dp = 48.dp,
 ) {
     if (actions.isEmpty()) return
 
-    val fontScale = LocalDensity.current.fontScale
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+    val textStyle = MaterialTheme.typography.labelLarge
 
     BoxWithConstraints(modifier = modifier) {
-        val fitsInRow = maxWidth >= minActionWidth * actions.size * fontScale
+        // Largura real de cada rótulo em uma linha, com a escala de fonte do sistema, mais o
+        // padding horizontal do padrão compacto.
+        val paddingPx = with(density) {
+            (AppActionDefaults.CompactHorizontalPadding * 2).toPx()
+        }
+        val minWidthPx = with(density) { minActionWidth.toPx() }
+        var larguraDasAcoes = 0f
+        actions.forEach { action ->
+            val texto = textMeasurer.measure(
+                text = AnnotatedString(action.label),
+                style = textStyle,
+                maxLines = 1,
+                softWrap = false,
+            ).size.width
+            larguraDasAcoes += maxOf(texto + paddingPx, minWidthPx)
+        }
+        val espacosPx = with(density) {
+            (AppActionDefaults.Spacing * (actions.size - 1)).toPx()
+        }
+        val maxWidthPx = with(density) { maxWidth.toPx() }
+        val fitsInRow = larguraDasAcoes + espacosPx <= maxWidthPx
+
         if (fitsInRow) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+                // 8 dp entre áreas de toque vizinhas (FR-4020, FR-4046).
+                horizontalArrangement = Arrangement.spacedBy(
+                    AppActionDefaults.Spacing,
+                    Alignment.End,
+                ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 actions.forEach { action ->
-                    TextButton(onClick = action.onClick) {
-                        Text(
-                            text = action.label,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    AppActionButton(
+                        label = action.label,
+                        emphasis = action.emphasis,
+                        onClick = action.onClick,
+                        enabled = action.enabled,
+                        presentation = ActionPresentation.COMPACT,
+                    )
                 }
             }
         } else {

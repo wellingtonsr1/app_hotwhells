@@ -71,6 +71,15 @@ public data class RaritySource(
     val createdAt: Instant,
 )
 
+/**
+ * Foto existente do exemplar usada como evidência (D-06).
+ * A legenda é opcional e o arquivo nunca é copiado: só o vínculo é gravado.
+ */
+public data class RarityPhotoEvidence(
+    val photoId: String,
+    val caption: String? = null,
+)
+
 /** Classificação de raridade de uma variante ou exemplar (D-01, FR-3060). */
 public data class RarityClassification(
     val id: String,
@@ -93,7 +102,7 @@ public data class RarityClassification(
     val specialFeatures: String? = null,
     val notes: String? = null,
     val sources: List<RaritySource> = emptyList(),
-    val photoIds: List<String> = emptyList(),
+    val photos: List<RarityPhotoEvidence> = emptyList(),
     val createdAt: Instant,
     val updatedAt: Instant,
 ) {
@@ -211,5 +220,5 @@ public data class RarityClassificationDraft(
     val specialFeatures: String? = null,
     val notes: String? = null,
     val sources: List<RaritySourceDraft> = emptyList(),
-    val photoIds: List<String> = emptyList(),
+    val photos: List<RarityPhotoEvidence> = emptyList(),
 )

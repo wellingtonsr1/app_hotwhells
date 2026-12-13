@@ -2,6 +2,9 @@ package br.com.diecastcollector.feature.catalog
 
 import androidx.lifecycle.SavedStateHandle
 import br.com.diecastcollector.R
+import br.com.diecastcollector.domain.usecase.RemoveRarityClassification
+import br.com.diecastcollector.domain.usecase.SaveRarityClassification
+import br.com.diecastcollector.testing.FakeRarityRepository
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.navigation.RouteArgs
 import com.google.common.truth.Truth.assertThat
@@ -40,17 +43,23 @@ class ExemplarDetailConflictTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(): ExemplarDetailViewModel = ExemplarDetailViewModel(
-        savedStateHandle = SavedStateHandle(mapOf(RouteArgs.EXEMPLAR_ID to "e1")),
-        exemplarRepository = exemplars,
-        locationRepository = FakeLocations(),
-        acquisitionRepository = FakeAcquisitions(),
-        valuationRepository = FakeValuations(),
-        photoRepository = FakePhotos(),
-        duplicates = FakeDuplicates(),
-        negotiations = FakeNegotiations(),
-        clock = clock,
-    )
+    private fun viewModel(): ExemplarDetailViewModel {
+        val rarities = FakeRarityRepository()
+        return ExemplarDetailViewModel(
+            savedStateHandle = SavedStateHandle(mapOf(RouteArgs.EXEMPLAR_ID to "e1")),
+            exemplarRepository = exemplars,
+            locationRepository = FakeLocations(),
+            acquisitionRepository = FakeAcquisitions(),
+            valuationRepository = FakeValuations(),
+            photoRepository = FakePhotos(),
+            duplicates = FakeDuplicates(),
+            negotiations = FakeNegotiations(),
+            rarityRepository = rarities,
+            saveRarity = SaveRarityClassification(rarities),
+            removeRarity = RemoveRarityClassification(rarities),
+            clock = clock,
+        )
+    }
 
     @Test
     fun `mover com versao antiga expoe conflito e nao aparenta sucesso`() = runTest {

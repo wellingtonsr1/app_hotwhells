@@ -10,6 +10,7 @@ import br.com.diecastcollector.domain.model.RaritySourceCategory
 import br.com.diecastcollector.domain.model.RaritySourceDraft
 import br.com.diecastcollector.domain.model.RarityStatus
 import br.com.diecastcollector.domain.model.RaritySummary
+import br.com.diecastcollector.domain.model.RarityTargetScope
 import br.com.diecastcollector.domain.model.RarityType
 import br.com.diecastcollector.domain.repository.RarityRepository
 import com.google.common.truth.Truth.assertThat
@@ -32,10 +33,20 @@ public class SaveRarityClassificationTest {
         RarityType("rarity-th", "TH", "Treasure Hunt (TH)", RarityFamily.TREASURE_HUNT),
         RarityType("rarity-sth", "STH", "Super Treasure Hunt (STH)", RarityFamily.TREASURE_HUNT),
         RarityType("rarity-chase", "CHASE", "Chase", RarityFamily.CHASE_SPECIAL),
+        RarityType(
+            "rarity-error-car",
+            "ERROR_CAR",
+            "Error Car",
+            RarityFamily.OTHER,
+            targetScope = RarityTargetScope.EXEMPLAR,
+        ),
         RarityType("rarity-off", "OFF", "Tipo desativado", RarityFamily.OTHER, isActive = false),
     )
 
-    private val repository = FakeRarityRepository(types)
+    private val repository = FakeRarityRepository(
+        types = types,
+        exemplarVariants = mapOf("e1" to "v1", "e2" to "v2"),
+    )
     private val save = SaveRarityClassification(repository)
     private val remove = RemoveRarityClassification(repository)
 
@@ -107,6 +118,46 @@ public class SaveRarityClassificationTest {
     }
 
     @Test
+    public fun `tipo de variante ligado a exemplar e recusado`() = runTest {
+        val outcome = save(draft(typeId = "rarity-sth", exemplarId = "e1"))
+
+        assertThat(outcome.exceptionOrNull()).isInstanceOf(DomainError.Validation::class.java)
+        assertThat((outcome.exceptionOrNull() as DomainError.Validation).reason)
+            .contains("variante")
+        assertThat(repository.stored).isEmpty()
+    }
+
+    @Test
+    public fun `exemplar de outra variante e recusado`() = runTest {
+        val outcome = save(draft(typeId = "rarity-error-car", exemplarId = "e2"))
+
+        assertThat(outcome.exceptionOrNull()).isInstanceOf(DomainError.Validation::class.java)
+        assertThat((outcome.exceptionOrNull() as DomainError.Validation).reason)
+            .contains("não é desta variante")
+        assertThat(repository.stored).isEmpty()
+    }
+
+    @Test
+    public fun `segundo error car do mesmo tipo no mesmo exemplar e bloqueado`() = runTest {
+        save(draft(typeId = "rarity-error-car", exemplarId = "e1")).getOrThrow()
+
+        val repeated = save(draft(typeId = "rarity-error-car", exemplarId = "e1"))
+
+        assertThat(repeated.exceptionOrNull()).isEqualTo(DomainError.Duplicate)
+        assertThat(repository.stored).hasSize(1)
+    }
+
+    @Test
+    public fun `disputar sem fonte e com observacao curta e recusado`() = runTest {
+        val outcome = save(
+            draft(status = RarityStatus.DISPUTED, notes = "curto"),
+        )
+
+        assertThat(outcome.exceptionOrNull()).isInstanceOf(DomainError.Validation::class.java)
+        assertThat(repository.stored).isEmpty()
+    }
+
+    @Test
     public fun `remover e idempotente e preserva as demais`() = runTest {
         val first = save(draft(typeId = "rarity-th")).getOrThrow()
         save(draft(typeId = "rarity-chase")).getOrThrow()
@@ -121,6 +172,7 @@ public class SaveRarityClassificationTest {
 /** Repositório em memória: guarda as classificações e aplica a unicidade por tipo e alvo. */
 private class FakeRarityRepository(
     private val types: List<RarityType>,
+    private val exemplarVariants: Map<String, String> = emptyMap(),
 ) : RarityRepository {
 
     val stored: MutableMap<String, RarityClassification> = linkedMapOf()
@@ -139,6 +191,8 @@ private class FakeRarityRepository(
     override suspend fun findType(id: String): RarityType? = types.firstOrNull { it.id == id }
 
     override suspend fun findClassification(id: String): RarityClassification? = stored[id]
+
+    override suspend fun exemplarVariantId(exemplarId: String): String? = exemplarVariants[exemplarId]
 
     override suspend fun saveType(type: RarityType): DomainResult<RarityType> = Result.success(type)
 

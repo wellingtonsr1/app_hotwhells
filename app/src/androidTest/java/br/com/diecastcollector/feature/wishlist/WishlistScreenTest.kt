@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -68,11 +69,11 @@ public class WishlistScreenTest {
         composeRule.onNodeWithText("Máximo R$ 50,00 · encontrado R$ 45,00").assertIsDisplayed()
         composeRule.onNodeWithText("Loja: Loja do centro").assertIsDisplayed()
 
-        // Em 360 dp as três ações não cabem inteiras e viram menu (T342, FR-309).
-        composeRule.onNodeWithContentDescription("Mais ações").performClick()
+        // As três ações aparecem com o rótulo inteiro, na linha do cartão; se não
+        // couberem, passam para o menu «Mais ações» (T342, FR-309).
         composeRule.onNodeWithText("Abrir link").assertIsDisplayed()
         // "Comprei" só abre a confirmação; nada é executado aqui.
-        composeRule.onNodeWithText("Comprei").performClick()
+        clicarAcao("Comprei")
         assertEquals(null, bought)
     }
 
@@ -80,8 +81,7 @@ public class WishlistScreenTest {
     public fun compreiAbreDialogoDeConfirmacao() {
         setBuyContent {}
 
-        composeRule.onNodeWithContentDescription("Mais ações").performClick()
-        composeRule.onNodeWithText("Comprei").performClick()
+        clicarAcao("Comprei")
 
         composeRule.onNodeWithText("Marcar como comprado?").assertIsDisplayed()
         composeRule.onAllNodesWithText("Marcar como comprado?").assertCountEquals(1)
@@ -94,8 +94,7 @@ public class WishlistScreenTest {
         var bought: WishlistEntry? = null
         setBuyContent { bought = it }
 
-        composeRule.onNodeWithContentDescription("Mais ações").performClick()
-        composeRule.onNodeWithText("Comprei").performClick()
+        clicarAcao("Comprei")
 
         composeRule.onNodeWithText("Marcar como comprado?").assertIsDisplayed()
         assertEquals(null, bought)
@@ -107,8 +106,7 @@ public class WishlistScreenTest {
         var bought: WishlistEntry? = null
         setBuyContent { bought = it }
 
-        composeRule.onNodeWithContentDescription("Mais ações").performClick()
-        composeRule.onNodeWithText("Comprei").performClick()
+        clicarAcao("Comprei")
         composeRule.onNodeWithText("Cancelar").performClick()
 
         composeRule.onNodeWithText("Marcar como comprado?").assertDoesNotExist()
@@ -121,8 +119,7 @@ public class WishlistScreenTest {
         val compras = mutableListOf<WishlistEntry>()
         setBuyContent { compras.add(it) }
 
-        composeRule.onNodeWithContentDescription("Mais ações").performClick()
-        composeRule.onNodeWithText("Comprei").performClick()
+        clicarAcao("Comprei")
         composeRule.onNodeWithText("Confirmar compra").performClick()
 
         composeRule.onNodeWithText("Marcar como comprado?").assertDoesNotExist()
@@ -133,8 +130,7 @@ public class WishlistScreenTest {
     public fun desistirAbreDialogoDeConfirmacao() {
         setDismissContent {}
 
-        composeRule.onNodeWithContentDescription("Mais ações").performClick()
-        composeRule.onNodeWithText("Desistir").performClick()
+        clicarAcao("Desistir")
 
         composeRule.onNodeWithText("Desistir deste desejo?").assertIsDisplayed()
         composeRule.onAllNodesWithText("Desistir deste desejo?").assertCountEquals(1)
@@ -147,8 +143,7 @@ public class WishlistScreenTest {
         var desistidos = 0
         setDismissContent { desistidos++ }
 
-        composeRule.onNodeWithContentDescription("Mais ações").performClick()
-        composeRule.onNodeWithText("Desistir").performClick()
+        clicarAcao("Desistir")
 
         composeRule.onNodeWithText("Desistir deste desejo?").assertIsDisplayed()
         assertEquals(0, desistidos)
@@ -160,8 +155,7 @@ public class WishlistScreenTest {
         var desistidos = 0
         setDismissContent { desistidos++ }
 
-        composeRule.onNodeWithContentDescription("Mais ações").performClick()
-        composeRule.onNodeWithText("Desistir").performClick()
+        clicarAcao("Desistir")
         composeRule.onNodeWithText("Cancelar").performClick()
 
         composeRule.onNodeWithText("Desistir deste desejo?").assertDoesNotExist()
@@ -174,8 +168,7 @@ public class WishlistScreenTest {
         val desistidos = mutableListOf<String>()
         setDismissContent { desistidos.add(it) }
 
-        composeRule.onNodeWithContentDescription("Mais ações").performClick()
-        composeRule.onNodeWithText("Desistir").performClick()
+        clicarAcao("Desistir")
         composeRule.onNodeWithText("Confirmar desistência").performClick()
 
         composeRule.onNodeWithText("Desistir deste desejo?").assertDoesNotExist()
@@ -190,8 +183,7 @@ public class WishlistScreenTest {
     public fun dialogoDeCompraPermaneceLegivelNoTemaEscuroComFonteDobrada() {
         setBuyContent(darkTheme = true, fontScale = 2f) {}
 
-        composeRule.onNodeWithContentDescription("Mais ações").performClick()
-        composeRule.onNodeWithText("Comprei").performClick()
+        clicarAcao("Comprei")
 
         composeRule.onNodeWithText("Marcar como comprado?").assertIsDisplayed()
         val botao = composeRule.onNodeWithText("Confirmar compra").getUnclippedBoundsInRoot()
@@ -203,13 +195,28 @@ public class WishlistScreenTest {
             id = "w1",
             priority = 2,
             variantId = "variant1",
-            // Com o link, as três ações não cabem em 360 dp e viram o menu «Mais ações».
+            // Com o link, o cartão mostra as três ações (ou o menu, se não couberem).
             referenceUrl = "https://exemplo.com/anuncio",
             createdAt = Instant.EPOCH,
             updatedAt = Instant.EPOCH,
         ),
         title = "Mattel · Twin Mill",
     )
+
+    /**
+     * Toca numa ação do cartão: direto no botão ou, quando a largura manda as ações para
+     * o menu, abre primeiro o menu «Mais ações». O caminho do toque continua o mesmo.
+     */
+    private fun clicarAcao(rotulo: String) {
+        composeRule.waitForIdle()
+        val menus = composeRule
+            .onAllNodesWithContentDescription("Mais ações")
+            .fetchSemanticsNodes()
+        if (menus.isNotEmpty()) {
+            composeRule.onNodeWithContentDescription("Mais ações").performClick()
+        }
+        composeRule.onNodeWithText(rotulo).performClick()
+    }
 
     private fun setBuyContent(
         darkTheme: Boolean = false,

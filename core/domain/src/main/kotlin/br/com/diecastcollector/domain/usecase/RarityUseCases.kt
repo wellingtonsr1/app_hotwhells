@@ -30,6 +30,13 @@ public class SaveRarityClassification (
             throw DomainError.Blocked("Este tipo de raridade está desativado.")
         }
         RarityRules.requireValidDraft(draft, resolved)
+        val exemplarId = draft.exemplarId
+        if (exemplarId != null) {
+            val owner = repository.exemplarVariantId(exemplarId)
+            if (owner != null && owner != draft.variantId) {
+                throw DomainError.Validation("O exemplar escolhido não é desta variante.")
+            }
+        }
         repository.saveClassification(draft)
     } catch (error: Throwable) {
         Result.failure(error.asDomainError("Falha ao salvar a classificação."))

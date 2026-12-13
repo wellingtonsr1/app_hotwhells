@@ -186,10 +186,10 @@ class ResponsiveComponentsTest {
                     AdaptableCardActions(
                         modifier = Modifier.fillMaxWidth(),
                         actions = listOf(
-                            CardAction("Comprar") {},
-                            CardAction("Abrir link") {},
-                            CardAction("Desistir") {},
-                            CardAction("Duplicar") {},
+                            CardAction(label = "Comprar", onClick = {}),
+                            CardAction(label = "Abrir link", onClick = {}),
+                            CardAction(label = "Desistir", onClick = {}),
+                            CardAction(label = "Duplicar", onClick = {}),
                         ),
                     )
                 }
@@ -210,8 +210,8 @@ class ResponsiveComponentsTest {
                     AdaptableCardActions(
                         modifier = Modifier.fillMaxWidth(),
                         actions = listOf(
-                            CardAction("Comprar") {},
-                            CardAction("Desistir") {},
+                            CardAction(label = "Comprar", onClick = {}),
+                            CardAction(label = "Desistir", onClick = {}),
                         ),
                     )
                 }

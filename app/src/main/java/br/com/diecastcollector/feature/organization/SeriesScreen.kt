@@ -322,7 +322,10 @@ internal fun SeriesContent(
                     archiveTarget = null
                     onArchive(target.id)
                 }) {
-                    Text(stringResource(R.string.collection_detail_archive))
+                    Text(
+                        text = stringResource(R.string.collection_detail_archive),
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             },
             dismissButton = {

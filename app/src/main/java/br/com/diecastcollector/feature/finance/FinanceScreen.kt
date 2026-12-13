@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -36,6 +35,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.ActionPresentation
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.AppActionDefaults
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.FinanceSummary
 import br.com.diecastcollector.domain.model.FinancialDisposal
@@ -229,13 +232,28 @@ internal fun FinanceContent(
                 )
             },
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = onApplyPeriod, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.finance_period_apply))
-            }
-            OutlinedButton(onClick = onClearPeriod, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.finance_period_clear))
-            }
+        // Duas ações curtas: largura pelo conteúdo, sem dividir a linha em partes iguais
+        // (seção 16, FR-4041). A sobra fica com o contêiner.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(
+                AppActionDefaults.Spacing,
+                Alignment.End,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppActionButton(
+                label = stringResource(R.string.finance_period_apply),
+                emphasis = ActionEmphasis.SECONDARY,
+                onClick = onApplyPeriod,
+                presentation = ActionPresentation.COMPACT,
+            )
+            AppActionButton(
+                label = stringResource(R.string.finance_period_clear),
+                emphasis = ActionEmphasis.SECONDARY,
+                onClick = onClearPeriod,
+                presentation = ActionPresentation.COMPACT,
+            )
         }
         if (state.byMonth.isEmpty()) {
             EmptySpending()

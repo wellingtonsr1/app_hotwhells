@@ -30,6 +30,14 @@ public interface RarityRepository {
 
     public suspend fun findClassification(id: String): RarityClassification?
 
+    /**
+     * Variante dona do exemplar; `null` quando o exemplar não existe.
+     *
+     * Usado pelo domínio para recusar classificação de exemplar de outra variante; a
+     * existência continua garantida pela FK no banco.
+     */
+    public suspend fun exemplarVariantId(exemplarId: String): String?
+
     public suspend fun saveType(type: RarityType): DomainResult<RarityType>
 
     public suspend fun setTypeActive(id: String, active: Boolean): DomainResult<Unit>

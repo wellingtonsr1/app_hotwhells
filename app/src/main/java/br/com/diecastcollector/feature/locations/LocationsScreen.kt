@@ -23,7 +23,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import br.com.diecastcollector.ui.components.FilterChip
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -51,6 +51,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AdaptableCardActions
+import br.com.diecastcollector.ui.components.CardAction
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.LocationArchivePolicy
@@ -124,7 +127,8 @@ internal fun LocationsContent(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            FloatingActionButton(onClick = {
+            // FAB estendido: o rótulo precisa caber inteiro (SPEC 022, FR-4037).
+            ExtendedFloatingActionButton(onClick = {
                 addParentId = null
                 addOpen = true
             }) {
@@ -421,17 +425,25 @@ private fun LocationRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = onAddChild) {
-                    Text(stringResource(R.string.locations_add_child))
-                }
-                TextButton(onClick = onRename) {
-                    Text(stringResource(R.string.locations_rename))
-                }
-                TextButton(onClick = onDelete) {
-                    Text(stringResource(R.string.locations_delete))
-                }
-            }
+            // Ações do local pelo componente de cartão: vira menu quando não couber (SPEC 022).
+            AdaptableCardActions(
+                actions = listOf(
+                    CardAction(
+                        label = stringResource(R.string.locations_add_child),
+                        onClick = onAddChild,
+                    ),
+                    CardAction(
+                        label = stringResource(R.string.locations_rename),
+                        onClick = onRename,
+                    ),
+                    CardAction(
+                        label = stringResource(R.string.locations_delete),
+                        onClick = onDelete,
+                        emphasis = ActionEmphasis.DESTRUCTIVE,
+                    ),
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -641,7 +653,10 @@ internal fun DeleteLocationDialog(
                     },
                     enabled = enabled,
                 ) {
-                    Text(stringResource(R.string.locations_delete_confirm))
+                    Text(
+                        text = stringResource(R.string.locations_delete_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
         },

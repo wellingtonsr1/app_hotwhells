@@ -5,32 +5,47 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
 import br.com.diecastcollector.domain.model.RarityClassification
 import br.com.diecastcollector.domain.model.RarityClassificationDraft
 import br.com.diecastcollector.domain.model.RarityFamily
+import br.com.diecastcollector.domain.model.RarityPhotoEvidence
 import br.com.diecastcollector.domain.model.RaritySourceCategory
 import br.com.diecastcollector.domain.model.RaritySourceDraft
 import br.com.diecastcollector.domain.model.RarityStatus
@@ -38,6 +53,8 @@ import br.com.diecastcollector.domain.model.RarityTargetScope
 import br.com.diecastcollector.domain.model.RarityType
 import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.FlowChipGroup
+import coil.compose.AsyncImage
+import java.io.File
 
 /**
  * Editor de classificação (FR-3066–FR-3073, D-02).
@@ -52,8 +69,10 @@ internal fun RarityEditorSheet(
     types: List<RarityType>,
     initial: RarityClassification?,
     exemplarId: String? = null,
+    variantId: String? = null,
     onDismiss: () -> Unit,
     onSave: (RarityClassificationDraft) -> Unit,
+    options: RarityEditorOptions = hiltViewModel<RarityEditorOptionsViewModel>(),
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = if (exemplarId == null) RarityTargetScope.VARIANT else RarityTargetScope.EXEMPLAR
@@ -86,6 +105,24 @@ internal fun RarityEditorSheet(
     var sourceTitle by remember { mutableStateOf("") }
     var sourceCategory by remember { mutableStateOf(RaritySourceCategory.MANUFACTURER_OFFICIAL) }
     var sourceReference by remember { mutableStateOf("") }
+
+    // T034: série e fabricante opcionais; a série só é consultada depois do fabricante.
+    var manufacturerId by remember(initial) { mutableStateOf(initial?.manufacturerId) }
+    var seriesId by remember(initial) { mutableStateOf(initial?.seriesId) }
+    var manufacturerMenu by remember { mutableStateOf(false) }
+    var seriesMenu by remember { mutableStateOf(false) }
+    val manufacturers by options.manufacturers.collectAsState()
+    val seriesOptions by options.series.collectAsState()
+    val manufacturerName = manufacturers.firstOrNull { it.id == manufacturerId }?.name
+    val seriesName = seriesOptions.firstOrNull { it.id == seriesId }?.name
+
+    // T061: fotos existentes do exemplar (ou dos exemplares da variante), sem copiar arquivo.
+    var photoEvidence by remember(initial) { mutableStateOf(initial?.photos.orEmpty()) }
+    val availablePhotos by options.photos.collectAsState()
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) { options.onManufacturerSelected(manufacturerId) }
+    LaunchedEffect(variantId, exemplarId) { options.loadPhotos(variantId, exemplarId) }
 
     val eligibleSource = sources.any { it.category.isEligible }
     val confirmationBlocked = status == RarityStatus.CONFIRMED && !eligibleSource
@@ -158,7 +195,14 @@ internal fun RarityEditorSheet(
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    TextButton(onClick = { sources = sources.filterIndexed { i, _ -> i != index } }) {
+                    val removerFonte = stringResource(
+                        R.string.rarity_source_remove_of,
+                        source.title,
+                    )
+                    TextButton(
+                        onClick = { sources = sources.filterIndexed { i, _ -> i != index } },
+                        modifier = Modifier.semantics { contentDescription = removerFonte },
+                    ) {
                         Text(stringResource(R.string.rarity_source_remove))
                     }
                 }
@@ -216,6 +260,94 @@ internal fun RarityEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
+
+            ExposedDropdownMenuBox(
+                expanded = manufacturerMenu,
+                onExpandedChange = { manufacturerMenu = it },
+            ) {
+                OutlinedTextField(
+                    value = manufacturerName
+                        ?: stringResource(R.string.rarity_field_none),
+                    onValueChange = {},
+                    readOnly = true,
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.rarity_field_manufacturer)) },
+                    trailingIcon = {
+                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = manufacturerMenu)
+                    },
+                    modifier = Modifier
+                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                        .fillMaxWidth(),
+                )
+                ExposedDropdownMenu(
+                    expanded = manufacturerMenu,
+                    onDismissRequest = { manufacturerMenu = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.rarity_field_none)) },
+                        onClick = {
+                            manufacturerId = null
+                            seriesId = null
+                            options.onManufacturerSelected(null)
+                            manufacturerMenu = false
+                        },
+                    )
+                    manufacturers.forEach { manufacturer ->
+                        DropdownMenuItem(
+                            text = { Text(manufacturer.name) },
+                            onClick = {
+                                manufacturerId = manufacturer.id
+                                seriesId = null
+                                options.onManufacturerSelected(manufacturer.id)
+                                manufacturerMenu = false
+                            },
+                        )
+                    }
+                }
+            }
+
+            ExposedDropdownMenuBox(
+                expanded = seriesMenu,
+                onExpandedChange = {
+                    if (manufacturerId != null && seriesOptions.isNotEmpty()) seriesMenu = it
+                },
+            ) {
+                OutlinedTextField(
+                    value = seriesName ?: stringResource(R.string.rarity_field_none),
+                    onValueChange = {},
+                    readOnly = true,
+                    singleLine = true,
+                    enabled = manufacturerId != null && seriesOptions.isNotEmpty(),
+                    label = { Text(stringResource(R.string.rarity_field_series)) },
+                    trailingIcon = {
+                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = seriesMenu)
+                    },
+                    modifier = Modifier
+                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                        .fillMaxWidth(),
+                )
+                ExposedDropdownMenu(
+                    expanded = seriesMenu,
+                    onDismissRequest = { seriesMenu = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.rarity_field_none)) },
+                        onClick = {
+                            seriesId = null
+                            seriesMenu = false
+                        },
+                    )
+                    seriesOptions.forEach { series ->
+                        DropdownMenuItem(
+                            text = { Text(series.name) },
+                            onClick = {
+                                seriesId = series.id
+                                seriesMenu = false
+                            },
+                        )
+                    }
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = year,
@@ -268,6 +400,68 @@ internal fun RarityEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            if (availablePhotos.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.rarity_photos_label),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                availablePhotos.forEach { photo ->
+                    val selected = photoEvidence.firstOrNull { it.photoId == photo.id }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val rotuloFoto = stringResource(
+                            R.string.rarity_photo_toggle,
+                            stringResource(photo.angle.labelRes()),
+                        )
+                        Checkbox(
+                            checked = selected != null,
+                            onCheckedChange = { checked ->
+                                photoEvidence = if (checked) {
+                                    photoEvidence + RarityPhotoEvidence(photoId = photo.id)
+                                } else {
+                                    photoEvidence.filterNot { it.photoId == photo.id }
+                                }
+                            },
+                            modifier = Modifier.semantics { contentDescription = rotuloFoto },
+                        )
+                        AsyncImage(
+                            model = File(context.filesDir, photo.path),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(4.dp)),
+                        )
+                        Text(
+                            text = stringResource(photo.angle.labelRes()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                    if (selected != null) {
+                        OutlinedTextField(
+                            value = selected.caption.orEmpty(),
+                            onValueChange = { text ->
+                                photoEvidence = photoEvidence.map {
+                                    if (it.photoId == photo.id) it.copy(caption = text) else it
+                                }
+                            },
+                            label = { Text(stringResource(R.string.rarity_photo_caption)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    }
+                }
+            } else if (!exemplarId.isNullOrBlank() || !variantId.isNullOrBlank()) {
+                Text(
+                    text = stringResource(R.string.rarity_photos_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
@@ -286,6 +480,8 @@ internal fun RarityEditorSheet(
                                 exemplarId = exemplarId ?: initial?.exemplarId,
                                 status = status,
                                 editionName = editionName.trim().takeIf { it.isNotEmpty() },
+                                seriesId = seriesId,
+                                manufacturerId = manufacturerId,
                                 year = year.toIntOrNull(),
                                 editionCode = editionCode.trim().takeIf { it.isNotEmpty() },
                                 productionQuantity = quantity.toIntOrNull(),
@@ -295,7 +491,13 @@ internal fun RarityEditorSheet(
                                 specialFeatures = features.trim().takeIf { it.isNotEmpty() },
                                 notes = notes.trim().takeIf { it.isNotEmpty() },
                                 sources = sources,
-                                photoIds = initial?.photoIds.orEmpty(),
+                                photos = photoEvidence.map { evidence ->
+                                    evidence.copy(
+                                        caption = evidence.caption
+                                            ?.trim()
+                                            ?.takeIf { it.isNotEmpty() },
+                                    )
+                                },
                             ),
                         )
                     },

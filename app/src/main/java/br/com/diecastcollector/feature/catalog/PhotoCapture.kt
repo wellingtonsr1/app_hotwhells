@@ -8,15 +8,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,9 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -37,6 +31,9 @@ import br.com.diecastcollector.domain.model.PhotoAngle
 import br.com.diecastcollector.feature.media.readImageBytes
 import br.com.diecastcollector.feature.photoeditor.PhotoEditorDialog
 import br.com.diecastcollector.feature.photoeditor.PhotoReviewDialog
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.CardAction
+import br.com.diecastcollector.ui.components.CompactActionRow
 import java.io.File
 import java.io.InputStream
 
@@ -156,53 +153,26 @@ public fun PhotoCaptureActions(
         }
     }
 
-    val galleryLabel = stringResource(R.string.photo_gallery)
-    val cameraLabel = stringResource(R.string.photo_camera)
-
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        // T370/FR-315: cada botão precisa do rótulo medido na fonte atual mais o padding
-        // interno. Se os dois não couberem lado a lado, eles empilham em vez de cortar o
-        // texto — em 360 dp com a fonte em 200% os pesos de 1f comeriam o rótulo.
-        val measurer = rememberTextMeasurer()
-        val textStyle = MaterialTheme.typography.labelLarge
-        val density = LocalDensity.current
-        val innerPadding = with(density) { PhotoButtonPadding.toPx() }
-        val spacing = with(density) { PhotoButtonSpacing.toPx() }
-        val required = measurer.measure(galleryLabel, textStyle).size.width +
-            measurer.measure(cameraLabel, textStyle).size.width +
-            2 * innerPadding + spacing
-
-        if (required > constraints.maxWidth) {
-            Column(verticalArrangement = Arrangement.spacedBy(PhotoButtonSpacing)) {
-                GalleryButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !reading,
-                    onClick = { launchGallery() },
-                )
-                CameraButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !reading,
-                    onClick = { launchCamera() },
-                )
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(PhotoButtonSpacing),
-            ) {
-                GalleryButton(
-                    modifier = Modifier.weight(1f),
-                    enabled = !reading,
-                    onClick = { launchGallery() },
-                )
-                CameraButton(
-                    modifier = Modifier.weight(1f),
-                    enabled = !reading,
-                    onClick = { launchCamera() },
-                )
-            }
-        }
-    }
+    // Ações compactas da seção 16: cápsulas do tamanho do rótulo, alinhadas à esquerda.
+    // Duas caberem lado a lado em 360 dp; com a fonte em 200% a segunda vai para baixo,
+    // sem apertar e sem dividir palavra (FR-4045/FR-4048).
+    CompactActionRow(
+        modifier = modifier,
+        actions = listOf(
+            CardAction(
+                label = stringResource(R.string.photo_gallery),
+                onClick = { launchGallery() },
+                emphasis = ActionEmphasis.PRIMARY,
+                enabled = !reading,
+            ),
+            CardAction(
+                label = stringResource(R.string.photo_camera),
+                onClick = { launchCamera() },
+                emphasis = ActionEmphasis.SECONDARY,
+                enabled = !reading,
+            ),
+        ),
+    )
 
     if (reading) {
         Row(
@@ -256,29 +226,6 @@ public fun PhotoCaptureActions(
     }
 }
 
-private val PhotoButtonSpacing = 8.dp
-
-/**
- * Folga horizontal de cada botão de captura, usada só na medição de [PhotoCaptureActions].
- *
- * O padding real vem do `Button` do Material 3; o valor aqui é a reserva mínima de cada lado
- * para o rótulo não encostar na borda.
- */
-private val PhotoButtonPadding = 48.dp
-
-@Composable
-private fun GalleryButton(modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = enabled, modifier = modifier) {
-        Text(stringResource(R.string.photo_gallery))
-    }
-}
-
-@Composable
-private fun CameraButton(modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier) {
-        Text(stringResource(R.string.photo_camera))
-    }
-}
 
 private fun createTempImageFile(context: Context): File =
     File.createTempFile("camera_capture_", ".jpg", context.cacheDir)

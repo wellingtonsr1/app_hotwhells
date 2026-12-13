@@ -1,5 +1,6 @@
 package br.com.diecastcollector.feature.catalog
 
+import androidx.lifecycle.SavedStateHandle
 import br.com.diecastcollector.domain.model.IncompleteEntry
 import br.com.diecastcollector.domain.model.VariantSummary
 import br.com.diecastcollector.testing.FakeRarityRepository
@@ -67,7 +68,13 @@ class CatalogSearchViewModelTest {
         variants: FakeCatalogVariantRepository = FakeCatalogVariantRepository(allVariants),
         models: FakeCatalogCarModelRepository = FakeCatalogCarModelRepository(),
         search: FakeCatalogSearchRepository = FakeCatalogSearchRepository(searchByTerm),
-    ): CatalogViewModel = CatalogViewModel(variants, models, search, rarities)
+    ): CatalogViewModel = CatalogViewModel(
+        variants,
+        models,
+        search,
+        rarities,
+        SavedStateHandle(),
+    )
 
     private val rarities = FakeRarityRepository()
 

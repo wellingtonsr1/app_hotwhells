@@ -2837,6 +2837,55 @@ de raridade; nenhuma coluna existente mudou.
 - Testes instrumentados da spec 021 (T023, T037, T041, T047, T054, T058, T075, T078, T083–
   T086) não foram escritos nem executados.
 
+## Spec 021 — Relatório, importação e backup (quickstart §7–§8, T074 — 2026-12-11)
+
+Verificação em JVM/Robolectric com `JAVA_HOME=.tools/jdk-17`, sem aparelho.
+
+### Evidência de execução
+
+```
+./gradlew :core:data:testDebugUnitTest \
+  --tests '*RarityBackupTest*' --tests '*RarityImportServiceTest*' \
+  --tests '*RarityCsvRoundTripTest*' --tests '*ReportsRepositoryTest*' \
+  --tests '*BackupServiceTest*'
+```
+
+`BUILD SUCCESSFUL` — **29 testes, 0 falhas**: `RarityBackupTest` (2), `RarityImportServiceTest`
+(10), `RarityCsvRoundTripTest` (1), `ReportsRepositoryTest` (6) e `BackupServiceTest` (10).
+
+### §7 Relatório
+
+`ReportsRepositoryTest` confere no repositório o que a tela apenas dispara: contagem distinta
+por tipo (Chase + STH contam uma vez em cada tipo e uma vez no total de variantes), Error Car
+por exemplar em seção própria, pendentes só no recorte de pendências e nenhum valor financeiro
+somado. O rodapé/planilhas do XLSX e as seções do PDF são produzidos por `ReportsRepository`;
+a conferência visual da tela continua em T070.
+
+### §8 Importação, exportação e backup
+
+- `RarityCsvRoundTripTest` exporta e reimporta o CSV de inventário com `raridades`,
+  `raridade_situacao`, `raridade_fonte` e `error_cars` sem alterar a classificação.
+- `RarityImportServiceTest` cobre colunas ausentes, tipo desconhecido/desativado, Error Car
+  por linha, `confirmada` sem fonte elegível recusada e reimportação idempotente.
+- **Novo `RarityBackupTest` (T067)** — o pacote leva as cinco tabelas em JSON/CSV
+  (`data/rarity_type.json`, `CSV/rarity_type.csv`, `data/rarity_classification.json`,
+  `CSV/rarity_source.csv`) e o manifesto declara as contagens. Após apagar a classificação
+  (com fontes e vínculo em cascata) e o tipo próprio, a restauração devolve: 17 tipos de seed
+  + 1 tipo de usuário (18, códigos únicos), a classificação `CONFIRMED` com edição/ano/
+  fabricante, as **2 fontes**, o vínculo com a foto `p1`, o registro de histórico e a imagem
+  do exemplar. Mesclar o mesmo pacote duas vezes sobre banco já semeado mantém 18 tipos,
+  1 classificação, 2 fontes e 0 vínculos duplicados — sem repetir seed (quickstart §8.5–6).
+- **Pacote real schema 4**: `colecao-backup-20261209-103416.zip` (09/12, 143 exemplares,
+  320 fotos) foi inspecionado e restaurado no emulador após a correção de 2026-12-11
+  (contagem de tabelas novas só é exigida quando a tabela existe no pacote). Resultado:
+  `schema_version 5`, 143 exemplares, 317 fotos, histórico e 17 tipos semeados pela migração.
+
+### Limitações
+
+- A conferência visual da tela de relatórios (T070) e os testes instrumentados da spec
+  (T023, T037, T041, T047, T054, T058, T075, T078, T083–T086) continuam pendentes.
+- O CSV aplica uma situação por linha; Error Car continua manual.
+
 ## Spec 021 — Emulador e testes instrumentados (2026-12-11)
 
 AVD `hw_test`, Android 16 (API 36), APK de debug `br.com.diecastcollector.debug`. Navegação
@@ -2906,3 +2955,1063 @@ classes.
 
 O erro de `SnapshotStateObserver` aparece só com muitos testes seguidos na mesma execução.
 É instabilidade do emulador com GPU por software, não da navegação.
+
+## T030, T053 e T070 (2026-12-11)
+
+- **T030 (Error Car na ficha do exemplar):** `ExemplarDetailViewModel` passou a observar os
+  tipos ativos e as classificações do exemplar e a expor `onSaveRarity`/`onRemoveRarity` via
+  `SaveRarityClassification`/`RemoveRarityClassification`. Nada é decidido na tela: o vínculo
+  (`variantId` + `exemplarId`) e o histórico continuam no caso de uso.
+  `ExemplarDetailScreen` ganhou a seção «Raridades deste exemplar», com o botão «Registrar
+  erro» abrindo o `RarityEditorSheet` limitado ao escopo `EXEMPLAR`; o botão fica desabilitado
+  quando já existe Error Car no exemplar (I-R1).
+- **T053 (resumo no detalhe do modelo):** `ModelDetailViewModel` combina os selos de raridade
+  e expõe `classifiedVariantCount`; `ModelDetailScreen` mostra «N de M variantes
+  classificadas» e, havendo variante classificada, o atalho «Filtrar no catálogo», que volta
+  ao Catálogo gravando `RouteArgs.OPEN_RARITY_FILTER` no `SavedStateHandle` da aba. O
+  `CatalogViewModel` lê o fluxo do handle (o ViewModel sobrevive à ida para a ficha) e a folha
+  de filtro abre uma única vez, consumindo o pedido.
+- **T070 (aviso em Relatórios):** `ReportsScreen` informa, conforme o formato escolhido, que
+  PDF/XLSX incluem o recorte (resumo, por variante e pendentes) ou que o CSV traz as colunas
+  de raridade, sempre com a regra «cada variante é contada uma vez por tipo; os totais gerais
+  não somam tipos».
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --tests '*ExemplarDetail*' --tests '*CatalogSearchViewModelTest*' --tests '*ModelDetailViewModelTest*'` | `BUILD SUCCESSFUL`, exit 0; **44 testes, 0 falhas** |
+
+Limitações: as três telas foram verificadas por compilação e testes de ViewModel; não houve
+inspeção visual no emulador nesta rodada. Os testes instrumentados da spec continuam pendentes.
+
+## T034 e T061 — editor de raridade (2026-12-11)
+
+- **T034 (dados complementares):** o editor ganhou seletores de **fabricante** e **série**,
+  ambos opcionais. O fabricante lista os ativos (`ManufacturerRepository.observeActive`) e a
+  série só é consultada depois dele (`SeriesRepository.observeByManufacturer`), com opção
+  «Nenhum» para limpar. Os demais campos (edição, código, ano, tiragem, região, evento, loja,
+  características e observações) continuam opcionais.
+- **T061 (fotos de evidência):** o editor lista as fotos já existentes do alvo — do exemplar
+  nas classificações `EXEMPLAR` e dos exemplares da variante nas de escopo `VARIANT` — com
+  miniatura, ângulo, caixa de seleção e **legenda opcional** por foto. Nenhum arquivo é
+  copiado: só o vínculo é gravado.
+- **Modelo:** `RarityPhotoEvidence(photoId, caption)` passou a representar o vínculo em
+  `RarityClassification`/`RarityClassificationDraft`; `RarityDao.photoLinksOf` lê os vínculos
+  com legenda e `RarityRepositoryImpl` grava/trims a legenda na tabela existente.
+- **Apoio:** `RarityEditorOptionsViewModel` carrega fabricantes, séries e fotos, evitando
+  duplicar essa consulta nos dois formulários que abrem o editor.
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :core:domain:test :core:data:testDebugUnitTest --tests '*Rarity*' --tests '*BackupServiceTest*' --tests '*ReportsRepositoryTest*'` | `BUILD SUCCESSFUL`, exit 0 |
+| `./gradlew :app:testDebugUnitTest --tests '*ExemplarDetail*' --tests '*Catalog*' --tests '*ModelDetail*' --tests '*VariantForm*'` | `BUILD SUCCESSFUL`, exit 0; **66 testes, 0 falhas** |
+| `./gradlew :core:data:testDebugUnitTest --tests '*RarityRepositoryTest*'` | 11 testes, 0 falhas — inclui o novo caso de legenda sem cópia da foto |
+
+Limitações: as telas não foram inspecionadas visualmente no emulador nesta rodada; a lista de
+fotos é carregada ao abrir o editor (não reage a mudanças feitas enquanto ele está aberto).
+
+## T035 e T036 — testes unitários de ViewModel (2026-12-11)
+
+- **T035** (`VariantFormRarityTest`, 4 testes): carregar variante expõe tipos e `variantId`
+  ao estado de raridade; salvar grava e recarrega a ficha (`rarity_saved`); confirmar com
+  fonte de colecionador é recusado sem gravar (`error_validation`, motivo sobre a fonte); e
+  confirmar com fonte oficial é aceito.
+- **T036** (`RarityTypesViewModelTest`, 3 testes): desativar mantém o tipo e confirma; nome
+  repetido (sem caixa/acento) é recusado com `error_duplicate` e não cria tipo; exclusão de
+  tipo em uso é bloqueada com `error_blocked` e o tipo permanece.
+- Os testes usam os casos de uso reais sobre o `FakeRarityRepository`; o fake ganhou
+  `inUseTypeIds` (exclusão bloqueada) e a lista `deletedTypeIds`, preservando o comportamento
+  anterior por padrão. Os fakes de `VariantFormViewModelTest` passaram de `private` para
+  `internal` para serem reutilizados pelo novo arquivo.
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :app:testDebugUnitTest --tests '*VariantFormRarityTest*' --tests '*RarityTypesViewModelTest*'` | `BUILD SUCCESSFUL`, exit 0; **7 testes, 0 falhas** |
+
+Limitações: os testes cobrem ViewModel e regras de domínio; não substituem os testes
+instrumentados de UI (T023, T041, T058).
+
+## T062 — evidências e histórico na seção de raridade (2026-12-11)
+
+- `RaritySection` passou a mostrar, em cada classificação, a **fonte principal** (já exibida,
+  agora sempre pela regra `primarySource`) e a linha **«Fontes: N · Fotos: M»**, contando
+  fontes e vínculos de foto da classificação.
+- O botão **Histórico** abre um diálogo com as entradas append-only de `history_entry`
+  (`entity_type = rarity_classification`), do mais recente para o mais antigo, traduzindo
+  `created`, `status`, `source`, `deleted` e alterações genéricas para o vocabulário pt-BR.
+- `RarityHistoryViewModel` carrega o histórico sob demanda (`HistoryRepository.observeFor`) e
+  limpa o alvo ao fechar o diálogo, sem alterar as telas que já usam a seção.
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :app:compileDebugKotlin` | `BUILD SUCCESSFUL`, exit 0 |
+
+Limitações: sem inspeção visual no emulador nesta rodada; o diálogo não tem teste
+instrumentado próprio (coberto apenas por compilação e revisão do fluxo).
+
+## T057 — fontes, cascade e foto inexistente (2026-12-11)
+
+`core/data/src/test/kotlin/br/com/diecastcollector/data/repository/RaritySourcesTest.kt`
+(3 testes, banco Room real com seed):
+
+- **Múltiplas fontes:** três fontes (colecionador, fabricante oficial e distribuidor) ficam
+  gravadas com categoria e título; a principal é a elegível mais antiga por `consulted_at`
+  («Catálogo oficial»), como no contrato §4.3.
+- **CASCADE:** remover a classificação apaga `rarity_source` e
+  `rarity_classification_photo` e mantém a foto do exemplar (FR-3091).
+- **Foto inexistente:** o vínculo com `p404` é descartado sem derrubar a classificação; só
+  `p1` permanece, a foto continua no acervo e a auditoria registra `field = "photo"` com o
+  id ignorado. Para isso, `RarityDao.photoExists` passou a ser consultado antes do vínculo —
+  sem a checagem, a FK derrubaria a gravação inteira. O rótulo do histórico também reconhece
+  esse campo (`rarity_history_photo_skipped`).
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :core:data:testDebugUnitTest --tests '*RaritySourcesTest*'` | `BUILD SUCCESSFUL`, exit 0; **3 testes, 0 falhas** |
+| `./gradlew :core:data:testDebugUnitTest --tests '*Rarity*' :app:compileDebugKotlin` | `BUILD SUCCESSFUL`, exit 0 |
+
+Limitações: o «aviso» da foto descartada fica na trilha de auditoria; a importação por CSV
+continua sem coluna de foto, então esse caminho só é exercitado pelo repositório.
+
+## T065 — relatório de raridades (2026-12-11)
+
+`core/data/src/test/kotlin/br/com/diecastcollector/data/repository/RarityReportTest.kt`
+(3 testes, Room real com seed):
+
+- **Contagem distinta por tipo (SC-3024):** TH em duas variantes → `variantCount = 2`;
+  Chase em uma → `1`; o total geral é `variantTotal = 2` (variantes distintas) e **não** a
+  soma das contagens por tipo (`4`).
+- **Error Car por exemplar:** duas unidades com Error Car → `variantCount = 1` e
+  `exemplarCount = 2`, sem multiplicar a variante.
+- **Pendentes:** só entram classificações com situação diferente de `CONFIRMED`; o Chase
+  confirmado com fonte oficial fica fora, o TH informado e o Error Car pendente entram, com
+  o rótulo «Mattel · Twin Mill».
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :core:data:testDebugUnitTest --tests '*RarityReportTest*'` | `BUILD SUCCESSFUL`, exit 0; **3 testes, 0 falhas** |
+
+Limitações: o teste cobre o recorte do repositório; a renderização nas planilhas/seções do
+PDF continua coberta por `ReportsRepositoryTest`.
+
+## T082 — arquivamento e reativação de variante (2026-12-11)
+
+Dois testes acrescentados a `RarityRepositoryTest` (13 no total):
+
+- **Arquivar preserva e retira das projeções:** `VariantRepositoryImpl.archive` só grava
+  `archived_at`. As classificações da variante e o Error Car do exemplar continuam no banco;
+  selos (`observeBadges`) e relatório ativo (`variantCount`, `exemplarCount`, `variantTotal`,
+  `exemplarTotal`, pendentes) deixam de contá-los.
+- **Reativar devolve às projeções:** sem operação de reativação no repositório, o teste
+  devolve `archived_at = NULL` pelo mesmo campo e confirma que o selo e o total voltam sem
+  recriar nenhuma classificação (a contagem no banco permanece 1).
+
+**Correção de consulta revelada pelo teste:** `reportCounts().exemplarCount`,
+`distinctVariantTotal()` e `distinctExemplarTotal()` contavam exemplares/variantes de
+variantes arquivadas. As três consultas passaram a filtrar `variant.archived_at IS NULL`,
+alinhando o recorte ao quickstart §8, item 6.
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :core:data:testDebugUnitTest --tests '*RarityRepositoryTest*' --tests '*RarityReportTest*' --tests '*RarityImportServiceTest*' --tests '*RarityCsvRoundTripTest*'` | `BUILD SUCCESSFUL`, exit 0; **27 testes, 0 falhas** |
+
+Limitações: a reativação de variante não tem operação de domínio/tela nesta spec; o teste
+exercita o retorno das projeções alterando o mesmo campo que o arquivamento usa.
+
+## T077 — pré-condições de escopo e exemplar no domínio (2026-12-11)
+
+`SaveRarityClassificationTest` passou de 6 para 10 testes:
+
+- **Tipo de variante ligado a exemplar:** recusado com `DomainError.Validation` e motivo
+  sobre a variante; nada é gravado (validação que já existia em `RarityRules`).
+- **Exemplar de outra variante:** o caso de uso passou a checar o dono do exemplar antes de
+  gravar. Para isso, `RarityRepository` ganhou `exemplarVariantId(exemplarId)` (implementado
+  com a consulta que já existia no DAO) e `SaveRarityClassification` recusa a divergência
+  com «O exemplar escolhido não é desta variante.». A FK continua garantindo a existência.
+- **Segundo Error Car no mesmo exemplar:** recusado como `DomainError.Duplicate`, mantendo
+  uma única classificação (I-R1).
+- **DISPUTED sem fonte e com observação curta:** recusado antes do banco.
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :core:domain:test --tests '*SaveRarityClassificationTest*' :core:data:compileDebugKotlin :app:compileDebugKotlin` | `BUILD SUCCESSFUL`, exit 0; **10 testes, 0 falhas** |
+| `./gradlew :core:domain:test :app:testDebugUnitTest --tests '*VariantFormRarityTest*' --tests '*RarityTypesViewModelTest*'` | `BUILD SUCCESSFUL`, exit 0 |
+
+Limitações: o teste de exemplar de outra variante usa o mapa do repositório falso; o caminho
+SQL real já era coberto pelos testes de `:core:data`.
+
+## T076 — isolamento de duplicados (2026-12-11)
+
+`core/data/src/test/kotlin/br/com/diecastcollector/data/repository/RarityDuplicateIsolationTest.kt`
+(1 teste, Room real com seed):
+
+- Baseline: variante `v1` com `fingerprint = "fp-v1"` e dois exemplares `OWNED`, portanto um
+  grupo de duplicados com `e1` e `e2`.
+- Salvar a classificação (REPORTED), confirmá-la com fonte oficial e removê-la mantém o
+  `fingerprint` e o mesmo grupo de duplicados em todas as etapas (FR-3065/FR-3079). Os ids
+  dos exemplares são ordenados antes da comparação porque a ordem interna do SQL não faz
+  parte do contrato.
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :core:data:testDebugUnitTest --tests '*RarityDuplicateIsolationTest*'` | `BUILD SUCCESSFUL`, exit 0; **1 teste, 0 falhas** |
+
+Nenhuma alteração de produção foi necessária.
+
+## T075 — ausência de classificação automática (2026-12-11)
+
+`app/src/androidTest/java/br/com/diecastcollector/feature/catalog/RarityNoAutoClassificationTest.kt`
+(3 testes, executados no emulador `hw_test`):
+
+- **Editor sem tipo selecionado:** a folha abre em «Nova classificação», todos os chips de
+  tipo ficam não selecionados, «Salvar» fica desabilitado e nenhum texto «rara» aparece.
+- **Catálogo sem sugestão:** uma variante com cor/ano/preço não mostra selo; a busca por
+  contentDescription de classificação retorna vazio (FR-3076).
+- **Situação sempre junto do tipo:** na seção, «Super Treasure Hunt (STH)» aparece com
+  «Informada pelo colecionador» e não há «rara» isolado (SC-3021).
+
+**Apoio de testabilidade:** `RarityEditorOptions` e `RarityHistorySource` passaram a ser
+interfaces implementadas pelos ViewModels, permitindo renderizar a folha e a seção sem Hilt;
+os parâmetros continuam com `hiltViewModel` como padrão nas telas.
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=br.com.diecastcollector.feature.catalog.RarityNoAutoClassificationTest` | `BUILD SUCCESSFUL`, exit 0; **3 testes, 0 falhas** |
+| `./gradlew :app:testDebugUnitTest --tests '*VariantFormRarityTest*' --tests '*RarityTypesViewModelTest*'` | `BUILD SUCCESSFUL`, exit 0 |
+
+Limitações: o teste instrumentado roda no emulador com GPU por software; os testes de fluxo
+longos da spec seguem pendentes (T023/T037/T041/T047/T054/T058).
+
+## T078 — toques até a classificação salva (2026-12-11)
+
+`app/src/androidTest/java/br/com/diecastcollector/feature/catalog/RarityTapCountTest.kt`
+(1 teste, emulador `hw_test`):
+
+- Fluxo medido a partir da ficha da variante, com o editor real da tela:
+  1. **Adicionar classificação**;
+  2. **Chase** (tipo);
+  3. **Salvar**.
+- Resultado: **3 toques**, dentro do limite de SC-3020 (≤ 3), com o `RarityClassificationDraft`
+  entregue ao `onSaveRarity` com `typeId = rarity-chase`.
+- Para injetar os dados de apoio sem Hilt, `VariantFormContent` passou a aceitar
+  `rarityOptions`/`rarityHistory` (interfaces), com `hiltViewModel` como padrão nas telas.
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=br.com.diecastcollector.feature.catalog.RarityTapCountTest` | `BUILD SUCCESSFUL`, exit 0; **1 teste, 0 falhas** |
+
+Limitações: o número considera só os toques no fluxo de classificação; rolagem até a seção
+não conta como toque.
+
+## T041 — fonte inelegível bloqueia Confirmada (2026-12-11)
+
+`app/src/androidTest/java/br/com/diecastcollector/feature/catalog/RaritySectionTest.kt`
+(3 testes, emulador `hw_test`), renderizando a folha do editor com a classificação e suas
+fontes já carregadas:
+
+- **Fonte de colecionador:** ao escolher «Confirmada», a explicação «Para confirmar,
+  registre uma fonte oficial, de distribuidor ou especializada.» fica visível e «Salvar»
+  desabilitado (RN-03/FR-3063).
+- **Fonte oficial:** com «Fabricante (oficial)», a explicação desaparece e «Salvar» fica
+  habilitado ao escolher «Confirmada».
+- **Sem fonte:** «Confirmada» mantém a explicação e o toque em «Salvar» não grava nada
+  (`onSave` não é chamado).
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=br.com.diecastcollector.feature.catalog.RaritySectionTest` | `BUILD SUCCESSFUL`, exit 0; **3 testes, 0 falhas** |
+
+Limitações: o teste cobre a folha isolada; a edição de fontes por digitação no fluxo completo
+fica para os testes de evidências (T058).
+
+## T058 — fontes múltiplas, fotos e campos vazios (2026-12-11)
+
+Acrescentados 3 testes a `RaritySectionTest` (a classe agora tem 6, cobrindo T041/T058),
+executados no emulador `hw_test`:
+
+- **Fontes múltiplas:** duas fontes aparecem com título e categoria; remover a primeira
+  mantém a segunda.
+- **Fotos do exemplar:** com duas fotos e uma já vinculada, «Fotos de evidência» lista
+  «Frente»/«Traseira», a legenda salva aparece e só a foto marcada tem campo de legenda;
+  marcar a segunda abre o segundo campo (T061/FR-3067).
+- **Campos vazios:** criar classificação escolhendo só o tipo e salvar entrega o draft com
+  `editionName`, `year` e `notes` nulos, `sources`/`photos` vazios e situação REPORTED.
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=br.com.diecastcollector.feature.catalog.RaritySectionTest` | `BUILD SUCCESSFUL`, exit 0; **6 testes, 0 falhas** |
+
+Limitações: a legenda é verificada pelo valor carregado; a digitação nela continua coberta
+pelo teste unitário de persistência (`RarityRepositoryTest`).
+
+## T023 — seção de raridade: vazio, adicionar, editar e remover (2026-12-11)
+
+Acrescentados 7 testes a `RaritySectionTest` (classe com 13 testes, cobrindo T023/T041/T058),
+executados no emulador `hw_test`:
+
+- **Seção vazia:** mostra «Nenhuma classificação registrada.» e «Adicionar classificação»
+  dispara `onAdd`.
+- **Variante ainda não salva:** mostra a dica «Salve a variante para registrar
+  classificações.» e não oferece adicionar.
+- **Editar:** entrega a classificação da linha ao callback.
+- **Remover:** abre «Remover classificação?»; a remoção só ocorre no botão de confirmação
+  (a linha tem um «Remover» e o diálogo outro) e o id entregue é o correto.
+- **Cancelar:** fecha o diálogo sem remover.
+- **Error Car:** com Error Car já registrado no exemplar, «Registrar erro» fica desabilitado;
+  sem Error Car, a mensagem de vazio aparece e o botão fica habilitado (D-01/FR-3064).
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=br.com.diecastcollector.feature.catalog.RaritySectionTest` | `BUILD SUCCESSFUL`, exit 0; **13 testes, 0 falhas** |
+
+Limitações: a seção é renderizada isolada (sem rolagem), o que cobre os estados visuais; a
+integração com a ficha já é exercitada por T075/T078.
+
+## T054 — desempenho do filtro de raridade (2026-12-11)
+
+`app/src/androidTest/java/br/com/diecastcollector/feature/catalog/CatalogRarityPerformanceTest.kt`
+(1 teste, emulador `hw_test`). Semeia 200 variantes com 50 exemplares cada (**10.000
+exemplares**), todas classificadas como STH, e mede com `SystemClock.uptimeMillis`:
+
+| Medida | Resultado da execução |
+|---|---|
+| Consulta de selos (`observeBadges`, mediana de 3, aquecida) | **9 ms** |
+| Filtro em memória sobre as 200 variantes (`RarityFilter.accepts`) | **1 ms** |
+| Aplicação pela interface: «Filtrar» → STH → «Salvar» até «Filtros ativos: 1» | **763 ms** |
+
+A meta de SC-3023/NFR-003 (< 1 s) foi **CUMPRIDA** nas três medidas. Os números saem no
+logcat com a marca `SC-3023`, seguidos de CUMPRIDA/NAO CUMPRIDA; o teste só falha por
+degradação grosseira (> 5 s) ou contagem divergente das 200 variantes filtradas.
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=br.com.diecastcollector.feature.catalog.CatalogRarityPerformanceTest` | `BUILD SUCCESSFUL`, exit 0; **1 teste, 0 falhas** |
+
+Limitações: emulador por software (Google sdk_gphone64 x86_64, API 36); a meta de 1 s inclui
+a animação de fechamento do diálogo no número da interface. Execuções anteriores mediram
+526 ms na interface — a variância não muda o veredito.
+
+## Suíte instrumentada de raridades (2026-12-11)
+
+Execução consolidada das quatro classes instrumentadas da spec 021 no emulador `hw_test`
+(Google sdk_gphone64 x86_64, API 36):
+
+| Classe | Testes | Falhas |
+|---|---|---|
+| `RaritySectionTest` (T023/T041/T058) | 13 | 0 |
+| `RarityNoAutoClassificationTest` (T075) | 3 | 0 |
+| `RarityTapCountTest` (T078) | 1 | 0 |
+| `CatalogRarityPerformanceTest` (T054) | 1 | 0 |
+| **Total** | **18** | **0** |
+
+- Tempo total: **81 s**.
+- SC-3023 na execução consolidada: selos **9 ms**, filtro em memória **1 ms**, interface
+  **577 ms** — CUMPRIDA.
+- `BUILD SUCCESSFUL`, exit 0.
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=<RaritySectionTest,RarityTapCountTest,RarityNoAutoClassificationTest,CatalogRarityPerformanceTest>` | `BUILD SUCCESSFUL`, exit 0; **18 testes, 0 falhas** |
+
+## T037 — Error Car não contamina variante nem irmãos (2026-12-11)
+
+`app/src/androidTest/java/br/com/diecastcollector/feature/catalog/ErrorCarTest.kt`
+(2 testes, emulador `hw_test`):
+
+- **Isolamento:** com STH na variante e Error Car no exemplar `e1`, a lista da variante
+  continua só com STH; «Error Car» aparece uma única vez (na unidade que o tem); `Registrar
+  erro` fica desabilitado em `e1` e habilitado em `e2` (D-01/FR-3064).
+- **Registro no irmão:** abrir o diálogo em `e2` mostra «Observações», a confirmação entrega
+  `e2` ao callback e as classificações da variante seguem intactas, com um único Error Car.
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=br.com.diecastcollector.feature.catalog.ErrorCarTest` | `BUILD SUCCESSFUL`, exit 0; **2 testes, 0 falhas** |
+
+Limitações: o teste cobre a seção (isolamento entre variante e exemplares); o selo no cartão
+do Catálogo é coberto pelos testes de relógio/contagem do repositório (T065/T082).
+
+## T047 — raridade no Catálogo (2026-12-11)
+
+`app/src/androidTest/java/br/com/diecastcollector/feature/catalog/CatalogRarityTest.kt`
+(6 testes, emulador `hw_test`):
+
+- **Selo:** o cartão mostra os códigos («STH · TH») e a descrição «2 classificações, situação
+  mais forte: Confirmada».
+- **Sem classificação:** nenhum selo aparece (FR-3080).
+- **Filtro:** família «Busca de tesouro» + tipo «Super Treasure Hunt (STH)» + situação
+  «Confirmada» chegam ao `onApply` nas três dimensões.
+- **Limpar:** «Limpar filtros» entrega `RarityFilter()` vazio.
+- **Chip:** com filtro ativo, o chip lê «Filtros ativos: 1».
+- **Estado vazio:** «Nenhuma variante atende à raridade e ao termo escolhidos.» aparece com
+  dois botões «Limpar filtros»; o do estado vazio dispara `onClearRarityFilter`.
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=br.com.diecastcollector.feature.catalog.CatalogRarityTest` | `BUILD SUCCESSFUL`, exit 0; **6 testes, 0 falhas** |
+
+Limitações: a «folha de detalhe» citada na task não existe como tela própria — o resumo é o
+selo do cartão; edição e remoção ficam na ficha da variante (cobertas por T023/T041).
+
+## T046 — combinação OU/E do filtro de raridade (2026-12-11)
+
+`app/src/test/java/br/com/diecastcollector/feature/catalog/CatalogRarityFilterTest.kt`
+(8 testes, JVM, tempo virtual do `runTest`):
+
+- **OU dentro da dimensão:** tipos STH+Chase devolvem v1 e v3; situações Confirmada+Informada
+  devolvem v1, v2 e v3.
+- **E entre dimensões:** STH+Chase com situação Confirmada devolve só v1 (Chase é informada).
+- **Família:** Chase e especiais devolve só v3.
+- **Sem selo:** variante sem classificação some assim que há filtro.
+- **Filtro vazio:** devolve o acervo completo.
+- **Independência:** limpar a busca mantém o filtro; limpar o filtro mantém o termo e a
+  lista da busca volta. Com termo `t` + Chase, a lista fica vazia e `rarityEmpty` é `true`
+  (FR-3084).
+
+Apoio: `FakeRarityRepository` passou a aceitar `badges` no construtor (padrão vazio, então os
+testes existentes não mudam).
+
+| Comando | Resultado |
+|---|---|
+| `./gradlew :app:testDebugUnitTest --tests '*CatalogRarityFilterTest*'` | `BUILD SUCCESSFUL`, exit 0; **8 testes, 0 falhas** |
+| `./gradlew :app:testDebugUnitTest --tests '*CatalogSearchViewModelTest*'` | `BUILD SUCCESSFUL`, exit 0; **19 testes, 0 falhas** (regressão do dublê) |
+
+## Suíte unitária do app (2026-12-11)
+
+`./gradlew :app:testDebugUnitTest` — execução completa do módulo `app` (JVM):
+
+- **51 classes, 296 testes, 0 falhas, 0 erros, 0 ignorados**, `BUILD SUCCESSFUL` em 30 s.
+- Inclui as classes de raridade do app: `VariantFormRarityTest`, `RarityTypesViewModelTest`
+  e `CatalogRarityFilterTest` (8 testes, T046), além da regressão de
+  `CatalogSearchViewModelTest` (19 testes) após a mudança no `FakeRarityRepository`.
+
+## Suítes unitárias do core (2026-12-11)
+
+`./gradlew :core:domain:test :core:data:testDebugUnitTest` — `BUILD SUCCESSFUL` em 30 s:
+
+| Módulo | Classes | Testes | Falhas | Erros | Ignorados |
+|---|---|---|---|---|---|
+| `core:domain` | 15 | 103 | 0 | 0 | 0 |
+| `core:data` | 60 | 389 | 0 | 0 | 0 |
+| **Total** | **75** | **492** | **0** | **0** | **0** |
+
+Inclui as classes de raridade do core: `SaveRarityClassificationTest`, `RarityRulesTest`,
+`RarityRepositoryTest`, `RaritySourcesTest`, `RarityReportTest`,
+`RarityDuplicateIsolationTest`, `RarityImportServiceTest`, `RarityCsvRoundTripTest` e
+`RarityImportFormatTest`.
+
+## Suíte instrumentada de raridades completa (2026-12-11)
+
+`./gradlew :app:connectedDebugAndroidTest` com as 6 classes de raridade (emu `hw_test`, API 36):
+
+| Classe | Testes |
+|---|---|
+| `RaritySectionTest` | 13 |
+| `CatalogRarityTest` | 6 |
+| `RarityNoAutoClassificationTest` | 3 |
+| `ErrorCarTest` | 2 |
+| `RarityTapCountTest` | 1 |
+| `CatalogRarityPerformanceTest` | 1 |
+| **Total** | **26 — 0 falhas, 0 erros, 0 ignorados** |
+
+`BUILD SUCCESSFUL` em 3 min 20 s; relatório: `app/build/outputs/androidTest-results/connected/debug/`.
+
+## T083–T086: tema, tamanhos, acessibilidade e offline (2026-12-12)
+
+Classes criadas em `app/src/androidTest/.../feature/catalog/` e executadas no emulador
+`hw_test(AVD)` (API 36):
+
+- **T083 `RarityThemeTest`** — 6 testes: selo e seção, folha de filtro/chips e editor com
+  `DiecastTheme(ThemeMode.LIGHT)` e `ThemeMode.DARK`. Cada teste confere luminância da
+  superfície e contraste com `onSurface` do esquema herdado, além dos textos visíveis.
+- **T084 `RarityResponsiveTest`** — 4 testes com `WindowSizeFrame`: 360 dp (compacta),
+  700 dp (média/dobrável), 1.000 × 600 dp (paisagem/expandida) e fonte 200%. Em 700/1.000 dp
+  a caixa ultrapassa a tela do emulador (411 dp), então a asserção é de existência/composição;
+  em 360 dp e fonte 200% os rótulos e o botão são verificados como visíveis após rolagem.
+- **T085 acessibilidade** — botões repetidos ganharam descrição com contexto:
+  `rarity_edit_of`, `rarity_remove_of`, `rarity_history_of`, `rarity_exemplar_action_of`,
+  `rarity_source_remove_of` e `rarity_photo_toggle` em `strings.xml`; aplicados em
+  `RaritySection` (editar/remover/histórico/Error Car) e `RarityEditorSheet` (remover fonte e
+  caixa da foto). Teste `acoesDaVarianteTemDescricaoComOTipo` em `RaritySectionTest`.
+  Selo já tinha descrição ("N classificações, situação mais forte…"). Limitação: revisão
+  manual com TalkBack falado não foi feita; a evidência é a semântica verificada por teste.
+- **T086 `RarityOfflineTest`** — 4 testes: liga o modo avião via `UiAutomation` e confirma em
+  `settings get global airplane_mode_on`; com a rede desligada exercita classificação
+  (remover com confirmação), filtro (família+tipo+situação aplicados), relatório e gestão de
+  tipos em Room em memória com o `CALLBACK`/seed de produção (17 tipos, tipo criado,
+  arquivado sai das listas ativas e continua no banco, contagens zeradas) e confere que o app
+  não declara `INTERNET`/`ACCESS_NETWORK_STATE`.
+
+Resultado consolidado das três classes: **14 testes, 0 falhas** (1 min 13 s). Regressão de
+`RaritySectionTest` + `RarityThemeTest`: **20 testes, 0 falhas** (2 min 33 s).
+
+Correções de teste durante a execução: rolagem explícita no conteúdo do `WindowSizeFrame`
+(sem contêiner de rolagem o `performScrollTo` falha), asserção de existência em caixas mais
+largas que a tela do emulador, `archiveType` remove o tipo também da lista com inativos
+(usa `archived_at`), e `reportCounts` devolve linha por tipo com contagem zero em vez de
+lista vazia.
+
+## Spec 021 — Baseline antes da feature (T001, 2026-12-12)
+
+Base: `71bc977` ("Exige confirmação antes de comprar, desistir e remover"), o último commit
+antes de a spec 021 introduzir código. Schema do banco nesse commit: **v4** (`AppDatabase`).
+
+Comando, em worktree limpo (`/tmp/baseline-021`) com `JAVA_HOME=.tools/jdk-17`:
+
+```
+./gradlew :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest
+```
+
+| Módulo | Testes | Falhas |
+|---|---|---|
+| `core:domain` | 82 | 0 |
+| `core:data` | 336 | 0 |
+| `app` | 281 | 1 (`CrashHandlerTest.reentranciaNaoDuplicaRegistroMasDelega`, falha de ambiente já conhecida em AD-013) |
+| **Total** | **699** | **1** |
+
+Logs: `build-logs/t001-baseline-2026-12-12.log` e `build-logs/t001-baseline-app-2026-12-12.log`.
+Estado atual, para comparação: **103 / 389 / 296 = 788 testes, 0 falhas** (schema v5).
+
+## Spec 021 — T088: suíte instrumentada completa (2026-12-12)
+
+AVD `hotwheels_test` (Google APIs x86_64, **API 36**), headless e GPU por software
+(`-no-window -gpu swiftshader_indirect`), com KVM. Comando:
+
+```
+./gradlew :app:connectedDebugAndroidTest
+```
+
+Três execuções na mesma sessão:
+
+| Execução | Testes | Falhas | O que mudou |
+|---|---|---|---|
+| 1 | 457 | 68 | linha de base da sessão |
+| 2 | 457 | 42 | helper de banco dos testes passou a incluir `MIGRATION_2_3/3_4/4_5` |
+| 3 (final) | 457 | **39** | `RarityOfflineTest` corrigido (`performScrollTo` antes do chip de situação) |
+
+Logs: `build-logs/t088-connected-2026-12-12.log` (rodada 1), `…-12-12b.log` (rodada 2),
+`…-12-12c.log` (rodada 3) e `build-logs/t086-offline-2026-12-12.log`. As causas por teste
+saem do XML em `app/build/outputs/androidTest-results/connected/debug/`.
+
+**Raridades: 41 testes, 0 falhas** — `RaritySectionTest` (14), `CatalogRarityTest` (6),
+`RarityThemeTest` (6), `RarityOfflineTest` (4), `RarityResponsiveTest` (4),
+`RarityNoAutoClassificationTest` (3), `ErrorCarTest` (2), `RarityTapCountTest` (1),
+`CatalogRarityPerformanceTest` (1).
+
+As 39 falhas restantes ficam **fora** das telas de raridade:
+
+| Causa | Testes | Situação |
+|---|---|---|
+| `ComponentActivity` sem Hilt no teste (`VariantEditScreenTest`) | 7 | infraestrutura de teste anterior à spec 021 |
+| `ComposeTimeoutException` (5–15 s) em fluxos longos | 10 | emulador com GPU por software; o mesmo conjunto já falhava antes de 021 |
+| "The component is not displayed" / nó sem pai rolável | 9 | idem, passos de rolagem |
+| `assertExists` e injeção de toque (barra de código, grid de fotos) | 4 | idem |
+| Cores de `SelectionColorTest` (claro/escuro) | 2 | aparência, sem relação com raridade |
+| `SQLiteConstraintException: UNIQUE` em `DiagnosticsExportDeviceTest` | 1 | execução isolada no log da rodada 2 |
+| `BarcodeScanScreenTest` com retorno nulo | 2 | leitor de código, sem relação |
+| `BackupScreenTest`, `RestorationWindowTest`, `DataControlScreenTest`, `Help*` | 4 | fluxos de diálogo e ajuda |
+
+Conclusão do T088: a spec 021 fecha com **todas as suas classes verdes**; o agregado do app
+continua com falhas ambientais herdadas, registradas acima e não mascaradas.
+
+### Correções feitas para chegar a esse resultado
+
+1. **Migração nos testes instrumentados** (13 arquivos em `app/src/androidTest`): o banco
+   auxiliar dos testes abria o arquivo com só `MIGRATION_1_2`; num aparelho que já tinha o
+   banco v4 isso dava `A migration from 4 to 5 was required but not found` (36 falhas na
+   rodada 1). Agora usam as quatro migrações.
+2. **`RarityOfflineTest.filtroFuncionaEmModoAviao`**: o chip "Confirmada" fica abaixo da
+   dobra com fonte 200% (o emulador ficou em `font_scale=2.0` após os testes de T084), e o
+   toque caía fora. O teste passou a usar `performScrollTo()` antes do toque.
+3. **Defeito de projeção (FR-3064/D-01)**: `RarityDao.observeByVariant` devolvia também as
+   classificações de exemplar — o Error Car aparecia na lista da variante. Passou a exigir
+   `exemplar_id IS NULL`; o teste `error car fica no exemplar e nao cria selo na variante`
+   agora confere `observeByVariant` vazio, e o teste de arquivamento foi ajustado à regra.
+   `:core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest` — **788 testes,
+   0 falhas**.
+
+## Spec 021 — Verificação manual no emulador (T038, T056, T064, 2026-12-12)
+
+APK de debug instalado no mesmo AVD, `font_scale=1.0`, navegação por `adb input` e leitura do
+`uiautomator`. Capturas: `docs/e2e-raridade-variante-classificada.png` (tema escuro),
+`docs/e2e-raridade-historico.png`, `docs/e2e-raridade-catalogo-escuro.png`,
+`docs/e2e-raridade-filtro-escuro.png`.
+
+Fluxo percorrido e o que foi visto:
+
+1. Nova miniatura (Mattel / TwinMill, 1:64) → variante + exemplar `HW-000001`.
+2. Detalhe do modelo: **«0 de 1 variantes classificadas»** antes de classificar (FR-3081).
+3. Ficha da variante → **Adicionar classificação** (1) → **Super Treasure Hunt (STH)** (2) →
+   **Salvar** (3): **3 toques** até a classificação gravada (SC-3020). O editor abre sem tipo
+   pré-selecionado (FR-3076/SC-3028).
+4. Situação **Confirmada** sem fonte: aparece «Para confirmar, registre uma fonte oficial, de
+   distribuidor ou especializada.» e nada é gravado (FR-3072). Fonte `Catalogo2024` (categoria
+   Fabricante oficial) libera a confirmação; `Título + referência` ficam no registro.
+5. Histórico da classificação: «Criada — Super Treasure Hunt (STH)» e «Situação: Informada
+   pelo colecionador → Confirmada», com data e hora (FR-3090/FR-3092).
+6. Cartão do Catálogo: **STH · CHASE**, «2 classificações, situação mais forte: Confirmada»
+   (FR-3080/FR-3083); depois da remoção da Chase, só **STH**.
+7. Filtro por raridade: família «Busca de tesouro» + **Salvar** → «Filtros ativos: 1» e
+   «Limpar filtros»; limpar mantém a pesquisa (§5.5 parcial).
+8. Pesquisa pelo termo **chase** encontra o TwinMill, que não tem "chase" no nome (FR-3085).
+9. Error Car no exemplar: «Registrar erro» abre o editor só com o tipo **Error Car**;
+   salvo, aparece em **Raridades deste exemplar** e em **Por exemplar** na ficha da variante,
+   com «Registrar erro» desabilitado para esse exemplar. O selo do cartão **não mudou**
+   (FR-3064/D-01).
+10. Remover a Chase: diálogo «Remover classificação?» explica o que sai e o que fica;
+    confirmado, a STH e o Error Car continuam (FR-3091).
+11. Campos complementares: tiragem `1200`, evento `ConvencaoX`, loja `LojaY` e observações
+    gravadas; o resumo passa a mostrar **«Tiragem oficial: 1200»** (FR-3066/FR-3068).
+12. Tema **Escuro** em Ajustes: selo, seção, folha de filtro e chips legíveis sobre a
+    superfície escura (NFR-006).
+
+Limitações desta rodada manual:
+
+- O conjunto A–E do `quickstart.md` §5 não foi refeito à mão (existe uma só variante no
+  aparelho); a matriz OU/E e a contagem por variante continuam cobertas por
+  `CatalogRarityFilterTest` (T046) e `CatalogRarityTest` (T047).
+- Confirmação só com fonte de colecionador não foi repetida à mão; fica com
+  `RaritySectionTest.fonteDeColecionadorMantemConfirmadaBloqueada`.
+- Fonte 200% e TalkBack falado não foram revistos à mão nesta data; a evidência é
+  `RarityResponsiveTest` (T084) e a semântica de `RaritySectionTest` (T085).
+
+## Spec 021 — T090 e T091: cenários e rastreabilidade (2026-12-12)
+
+Cenários obrigatórios da spec (§9) e onde cada um está provado:
+
+| # | Cenário | Tarefa | Evidência |
+|---|---|---|---|
+| T01 | TH na variante | T021/T023 | `SaveRarityClassificationTest`, `RaritySectionTest` |
+| T02 | STH na variante | T021/T023 | idem + manual §3 |
+| T03 | Chase na variante | T021/T023 | idem + manual §6 (STH · CHASE) |
+| T04 | Edição limitada com tiragem | T005/T019 | `RarityRulesTest`, `SaveRarityClassificationTest` |
+| T05 | Variante especial (cor/rodas) | T004/T021 | tipos de família C no seed; `RaritySectionTest` |
+| T06 | Error Car no exemplar | T030/T037 | `ErrorCarTest`, `RarityRepositoryTest`, manual §9 |
+| T07 | Múltiplas classificações | T021/T023 | `SaveRarityClassificationTest`, manual §6 |
+| T08 | Pendente de confirmação | T005/T021 | `RarityRulesTest` (situação padrão `REPORTED`) |
+| T09 | Confirmar depois com fonte | T025/T027 | `SaveRarityClassificationTest`, manual §5 |
+| T10 | Fontes por categoria | T005/T057 | `RaritySourcesTest`, `RaritySectionTest` |
+| T11 | Editar e remover preservando | T022/T027 | `RemoveRarityClassificationTest`, manual §10 |
+| T12 | Pesquisar por tipo | T049/T046 | `CatalogSearchViewModelTest`, manual §8 |
+| T13 | Filtro + busca | T046 | `CatalogRarityFilterTest` (8 testes) |
+| T14 | Catálogo uma vez por variante | T047 | `CatalogRarityTest`, `RarityRepositoryTest` |
+| T15 | Relatório sem contagem dupla | T065 | `RarityReportTest`, `ReportsRepositoryTest` |
+| T16 | Preservar dados originais | T081/T057 | `RarityRepositoryTest` (remoção e arquivamento) |
+| T17 | Offline | T086 | `RarityOfflineTest` (4 testes, modo avião real) |
+| T18 | Importar/exportar e backup | T067/T068/T069 | `RarityImportServiceTest`, `RarityCsvRoundTripTest`, `RarityBackupTest` |
+| T19 | Tema claro e escuro | T083 | `RarityThemeTest` (6 testes), manual §12 |
+| T20 | Responsividade e fonte 200% | T084 | `RarityResponsiveTest` (4 testes) |
+| T21 | Migração 4→5 | T018 | `MigrationTest.migracaoV4ParaV5AcrescentaTabelasDeRaridade` |
+| T22 | Merge/split com classificações | T079/T080 | `RarityRepositoryTest`, `MergeVariantsUseCase` |
+| T23 | Confirmada sem fonte bloqueada | T041/T027 | `SaveRarityClassificationTest`, `RaritySectionTest`, manual §4 |
+| T24 | Não altera financeiro | T072 | `RarityRepositoryTest.classificacao nao altera valores financeiros` |
+
+Nenhum cenário T01–T24 ficou sem requisito, tarefa e teste correspondentes.
+
+Limitações declaradas (mantidas):
+
+- **CSV com uma situação por linha:** `raridade_situacao` e `raridade_fonte` valem para todos
+  os tipos da mesma linha (contrato §2.1, item 6).
+- **Error Car não entra por CSV:** tipo de escopo `EXEMPLAR` é recusado com `E025`; o registro
+  é manual na ficha do exemplar.
+- **Suíte instrumentada agregada:** 39 falhas ambientais fora de raridade (tabela em T088).
+
+## Spec 022 — Etapa 1 (MVP): componente único e cartão (2026-12-12)
+
+Tarefas desta etapa: T002, T004, T006–T014, T040–T043 e T047 (parcial).
+
+### Contrato implementado
+
+- `core/ui/.../components/ActionEmphasis.kt`: enum `ActionEmphasis` (PRIMARY, DESTRUCTIVE,
+  SECONDARY, CONTEXTUAL, TERTIARY) e a função pura `resolveActionStyle`, que devolve o
+  componente (`FILLED`/`OUTLINED`/`TONAL`/`TEXT`) e os papéis de cor do rótulo e do
+  contêiner. Sem Compose, então a regra é verificável.
+- `core/ui/.../components/AppActionButton.kt`: um botão para as cinco categorias, com
+  `enabled`, `loading` (desabilita e mostra andamento), ícone com descrição obrigatória
+  quando não há rótulo, alvo de toque de 48 dp por `minimumInteractiveComponentSize()` e
+  nenhuma cor fixa.
+- `AdaptableCardActions.kt`: `CardAction` ganhou `emphasis` (padrão `SECONDARY`, compatível)
+  e a linha usa `AppActionButton`; 8 dp entre ações vizinhas (FR-4020). A regra do menu de
+  três pontos (`minActionWidth × quantidade × fontScale`) não mudou.
+
+### Telas alteradas
+
+| Tela | Ação | Categoria |
+|---|---|---|
+| Desejos (cartão expandido) | «Comprei» | `CONTEXTUAL` |
+| Desejos | «Abrir link» | `SECONDARY` |
+| Desejos | «Desistir» | `DESTRUCTIVE` |
+| Detalhe de coleção (cabeçalho) | «Voltar» | `SECONDARY` |
+| Detalhe de coleção | Editar | `CONTEXTUAL` |
+| Detalhe de coleção | «Arquivar» | `DESTRUCTIVE` |
+
+### Testes executados
+
+Comando: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=…`
+(emulador `hotwheels_test`, API 36). Log em `app/build/reports/androidTests/connected/`.
+
+| Classes | Resultado |
+|---|---|
+| `AppActionContractTest`, `CardActionsContractTest`, `CardAffordanceTest` | 12 testes, 0 falhas |
+| `WishlistScreenTest`, `CollectionDetailTest`, `ResponsiveComponentsTest` | 37 testes, 0 falhas |
+
+`ResponsiveComponentsTest` usava `CardAction("Rótulo") {}` (lambda final); com o novo campo
+`emphasis` a lambda final deixou de cair em `onClick`. O teste passou a usar parâmetro
+nomeado. Nenhuma asserção foi afrouxada.
+
+### Divergências registradas
+
+- **Local do componente de cartão:** `AdaptableCardActions` está em
+  `app/src/main/java/br/com/diecastcollector/ui/components/`, não em `core/ui`. Ele usa
+  `R.string.common_more_actions`, que pertence ao módulo `app`. Mover para `core/ui` exigiria
+  passar o texto por parâmetro e mexer em arquivos de build, o que esta SPEC proíbe
+  (FR-4026). O componente continua compartilhado pelos dois consumidores; a divergência de
+  caminho fica registrada aqui.
+- **Captura de tela (T003) e medições de toque/contraste (T048–T051):** não executadas
+  nesta etapa; pertencem à etapa 3.
+
+## Spec 022 — Etapa 2 (US1 + US2, 13 telas)
+
+Data: 2026-12-13.
+
+### Contrato aplicado
+
+Nenhuma tela da etapa 2 cria cor ou componente próprio de ação: as ações passam por
+`AppActionButton` (categoria → aparência) ou por `AdaptableCardActions` (linha de cartão com
+menu de três pontos). A tabela ação → categoria está em
+`specs/022-padronizar-elementos-interativos/contracts/screen-inventory.md` §4.
+
+### Telas alteradas
+
+| Arquivo | Mudança |
+|---|---|
+| `feature/locations/LocationsScreen.kt` | linha do local em `AdaptableCardActions`: adicionar sublocal e renomear `SECONDARY`, excluir `DESTRUCTIVE`; confirmação de exclusão com rótulo em `error` |
+| `feature/duplicates/NegotiationScreen.kt` | «Abrir negociação» `PRIMARY`; «Fechar venda»/«Fechar negociação» `CONTEXTUAL`; «Cancelar negociação» `DESTRUCTIVE`; `enabled` preservado |
+| `feature/help/HelpHubScreen.kt` | confirmação de limpar histórico com rótulo em `error` |
+| `feature/catalog/ExemplarDetailScreen.kt` | salvar detalhes e salvar aquisição `PRIMARY`; raridade, oferta, negociação, avaliação e mover `SECONDARY`; arquivar e excluir `DESTRUCTIVE` (saíram de `Button`/`OutlinedButton`/`TextButton` para `AppActionButton`) |
+| `feature/catalog/VariantFormScreen.kt` | salvar `PRIMARY`; arquivar `DESTRUCTIVE`; mesclar e dividir `SECONDARY` |
+| `feature/settings/DataControlScreen.kt` | exportar `PRIMARY`; excluir todos os dados `DESTRUCTIVE` (antes `OutlinedButton` com cor de erro manual) |
+| `feature/catalog/CatalogScreen.kt` | «Abrir exemplares» do cartão de variante `CONTEXTUAL` |
+| `feature/photoeditor/PhotoEditorScreen.kt` | salvar `PRIMARY` com `loading` (o indicador de andamento vem do componente); restaurar original `SECONDARY` |
+| `feature/transfer/BackupScreen.kt` | criar backup `PRIMARY`; restaurar `SECONDARY` |
+| `feature/catalog/ModelDetailScreen.kt` | criar variante `PRIMARY`; voltar `SECONDARY` |
+| `feature/catalog/ExemplarListScreen.kt` | registrar disponibilidade e negociar `SECONDARY` |
+| `feature/catalog/RaritySection.kt` | confirmação de remover raridade com rótulo em `error` |
+| `feature/catalog/DeleteOrArchiveSheet.kt` | arquivar e excluir com rótulo em `error` (contrato §2) |
+| `feature/organization/SeriesScreen.kt` | confirmação de arquivar série com rótulo em `error` |
+
+### Testes novos
+
+| Classe | Casos | Resultado |
+|---|---|---|
+| `ui/PrimaryActionTest.kt` | 3 | 3 passaram, 0 falhas |
+| `ui/DestructiveActionTest.kt` | 2 | 2 passaram, 0 falhas |
+
+`PrimaryActionTest` mede o fundo do botão por pixel: a ação principal tem fundo `primary`
+(> 30% dos pixels) e as alternativas com contorno não têm. `DestructiveActionTest` confere o
+rótulo em `error`, a ausência de fundo preenchido e que o foco inicial do diálogo de exclusão
+não está na ação de risco.
+
+### Regressão
+
+Comando: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=…`
+(emulador `hotwheels_test`, API 36).
+
+| Classes | Resultado |
+|---|---|
+| `LocationsTest`, `DeleteOrArchiveSheetTest`, `ExemplarDetailScreenTest`, `ModelDetailScreenTest`, `RaritySectionTest`, `CatalogScreenTest` | 42 executados, 1 falha (`CatalogScreenTest.arquivoInvalidoCaiNoMarcadorSemQuebrarOCartao`) |
+| `BackupScreenTest`, `DataControlScreenTest`, `PhotoEditorScreenTest`, `CatalogScreenTest` | 27 passaram, a mesma falha |
+| `ExemplarNegotiationResponsiveTest`, `ExemplarNegotiationFlowTest`, `CollectionDetailTest` | 16 testes, 0 falhas |
+
+A falha de `arquivoInvalidoCaiNoMarcadorSemQuebrarOCartao` é anterior a esta etapa: com
+`CatalogScreen.kt` guardado em `git stash`, o mesmo caso falha igual
+(`ComposeTimeoutException` ao esperar o marcador de foto inválida). Falha ambiental do
+emulador, registrada e não mascarada.
+
+### Divergências registradas
+
+- **`RaritySection`:** a linha «Remover» continua `TextButton`; só o diálogo de confirmação
+  tem o rótulo em `error`. Fechar exige passar a linha para `AppActionButton`, o que também
+  mexe na `contentDescription` montada hoje no `semantics` — fica para a T036.
+- **`CollectionsScreen`:** não tem ação de remover na lista; nada a categorizar ali.
+- **Menus suspensos (T067)** e **foco (T068)** continuam abertos: são da etapa 3.
+- **Capturas antes/depois (T003, T054, T062)** não foram feitas nesta etapa.
+
+## Spec 022 — Revisão no aparelho (2026-12-13)
+
+Primeira execução do app no emulador (`hotwheels_test`, API 36, 1080 × 2400) com as telas
+alteradas. APK debug instalado por `adb install -r`.
+
+### Achado e correção
+
+**As três ações do cartão de Desejos caíam no menu de três pontos.** A linha de ações estava
+dentro da coluna de texto do cartão; com a miniatura ao lado, sobravam menos de 288 dp e o
+componente trocava a linha pelo menu. «Comprei», «Abrir link» e «Desistir» ficavam escondidos,
+o que contraria o resultado esperado da etapa 1 (FR-4002, FR-4009).
+
+Correção em `feature/wishlist/WishlistScreen.kt`: o conteúdo do cartão passou a ser uma
+`Column` com a `Row` de texto e, abaixo dela, a `AdaptableCardActions` ocupando a largura do
+cartão (recuo de 12 dp nas laterais). Nenhum texto, toque ou regra mudou.
+
+Depois da correção, no aparelho: «Comprei» tonal, «Abrir link」 com contorno e «Desistir」 com
+contorno e rótulo em vermelho, os três com o rótulo inteiro.
+
+### Capturas em `docs/`
+
+| Arquivo | Tela |
+|---|---|
+| `e2e-botoes-desejos-depois.png` | Lista de desejos com o cartão aberto |
+| `e2e-botoes-backup-depois.png` | Backup e restauração |
+| `e2e-botoes-dados-depois.png` | Dados da coleção |
+
+Conferido nas capturas:
+
+- Backup: «Criar backup」 preenchido (principal) e «Restaurar backup」 com contorno.
+- Dados: «Exportar tudo」 preenchido e «Excluir todos os dados」 com contorno e rótulo em
+  vermelho. O diálogo de exclusão mostra «Continuar」 em vermelho e «Cancelar」 neutro.
+- Nenhum botão cortou texto ou saiu da borda em 393 dp de largura.
+
+### Limites desta revisão
+
+- A captura “antes” (T003) não existe: a tela nunca foi fotografada antes da mudança.
+- Não conferi fonte 200% no aparelho. A escala foi alterada para 2,0 e voltou a 1,0, mas o
+  app não foi reinstalado a tempo; o caso de fonte 200% segue coberto só por teste
+  (`CardAffordanceTest`).
+- Não abri as telas de exemplar, variante, modelo, série, local e negociação no aparelho:
+  dependem de dados cadastrados. Ficam cobertas por teste e por captura em etapa futura.
+- **Consequência para o tema:** `colorScheme.primary` e `colorScheme.error` são os dois
+  vermelhos do tema, muito próximos. A ação destrutiva se distingue pelo contorno e pela
+  posição, não pela cor. Mudar a paleta está fora do escopo desta SPEC.
+
+### Testes depois da correção
+
+`WishlistScreenTest`, `CardAffordanceTest`, `CardActionsContractTest`: 20 testes, 0 falhas.
+
+`WishlistScreenTest` passou a usar o auxiliar `clicarAcao(rotulo)`, que abre o menu «Mais
+ações」 quando ele existe e toca no rótulo direto quando não existe. Nenhuma asserção foi
+removida ou afrouxada.
+
+## Spec 022 — Seção 15 acrescentada (2026-12-13)
+
+A spec 022 recebeu a seção «Dimensionamento responsivo e integridade dos elementos
+interativos», sem criar spec nova e sem repetir o escopo da `005-interface-responsiva`.
+
+- `spec.md`: §5.10 com FR-4031 a FR-4040; SC-4011 a SC-4014; testes T13 a T18; §11 com a
+  auditoria, as dez regras obrigatórias e o critério de aceitação; etapa 4 em §2.3;
+  rastreabilidade e impacto na 005 atualizados.
+- `contracts/ui-action-contract.md`: §8 com a regra de dimensionamento por item.
+- `contracts/screen-inventory.md`: §6 com a tabela de medição, a preencher na T074.
+- `checklists/requirements.md`: bloco da seção 15, com a T074 como único item aberto.
+- `tasks.md`: Fase 8 com T069 a T078 (etapa 4) e a ordem de entrega atualizada.
+
+Nada foi implementado nesta etapa: a seção 15 é documentação e medição; o código entra nas
+tarefas T074 a T077.
+
+## Spec 022 — Seção 15 aplicada ao que já existe (2026-12-13)
+
+Revisão do que estava implementado contra a seção 15. Três problemas reais foram achados e
+corrigidos.
+
+### Achados e correções
+
+| # | Achado | Onde | Correção |
+|---|---|---|---|
+| 1 | Rótulo de botão cortado com texto longo: `maxLines = 1` sem elipse | `AppActionButton.kt` | texto passou a quebrar linha; botão cresce em altura (FR-4031/FR-4033) |
+| 2 | Altura visível do botão de 40 dp, abaixo da área mínima | `AppActionButton.kt` | `heightIn(min = 48.dp)` antes do mínimo de interação (FR-4040) |
+| 3 | Rótulo dentro de FAB redondo, que corta o texto | Locais, Coleções, Lista de exemplares, Detalhe de coleção | `ExtendedFloatingActionButton` (FR-4037) |
+
+### Testes novos
+
+| Classe | Casos | Resultado |
+|---|---|---|
+| `ui/ActionLabelIntegrityTest.kt` | 5 | 5 passaram |
+| `ui/CardActionsBalanceTest.kt` | 3 | 3 passaram |
+
+`ActionLabelIntegrityTest` mede os limites do texto do rótulo contra os limites do botão em
+360 dp com fonte 100% e 200%, confere que o texto continua completo e que a altura passa de
+48 dp. Também mede o FAB estendido em 360 dp e em 1.000 dp.
+`CardActionsBalanceTest` mede dois e três botões lado a lado, a separação de 8 dp, a ausência
+de sobreposição e o caminho pelo menu com fonte 200%.
+
+### Regressão
+
+`ResponsiveComponentsTest`, `WishlistScreenTest`, `LocationsTest`, `CollectionDetailTest`,
+`BackupScreenTest`, `DataControlScreenTest`, `ExemplarDetailScreenTest`: 52 executados, 1 falha
+corrigida em seguida.
+
+A falha foi `LocationsTest.locaisUsamColunasPorClasseDeJanela`: as linhas ficaram 8 dp mais
+altas com os botões de 48 dp e o sexto item deixou de ser composto na moldura de 800 dp. A
+moldura do teste passou a 1.600 dp de altura; a asserção de colunas não mudou. Depois disso:
+6 testes, 0 falhas.
+
+### Medições no aparelho
+
+Janela forçada a 360 dp (`wm size 720x1600`, `wm density 320`), depois restaurada para o
+tamanho físico.
+
+| Cenário | Resultado |
+|---|---|
+| Coleções em 360 dp, fonte 100% | FAB «+ Coleção» com rótulo inteiro |
+| Coleções em 360 dp, fonte 150% | rótulo inteiro |
+| Coleções em 360 dp, fonte 200% | rótulo inteiro; texto da tela quebra linha, sem corte |
+| Coleções em 800 × 360 dp (paisagem), fonte 200% | rótulo inteiro |
+| Desejos, Backup e Dados em 393 dp | nenhum rótulo cortado, nenhuma sobreposição |
+
+Capturas: `docs/e2e-dimensionamento-colecoes-360dp.png`,
+`docs/e2e-dimensionamento-colecoes-fonte150.png` e
+`docs/e2e-dimensionamento-colecoes-fonte200.png`.
+
+### Divergências e pendências
+
+- Fonte 200% foi medida em Coleções e nos componentes; as demais telas seguem abertas.
+- `T073` (varredura de 360/700/1.000 dp em teste para as telas) e `T074` (auditoria completa
+  tela a tela) continuam abertas: cobriram os componentes e três telas alcançáveis sem dados.
+- O botão do tema ganhou 8 dp de altura (de 40 para 48 dp). É mudança visível de espaçamento,
+  dentro da área mínima de toque exigida pela seção 15.
+
+## Spec 022 — Seção 16: compactação e proporção dos botões
+
+Data: 2026-12-13. Seção acrescentada à mesma SPEC (`spec.md` §12, FR-4041–FR-4052,
+SC-4015–SC-4019, testes T19–T24) e aplicada no componente compartilhado.
+
+### Mudanças
+
+- `core/ui/.../components/ActionEmphasis.kt`: novo `ActionPresentation` (`COMPACT` e
+  `CONVENTIONAL`) e `AppActionDefaults` (48 dp de altura, 12/8 dp de padding compacto e 8 dp
+  entre botões).
+- `core/ui/.../components/AppActionButton.kt`: parâmetro `presentation`; padding de 12 dp no
+  compacto e o do Material 3 no convencional; rótulo com `maxLines = 1` e `softWrap = false`.
+- `app/.../ui/components/AdaptableCardActions.kt`: usa o padrão compacto e decide a linha pela
+  largura **medida** de cada rótulo (`TextMeasurer`) mais o padding, em vez da estimativa de
+  96 dp por ação. Piso de área de toque passou de 96 dp para 48 dp.
+- Telas com botões esticados que esticavam o grupo: `FinanceScreen` (Aplicar/Limpar período),
+  `PhotoEditorScreen` (ferramentas de orientação em `FlowRow`), `PhotoReviewDialog`
+  (Refazer/Cancelar) e `RaritySection` (Adicionar raridade).
+
+### Testes
+
+| Classe | Testes | Resultado |
+|---|---|---|
+| `ui/ActionCompactionTest.kt` (novo) | 6 | 6 passaram |
+| `ui/ActionLabelIntegrityTest.kt` | 5 | 5 passaram |
+| `ui/CardActionsBalanceTest.kt` (com padding compacto) | 3 | 3 passaram |
+| `ui/PrimaryActionTest`, `ui/DestructiveActionTest`, `ui/AppActionContractTest`, `ui/CardActionsContractTest`, `ui/CardAffordanceTest` | 17 | 17 passaram |
+| `finance/FinanceScreenTest`, `catalog/RaritySectionTest`, `wishlist/WishlistScreenTest`, `locations/LocationsTest` | 36 | 36 passaram |
+| `photoeditor/PhotoEditorScreenTest`, `photoeditor/PhotoReviewDialogTest`, `recognition/RecognitionReviewSheetTest` | 23 | 23 passaram |
+
+`ActionCompactionTest` mede: padding de 12 dp (compacto) e de 24 dp (convencional) por lado;
+palavra de uma sílaba em bloco de 200 dp com fonte 200% sem dividir linha; alturas uniformes,
+8 dp entre vizinhos e larguras diferentes no grupo; área de toque de 48 dp; e o caminho pelo
+menu quando os rótulos longos não cabem.
+
+### Achado corrigido
+
+O caso «Exclu/ir» vinha da estimativa fixa de 96 dp por ação em `AdaptableCardActions`: três
+ações cabiam na conta e não cabiam na tela, e o último botão era apertado. A decisão passou a
+usar a largura medida; quando não cabe, o grupo vai para o menu com o rótulo inteiro.
+
+### Pendências
+
+- Capturas antes/depois da seção 16 não foram geradas nesta rodada; a verificação foi por
+  medição em teste instrumentado, não por inspeção visual.
+- `T073` e `T074` (seção 15) continuam abertas.
+
+## Spec 022 — T074: varredura das telas restantes
+
+Data: 2026-12-13. Janela forçada a 360 dp (`wm size 720x1600`, `wm density 320`), fonte 100% e
+200%, depois restaurada (`wm size reset`, `wm density reset`, `font_scale 1.0`).
+
+Dados criados no aparelho para abrir as telas: miniatura «Hot Wheels · Twin Mill», variante
+«Vermelho · 2024» e um exemplar.
+
+### Telas medidas no aparelho
+
+| Tela | Resultado |
+|---|---|
+| Catálogo, 100% e 200% | rótulos inteiros; atalhos passam a linhas separadas com fonte 200%; FAB «+ Mini» estendido inteiro |
+| Cadastrar miniatura | «Salvar miniatura» em largura total (ação única do formulário) |
+| Cadastrar variante | chips inteiros; «Galeria» e «Câmera» dividem a linha em partes iguais |
+| Detalhe do modelo | «Editar variante» e «+ Exemplar» na mesma linha, sem aperto |
+| Lista de exemplares | «Disponibilidade» e «Negociar» compactos, 8 dp entre eles |
+| Detalhe do exemplar, 100% e 200% | rótulos inteiros, inclusive «Excluir definitivamente»; ações de seção em largura total |
+| Ajuda e manual | «Solução de problemas» em duas linhas |
+| Financeiro | «Aplicar» e «Limpar» compactos, à direita |
+| Ajustes | itens e «Exportar diagnóstico» inteiros |
+| Barra de navegação inferior | «Financeiro» aparece truncado como «Financei…» |
+
+### Telas medidas por teste
+
+| Tela | Teste | Resultado |
+|---|---|---|
+| Raridades | `RarityResponsiveTest` | 4 de 4 passaram |
+| Negociação | `ExemplarNegotiationResponsiveTest` | 4 de 4 passaram |
+| Séries e coleções | `OrganizationResponsiveTest` | 5 de 5 passaram |
+| Modelo | `ModelDetailResponsiveTest` | 1 de 1 passou |
+| Duplicados | `DuplicatesResponsiveTest` | 2 de 2 passaram |
+
+`ExemplarDetailScreenTest` (2) e `VariantEditScreenTest` (7) falharam por ambiente: `Hilt`
+não encontra `GeneratedComponent` na `ComponentActivity` do teste. É o problema já conhecido,
+não é regressão desta SPEC; essas telas foram medidas no aparelho.
+
+### Achados a corrigir (T075)
+
+1. «Galeria» e «Câmera» em partes iguais (`weight`) no formulário de variante e no detalhe do
+   exemplar.
+2. Ações de seção do detalhe do exemplar («Disponibilidade», «Negociar», «Registrar erro»,
+   «Mover», «Registrar avaliação», «Arquivar exemplar», «Excluir definitivamente») em largura
+   total, enquanto a lista de exemplares usa o padrão compacto.
+3. «Solução de problemas» na Ajuda em duas linhas.
+4. «Financeiro» truncado na barra de navegação: não é botão de ação; pertence à 005.
+
+Capturas em `docs/e2e-medicao-*.png` (10 arquivos).
+
+### Correção de registro
+
+O `ActionCompactionTest` cobre a seção 16; a auditoria de largura das telas restantes ficou
+fechada com a T074.
+
+## Spec 022 — Seção 16: modelo da cápsula pequena (imagem aprovada)
+
+Data: 2026-12-13. O usuário aprovou o desenho da imagem: cápsulas pequenas, alinhadas à
+esquerda, texto em uma linha, área de toque de 48 dp sem aumentar a cápsula.
+
+### Mudanças
+
+- `AppActionDefaults`: `TouchTarget = 48.dp`, `CompactVisibleHeight = 36.dp` e padding
+  vertical de 4 dp no compacto.
+- `AppActionButton`: o modo `COMPACT` deixou de usar `Button` do Material 3. Agora é uma
+  cápsula (`Surface` com `CircleShape`) de 36 dp, dentro de um `Box` clicável de 48 × 48 dp.
+  O ondulado da interação fica preso à cápsula; a área de toque vale 48 dp.
+- `CardAction` ganhou `enabled` (padrão `true`), para a ação continuar desabilitada quando
+  já era (FR-4027).
+- Novo `ui/components/CompactActionRow.kt`: grupo em `FlowRow`, alinhado à esquerda, 8 dp
+  entre cápsulas; quebra a linha quando não cabe.
+- Detalhe do exemplar: «Disponibilidade»/«Negociar», «Registrar erro», «Registrar
+  avaliação», «Mover», «Arquivar exemplar»/«Excluir definitivamente» passaram ao grupo
+  compacto, no lugar de botões de largura total.
+- `PhotoCapture`: «Galeria»/«Câmera» passaram ao grupo compacto; a medição manual de largura
+  foi removida porque o `FlowRow` resolve o caso da fonte 200%.
+
+### Spec
+
+`spec.md` §12.2 (tabela com altura visível 32–36 dp e toque separado), FR-4043 e FR-4053/
+FR-4054; contrato §9; tarefa T091.
+
+### Testes
+
+| Classe | Testes | Resultado |
+|---|---|---|
+| `ui/ActionCompactionTest` | 6 | 6 passaram |
+| `ui/CardActionsBalanceTest`, `ui/ActionLabelIntegrityTest`, `ui/PrimaryActionTest`, `ui/DestructiveActionTest`, `ui/AppActionContractTest`, `ui/CardActionsContractTest`, `ui/CardAffordanceTest` | 25 | 25 passaram |
+| `wishlist/WishlistScreenTest`, `locations/LocationsTest`, `catalog/RaritySectionTest` | 29 | 29 passaram |
+
+`ActionCompactionTest.capsulaMenorComAreaDeToqueDe48Dp` mede o nó clicável com 48 dp e
+confere que o rótulo ocupa menos altura que a área de toque.
+
+Falha ambiental: `catalog/PhotoGridTest.primeiroCartaoContinuaSendoAFrente` não acha o nó
+«Frente». Reproduzida com o código anterior (`git stash`): é anterior a esta mudança.
+`ExemplarDetailScreenTest` e `VariantEditScreenTest` continuam parando no Hilt.
+
+### Captura
+
+`docs/e2e-compacto-modelo.png`: grupo compacto em tema escuro, com «Disponibilidade»,
+«Negociar» e «Excluir». Conferida visualmente e igual ao modelo aprovado.

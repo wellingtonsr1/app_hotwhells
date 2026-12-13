@@ -9,6 +9,7 @@ import br.com.diecastcollector.data.db.RaritySeed
 import br.com.diecastcollector.data.db.TransactionRunner
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.model.RarityClassificationDraft
+import br.com.diecastcollector.domain.model.RarityPhotoEvidence
 import br.com.diecastcollector.domain.model.RaritySourceCategory
 import br.com.diecastcollector.domain.model.RaritySourceDraft
 import br.com.diecastcollector.domain.model.RarityStatus
@@ -87,18 +88,27 @@ public class RarityRepositoryTest {
         )
     }
 
+    private fun variantRepository(): VariantRepositoryImpl = VariantRepositoryImpl(
+        database = database,
+        transactionRunner = TransactionRunner(database),
+        auditLogWriter = AuditLogWriter(database.historyDao()),
+        clock = Clock.fixed(Instant.ofEpochMilli(NOW), ZoneOffset.UTC),
+    )
+
     private fun draft(
         typeId: String = "rarity-sth",
         variantId: String = "v1",
         exemplarId: String? = null,
         status: RarityStatus = RarityStatus.REPORTED,
         sources: List<RaritySourceDraft> = emptyList(),
+        photos: List<RarityPhotoEvidence> = emptyList(),
     ) = RarityClassificationDraft(
         typeId = typeId,
         variantId = variantId,
         exemplarId = exemplarId,
         status = status,
         sources = sources,
+        photos = photos,
     )
 
     @Test
@@ -148,6 +158,7 @@ public class RarityRepositoryTest {
         ).getOrThrow()
 
         assertThat(repository.observeByExemplar("e1").first()).hasSize(1)
+        assertThat(repository.observeByVariant("v1").first()).isEmpty()
         assertThat(repository.observeBadges().first()).isEmpty()
     }
 
@@ -191,6 +202,88 @@ public class RarityRepositoryTest {
             .query("SELECT COUNT(*) FROM photo WHERE exemplar_id = 'e1'")
             .use { cursor -> cursor.moveToFirst(); cursor.getInt(0) }
         assertThat(photos).isEqualTo(1)
+    }
+
+    @Test
+    public fun `foto de evidencia guarda legenda sem copiar arquivo`() = runTest {
+        database.openHelper.writableDatabase.execSQL(
+            "INSERT INTO photo (id, exemplar_id, angle, path, checksum, is_primary, sort_order) " +
+                "VALUES ('p1', 'e1', 'FRONT', 'images/e1/front.jpg', 'abc', 1, 0)",
+        )
+        val saved = repository.saveClassification(
+            draft(
+                typeId = "rarity-error-car",
+                exemplarId = "e1",
+                photos = listOf(RarityPhotoEvidence("p1", "frente")),
+            ),
+        ).getOrThrow()
+
+        assertThat(saved.photos).containsExactly(RarityPhotoEvidence("p1", "frente"))
+        val copies = database.openHelper.readableDatabase
+            .query("SELECT COUNT(*) FROM photo WHERE exemplar_id = 'e1'")
+            .use { cursor -> cursor.moveToFirst(); cursor.getInt(0) }
+        assertThat(copies).isEqualTo(1)
+    }
+
+    @Test
+    public fun `arquivar variante preserva classificacoes e as retira das projecoes`() = runTest {
+        repository.saveClassification(
+            draft(
+                typeId = "rarity-th",
+                variantId = "v1",
+                status = RarityStatus.CONFIRMED,
+                sources = listOf(
+                    RaritySourceDraft(RaritySourceCategory.MANUFACTURER_OFFICIAL, "Catálogo"),
+                ),
+            ),
+        ).getOrThrow()
+        val savedV2 = repository.saveClassification(
+            draft(typeId = "rarity-th", variantId = "v2"),
+        ).getOrThrow()
+        repository.saveClassification(
+            draft(typeId = "rarity-error-car", variantId = "v2", exemplarId = "e2"),
+        ).getOrThrow()
+
+        variantRepository().archive("v2").getOrThrow()
+
+        // Nada foi apagado: o arquivamento só muda a projeção.
+        val v2 = repository.observeByVariant("v2").first()
+        assertThat(v2.map { it.id }).contains(savedV2.id)
+        assertThat(v2).hasSize(1)
+        // O Error Car continua no exemplar: só não aparece na lista da variante (D-01).
+        assertThat(repository.observeByExemplar("e2").first()).hasSize(1)
+
+        val report = repository.report()
+        assertThat(repository.observeBadges().first().keys).containsExactly("v1")
+        assertThat(report.counts.first { it.typeId == "rarity-th" }.variantCount).isEqualTo(1)
+        assertThat(report.counts.first { it.typeId == "rarity-error-car" }.exemplarCount)
+            .isEqualTo(0)
+        assertThat(report.variantTotal).isEqualTo(1)
+        assertThat(report.exemplarTotal).isEqualTo(0)
+        assertThat(report.pending).isEmpty()
+    }
+
+    @Test
+    public fun `reativar variante devolve as classificacoes as projecoes`() = runTest {
+        repository.saveClassification(
+            draft(typeId = "rarity-th", variantId = "v2"),
+        ).getOrThrow()
+        variantRepository().archive("v2").getOrThrow()
+        assertThat(repository.observeBadges().first().keys).doesNotContain("v2")
+
+        // Sem operação de reativação no repositório: o teste devolve a variante ao acervo
+        // pelo mesmo campo que o arquivamento alterou (quickstart §8, item 6).
+        database.openHelper.writableDatabase.execSQL(
+            "UPDATE variant SET archived_at = NULL WHERE id = 'v2'",
+        )
+
+        assertThat(repository.observeBadges().first().keys).contains("v2")
+        assertThat(repository.report().variantTotal).isEqualTo(1)
+        assertThat(
+            database.openHelper.readableDatabase
+                .query("SELECT COUNT(*) FROM rarity_classification WHERE variant_id = 'v2'")
+                .use { cursor -> cursor.moveToFirst(); cursor.getInt(0) },
+        ).isEqualTo(1)
     }
 
     @Test

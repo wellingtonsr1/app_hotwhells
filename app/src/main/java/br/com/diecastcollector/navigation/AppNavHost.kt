@@ -324,6 +324,9 @@ public object RouteArgs {
     /** Confirmação que a tela de edição devolve para a lista de incompletos. */
     public const val INCOMPLETE_MESSAGE: String = "incompleteMessage"
 
+    /** Pedido de abrir a folha de filtro de raridade ao voltar para o Catálogo (T053). */
+    public const val OPEN_RARITY_FILTER: String = "openRarityFilter"
+
     /** Central de ajuda (spec 012): capítulo aberto, bloco de origem e rota de retorno. */
     public const val TOPIC_ID: String = "topicId"
     public const val BLOCK_ID: String = "blockId"
@@ -688,6 +691,22 @@ public fun AppNavHost(
                         },
                         onCreateVariant = { modelId ->
                             navController.navigate(Destination.VariantForm.routeFor(modelId))
+                        },
+                        // T053: volta ao Catálogo e pede a abertura da folha de filtro. O
+                        // pedido vai pelo SavedStateHandle da aba, que continua na pilha.
+                        onOpenRarityFilter = {
+                            val catalog = runCatching {
+                                navController.getBackStackEntry(Destination.Catalog.route)
+                            }.getOrNull()
+                            if (catalog != null) {
+                                catalog.savedStateHandle[RouteArgs.OPEN_RARITY_FILTER] = true
+                                navController.popBackStack(
+                                    Destination.Catalog.route,
+                                    inclusive = false,
+                                )
+                            } else {
+                                navController.navigate(Destination.Catalog.route)
+                            }
                         },
                     )
                 }

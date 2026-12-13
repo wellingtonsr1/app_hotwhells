@@ -57,6 +57,7 @@ import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.WishlistItem
 import br.com.diecastcollector.domain.model.WishlistStatus
 import br.com.diecastcollector.domain.repository.WishlistEntry
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.AdaptableCardActions
 import br.com.diecastcollector.ui.components.CardAction
 import br.com.diecastcollector.ui.components.ItemThumbnail
@@ -414,72 +415,75 @@ private fun WishlistCard(
             },
         ),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-            // A miniatura é menor que o bloco de texto; centralizada, ela ficava abaixo
-            // do título. Alinhada ao topo, acompanha a primeira linha do conteúdo.
-            verticalAlignment = Alignment.Top,
-        ) {
-            val title = entry.title.ifBlank { stringResource(R.string.wishlist_untitled) }
-            ItemThumbnail(
-                photoPath = entry.photoPath,
-                contentDescription = stringResource(R.string.catalog_thumbnail_photo, title),
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+        // A linha de ações ocupa a largura do cartão: dentro da coluna de texto, os três
+        // rótulos inteiros não cabiam e caíam no menu de três pontos (FR-309).
+        Column {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                // A miniatura é menor que o bloco de texto; centralizada, ela ficava abaixo
+                // do título. Alinhada ao topo, acompanha a primeira linha do conteúdo.
+                verticalAlignment = Alignment.Top,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = priorityLabel(item.priority),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-
-                Text(
-                    text = statusLabel(item.status),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                val title = entry.title.ifBlank { stringResource(R.string.wishlist_untitled) }
+                ItemThumbnail(
+                    photoPath = entry.photoPath,
+                    contentDescription = stringResource(R.string.catalog_thumbnail_photo, title),
                 )
-
-                PriceLine(item = item)
-
-                item.store?.let { store ->
-                    Text(
-                        text = stringResource(R.string.wishlist_store_value, store),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-
-                if (open) {
-                    // Três ações com rótulo inteiro ou em menu quando não couberem
-                    // (T342, FR-309). Durante o salvamento o toque é ignorado, o que
-                    // preserva o `enabled = false` dos botões anteriores.
-                    val actions = buildList {
-                        add(CardAction(stringResource(R.string.wishlist_buy)) { if (!working) onBuy() })
-                        item.referenceUrl?.let { url ->
-                            add(
-                                CardAction(stringResource(R.string.wishlist_open_link)) {
-                                    openReferenceLink(context, url)
-                                },
-                            )
-                        }
-                        add(CardAction(stringResource(R.string.wishlist_dismiss)) { if (!working) onDismiss() })
+                Spacer(Modifier.width(12.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = priorityLabel(item.priority),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
                     }
-                    AdaptableCardActions(actions = actions)
+
+                    Text(
+                        text = statusLabel(item.status),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    PriceLine(item = item)
+
+                    item.store?.let { store ->
+                        Text(
+                            text = stringResource(R.string.wishlist_store_value, store),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
+            }
+            if (open) {
+                // Três ações com rótulo inteiro ou em menu quando não couberem
+                // (T342, FR-309). Durante o salvamento o toque é ignorado, o que
+                // preserva o `enabled = false` dos botões anteriores.
+                AdaptableCardActions(
+                    actions = wishlistCardActions(
+                        referenceUrl = item.referenceUrl,
+                        working = working,
+                        onBuy = onBuy,
+                        onDismiss = onDismiss,
+                        onOpenLink = { url -> openReferenceLink(context, url) },
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                )
             }
         }
     }
@@ -513,4 +517,43 @@ private fun statusLabel(status: WishlistStatus): String = when (status) {
     WishlistStatus.WANTED -> stringResource(R.string.wishlist_status_wanted)
     WishlistStatus.ACQUIRED -> stringResource(R.string.wishlist_status_acquired)
     WishlistStatus.DISMISSED -> stringResource(R.string.wishlist_status_dismissed)
+}
+
+/**
+ * Ações do cartão de Desejos com a categoria de cada uma (SPEC 022).
+ *
+ * «Comprei» é a ação principal do cartão (tonal), «Abrir link» é alternativa com corpo de
+ * botão e «Desistir» é destrutiva. Durante o salvamento o toque continua ignorado.
+ */
+@Composable
+internal fun wishlistCardActions(
+    referenceUrl: String?,
+    working: Boolean,
+    onBuy: () -> Unit,
+    onDismiss: () -> Unit,
+    onOpenLink: (String) -> Unit,
+): List<CardAction> = buildList {
+    add(
+        CardAction(
+            label = stringResource(R.string.wishlist_buy),
+            onClick = { if (!working) onBuy() },
+            emphasis = ActionEmphasis.CONTEXTUAL,
+        ),
+    )
+    referenceUrl?.let { url ->
+        add(
+            CardAction(
+                label = stringResource(R.string.wishlist_open_link),
+                onClick = { onOpenLink(url) },
+                emphasis = ActionEmphasis.SECONDARY,
+            ),
+        )
+    }
+    add(
+        CardAction(
+            label = stringResource(R.string.wishlist_dismiss),
+            onClick = { if (!working) onDismiss() },
+            emphasis = ActionEmphasis.DESTRUCTIVE,
+        ),
+    )
 }

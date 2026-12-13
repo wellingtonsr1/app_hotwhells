@@ -41,7 +41,9 @@ import br.com.diecastcollector.R
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.RealVehicle
 import br.com.diecastcollector.domain.model.VariantSummary
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.AdaptiveGrid
+import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.ItemThumbnail
 import br.com.diecastcollector.ui.components.LocalWindowSizeClass
 import br.com.diecastcollector.ui.components.isMediumOrWider
@@ -68,6 +70,7 @@ public fun ModelDetailScreen(
     onAddExemplar: (variantId: String) -> Unit,
     onOpenExemplars: (variantId: String) -> Unit,
     onCreateVariant: (modelId: String) -> Unit,
+    onOpenRarityFilter: () -> Unit,
     modifier: Modifier = Modifier,
     editedMessage: String? = null,
     onEditedMessageShown: () -> Unit = {},
@@ -94,6 +97,7 @@ public fun ModelDetailScreen(
         onAddExemplar = onAddExemplar,
         onOpenExemplars = onOpenExemplars,
         onCreateVariant = onCreateVariant,
+        onOpenRarityFilter = onOpenRarityFilter,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
     )
@@ -108,6 +112,7 @@ internal fun ModelDetailContent(
     onAddExemplar: (String) -> Unit,
     onOpenExemplars: (String) -> Unit,
     onCreateVariant: (String) -> Unit,
+    onOpenRarityFilter: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier,
 ) {
@@ -146,6 +151,7 @@ internal fun ModelDetailContent(
                     ModelHeader(
                         state = state,
                         onEditModel = { onEditModel(state.modelId) },
+                        onOpenRarityFilter = onOpenRarityFilter,
                     )
                 }
                 if (state.variants.isEmpty()) {
@@ -176,6 +182,7 @@ internal fun ModelDetailContent(
 private fun ModelHeader(
     state: ModelDetailUiState,
     onEditModel: () -> Unit,
+    onOpenRarityFilter: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -203,6 +210,28 @@ private fun ModelHeader(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
+        // Spec 021, T053: resumo do recorte de raridades do modelo, com atalho para o
+        // filtro do Catálogo. Sem variante classificada não há o que filtrar.
+        if (state.variantCount > 0) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(
+                        R.string.model_detail_rarity_summary,
+                        state.classifiedVariantCount,
+                        state.variantCount,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                if (state.classifiedVariantCount > 0) {
+                    TextButton(onClick = onOpenRarityFilter) {
+                        Text(stringResource(R.string.model_detail_rarity_filter))
+                    }
+                }
+            }
+        }
 
         if (state.archived) {
             Text(
@@ -337,12 +366,12 @@ private fun EmptyVariants(onCreateVariant: () -> Unit) {
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp),
         )
-        Button(
+        AppActionButton(
+            label = stringResource(R.string.model_detail_create_variant),
+            emphasis = ActionEmphasis.PRIMARY,
             onClick = onCreateVariant,
             modifier = Modifier.padding(top = 12.dp),
-        ) {
-            Text(stringResource(R.string.model_detail_create_variant))
-        }
+        )
     }
 }
 
@@ -370,12 +399,12 @@ private fun NotFoundState(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp),
             )
-            TextButton(
+            AppActionButton(
+                label = stringResource(R.string.model_detail_back),
+                emphasis = ActionEmphasis.SECONDARY,
                 onClick = onBack,
                 modifier = Modifier.padding(top = 12.dp),
-            ) {
-                Text(stringResource(R.string.model_detail_back))
-            }
+            )
         }
     }
 }

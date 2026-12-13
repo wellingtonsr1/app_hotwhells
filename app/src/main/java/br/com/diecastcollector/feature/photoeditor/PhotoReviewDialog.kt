@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.AppActionDefaults
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 
@@ -93,18 +94,25 @@ public fun PhotoReviewDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AppActionDefaults.Spacing),
                     ) {
-                        TextButton(onClick = onRetake, modifier = Modifier.weight(1f)) {
+                        // Largura pelo rótulo: o texto não é apertado nem dividido (FR-4041/FR-4045).
+                        TextButton(onClick = onRetake) {
                             Text(
                                 text = stringResource(
                                     if (fromCamera) R.string.photo_review_retake
                                     else R.string.photo_review_pick_again,
                                 ),
+                                maxLines = 1,
+                                softWrap = false,
                             )
                         }
-                        TextButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.photo_review_cancel))
+                        TextButton(onClick = onCancel) {
+                            Text(
+                                text = stringResource(R.string.photo_review_cancel),
+                                maxLines = 1,
+                                softWrap = false,
+                            )
                         }
                     }
                 }

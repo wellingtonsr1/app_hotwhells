@@ -44,7 +44,9 @@ import br.com.diecastcollector.domain.model.PhotoAngle
 import br.com.diecastcollector.domain.model.RarityClassification
 import br.com.diecastcollector.domain.model.RarityClassificationDraft
 import br.com.diecastcollector.domain.model.RarityType
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.AdaptiveFieldPair
+import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.DialogList
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.FormColumn
@@ -199,6 +201,8 @@ internal fun VariantFormContent(
     onSaveRarity: (RarityClassificationDraft) -> Unit = {},
     onRemoveRarity: (String) -> Unit = {},
     onAddErrorCar: (String) -> Unit = {},
+    rarityOptions: RarityEditorOptions = hiltViewModel<RarityEditorOptionsViewModel>(),
+    rarityHistory: RarityHistorySource = hiltViewModel<RarityHistoryViewModel>(),
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var photoToRemove by remember { mutableStateOf<String?>(null) }
@@ -421,11 +425,14 @@ internal fun VariantFormContent(
                     },
                     onRemove = { classification -> onRemoveRarity(classification.id) },
                     onAddErrorCar = onAddErrorCar,
+                    historySource = rarityHistory,
                 )
                 if (rarityEditorOpen) {
                     RarityEditorSheet(
                         types = rarityTypes,
                         initial = rarityEditing,
+                        variantId = state.variantId,
+                        options = rarityOptions,
                         onDismiss = { rarityEditorOpen = false },
                         onSave = { draft ->
                             rarityEditorOpen = false
@@ -435,21 +442,19 @@ internal fun VariantFormContent(
                 }
             }
 
-            Button(
+            AppActionButton(
+                label = stringResource(
+                    if (showExemplarSection) {
+                        R.string.variant_form_save
+                    } else {
+                        R.string.variant_edit_save
+                    },
+                ),
+                emphasis = ActionEmphasis.PRIMARY,
                 onClick = onSave,
                 enabled = !state.saving && !state.loading && !runningAction,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    stringResource(
-                        if (showExemplarSection) {
-                            R.string.variant_form_save
-                        } else {
-                            R.string.variant_edit_save
-                        },
-                    ),
-                )
-            }
+            )
 
             if (createdAt != null && updatedAt != null) {
                 Text(
@@ -468,21 +473,27 @@ internal fun VariantFormContent(
                     text = stringResource(R.string.variant_actions_title),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                OutlinedButton(
+                AppActionButton(
+                    label = stringResource(R.string.variant_archive),
+                    emphasis = ActionEmphasis.DESTRUCTIVE,
                     onClick = { showArchiveDialog = true },
                     enabled = !runningAction,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.variant_archive)) }
-                OutlinedButton(
+                )
+                AppActionButton(
+                    label = stringResource(R.string.variant_merge),
+                    emphasis = ActionEmphasis.SECONDARY,
                     onClick = { showMergeDialog = true },
                     enabled = !runningAction,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.variant_merge)) }
-                OutlinedButton(
+                )
+                AppActionButton(
+                    label = stringResource(R.string.variant_split),
+                    emphasis = ActionEmphasis.SECONDARY,
                     onClick = { showSplitDialog = true },
                     enabled = !runningAction,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.variant_split)) }
+                )
             }
         }
     }

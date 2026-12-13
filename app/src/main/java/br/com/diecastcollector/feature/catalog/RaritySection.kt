@@ -4,12 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,9 +21,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.domain.model.HistoryEntry
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.domain.model.RarityClassification
+import br.com.diecastcollector.domain.model.RarityStatus
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Bloco «Classificações» da ficha da variante (FR-3081, FR-3090–FR-3092).
@@ -38,9 +52,12 @@ internal fun RaritySection(
     onRemove: (RarityClassification) -> Unit,
     onAddErrorCar: (String) -> Unit,
     modifier: Modifier = Modifier,
+    historySource: RarityHistorySource = hiltViewModel<RarityHistoryViewModel>(),
 ) {
     var pendingRemoval by remember { mutableStateOf<RarityClassification?>(null) }
     var errorCarTarget by remember { mutableStateOf<String?>(null) }
+    var historyTarget by remember { mutableStateOf<RarityClassification?>(null) }
+    val historyEntries by historySource.entries.collectAsState()
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -70,12 +87,20 @@ internal fun RaritySection(
                     classification = classification,
                     onEdit = { onEdit(classification) },
                     onRemove = { pendingRemoval = classification },
+                    onOpenHistory = {
+                        historyTarget = classification
+                        historySource.load(classification.id)
+                    },
                 )
             }
         }
-        OutlinedButton(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.rarity_add))
-        }
+        // Largura pelo conteúdo: o botão de adicionar não estica para a largura da seção
+        // (seção 16, FR-4041).
+        AppActionButton(
+            label = stringResource(R.string.rarity_add),
+            emphasis = ActionEmphasis.SECONDARY,
+            onClick = onAdd,
+        )
 
         if (exemplars.isNotEmpty()) {
             HorizontalDivider()
@@ -92,9 +117,14 @@ internal fun RaritySection(
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f),
                         )
+                        val registrarErro = stringResource(
+                            R.string.rarity_exemplar_action_of,
+                            exemplar.internalCode,
+                        )
                         TextButton(
                             onClick = { errorCarTarget = exemplar.id },
                             enabled = own.none { it.typeCode == "ERROR_CAR" },
+                            modifier = Modifier.semantics { contentDescription = registrarErro },
                         ) {
                             Text(stringResource(R.string.rarity_exemplar_action))
                         }
@@ -106,7 +136,14 @@ internal fun RaritySection(
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f),
                             )
-                            TextButton(onClick = { onRemove(classification) }) {
+                            val remover = stringResource(
+                                R.string.rarity_remove_of,
+                                classification.typeName,
+                            )
+                            TextButton(
+                                onClick = { onRemove(classification) },
+                                modifier = Modifier.semantics { contentDescription = remover },
+                            ) {
                                 Text(stringResource(R.string.rarity_remove))
                             }
                         }
@@ -123,6 +160,50 @@ internal fun RaritySection(
         }
     }
 
+    historyTarget?.let { classification ->
+        AlertDialog(
+            onDismissRequest = {
+                historyTarget = null
+                historySource.clear()
+            },
+            title = { Text(stringResource(R.string.rarity_history_title, classification.typeName)) },
+            text = {
+                if (historyEntries.isEmpty()) {
+                    Text(stringResource(R.string.rarity_history_empty))
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = 360.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        historyEntries.forEach { entry ->
+                            Column {
+                                Text(
+                                    text = historyLine(entry),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                Text(
+                                    text = HISTORY_FORMAT.format(entry.at),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        historyTarget = null
+                        historySource.clear()
+                    },
+                ) { Text(stringResource(R.string.rarity_history_close)) }
+            },
+        )
+    }
+
     pendingRemoval?.let { classification ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { pendingRemoval = null },
@@ -134,7 +215,12 @@ internal fun RaritySection(
                         pendingRemoval = null
                         onRemove(classification)
                     },
-                ) { Text(stringResource(R.string.rarity_remove_confirm)) }
+                ) {
+                    Text(
+                        text = stringResource(R.string.rarity_remove_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             },
             dismissButton = {
                 TextButton(onClick = { pendingRemoval = null }) {
@@ -171,6 +257,7 @@ private fun RarityRow(
     classification: RarityClassification,
     onEdit: () -> Unit,
     onRemove: () -> Unit,
+    onOpenHistory: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -198,9 +285,57 @@ private fun RarityRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        Text(
+            text = stringResource(
+                R.string.rarity_evidence_count,
+                classification.sources.size,
+                classification.photos.size,
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val editar = stringResource(R.string.rarity_edit_of, classification.typeName)
+        val remover = stringResource(R.string.rarity_remove_of, classification.typeName)
+        val historico = stringResource(R.string.rarity_history_of, classification.typeName)
         Row {
-            TextButton(onClick = onEdit) { Text(stringResource(R.string.rarity_edit)) }
-            TextButton(onClick = onRemove) { Text(stringResource(R.string.rarity_remove)) }
+            TextButton(
+                onClick = onEdit,
+                modifier = Modifier.semantics { contentDescription = editar },
+            ) { Text(stringResource(R.string.rarity_edit)) }
+            TextButton(
+                onClick = onRemove,
+                modifier = Modifier.semantics { contentDescription = remover },
+            ) { Text(stringResource(R.string.rarity_remove)) }
+            TextButton(
+                onClick = onOpenHistory,
+                modifier = Modifier.semantics { contentDescription = historico },
+            ) {
+                Text(stringResource(R.string.rarity_history_action))
+            }
         }
     }
 }
+
+/** Uma linha do histórico com o vocabulário do contrato (spec 021, T062). */
+@Composable
+private fun historyLine(entry: HistoryEntry): String = when (entry.field) {
+    "created" -> stringResource(R.string.rarity_history_created, entry.newValue.orEmpty())
+    "status" -> stringResource(
+        R.string.rarity_history_status,
+        statusLabel(entry.oldValue),
+        statusLabel(entry.newValue),
+    )
+    "source" -> stringResource(R.string.rarity_history_source, entry.newValue.orEmpty())
+    "photo" -> stringResource(R.string.rarity_history_photo_skipped, entry.oldValue.orEmpty())
+    "deleted" -> stringResource(R.string.rarity_history_deleted, statusLabel(entry.oldValue))
+    else -> stringResource(R.string.rarity_history_updated)
+}
+
+/** Nome de enum da situação vira o rótulo pt-BR; valor desconhecido aparece como veio. */
+@Composable
+private fun statusLabel(value: String?): String =
+    RarityStatus.entries.firstOrNull { it.name == value }?.label() ?: value.orEmpty()
+
+private val HISTORY_FORMAT: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.getDefault())
+        .withZone(ZoneId.systemDefault())

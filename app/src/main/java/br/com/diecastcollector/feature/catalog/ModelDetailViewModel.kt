@@ -8,6 +8,7 @@ import br.com.diecastcollector.domain.model.RealVehicle
 import br.com.diecastcollector.domain.model.VariantSummary
 import br.com.diecastcollector.domain.repository.CarModelRepository
 import br.com.diecastcollector.domain.repository.ManufacturerRepository
+import br.com.diecastcollector.domain.repository.RarityRepository
 import br.com.diecastcollector.domain.repository.RealVehicleRepository
 import br.com.diecastcollector.domain.repository.VariantRepository
 import br.com.diecastcollector.navigation.RouteArgs
@@ -42,6 +43,8 @@ public data class ModelDetailUiState(
     val notes: String? = null,
     val realVehicle: RealVehicle? = null,
     val variants: List<VariantSummary> = emptyList(),
+    /** Variantes do modelo com ao menos um tipo de raridade (spec 021, T053). */
+    val classifiedVariantCount: Int = 0,
     val highlightVariantId: String? = null,
     val archived: Boolean = false,
     val notFound: Boolean = false,
@@ -72,6 +75,7 @@ public class ModelDetailViewModel @Inject constructor(
     manufacturers: ManufacturerRepository,
     vehicles: RealVehicleRepository,
     variants: VariantRepository,
+    rarityRepository: RarityRepository,
 ) : ViewModel() {
 
     private val modelId: String = savedStateHandle[RouteArgs.MODEL_ID] ?: ""
@@ -104,7 +108,8 @@ public class ModelDetailViewModel @Inject constructor(
     public val state: StateFlow<ModelDetailUiState> = combine(
         header,
         variants.observeSummariesByModel(modelId),
-    ) { loaded, summaries ->
+        rarityRepository.observeBadges(),
+    ) { loaded, summaries, badges ->
         val model = loaded.model
         ModelDetailUiState(
             modelId = modelId,
@@ -117,6 +122,7 @@ public class ModelDetailViewModel @Inject constructor(
             notes = model?.notes,
             realVehicle = loaded.realVehicle,
             variants = summaries,
+            classifiedVariantCount = summaries.count { !badges[it.variantId]?.badges.isNullOrEmpty() },
             highlightVariantId = highlightVariantId,
             archived = model?.archivedAt != null,
             notFound = model == null,

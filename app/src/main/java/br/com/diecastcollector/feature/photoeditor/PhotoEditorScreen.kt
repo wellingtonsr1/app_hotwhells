@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +36,9 @@ import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.AppActionDefaults
 import br.com.diecastcollector.ui.components.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -287,13 +292,13 @@ private fun PhotoEditorContent(
                     contentDescription = stringResource(R.string.photo_editor_redo),
                 )
             }
-            TextButton(onClick = onSave, enabled = !state.saving && state.started) {
-                if (state.saving) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                } else {
-                    Text(stringResource(R.string.photo_editor_save))
-                }
-            }
+            AppActionButton(
+                label = stringResource(R.string.photo_editor_save),
+                emphasis = ActionEmphasis.PRIMARY,
+                onClick = onSave,
+                enabled = !state.saving && state.started,
+                loading = state.saving,
+            )
         }
 
         Box(
@@ -438,9 +443,11 @@ private fun PhotoEditorContent(
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 if (onRestoreOriginal != null) {
-                    TextButton(onClick = onRestoreOriginal) {
-                        Text(stringResource(R.string.photo_editor_restore_original))
-                    }
+                    AppActionButton(
+                        label = stringResource(R.string.photo_editor_restore_original),
+                        emphasis = ActionEmphasis.SECONDARY,
+                        onClick = onRestoreOriginal,
+                    )
                 }
             }
         }
@@ -490,6 +497,7 @@ private fun CropPanel(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OrientPanel(
     edit: PhotoEdit,
@@ -498,36 +506,51 @@ private fun OrientPanel(
     onFlip: () -> Unit,
     onStraighten: (Float) -> Unit,
 ) {
-    Row(
+    // Largura pelo conteúdo e quebra do grupo quando não couber (seção 16, FR-4041/FR-4048):
+    // as três ferramentas não dividem a linha em partes iguais.
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(AppActionDefaults.Spacing),
+        verticalArrangement = Arrangement.spacedBy(AppActionDefaults.Spacing),
     ) {
-        OutlinedButton(onClick = onRotateLeft, modifier = Modifier.weight(1f)) {
+        OutlinedButton(onClick = onRotateLeft) {
             Icon(
                 imageVector = Icons.Filled.RotateLeft,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.size(4.dp))
-            Text(stringResource(R.string.photo_editor_rotate_left), maxLines = 1)
+            Text(
+                text = stringResource(R.string.photo_editor_rotate_left),
+                maxLines = 1,
+                softWrap = false,
+            )
         }
-        OutlinedButton(onClick = onRotateRight, modifier = Modifier.weight(1f)) {
+        OutlinedButton(onClick = onRotateRight) {
             Icon(
                 imageVector = Icons.Filled.RotateRight,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.size(4.dp))
-            Text(stringResource(R.string.photo_editor_rotate_right), maxLines = 1)
+            Text(
+                text = stringResource(R.string.photo_editor_rotate_right),
+                maxLines = 1,
+                softWrap = false,
+            )
         }
-        OutlinedButton(onClick = onFlip, modifier = Modifier.weight(1f)) {
+        OutlinedButton(onClick = onFlip) {
             Icon(
                 imageVector = Icons.Filled.Flip,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.size(4.dp))
-            Text(stringResource(R.string.photo_editor_flip), maxLines = 1)
+            Text(
+                text = stringResource(R.string.photo_editor_flip),
+                maxLines = 1,
+                softWrap = false,
+            )
         }
     }
     AdjustmentSlider(

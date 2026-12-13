@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -84,7 +84,8 @@ internal fun CollectionsContent(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         floatingActionButton = {
-            FloatingActionButton(onClick = onCreate) {
+            // FAB estendido: o rótulo precisa caber inteiro (SPEC 022, FR-4037).
+            ExtendedFloatingActionButton(onClick = onCreate) {
                 Text(stringResource(R.string.collections_add))
             }
         },

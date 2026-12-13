@@ -123,6 +123,19 @@ internal fun ReportsContent(
                 style = MaterialTheme.typography.bodyMedium,
             )
 
+            // Spec 021, T070: o recorte de raridades entra no mesmo relatório; a tela só
+            // informa o que será incluído e como cada variante é contada.
+            Text(
+                text = stringResource(
+                    when (selectedFormat) {
+                        ReportFormat.PDF, ReportFormat.XLSX -> R.string.reports_rarity_note_pdf_xlsx
+                        ReportFormat.CSV -> R.string.reports_rarity_note_csv
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
             Text(
                 text = stringResource(R.string.reports_format_label),
                 style = MaterialTheme.typography.titleSmall,

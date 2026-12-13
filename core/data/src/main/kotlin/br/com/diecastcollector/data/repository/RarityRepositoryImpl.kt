@@ -17,6 +17,7 @@ import br.com.diecastcollector.domain.model.RarityClassificationDraft
 import br.com.diecastcollector.domain.model.RarityCount
 import br.com.diecastcollector.domain.model.RarityFamily
 import br.com.diecastcollector.domain.model.RarityPendingRow
+import br.com.diecastcollector.domain.model.RarityPhotoEvidence
 import br.com.diecastcollector.domain.model.RarityReport
 import br.com.diecastcollector.domain.model.RaritySource
 import br.com.diecastcollector.domain.model.RaritySourceCategory
@@ -69,6 +70,9 @@ public class RarityRepositoryImpl @Inject constructor(
         val row = database.rarityDao().findClassification(id) ?: return null
         return toDomain(row)
     }
+
+    override suspend fun exemplarVariantId(exemplarId: String): String? =
+        database.rarityDao().findExemplarVariant(exemplarId)
 
     override suspend fun saveType(type: RarityType): DomainResult<RarityType> = try {
         RarityRules.requireValidTypeName(type.name)
@@ -242,14 +246,28 @@ public class RarityRepositoryImpl @Inject constructor(
                 )
             }
             dao.deletePhotoLinks(id)
-            draft.photoIds.distinct().forEachIndexed { index, photoId ->
-                dao.insertPhotoLink(
-                    RarityClassificationPhotoEntity(
-                        classificationId = id,
-                        photoId = photoId,
-                        sortOrder = index,
-                    ),
-                )
+            draft.photos.distinctBy { it.photoId }.forEachIndexed { index, evidence ->
+                // A foto pertence ao exemplar: id inexistente não pode quebrar a FK nem
+                // derrubar a classificação; o vínculo é descartado e fica na auditoria.
+                if (dao.photoExists(evidence.photoId)) {
+                    dao.insertPhotoLink(
+                        RarityClassificationPhotoEntity(
+                            classificationId = id,
+                            photoId = evidence.photoId,
+                            caption = evidence.caption?.trim()?.takeIf { it.isNotEmpty() },
+                            sortOrder = index,
+                        ),
+                    )
+                } else {
+                    auditLogWriter.record(
+                        "rarity_classification",
+                        id,
+                        "photo",
+                        evidence.photoId,
+                        null,
+                        "rarity",
+                    )
+                }
             }
         }
         val saved = findClassification(id) ?: throw DomainError.NotFound
@@ -336,7 +354,9 @@ public class RarityRepositoryImpl @Inject constructor(
             specialFeatures = entity.specialFeatures,
             notes = entity.notes,
             sources = sources,
-            photoIds = dao.photoIdsOf(entity.id),
+            photos = dao.photoLinksOf(entity.id).map { link ->
+                RarityPhotoEvidence(photoId = link.photoId, caption = link.caption)
+            },
             createdAt = Instant.ofEpochMilli(entity.createdAt),
             updatedAt = Instant.ofEpochMilli(entity.updatedAt),
         )

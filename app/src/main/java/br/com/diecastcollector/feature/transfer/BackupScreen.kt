@@ -36,6 +36,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.FormColumn
@@ -127,20 +129,20 @@ internal fun BackupContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            Button(
+            AppActionButton(
+                label = stringResource(R.string.backup_create),
+                emphasis = ActionEmphasis.PRIMARY,
                 onClick = onCreate,
                 enabled = !state.busy,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.backup_create))
-            }
-            OutlinedButton(
+            )
+            AppActionButton(
+                label = stringResource(R.string.backup_restore),
+                emphasis = ActionEmphasis.SECONDARY,
                 onClick = onPick,
                 enabled = !state.busy,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.backup_restore))
-            }
+            )
 
             if (state.busy) {
                 Row(

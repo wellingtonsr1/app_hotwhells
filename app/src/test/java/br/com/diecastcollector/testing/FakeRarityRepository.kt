@@ -1,5 +1,6 @@
 package br.com.diecastcollector.testing
 
+import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.error.DomainResult
 import br.com.diecastcollector.domain.model.RarityClassification
 import br.com.diecastcollector.domain.model.RarityClassificationDraft
@@ -20,10 +21,15 @@ import kotlinx.coroutines.flow.map
  */
 internal class FakeRarityRepository(
     types: List<RarityType> = emptyList(),
+    /** Tipos com uso: `deleteType` recusa, como no repositório real (RN-06). */
+    private val inUseTypeIds: Set<String> = emptySet(),
+    /** Selos por variante; vazio nos testes que não exercitam raridade no Catálogo. */
+    private val badges: Map<String, RaritySummary> = emptyMap(),
 ) : RarityRepository {
 
     private val typeFlow = MutableStateFlow(types)
     private val classifications = MutableStateFlow<List<RarityClassification>>(emptyList())
+    val deletedTypeIds: MutableList<String> = mutableListOf()
 
     override fun observeTypes(includeInactive: Boolean): Flow<List<RarityType>> =
         typeFlow.map { list -> if (includeInactive) list else list.filter { it.isActive } }
@@ -34,12 +40,14 @@ internal class FakeRarityRepository(
     override fun observeByExemplar(exemplarId: String): Flow<List<RarityClassification>> =
         classifications.map { list -> list.filter { it.exemplarId == exemplarId } }
 
-    override fun observeBadges(): Flow<Map<String, RaritySummary>> = flowOf(emptyMap())
+    override fun observeBadges(): Flow<Map<String, RaritySummary>> = flowOf(badges)
 
     override suspend fun findType(id: String): RarityType? = typeFlow.value.firstOrNull { it.id == id }
 
     override suspend fun findClassification(id: String): RarityClassification? =
         classifications.value.firstOrNull { it.id == id }
+
+    override suspend fun exemplarVariantId(exemplarId: String): String? = null
 
     override suspend fun saveType(type: RarityType): DomainResult<RarityType> {
         typeFlow.value = typeFlow.value.filterNot { it.id == type.id } + type
@@ -52,7 +60,9 @@ internal class FakeRarityRepository(
     }
 
     override suspend fun deleteType(id: String): DomainResult<Unit> {
+        if (id in inUseTypeIds) return Result.failure(DomainError.Blocked("Tipo em uso."))
         typeFlow.value = typeFlow.value.filterNot { it.id == id }
+        deletedTypeIds += id
         return Result.success(Unit)
     }
 

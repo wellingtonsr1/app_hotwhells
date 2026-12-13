@@ -13,7 +13,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -37,6 +37,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.CollectionItemStatus
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.AdaptableCardActions
 import br.com.diecastcollector.ui.components.AdaptiveGrid
 import br.com.diecastcollector.ui.components.CardAction
@@ -118,7 +119,9 @@ internal fun CollectionDetailContent(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (state.progress != null) {
-                FloatingActionButton(onClick = { showPicker = true }) {
+                // Com rótulo dentro, o FAB tem de ser o estendido: o redondo corta
+                // o texto (SPEC 022, seção 15 — FR-4037).
+                ExtendedFloatingActionButton(onClick = { showPicker = true }) {
                     Text(stringResource(R.string.collection_detail_add_item))
                 }
             }
@@ -303,9 +306,21 @@ private fun Header(
         AdaptableCardActions(
             modifier = Modifier.fillMaxWidth(),
             actions = listOf(
-                CardAction(stringResource(R.string.collections_back), onBack),
-                CardAction(stringResource(R.string.collection_detail_edit), onEdit),
-                CardAction(stringResource(R.string.collection_detail_archive), onArchive),
+                CardAction(
+                    label = stringResource(R.string.collections_back),
+                    onClick = onBack,
+                    emphasis = ActionEmphasis.SECONDARY,
+                ),
+                CardAction(
+                    label = stringResource(R.string.collection_detail_edit),
+                    onClick = onEdit,
+                    emphasis = ActionEmphasis.CONTEXTUAL,
+                ),
+                CardAction(
+                    label = stringResource(R.string.collection_detail_archive),
+                    onClick = onArchive,
+                    emphasis = ActionEmphasis.DESTRUCTIVE,
+                ),
             ),
         )
     }

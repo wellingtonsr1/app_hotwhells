@@ -2,6 +2,9 @@ package br.com.diecastcollector.feature.catalog
 
 import androidx.lifecycle.SavedStateHandle
 import br.com.diecastcollector.R
+import br.com.diecastcollector.domain.usecase.RemoveRarityClassification
+import br.com.diecastcollector.domain.usecase.SaveRarityClassification
+import br.com.diecastcollector.testing.FakeRarityRepository
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.domain.model.DuplicateAvailability
@@ -46,17 +49,23 @@ class ExemplarDetailNegotiationTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(): ExemplarDetailViewModel = ExemplarDetailViewModel(
-        savedStateHandle = SavedStateHandle(mapOf(RouteArgs.EXEMPLAR_ID to "e1")),
-        exemplarRepository = exemplars,
-        locationRepository = FakeLocations(),
-        acquisitionRepository = FakeAcquisitions(),
-        valuationRepository = FakeValuations(),
-        photoRepository = FakePhotos(),
-        duplicates = duplicates,
-        negotiations = negotiations,
-        clock = clock,
-    )
+    private fun viewModel(): ExemplarDetailViewModel {
+        val rarities = FakeRarityRepository()
+        return ExemplarDetailViewModel(
+            savedStateHandle = SavedStateHandle(mapOf(RouteArgs.EXEMPLAR_ID to "e1")),
+            exemplarRepository = exemplars,
+            locationRepository = FakeLocations(),
+            acquisitionRepository = FakeAcquisitions(),
+            valuationRepository = FakeValuations(),
+            photoRepository = FakePhotos(),
+            duplicates = duplicates,
+            negotiations = negotiations,
+            rarityRepository = rarities,
+            saveRarity = SaveRarityClassification(rarities),
+            removeRarity = RemoveRarityClassification(rarities),
+            clock = clock,
+        )
+    }
 
     @Test
     fun `unica unidade avisa antes de gravar`() = runTest {

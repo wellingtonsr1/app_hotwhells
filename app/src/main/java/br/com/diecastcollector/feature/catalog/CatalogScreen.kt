@@ -59,7 +59,9 @@ import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.RarityFilter
 import br.com.diecastcollector.domain.model.RaritySummary
 import br.com.diecastcollector.domain.model.VariantSummary
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.AdaptiveGrid
+import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.ItemThumbnail
@@ -108,6 +110,8 @@ public fun CatalogScreen(
         onQueryChange = viewModel::onQueryChange,
         onApplyRarityFilter = viewModel::onApplyRarityFilter,
         onClearRarityFilter = viewModel::onClearRarityFilter,
+        openRarityFilter = state.openRarityFilter,
+        onRarityFilterOpened = viewModel::onRarityFilterOpened,
         modifier = modifier,
     )
 }
@@ -129,6 +133,8 @@ internal fun CatalogContent(
     onQueryChange: (String) -> Unit = {},
     onApplyRarityFilter: (RarityFilter) -> Unit = {},
     onClearRarityFilter: () -> Unit = {},
+    openRarityFilter: Boolean = false,
+    onRarityFilterOpened: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -257,6 +263,13 @@ internal fun CatalogContent(
             }
 
             var rarityFilterOpen by remember { mutableStateOf(false) }
+            // T053: pedido vindo da ficha do modelo; consumido uma única vez.
+            LaunchedEffect(openRarityFilter) {
+                if (openRarityFilter) {
+                    rarityFilterOpen = true
+                    onRarityFilterOpened()
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FilterChip(
                     selected = !state.rarityFilter.isEmpty,
@@ -455,12 +468,12 @@ private fun VariantCard(
             // espremia o nome em telas estreitas e em fonte ampliada.
             // O cartão continua abrindo o cadastro rápido; este atalho leva às unidades
             // já existentes, onde ficam edição, movimentação e arquivamento (FR-028).
-            TextButton(
+            AppActionButton(
+                label = stringResource(R.string.catalog_open_exemplars),
+                emphasis = ActionEmphasis.CONTEXTUAL,
                 onClick = onOpenExemplars,
                 modifier = Modifier.align(Alignment.End),
-            ) {
-                Text(stringResource(R.string.catalog_open_exemplars))
-            }
+            )
         }
     }
 }

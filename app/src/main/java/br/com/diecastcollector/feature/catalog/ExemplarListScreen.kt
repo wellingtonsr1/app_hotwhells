@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -45,6 +45,8 @@ import br.com.diecastcollector.feature.duplicates.ExemplarOfferSheet
 import br.com.diecastcollector.feature.duplicates.OfferSheetSubject
 import br.com.diecastcollector.feature.duplicates.UniqueExemplarDialog
 import br.com.diecastcollector.feature.duplicates.labelRes
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.ItemThumbnail
 import br.com.diecastcollector.ui.theme.DiecastTheme
 import java.time.Instant
@@ -138,7 +140,8 @@ internal fun ExemplarListContent(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAddExemplar) {
+            // FAB estendido: o rótulo precisa caber inteiro (SPEC 022, FR-4037).
+            ExtendedFloatingActionButton(onClick = onAddExemplar) {
                 Text(stringResource(R.string.exemplars_add))
             }
         },
@@ -331,12 +334,17 @@ private fun ExemplarCard(
                         modifier = Modifier.padding(end = 8.dp),
                     )
                 }
-                TextButton(onClick = onOpenOffer) {
-                    Text(stringResource(R.string.duplicates_offer_action))
-                }
-                TextButton(onClick = onNegotiate, enabled = !negotiating) {
-                    Text(stringResource(R.string.duplicates_negotiate_action))
-                }
+                AppActionButton(
+                    label = stringResource(R.string.duplicates_offer_action),
+                    emphasis = ActionEmphasis.SECONDARY,
+                    onClick = onOpenOffer,
+                )
+                AppActionButton(
+                    label = stringResource(R.string.duplicates_negotiate_action),
+                    emphasis = ActionEmphasis.SECONDARY,
+                    onClick = onNegotiate,
+                    enabled = !negotiating,
+                )
             }
         }
     }

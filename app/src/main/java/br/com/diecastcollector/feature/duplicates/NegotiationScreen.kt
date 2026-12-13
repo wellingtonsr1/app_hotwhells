@@ -37,6 +37,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.Exemplar
@@ -231,9 +233,12 @@ private fun OpenNegotiationForm(
                 Switch(checked = state.reserve, onCheckedChange = onReserveChange)
             }
 
-            Button(onClick = onOpen, enabled = !state.working) {
-                Text(stringResource(R.string.negotiation_open_action))
-            }
+            AppActionButton(
+                label = stringResource(R.string.negotiation_open_action),
+                emphasis = ActionEmphasis.PRIMARY,
+                onClick = onOpen,
+                enabled = !state.working,
+            )
         }
     }
 }
@@ -305,27 +310,29 @@ private fun ActiveNegotiationCard(
                 Text(text = it, style = MaterialTheme.typography.bodySmall)
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // Ações da negociação aberta: concluir tonal, cancelar com sinal de risco
+            // (SPEC 022, contrato §3).
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (negotiation.type) {
-                    NegotiationType.SALE -> TextButton(
+                    NegotiationType.SALE -> AppActionButton(
+                        label = stringResource(R.string.negotiation_close_sale),
+                        emphasis = ActionEmphasis.CONTEXTUAL,
                         onClick = { showSale = true },
                         enabled = !state.working,
-                    ) {
-                        Text(stringResource(R.string.negotiation_close_sale))
-                    }
-                    NegotiationType.TRADE -> TextButton(
+                    )
+                    NegotiationType.TRADE -> AppActionButton(
+                        label = stringResource(R.string.negotiation_close_trade),
+                        emphasis = ActionEmphasis.CONTEXTUAL,
                         onClick = { showTrade = true },
                         enabled = !state.working,
-                    ) {
-                        Text(stringResource(R.string.negotiation_close_trade))
-                    }
+                    )
                 }
-                TextButton(
+                AppActionButton(
+                    label = stringResource(R.string.negotiation_cancel),
+                    emphasis = ActionEmphasis.DESTRUCTIVE,
                     onClick = { showCancel = true },
                     enabled = !state.working,
-                ) {
-                    Text(stringResource(R.string.negotiation_cancel))
-                }
+                )
             }
         }
     }

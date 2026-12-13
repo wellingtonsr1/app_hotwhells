@@ -36,6 +36,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.FormColumn
@@ -146,29 +148,26 @@ public fun DataControlContent(
                 }
             }
 
-            Button(
+            AppActionButton(
+                label = stringResource(R.string.data_control_export),
+                emphasis = ActionEmphasis.PRIMARY,
                 onClick = onExport,
                 enabled = !state.busy && !counts.isEmpty,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.data_control_export))
-            }
+            )
             Text(
                 text = stringResource(R.string.data_control_export_help),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            OutlinedButton(
+            AppActionButton(
+                label = stringResource(R.string.data_control_delete),
+                emphasis = ActionEmphasis.DESTRUCTIVE,
                 onClick = { showFirstConfirm = true },
                 enabled = !state.busy && !counts.isEmpty,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error,
-                ),
-            ) {
-                Text(stringResource(R.string.data_control_delete))
-            }
+            )
             Text(
                 text = stringResource(R.string.data_control_delete_help),
                 style = MaterialTheme.typography.bodySmall,

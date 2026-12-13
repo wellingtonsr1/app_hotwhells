@@ -20,6 +20,9 @@ import br.com.diecastcollector.domain.model.PackagingCondition
 import br.com.diecastcollector.domain.model.Photo
 import br.com.diecastcollector.domain.model.PhotoAngle
 import br.com.diecastcollector.domain.model.PhotoEdit
+import br.com.diecastcollector.domain.model.RarityClassification
+import br.com.diecastcollector.domain.model.RarityClassificationDraft
+import br.com.diecastcollector.domain.model.RarityType
 import br.com.diecastcollector.domain.model.Valuation
 import br.com.diecastcollector.domain.repository.AcquisitionRepository
 import br.com.diecastcollector.domain.repository.DuplicateRepository
@@ -28,7 +31,10 @@ import br.com.diecastcollector.domain.repository.ExemplarRepository
 import br.com.diecastcollector.domain.repository.LocationRepository
 import br.com.diecastcollector.domain.repository.NegotiationRepository
 import br.com.diecastcollector.domain.repository.PhotoRepository
+import br.com.diecastcollector.domain.repository.RarityRepository
 import br.com.diecastcollector.domain.repository.ValuationRepository
+import br.com.diecastcollector.domain.usecase.RemoveRarityClassification
+import br.com.diecastcollector.domain.usecase.SaveRarityClassification
 import br.com.diecastcollector.domain.usecase.UniqueExemplarPolicy
 import br.com.diecastcollector.feature.duplicates.PendingOffer
 import br.com.diecastcollector.navigation.RouteArgs
@@ -118,6 +124,11 @@ public data class ExemplarDetailUiState(
     /** A tela deve navegar para a negociação; consumido por `onNegotiationOpened`. */
     val negotiationRequested: Boolean = false,
     val savingOffer: Boolean = false,
+
+    // Error Car e demais tipos de escopo EXEMPLAR (spec 021, T030).
+    val rarityTypes: List<RarityType> = emptyList(),
+    val exemplarRarities: List<RarityClassification> = emptyList(),
+    val raritySaving: Boolean = false,
 ) {
     public val isArchived: Boolean get() = status == ExemplarStatus.ARCHIVED
 
@@ -138,6 +149,9 @@ public class ExemplarDetailViewModel @Inject constructor(
     private val photoRepository: PhotoRepository,
     private val duplicates: DuplicateRepository,
     private val negotiations: NegotiationRepository,
+    private val rarityRepository: RarityRepository,
+    private val saveRarity: SaveRarityClassification,
+    private val removeRarity: RemoveRarityClassification,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -180,6 +194,16 @@ public class ExemplarDetailViewModel @Inject constructor(
         viewModelScope.launch {
             duplicates.observeOffer(exemplarId).collect { offer ->
                 _state.update { it.copy(offer = offer) }
+            }
+        }
+        viewModelScope.launch {
+            rarityRepository.observeTypes().collect { types ->
+                _state.update { it.copy(rarityTypes = types) }
+            }
+        }
+        viewModelScope.launch {
+            rarityRepository.observeByExemplar(exemplarId).collect { classifications ->
+                _state.update { it.copy(exemplarRarities = classifications) }
             }
         }
         viewModelScope.launch {
@@ -314,6 +338,65 @@ public class ExemplarDetailViewModel @Inject constructor(
     public fun onMoveNoteChange(value: String) = _state.update { it.copy(moveNote = value) }
 
     public fun onMessageShown() = _state.update { it.copy(message = null) }
+
+    // ---- Raridades do exemplar (spec 021, T030) ---------------------------------
+
+    /**
+     * Grava a classificação no exemplar físico. O tipo vem do editor já limitado ao escopo
+     * EXEMPLAR; a variante é a do próprio exemplar e o histórico é escrito pelo caso de uso.
+     */
+    public fun onSaveRarity(draft: RarityClassificationDraft) {
+        if (_state.value.raritySaving) return
+        _state.update { it.copy(raritySaving = true) }
+        viewModelScope.launch {
+            saveRarity(
+                draft.copy(variantId = _state.value.variantId, exemplarId = exemplarId),
+            ).fold(
+                onSuccess = {
+                    _state.update {
+                        it.copy(
+                            raritySaving = false,
+                            message = UiMessage(R.string.rarity_saved),
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    val message = if (error == DomainError.Duplicate) {
+                        UiMessage(R.string.error_rarity_duplicate)
+                    } else {
+                        error.toUiMessage(R.string.error_generic_save)
+                    }
+                    _state.update { it.copy(raritySaving = false, message = message) }
+                },
+            )
+        }
+    }
+
+    /** Remove a classificação do exemplar; nada do cadastro é tocado (FR-3091). */
+    public fun onRemoveRarity(classificationId: String) {
+        if (_state.value.raritySaving) return
+        _state.update { it.copy(raritySaving = true) }
+        viewModelScope.launch {
+            removeRarity(classificationId).fold(
+                onSuccess = {
+                    _state.update {
+                        it.copy(
+                            raritySaving = false,
+                            message = UiMessage(R.string.rarity_removed),
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _state.update {
+                        it.copy(
+                            raritySaving = false,
+                            message = error.toUiMessage(R.string.error_generic_save),
+                        )
+                    }
+                },
+            )
+        }
+    }
 
     // ---- Aquisição ----------------------------------------------------------------
 

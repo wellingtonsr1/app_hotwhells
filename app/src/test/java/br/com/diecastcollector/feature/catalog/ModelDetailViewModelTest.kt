@@ -16,6 +16,7 @@ import br.com.diecastcollector.domain.repository.ManufacturerRepository
 import br.com.diecastcollector.domain.repository.RealVehicleRepository
 import br.com.diecastcollector.domain.repository.VariantRepository
 import br.com.diecastcollector.navigation.RouteArgs
+import br.com.diecastcollector.testing.FakeRarityRepository
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -181,6 +182,7 @@ public class ModelDetailViewModelTest {
             manufacturers = FakeManufacturers(),
             vehicles = FakeVehicles(realVehicle),
             variants = FakeVariants(variants),
+            rarityRepository = FakeRarityRepository(),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.state.collect { }

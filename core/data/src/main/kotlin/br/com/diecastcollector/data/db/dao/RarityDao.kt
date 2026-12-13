@@ -114,7 +114,7 @@ public interface RarityDao {
         SELECT c.*, t.name AS type_name, t.code AS type_code, t.family AS family
         FROM rarity_classification c
         JOIN rarity_type t ON t.id = c.rarity_type_id
-        WHERE c.variant_id = :variantId
+        WHERE c.variant_id = :variantId AND c.exemplar_id IS NULL
         ORDER BY t.sort_order, t.name COLLATE NOCASE
         """,
     )
@@ -223,6 +223,16 @@ public interface RarityDao {
     @Query("SELECT photo_id FROM rarity_classification_photo WHERE classification_id = :classificationId ORDER BY sort_order")
     public suspend fun photoIdsOf(classificationId: String): List<String>
 
+    /** Vínculos completos, com a legenda opcional (spec 021, T061). */
+    @Query(
+        "SELECT * FROM rarity_classification_photo WHERE classification_id = :classificationId ORDER BY sort_order",
+    )
+    public suspend fun photoLinksOf(classificationId: String): List<RarityClassificationPhotoEntity>
+
+    /** Foto existente no acervo; vínculo com id desconhecido é descartado (contrato §2.1). */
+    @Query("SELECT EXISTS(SELECT 1 FROM photo WHERE id = :photoId)")
+    public suspend fun photoExists(photoId: String): Boolean
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     public suspend fun insertSource(entity: RaritySourceEntity)
 
@@ -269,7 +279,7 @@ public interface RarityDao {
         """
         SELECT t.id AS type_id, t.name AS type_name, t.family AS family,
                COUNT(DISTINCT CASE WHEN v.archived_at IS NULL THEN c.variant_id END) AS variant_count,
-               COUNT(DISTINCT c.exemplar_id) AS exemplar_count
+               COUNT(DISTINCT CASE WHEN v.archived_at IS NULL THEN c.exemplar_id END) AS exemplar_count
         FROM rarity_type t
         LEFT JOIN rarity_classification c ON c.rarity_type_id = t.id
         LEFT JOIN variant v ON v.id = c.variant_id
@@ -350,9 +360,24 @@ public interface RarityDao {
     )
     public suspend fun reportByVariant(): List<RarityVariantReportRow>
 
-    @Query("SELECT COUNT(DISTINCT variant_id) FROM rarity_classification")
+    /** Total do recorte ativo: variante arquivada sai do relatório e volta se reativada. */
+    @Query(
+        """
+        SELECT COUNT(DISTINCT c.variant_id)
+        FROM rarity_classification c
+        JOIN variant v ON v.id = c.variant_id
+        WHERE v.archived_at IS NULL
+        """,
+    )
     public suspend fun distinctVariantTotal(): Int
 
-    @Query("SELECT COUNT(DISTINCT exemplar_id) FROM rarity_classification WHERE exemplar_id IS NOT NULL")
+    @Query(
+        """
+        SELECT COUNT(DISTINCT c.exemplar_id)
+        FROM rarity_classification c
+        JOIN variant v ON v.id = c.variant_id
+        WHERE c.exemplar_id IS NOT NULL AND v.archived_at IS NULL
+        """,
+    )
     public suspend fun distinctExemplarTotal(): Int
 }

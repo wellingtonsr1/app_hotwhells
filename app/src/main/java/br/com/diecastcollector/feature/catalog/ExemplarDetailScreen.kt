@@ -58,6 +58,8 @@ import br.com.diecastcollector.domain.model.LocationType
 import br.com.diecastcollector.domain.model.MoneyCents
 import br.com.diecastcollector.domain.model.Movement
 import br.com.diecastcollector.domain.model.PackagingCondition
+import br.com.diecastcollector.domain.model.RarityClassification
+import br.com.diecastcollector.domain.model.RarityClassificationDraft
 import br.com.diecastcollector.domain.model.Photo
 import br.com.diecastcollector.domain.model.PhotoAngle
 import br.com.diecastcollector.domain.model.PhotoEdit
@@ -67,7 +69,11 @@ import br.com.diecastcollector.feature.duplicates.ExemplarOfferSheet
 import br.com.diecastcollector.feature.duplicates.OfferSheetSubject
 import br.com.diecastcollector.feature.duplicates.UniqueExemplarDialog
 import br.com.diecastcollector.feature.duplicates.labelRes
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.AdaptiveFieldPair
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.CardAction
+import br.com.diecastcollector.ui.components.CompactActionRow
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.theme.DiecastTheme
 import java.io.File
@@ -172,6 +178,8 @@ public fun ExemplarDetailScreen(
             onContinueUniqueWarning = viewModel::onContinueUniqueWarning,
             onCancelUniqueWarning = viewModel::onCancelUniqueWarning,
             onNegotiate = viewModel::onNegotiate,
+            onSaveRarity = viewModel::onSaveRarity,
+            onRemoveRarity = viewModel::onRemoveRarity,
         )
     }
 }
@@ -218,8 +226,12 @@ internal fun ExemplarDetailContent(
     onContinueUniqueWarning: () -> Unit = {},
     onCancelUniqueWarning: () -> Unit = {},
     onNegotiate: () -> Unit = {},
+    onSaveRarity: (RarityClassificationDraft) -> Unit = {},
+    onRemoveRarity: (String) -> Unit = {},
 ) {
     var showArchiveDialog by remember { mutableStateOf(false) }
+    var rarityEditorOpen by remember { mutableStateOf(false) }
+    var rarityToRemove by remember { mutableStateOf<RarityClassification?>(null) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var photoToRemove by remember { mutableStateOf<String?>(null) }
     var photoBeingEdited by remember { mutableStateOf<Photo?>(null) }
@@ -328,13 +340,13 @@ internal fun ExemplarDetailContent(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Button(
+                AppActionButton(
+                    label = stringResource(R.string.exemplar_save),
+                    emphasis = ActionEmphasis.PRIMARY,
                     onClick = onSaveDetails,
                     enabled = !state.saving,
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.exemplar_save))
-                }
+                )
 
                 // As fotos do cadastro ficam gravadas no exemplar: é aqui, na ficha dele,
                 // que o colecionador revê, troca a principal e acrescenta novos ângulos.
@@ -374,6 +386,81 @@ internal fun ExemplarDetailContent(
 
                 HorizontalDivider()
 
+                // ---- Raridades do exemplar (spec 021, T030) -----------------------
+                // Error Car é da unidade física: grava no exemplar, sem selo na variante.
+                Text(
+                    text = stringResource(R.string.rarity_exemplar_section_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                if (state.exemplarRarities.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.rarity_exemplar_none_here),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    state.exemplarRarities.forEach { classification ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "${classification.typeName} · ${classification.status.label()}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = { rarityToRemove = classification }) {
+                                Text(stringResource(R.string.rarity_remove))
+                            }
+                        }
+                    }
+                }
+                // Ações de seção seguem o modelo compacto da seção 16: cápsula do tamanho
+                // do rótulo, alinhadas à esquerda (FR-4041/FR-4042).
+                CompactActionRow(
+                    actions = listOf(
+                        CardAction(
+                            label = stringResource(R.string.rarity_exemplar_action),
+                            onClick = { rarityEditorOpen = true },
+                            emphasis = ActionEmphasis.SECONDARY,
+                            enabled = !state.raritySaving &&
+                                state.exemplarRarities.none { it.typeCode == "ERROR_CAR" },
+                        ),
+                    ),
+                )
+                if (rarityEditorOpen) {
+                    RarityEditorSheet(
+                        types = state.rarityTypes,
+                        initial = null,
+                        exemplarId = state.exemplarId,
+                        variantId = state.variantId,
+                        onDismiss = { rarityEditorOpen = false },
+                        onSave = { draft ->
+                            rarityEditorOpen = false
+                            onSaveRarity(draft)
+                        },
+                    )
+                }
+                rarityToRemove?.let { classification ->
+                    AlertDialog(
+                        onDismissRequest = { rarityToRemove = null },
+                        title = { Text(stringResource(R.string.rarity_remove_title)) },
+                        text = { Text(stringResource(R.string.rarity_remove_body)) },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    rarityToRemove = null
+                                    onRemoveRarity(classification.id)
+                                },
+                            ) { Text(stringResource(R.string.rarity_remove_confirm)) }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { rarityToRemove = null }) {
+                                Text(stringResource(R.string.common_cancel))
+                            }
+                        },
+                    )
+                }
+
+                HorizontalDivider()
+
                 // ---- Disponibilidade e negociação ---------------------------------
                 Text(
                     text = stringResource(R.string.exemplar_negotiation_section),
@@ -404,20 +491,22 @@ internal fun ExemplarDetailContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                OutlinedButton(
-                    onClick = onOpenOfferSheet,
-                    enabled = state.status == ExemplarStatus.OWNED && !state.savingOffer,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.duplicates_offer_action))
-                }
-                OutlinedButton(
-                    onClick = onNegotiate,
-                    enabled = state.status == ExemplarStatus.OWNED,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.duplicates_negotiate_action))
-                }
+                CompactActionRow(
+                    actions = listOf(
+                        CardAction(
+                            label = stringResource(R.string.duplicates_offer_action),
+                            onClick = onOpenOfferSheet,
+                            emphasis = ActionEmphasis.SECONDARY,
+                            enabled = state.status == ExemplarStatus.OWNED && !state.savingOffer,
+                        ),
+                        CardAction(
+                            label = stringResource(R.string.duplicates_negotiate_action),
+                            onClick = onNegotiate,
+                            emphasis = ActionEmphasis.SECONDARY,
+                            enabled = state.status == ExemplarStatus.OWNED,
+                        ),
+                    ),
+                )
 
                 HorizontalDivider()
 
@@ -520,13 +609,13 @@ internal fun ExemplarDetailContent(
                     minLines = 2,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Button(
+                AppActionButton(
+                    label = stringResource(R.string.acquisition_save),
+                    emphasis = ActionEmphasis.PRIMARY,
                     onClick = onSaveAcquisition,
                     enabled = !state.savingAcquisition,
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.acquisition_save))
-                }
+                )
 
                 HorizontalDivider()
 
@@ -614,13 +703,16 @@ internal fun ExemplarDetailContent(
                     minLines = 2,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedButton(
-                    onClick = onAddValuation,
-                    enabled = !state.savingValuation,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.valuation_add))
-                }
+                CompactActionRow(
+                    actions = listOf(
+                        CardAction(
+                            label = stringResource(R.string.valuation_add),
+                            onClick = onAddValuation,
+                            emphasis = ActionEmphasis.SECONDARY,
+                            enabled = !state.savingValuation,
+                        ),
+                    ),
+                )
 
                 HorizontalDivider()
 
@@ -682,13 +774,16 @@ internal fun ExemplarDetailContent(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedButton(
-                    onClick = onMove,
-                    enabled = !state.saving,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.exemplar_move))
-                }
+                CompactActionRow(
+                    actions = listOf(
+                        CardAction(
+                            label = stringResource(R.string.exemplar_move),
+                            onClick = onMove,
+                            emphasis = ActionEmphasis.SECONDARY,
+                            enabled = !state.saving,
+                        ),
+                    ),
+                )
 
                 Text(
                     text = stringResource(R.string.exemplar_history_title),
@@ -708,27 +803,22 @@ internal fun ExemplarDetailContent(
 
                 HorizontalDivider()
 
-                OutlinedButton(
-                    onClick = { showArchiveDialog = true },
-                    enabled = !state.saving && !state.isArchived,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.exemplar_archive))
-                }
-                TextButton(
-                    onClick = { showDeleteDialog = true },
-                    enabled = !state.saving && state.canDelete,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = stringResource(R.string.exemplar_delete),
-                        color = if (state.canDelete) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                }
+                CompactActionRow(
+                    actions = listOf(
+                        CardAction(
+                            label = stringResource(R.string.exemplar_archive),
+                            onClick = { showArchiveDialog = true },
+                            emphasis = ActionEmphasis.DESTRUCTIVE,
+                            enabled = !state.saving && !state.isArchived,
+                        ),
+                        CardAction(
+                            label = stringResource(R.string.exemplar_delete),
+                            onClick = { showDeleteDialog = true },
+                            emphasis = ActionEmphasis.DESTRUCTIVE,
+                            enabled = !state.saving && state.canDelete,
+                        ),
+                    ),
+                )
                 if (!state.canDelete) {
                     Text(
                         text = stringResource(R.string.exemplar_delete_blocked_hint),
