@@ -425,7 +425,8 @@ private fun LocationRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            // Ações do local pelo componente de cartão: vira menu quando não couber (SPEC 022).
+            // Ações do local pelo componente de cartão: as duas de uso frequente ficam na
+            // linha e «Excluir» vai para o menu de três pontos (SPEC 022).
             AdaptableCardActions(
                 actions = listOf(
                     CardAction(
@@ -436,6 +437,8 @@ private fun LocationRow(
                         label = stringResource(R.string.locations_rename),
                         onClick = onRename,
                     ),
+                ),
+                overflowActions = listOf(
                     CardAction(
                         label = stringResource(R.string.locations_delete),
                         onClick = onDelete,

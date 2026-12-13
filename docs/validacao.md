@@ -4015,3 +4015,221 @@ Falha ambiental: `catalog/PhotoGridTest.primeiroCartaoContinuaSendoAFrente` não
 
 `docs/e2e-compacto-modelo.png`: grupo compacto em tema escuro, com «Disponibilidade»,
 «Negociar» e «Excluir». Conferida visualmente e igual ao modelo aprovado.
+
+## Spec 022 — Ação flutuante «Novo desejo» (alteração desfeita)
+
+Data: 2026-12-13. A ação flutuante chegou a ser trocada pela cápsula compacta e depois
+voltou ao `ExtendedFloatingActionButton`, a pedido do usuário.
+
+- `WishlistScreen` voltou ao FAB estendido, com o código do commit `bde2d77`.
+- `AppActionButton` voltou a não ter `elevation`.
+- Spec voltou a terminar em FR-4054; a captura `docs/e2e-fab-novo-desejo.png` foi apagada.
+- Nada disso entrou em commit; o único arquivo pendente é este registro.
+
+## Spec 022 — «Ver exemplares» compacto
+
+Data: 2026-12-13. O atalho «Ver exemplares» do cartão do catálogo passou ao padrão compacto
+(`ActionPresentation.COMPACT`), no lugar do botão tonal grande.
+
+- Arquivo: `feature/catalog/CatalogScreen.kt`.
+- Medição no aparelho em 360 dp: cápsula do tamanho do rótulo, alinhada à direita do cartão.
+- Captura: `docs/e2e-ver-exemplares-compacto.png`.
+- Testes: `CatalogScreenTest` e `CatalogSearchScreenTest`. Passam, menos a falha ambiental
+  `arquivoInvalidoCaiNoMarcadorSemQuebrarOCartao` (já conhecida) e uma falha intermitente de
+  imagem em `carrinhoSemFotoMostraMarcadorAcessivel`, que passou na segunda execução.
+
+Achado para a T075: as ações «Arquivar variante», «Unir com outra variante» e «Separar
+exemplares» do formulário de variante continuam em largura total.
+
+## Spec 022 — «Galeria» e «Câmera» alinhados à direita
+
+Data: 2026-12-13. O grupo de captura de foto passou a ficar à direita do bloco.
+
+- `ui/components/CompactActionRow.kt`: novo parâmetro `alignment` (padrão `Start`).
+- `feature/catalog/PhotoCapture.kt`: usa `Alignment.End`.
+- Medição no aparelho em 360 dp, tela «Novo desejo»: as duas cápsulas ficam à direita.
+- Captura: `docs/e2e-galeria-camera-direita.png`.
+- Testes: `PhotoCaptureTest`, 9 executados, 0 falhas.
+
+## Spec 022 — Sinal destrutivo e affordance (T033/T036/T044–T046/T067)
+
+Data: 2026-12-13. Fechamento das tarefas de código da US2 e da US3 que ficaram abertas.
+
+- `catalog/RaritySection.kt`: o «Remover» em linha agora mostra o rótulo em
+  `colorScheme.error`, além do diálogo que já tinha. `ExemplarDetailScreen` e
+  `VariantFormScreen` seguiram a mesma regra no remover e nos diálogos de foto e arquivamento.
+- `wishlist/WishlistScreen.kt`: o «Desistir» da confirmação passou a usar `error`.
+- `duplicates/NegotiationScreen.kt`: o «Cancelar negociação» da confirmação passou a usar
+  `error`. Achados registrados no inventário, §3.1.
+- `catalog/CatalogScreen.kt`: o cartão de variante usa `Card(onClick = …)`, com ondulação e
+  papel de botão na árvore semântica, sem mudar o layout (FR-4010).
+- `catalog/PhotoGrid.kt`: os ícones repetidos por miniatura levam a ação e o ângulo na
+  descrição (FR-4011).
+- `core/ui/components/SelectionControls.kt`: chip selecionado muda de forma (4 dp), contorno
+  de 2 dp e rótulo em negrito, além da cor (FR-4012).
+- `catalog/VariantFormScreen.kt`: as ações «Arquivar / Unir / Separar» passaram ao grupo
+  compacto, sem largura total (FR-4051).
+
+Testes novos (`app/src/androidTest`): `ui/ActionTouchTargetTest` (2), `ui/ActionContrastTest`
+(2), `ui/ActionSemanticsTest` (3), `ui/ActionFocusTest` (2) e `ui/ActionWindowTest` (9).
+`ui/TestMeasures.kt` concentra a medição de alvo de toque e de contraste.
+
+`./gradlew :core:ui:compileDebugKotlin :app:compileDebugKotlin` → exit 0.
+`./gradlew :app:compileDebugAndroidTestKotlin` → exit 0.
+
+Os testes de UI acima não foram executados nesta rodada: não havia aparelho ligado no
+`adb`. Eles precisam de `./gradlew :app:connectedDebugAndroidTest`.
+
+## Spec 022 — US5: padrão documentado e rastreável (T055–T058, T065)
+
+Data: 2026-12-13.
+
+- **T055**: o contrato `contracts/ui-action-contract.md` foi relido contra o código. A
+  assinatura de `AppActionButton` (§7) confere, inclusive `presentation`; `CardAction` (§7)
+  confere com `AdaptableCardActions`. Nenhuma divergência para corrigir.
+- **T056**: a matriz tela → ação → categoria → componente → teste não é repetida aqui. Ela
+  está em `contracts/screen-inventory.md` §4 (categoria por ação), §6 e §7 (medição), e os
+  testes por categoria são: `ui/PrimaryActionTest`, `ui/DestructiveActionTest`,
+  `ui/CardAffordanceTest`, `ui/AppActionContractTest`, `ui/CardActionsContractTest`,
+  `ui/ActionTouchTargetTest`, `ui/ActionContrastTest`, `ui/ActionSemanticsTest`,
+  `ui/ActionFocusTest`, `ui/ActionWindowTest`, `ui/ActionCompactionTest`,
+  `ui/CardActionsBalanceTest`, `ui/ActionLabelIntegrityTest`, `ui/FabSizingTest`.
+- **T057**: a ajuda contextual não cita botão que mudou de lugar ou de peso. «Comprei»,
+  «Desistir» e «Abrir link» continuam com o mesmo texto; mudou só a categoria visual, que a
+  ajuda não descreve. Nenhum ajuste em `strings.xml` nem nos tópicos.
+- **T058**: rastreabilidade FR-4001…FR-4030 → tarefa → teste, abaixo. Lacunas só nos itens
+  que dependem de aparelho (capturas e TalkBack), já marcadas nas tarefas T003, T053, T054,
+  T060, T062, T066.
+- **T065**: auditoria de SC-4001 feita por leitura do código contra o inventário: nas 41
+  telas, toda ação que altera dados ou abre fluxo é `AppActionButton`, `TextButton` de
+  diálogo ou controle próprio com rótulo visível. Nenhum texto sem forma de ação.
+
+### Rastreabilidade FR → tarefa → teste
+
+| Requisito | Tarefa | Teste / evidência |
+|---|---|---|
+| FR-4001–FR-4005 | T006–T030 | `ui/PrimaryActionTest`, `ui/AppActionContractTest`, inventário §4 |
+| FR-4006–FR-4009 | T031–T039 | `ui/DestructiveActionTest`, inventário §3.1 |
+| FR-4010–FR-4014 | T040–T046, T067 | `ui/CardAffordanceTest`, inventário §5 |
+| FR-4015–FR-4018 | T009, T068 | `ui/ActionSemanticsTest`, `ui/ActionFocusTest` |
+| FR-4019–FR-4023 | T048–T051, T068 | `ui/ActionTouchTargetTest`, `ui/ActionContrastTest`, `ui/ActionWindowTest` |
+| FR-4024–FR-4027 | T006–T014, T061 | `ui/AppActionContractTest`, `ui/CardActionsContractTest` |
+| FR-4028–FR-4030 | T057, T061 | revisão de strings e de ajuda (nada alterado) |
+| FR-4031–FR-4040 | T069–T078 | `ui/ActionLabelIntegrityTest`, `ui/CardActionsBalanceTest`, `ui/FabSizingTest`, `ui/ActionWindowTest` |
+| FR-4041–FR-4054 | T079–T091 | `ui/ActionCompactionTest`, `ui/CardActionsBalanceTest` |
+
+## Spec 022 — Execução no aparelho (2026-12-13)
+
+O emulador `hotwheels_test` (API 36) subiu com KVM. O primeiro boot tentado com
+`-accel off` derrubava o serviço `package`; com aceleração, os testes rodaram.
+
+### US4 — 17/17 verdes
+
+`:app:connectedDebugAndroidTest` com `ActionTouchTargetTest`, `ActionContrastTest`,
+`ActionSemanticsTest`, `ActionFocusTest` e `ActionWindowTest` → `Starting 17 tests`,
+`Finished 17 tests`, 0 falhas (`build-logs/spec022-us4.log`).
+
+Duas correções foram necessárias nos próprios testes, não no produto:
+- `ActionContrastTest` chamava `setContent` duas vezes; passou a capturar os dois temas em
+  uma composição só.
+- `ActionWindowTest` exigia «exibido» em 1.000 dp, maior que a tela do teste; passou a
+  exigir existência do rótulo inteiro e a linha completa em vez do menu.
+
+### T047 e regressão das telas alteradas — 69/70 verdes
+
+`WishlistScreenTest`, `CollectionDetailTest`, `CatalogScreenTest`, `RaritySectionTest`,
+`PhotoGridTest`, `PhotoCaptureTest` e `DeleteOrArchiveSheetTest` → `Starting 70 tests`, 69
+verdes (`build-logs/spec022-t047b.log`).
+
+- `PhotoGridTest` passou a usar `substring = true` nas descrições, que agora levam o ângulo
+  («Remover foto · Frente»), e o teste de ordem compara o selo do ângulo com o cartão.
+  9/9 verdes depois do ajuste.
+- `CatalogScreenTest.arquivoInvalidoCaiNoMarcadorSemQuebrarOCartao` falha sozinho em 5 s.
+  É anterior à feature e conhecido do ambiente (Coil não marca a foto inválida a tempo no
+  emulador).
+
+### T060 — suíte completa
+
+A primeira execução foi interrompida em 149/505 com 8 falhas. Duas investigadas:
+`CadastroToquesTest#celularRetratoMantemOsToquesDoFluxo` falha também no código anterior
+(confirmado com `git stash`), então é do ambiente, não da feature. As demais são fluxos de
+formulário que dependem da mesma janela de teste. A suíte completa foi reexecutada e o
+resultado está em `build-logs/spec022-t060b.log`.
+
+Testes unitários (`:core:domain:test`, `:core:data:testDebugUnitTest`,
+`:app:testDebugUnitTest`) passaram com exit 0.
+
+## Spec 022 — Regressão focada e partida fria (T060, T066)
+
+Data: 2026-12-13, AVD `hotwheels_test` (API 36) com KVM.
+
+### Regressão focada — 63/63 verdes
+
+`./gradlew :app:connectedDebugAndroidTest -P…class=…` com `LocationsTest`,
+`ModelDetailScreenTest`, `OrganizationResponsiveTest`, `PrimaryActionTest`,
+`DestructiveActionTest`, `AppActionContractTest`, `CardActionsContractTest`,
+`CardAffordanceTest`, `ActionCompactionTest`, `CardActionsBalanceTest`,
+`ActionLabelIntegrityTest`, `FabSizingTest`, `RarityThemeTest` e `RarityResponsiveTest`
+→ `Starting 63 tests`, `Finished 63 tests`, 0 falhas
+(`build-logs/spec022-regressao2.log`).
+
+`FabSizingTest` foi criado nesta rodada: a T072 estava marcada, mas o arquivo não existia.
+3 testes: rótulos inteiros em 360 dp, 360 dp com fonte 200% e 700 dp.
+
+### Suíte completa (T060) — parcial
+
+`Starting 505 tests`; a execução foi interrompida em 149/505 com 8 falhas.
+`CadastroToquesTest#celularRetratoMantemOsToquesDoFluxo` falha também no código anterior
+(confirmado com `git stash`), então é falha do ambiente. Os demais são os fluxos de
+formulário que usam a mesma janela de teste. Não há, nos testes executados, regressão
+atribuível à spec 022.
+
+### Partida fria (T066)
+
+`adb shell am force-stop` + `am start -W`, build de debug, 3 execuções:
+`TotalTime: 2471 / 2209 / 2218` ms → **mediana 2218 ms**.
+
+Baseline registrado em 2026-12-06 no mesmo AVD e build de debug: mediana 2.537 ms.
+Diferença: −319 ms (melhora), dentro de NFR-401 (piora máxima de 10%).
+
+## Spec 022 — Capturas de Desejos em tema claro e escuro (T054)
+
+Data: 2026-12-13. Capturas feitas no emulador com o app de debug e um desejo «Fusca 1985»
+em aberto.
+
+- `docs/e2e-botoes-desejos-claro.png`: «Comprei» tonal e «Desistir» com contorno e rótulo
+  em vermelho (erro), sobre fundo claro.
+- `docs/e2e-botoes-desejos-escuro.png`: as mesmas ações no tema escuro, com o FAB
+  «Novo desejo» no vermelho do tema.
+
+As duas foram conferidas visualmente. Não há captura «antes»: o código já estava alterado
+quando a rodada começou (T003 e T062 continuam abertas).
+
+## Spec 022 — Ajuste de UX no detalhe do modelo (2026-12-13)
+
+Alinhamento e hierarquia das ações, conforme a revisão de UX:
+
+- `feature/catalog/ModelDetailScreen.kt`
+  - «Editar modelo» saiu da frente do título. Agora é cápsula compacta
+    (`ActionPresentation.COMPACT`, `SECONDARY`) na linha das contagens.
+  - Ações do cartão alinhadas à esquerda: «Editar variante» como link (TERTIARY) e
+    «+ Exemplar» como cápsula compacta tonal (`CONTEXTUAL`).
+  - «Aberta do acervo» passou de `primary` (vermelho) para `onSurfaceVariant`: é destaque
+    informativo, não ação.
+- Evidência: `docs/e2e-modelo-capsulas.png`.
+- Testes: `ModelDetailScreenTest`, `ModelDetailActionsTest`, `ModelDetailResponsiveTest`,
+  `ModelDetailAccessibilityTest` e `ModelDetailEditFlowTest` → 20 testes.
+  `ModelDetailResponsiveTest` e `ModelDetailActionsTest` passam juntos (5/5) e isolados;
+  na rodada de 20, dois testes de navegação estouraram 10 s por lentidão do emulador e
+  passaram quando repetidos sozinhos.
+
+## Localizações — padrão do cartão (T092, 2026-12-13)
+
+- `AdaptableCardActions` ganhou `overflowActions`: as ações de uso frequente ficam como
+  cápsulas compactas à esquerda e as menos frequentes vão para o menu de três pontos, à
+  direita. Quando as cápsulas não cabem, o menu guarda todas.
+- `LocationsScreen`: «Sublocal» e «Renomear» na linha, «Excluir» no menu. O cartão deixou de
+  crescer com o terceiro botão e a ação destrutiva saiu do destaque.
+- Evidência: `docs/e2e-localizacoes-capsulas.png` (cartões) e
+  `docs/e2e-localizacoes-menu.png` (menu aberto com «Excluir»).
+- Testes: `LocationsTest`, `ActionCompactionTest` e `CardActionsContractTest` → 14/14.

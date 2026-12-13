@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -91,6 +92,7 @@ public class LocationsTest {
             }
         }
 
+        abrirMenuDoPrimeiroCartao()
         compose.onAllNodesWithText("Excluir").onFirst().performClick()
 
         compose.onNodeWithText(
@@ -120,6 +122,8 @@ public class LocationsTest {
             }
         }
 
+        // «Excluir» é a ação menos frequente: fica no menu de três pontos do cartão.
+        abrirMenuDoPrimeiroCartao()
         compose.onAllNodesWithText("Excluir").onFirst().performClick()
         // `assertIsDisplayed` e não `assertExists`: com os chips lado a lado o de arquivar
         // existia na árvore de semântica, mas ficava fora dos limites do diálogo.
@@ -267,6 +271,14 @@ public class LocationsTest {
             compose.waitForIdle()
             assertEquals("Colunas de localizações em $target", colunas, colunasDe(nomes))
         }
+    }
+
+    /** Abre o menu de três pontos do primeiro cartão, onde ficam as ações menos frequentes. */
+    private fun abrirMenuDoPrimeiroCartao() {
+        val maisAcoes = androidx.test.platform.app.InstrumentationRegistry
+            .getInstrumentation().targetContext
+            .getString(br.com.diecastcollector.R.string.common_more_actions)
+        compose.onAllNodesWithContentDescription(maisAcoes).onFirst().performClick()
     }
 
     /** Conta colunas pelo `left` distinto dos itens: uma coluna a mais aparece como outro x. */

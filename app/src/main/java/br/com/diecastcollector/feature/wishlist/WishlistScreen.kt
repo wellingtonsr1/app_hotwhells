@@ -272,7 +272,10 @@ internal fun WishlistContent(
                         if (id != null) onDismiss(id)
                     },
                 ) {
-                    Text(stringResource(R.string.wishlist_dismiss_confirm_action))
+                    Text(
+                        text = stringResource(R.string.wishlist_dismiss_confirm_action),
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             },
             dismissButton = {

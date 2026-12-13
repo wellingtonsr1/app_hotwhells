@@ -407,7 +407,10 @@ internal fun ExemplarDetailContent(
                                 modifier = Modifier.weight(1f),
                             )
                             TextButton(onClick = { rarityToRemove = classification }) {
-                                Text(stringResource(R.string.rarity_remove))
+                                Text(
+                                    text = stringResource(R.string.rarity_remove),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
                             }
                         }
                     }
@@ -449,7 +452,12 @@ internal fun ExemplarDetailContent(
                                     rarityToRemove = null
                                     onRemoveRarity(classification.id)
                                 },
-                            ) { Text(stringResource(R.string.rarity_remove_confirm)) }
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.rarity_remove_confirm),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
                         },
                         dismissButton = {
                             TextButton(onClick = { rarityToRemove = null }) {
@@ -890,7 +898,12 @@ internal fun ExemplarDetailContent(
                         photoToRemove = null
                         onRemovePhoto(photoId)
                     },
-                ) { Text(stringResource(R.string.photo_remove_confirm)) }
+                ) {
+                    Text(
+                        text = stringResource(R.string.photo_remove_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             },
             dismissButton = {
                 TextButton(onClick = { photoToRemove = null }) {

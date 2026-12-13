@@ -460,7 +460,10 @@ private fun ActiveNegotiationCard(
                         onCancel(negotiation.id)
                     },
                 ) {
-                    Text(stringResource(R.string.negotiation_cancel_confirm))
+                    Text(
+                        text = stringResource(R.string.negotiation_cancel_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             },
             dismissButton = {

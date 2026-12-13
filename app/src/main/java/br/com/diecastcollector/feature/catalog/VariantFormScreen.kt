@@ -47,6 +47,8 @@ import br.com.diecastcollector.domain.model.RarityType
 import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.AdaptiveFieldPair
 import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.CardAction
+import br.com.diecastcollector.ui.components.CompactActionRow
 import br.com.diecastcollector.ui.components.DialogList
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.FormColumn
@@ -473,26 +475,29 @@ internal fun VariantFormContent(
                     text = stringResource(R.string.variant_actions_title),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                AppActionButton(
-                    label = stringResource(R.string.variant_archive),
-                    emphasis = ActionEmphasis.DESTRUCTIVE,
-                    onClick = { showArchiveDialog = true },
-                    enabled = !runningAction,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                AppActionButton(
-                    label = stringResource(R.string.variant_merge),
-                    emphasis = ActionEmphasis.SECONDARY,
-                    onClick = { showMergeDialog = true },
-                    enabled = !runningAction,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                AppActionButton(
-                    label = stringResource(R.string.variant_split),
-                    emphasis = ActionEmphasis.SECONDARY,
-                    onClick = { showSplitDialog = true },
-                    enabled = !runningAction,
-                    modifier = Modifier.fillMaxWidth(),
+                // Grupo de ações de seção: padrão compacto, sem esticar para a largura
+                // toda (seção 16, FR-4041/FR-4051).
+                CompactActionRow(
+                    actions = listOf(
+                        CardAction(
+                            label = stringResource(R.string.variant_archive),
+                            emphasis = ActionEmphasis.DESTRUCTIVE,
+                            onClick = { showArchiveDialog = true },
+                            enabled = !runningAction,
+                        ),
+                        CardAction(
+                            label = stringResource(R.string.variant_merge),
+                            emphasis = ActionEmphasis.SECONDARY,
+                            onClick = { showMergeDialog = true },
+                            enabled = !runningAction,
+                        ),
+                        CardAction(
+                            label = stringResource(R.string.variant_split),
+                            emphasis = ActionEmphasis.SECONDARY,
+                            onClick = { showSplitDialog = true },
+                            enabled = !runningAction,
+                        ),
+                    ),
                 )
             }
         }
@@ -509,7 +514,12 @@ internal fun VariantFormContent(
                         photoToRemove = null
                         onRemovePhoto(photoId)
                     },
-                ) { Text(stringResource(R.string.photo_remove_confirm)) }
+                ) {
+                    Text(
+                        text = stringResource(R.string.photo_remove_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             },
             dismissButton = {
                 TextButton(onClick = { photoToRemove = null }) {
@@ -530,7 +540,12 @@ internal fun VariantFormContent(
                         showArchiveDialog = false
                         onArchive()
                     },
-                ) { Text(stringResource(R.string.variant_archive_confirm)) }
+                ) {
+                    Text(
+                        text = stringResource(R.string.variant_archive_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             },
             dismissButton = {
                 TextButton(onClick = { showArchiveDialog = false }) {

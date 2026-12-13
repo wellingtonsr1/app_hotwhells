@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import br.com.diecastcollector.ui.components.ActionPresentation.COMPACT
 import br.com.diecastcollector.ui.components.AppActionButton
@@ -22,12 +23,13 @@ import br.com.diecastcollector.ui.components.AppActionDefaults
 public fun CompactActionRow(
     actions: List<CardAction>,
     modifier: Modifier = Modifier,
+    alignment: Alignment.Horizontal = Alignment.Start,
 ) {
     if (actions.isEmpty()) return
 
     FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AppActionDefaults.Spacing),
+        horizontalArrangement = Arrangement.spacedBy(AppActionDefaults.Spacing, alignment),
         verticalArrangement = Arrangement.spacedBy(AppActionDefaults.Spacing),
     ) {
         actions.forEach { action ->

@@ -310,6 +310,13 @@ private fun PhotoItemCard(
     val context = LocalContext.current
     var failed by remember(tile.source) { mutableStateOf(false) }
 
+    // Ícones repetidos por miniatura: a descrição leva a ação e o alvo (o ângulo), para
+    // que o leitor de tela distinga uma foto da outra (FR-4011).
+    val angleLabel = stringResource(tile.angle.labelRes())
+    val editDescription = stringResource(R.string.photo_edit_action) + " · " + angleLabel
+    val primaryDescription = stringResource(R.string.photo_set_primary) + " · " + angleLabel
+    val removeDescription = stringResource(R.string.photo_remove) + " · " + angleLabel
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -391,7 +398,7 @@ private fun PhotoItemCard(
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Edit,
-                            contentDescription = stringResource(R.string.photo_edit_action),
+                            contentDescription = editDescription,
                             tint = Color.White,
                             modifier = Modifier.size(18.dp),
                         )
@@ -416,7 +423,7 @@ private fun PhotoItemCard(
                 ) {
                     Icon(
                         imageVector = if (tile.isPrimary) Icons.Filled.Star else Icons.Outlined.StarOutline,
-                        contentDescription = stringResource(R.string.photo_set_primary),
+                        contentDescription = primaryDescription,
                         tint = if (tile.isPrimary) {
                             MaterialTheme.colorScheme.primary
                         } else {
@@ -432,7 +439,7 @@ private fun PhotoItemCard(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Delete,
-                        contentDescription = stringResource(R.string.photo_remove),
+                        contentDescription = removeDescription,
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(18.dp),
                     )

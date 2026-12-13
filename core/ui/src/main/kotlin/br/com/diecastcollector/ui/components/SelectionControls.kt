@@ -1,7 +1,9 @@
 package br.com.diecastcollector.ui.components
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip as MaterialFilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.NavigationBarItemColors
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRailItemColors
@@ -9,7 +11,10 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.RadioButton as MaterialRadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import br.com.diecastcollector.ui.theme.LocalSelectionColors
 
 /**
@@ -28,12 +33,36 @@ public fun FilterChip(
     enabled: Boolean = true,
 ) {
     val selection = LocalSelectionColors.current
+    // Seleção também por forma e peso (FR-4012): o chip marcado fica mais reto, com
+    // contorno mais grosso e rótulo em negrito; a cor deixa de ser o único sinal.
+    val textStyle = LocalTextStyle.current
     MaterialFilterChip(
         selected = selected,
         onClick = onClick,
-        label = label,
+        label = {
+            CompositionLocalProvider(
+                LocalTextStyle provides if (selected) {
+                    textStyle.copy(fontWeight = FontWeight.SemiBold)
+                } else {
+                    textStyle
+                },
+            ) {
+                label()
+            }
+        },
         modifier = modifier,
         enabled = enabled,
+        shape = if (selected) {
+            RoundedCornerShape(4.dp)
+        } else {
+            FilterChipDefaults.shape
+        },
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = enabled,
+            selected = selected,
+            borderWidth = 1.dp,
+            selectedBorderWidth = 2.dp,
+        ),
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = selection.container,
             selectedLabelColor = selection.content,

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-12
 
-**Status**: Rascunho — aguardando revisão e aprovação. Nenhuma alteração de interface foi feita.
+**Status**: Implementada nas etapas 1 a 5; pendentes só as evidências que exigem aparelho com KVM (execução dos testes instrumentados, capturas finais e revisão com TalkBack). Ver `docs/validacao.md` e `tasks.md`.
 
 **Input**: User description: "Padronizar a aparência e a identificação dos botões e demais elementos interativos em todas as telas do Diecast Collector, seguindo o Material Design 3, sem alterar funcionalidades, regras de negócio nem a identidade visual. Hoje várias ações são só texto clicável — por exemplo «Comprei» e «Desistir» na Lista de desejos. A especificação deve cobrir botões, ícones, cartões clicáveis, campos, seletores, caixas de seleção, abas, filtros, estados visuais, acessibilidade, reutilização de componentes e testes."
 

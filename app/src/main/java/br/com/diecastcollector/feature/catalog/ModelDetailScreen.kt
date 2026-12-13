@@ -42,8 +42,10 @@ import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.RealVehicle
 import br.com.diecastcollector.domain.model.VariantSummary
 import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.ActionPresentation
 import br.com.diecastcollector.ui.components.AdaptiveGrid
 import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.AppActionDefaults
 import br.com.diecastcollector.ui.components.ItemThumbnail
 import br.com.diecastcollector.ui.components.LocalWindowSizeClass
 import br.com.diecastcollector.ui.components.isMediumOrWider
@@ -196,20 +198,30 @@ private fun ModelHeader(
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f),
             )
+            // O topo fica só com o título e a ajuda: «Editar modelo» desce para o corpo
+            // como ação secundária, sem competir com o título (padrão de ação da tela).
             HelpTopBarAction()
-            // Modelo arquivado é leitura pura: nenhuma ação de escrita aparece (D-11).
-            if (!state.archived) {
-                TextButton(onClick = onEditModel) {
-                    Text(stringResource(R.string.incomplete_edit_model))
-                }
-            }
         }
 
-        Text(
-            text = pluralCounts(state.variantCount, state.exemplarCount),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // «Editar modelo» fica na linha das contagens, como ação secundária compacta:
+        // sai da frente do título e não acrescenta altura ao cabeçalho. Modelo arquivado
+        // é leitura pura: nenhuma ação de escrita aparece (D-11).
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = pluralCounts(state.variantCount, state.exemplarCount),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            if (!state.archived) {
+                AppActionButton(
+                    label = stringResource(R.string.incomplete_edit_model),
+                    emphasis = ActionEmphasis.SECONDARY,
+                    onClick = onEditModel,
+                    presentation = ActionPresentation.COMPACT,
+                )
+            }
+        }
 
         // Spec 021, T053: resumo do recorte de raridades do modelo, com atalho para o
         // filtro do Catálogo. Sem variante classificada não há o que filtrar.
@@ -318,27 +330,39 @@ private fun VariantRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (highlighted) {
+                        // Destaque informativo, não ação: cor neutra de texto secundário.
+                        // O vermelho do tema é reservado para ação principal e destrutiva.
                         Text(
                             text = stringResource(R.string.model_detail_highlight),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
             }
             if (!archived) {
+                // Ações do cartão alinhadas à esquerda, junto do conteúdo. «Editar
+                // variante» segue link (FR-4003) e «+ Exemplar» vira cápsula compacta,
+                // porque cria dado e é a ação principal da linha (FR-4042).
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.End,
+                        .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        AppActionDefaults.Spacing,
+                        Alignment.Start,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(AppActionDefaults.Spacing),
                 ) {
                     TextButton(onClick = onEditVariant) {
                         Text(stringResource(R.string.model_detail_edit_variant))
                     }
-                    TextButton(onClick = onAddExemplar) {
-                        Text(stringResource(R.string.exemplars_add))
-                    }
+                    AppActionButton(
+                        label = stringResource(R.string.exemplars_add),
+                        emphasis = ActionEmphasis.CONTEXTUAL,
+                        onClick = onAddExemplar,
+                        presentation = ActionPresentation.COMPACT,
+                    )
                 }
             }
         }

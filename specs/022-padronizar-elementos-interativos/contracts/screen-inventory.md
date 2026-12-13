@@ -72,6 +72,29 @@ para cartões novos depois.
   1 `FilledTonalButton`.
 - Etapa 1: 2 telas + 1 componente. Etapa 2: 13 arquivos. Etapa 3: 26 arquivos.
 
+## 3.1 Auditoria das confirmações de ações destrutivas (T033)
+
+Achados de 2026-12-13, por leitura do código (Art. IV.9). «Confirmação» = diálogo com
+`confirmButton` de `TextButton`. Rótulo em `error` conforme o contrato §2.
+
+| Tela / arquivo | Ação destrutiva | Confirmação existe? | Rótulo em `error` |
+|---|---|---|---|
+| `catalog/DeleteOrArchiveSheet.kt` | Arquivar / Excluir exemplar | sim | sim |
+| `catalog/ExemplarDetailScreen.kt` | Remover raridade / Remover foto | sim | sim (corrigido na T036) |
+| `catalog/VariantFormScreen.kt` | Arquivar variante / Remover foto | sim | sim (corrigido na T036) |
+| `catalog/RaritySection.kt` | Remover raridade | sim | sim, na linha e no diálogo (T036) |
+| `organization/SeriesScreen.kt` | Arquivar série | sim | sim |
+| `organization/CollectionDetailScreen.kt` | Arquivar coleção / Remover item | sim | sim |
+| `organization/CollectionsScreen.kt` | Excluir coleção | sim | sim |
+| `settings/DataControlScreen.kt` | Excluir todos os dados | sim, em dois passos | sim |
+| `locations/LocationsScreen.kt` | Excluir local | sim | sim |
+| `wishlist/WishlistScreen.kt` | Desistir do desejo | sim | sim (corrigido na T033) |
+| `duplicates/NegotiationScreen.kt` | Cancelar negociação | sim | sim (corrigido na T033) |
+
+Nenhuma ação destrutiva executa sem confirmação. Dois diálogos (`WishlistScreen` e
+`NegotiationScreen`) tinham o rótulo de risco na cor padrão; os dois foram corrigidos antes
+de qualquer mudança de texto ou de fluxo.
+
 ## 3. O que este inventário não contém
 
 - A categoria de cada ação individual: sai na primeira tarefa de cada tela, na etapa
@@ -88,7 +111,7 @@ dispensar continuam `TextButton`; a ação de risco leva o rótulo em `colorSche
 |---|---|---|---|
 | `locations/LocationsScreen.kt` | FAB | Adicionar local | `PRIMARY` (FAB) |
 | | linha | Adicionar sublocal / Renomear | `SECONDARY` |
-| | linha | Excluir | `DESTRUCTIVE` |
+| | linha | Excluir (no menu de três pontos, desde T091) | `DESTRUCTIVE` |
 | | diálogo | Excluir (confirmação) | rótulo em `error` |
 | `duplicates/NegotiationScreen.kt` | abrir | Abrir negociação | `PRIMARY` |
 | | negociação aberta | Fechar venda / Fechar negociação | `CONTEXTUAL` |
@@ -126,8 +149,9 @@ dispensar continuam `TextButton`; a ação de risco leva o rótulo em `colorSche
 | `catalog/RaritySection.kt` | diálogo | Remover (confirmação) | rótulo em `error` |
 
 Divergências registradas:
-- A linha de remover raridade em `RaritySection` fica em `TextButton` com o diálogo de
-  confirmação: só o diálogo tem rótulo em `error` (T036 continua aberta).
+- A linha de remover raridade em `RaritySection` fica em `TextButton`, com o rótulo em
+  `colorScheme.error` tanto na linha quanto no diálogo (T036 fechada). O mesmo vale para
+  `ExemplarDetailScreen` e para os diálogos de foto e de arquivamento de `VariantFormScreen`.
 - Os três atalhos do catálogo e as edições do detalhe de modelo ficam `TERTIARY`: são texto
   dentro de bloco que já mostra outra ação ou navegação (FR-4003).
 - A central de ajuda mantém «Continuar lendo» em botão tonal com conteúdo próprio (duas
@@ -135,12 +159,23 @@ Divergências registradas:
 
 ## 5. Menus a revisar (FR-4014)
 
-Menus suspensos e contextuais contados no código: 20 `DropdownMenuItem`. A revisão de T067
-preenche esta seção com a ordem das ações e o peso do rótulo de cada menu, tela por tela.
+Menus suspensos e contextuais contados no código: 20 `DropdownMenuItem` (T067, 2026-12-13).
 
 | Tela | Menus | Ordem das ações | Peso do rótulo | Status |
 |---|---|---|---|---|
-| (a preencher na T067) | | | | |
+| `AdaptableCardActions` | menu contextual de três pontos | ordem do cartão: contextual, secundária, destrutiva por último | padrão do `DropdownMenuItem` (`bodyLarge`) | conforme |
+| `catalog/ExemplarDetailScreen.kt` | seleção de local de destino | «Não informado» primeiro, depois os locais por nome | padrão | conforme |
+| `catalog/AddExemplarScreen.kt` | seleção de local | «Sem local» primeiro, depois os locais por nome | padrão | conforme |
+| `catalog/RarityEditorSheet.kt` | seleção de tipo e de situação | tipos ativos na ordem do catálogo; situações na ordem do enum | padrão | conforme |
+| `locations/LocationsScreen.kt` | tipo de local / local pai | tipos na ordem do enum; pai sem exclusão do próprio local | padrão | conforme |
+| `organization/SeriesScreen.kt` | fabricante, série e filtros | ordem do catálogo | padrão | conforme |
+| `duplicates/NegotiationScreen.kt` | seleção de exemplar na troca | exemplares possuídos na ordem da lista | padrão | conforme |
+| `organization/CollectionFormScreen.kt` | seletor de modelo | ordem da lista de modelos | padrão | conforme |
+
+Todos os menus são de seleção, exceto o contextual do cartão; nenhum mistura ação
+principal com destrutiva. O peso do rótulo é o mesmo em todos (`DropdownMenuItem` com
+`Text` sem estilo próprio) e a ação de risco fica sempre por último. Nenhuma divergência
+que exija mudança de código.
 
 ## 6. Dimensionamento dos elementos interativos (seção 15)
 
@@ -219,7 +254,7 @@ em 2026-12-13. Sem inspeção visual nesta rodada.
 | componente `CompactActionRow` | Disponibilidade + Negociar + Excluir | 360 dp, tema escuro | 36 dp de cápsula, 8 dp entre | desenho aprovado da seção 16 (`docs/e2e-compacto-modelo.png`) |
 | componente `AdaptableCardActions` | dois rótulos longos | 360 dp, fonte 200% | — | menu «Mais ações» com rótulo inteiro |
 | Cartão de desejo | Comprei / Abrir link / Desistir | 360 dp | padding 12 dp | três botões na linha, sem divisão de palavra |
-| Locais | linha do cartão (Adicionar sublocal / Renomear / Excluir) | 360 dp | — | «Excluir» em uma linha; grupo vai ao menu se não couber |
+| Locais | linha do cartão (Sublocal / Renomear + menu) | 360 dp | sim | «Sublocal» e «Renomear» são cápsulas à esquerda; «Excluir» fica no menu de três pontos, à direita | `overflowActions` em `AdaptableCardActions` (T091) |
 | Financeiro | Aplicar período / Limpar período | 360 dp | — | botões pelo conteúdo, alinhados à direita |
 | Editor de foto | Girar à esquerda / direita / Virar | 360 dp, fonte 200% | — | `FlowRow`; grupo quebra sem apertar rótulo |
 | Revisão de foto | Refazer / Cancelar | 360 dp | — | sem `weight`; 8 dp entre os dois |

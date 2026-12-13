@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -158,6 +159,7 @@ public fun PhotoCaptureActions(
     // sem apertar e sem dividir palavra (FR-4045/FR-4048).
     CompactActionRow(
         modifier = modifier,
+        alignment = Alignment.End,
         actions = listOf(
             CardAction(
                 label = stringResource(R.string.photo_gallery),

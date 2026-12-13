@@ -68,7 +68,7 @@ class PhotoGridTest {
     fun gradeMostraUmCartaoPorFotoComOsDoisAngulos() {
         setContent(twoPhotos())
 
-        val stars = composeRule.onAllNodesWithContentDescription("Definir como principal")
+        val stars = composeRule.onAllNodesWithContentDescription("Definir como principal", substring = true)
             .fetchSemanticsNodes()
 
         assertEquals(2, stars.size)
@@ -79,7 +79,7 @@ class PhotoGridTest {
         setContent(twoPhotos())
 
         // [1] é o cartão da traseira, não a principal de hoje.
-        composeRule.onAllNodesWithContentDescription("Definir como principal")[1].performClick()
+        composeRule.onAllNodesWithContentDescription("Definir como principal", substring = true)[1].performClick()
 
         assertEquals(listOf("p2"), primaryCalls)
     }
@@ -88,7 +88,7 @@ class PhotoGridTest {
     fun removerFotoAvisaOIdDoCartaoTocado() {
         setContent(twoPhotos())
 
-        composeRule.onAllNodesWithContentDescription("Remover foto")[0].performClick()
+        composeRule.onAllNodesWithContentDescription("Remover foto", substring = true)[0].performClick()
 
         assertEquals(listOf("p1"), removedCalls)
     }
@@ -129,11 +129,13 @@ class PhotoGridTest {
 
         val primeiro = composeRule.onAllNodesWithTag(PhotoGridTags.TILE)[0]
             .fetchSemanticsNode().boundsInRoot
-        val frente = composeRule.onNodeWithContentDescription("Frente")
+        // O selo do ângulo fica sobre o primeiro cartão. A descrição da imagem também
+        // diz «Frente», mas sem arquivo válido ela cai no marcador de foto ausente.
+        val selo = composeRule.onAllNodesWithTag(PhotoGridTags.ANGLE_BADGE, useUnmergedTree = true)[0]
             .fetchSemanticsNode().boundsInRoot
 
-        assertEquals(primeiro.left, frente.left, 1f)
-        assertEquals(primeiro.top, frente.top, 1f)
+        assertEquals(primeiro.left, selo.left, 1f)
+        assertEquals(primeiro.top, selo.top, 1f)
     }
 
     private fun assertColumns(width: Dp, expected: Int) {
@@ -203,7 +205,7 @@ class PhotoGridTest {
         }
 
         listOf("Editar foto", "Definir como principal", "Remover foto").forEach { label ->
-            val buttons = composeRule.onAllNodesWithContentDescription(label)
+            val buttons = composeRule.onAllNodesWithContentDescription(label, substring = true)
                 .fetchSemanticsNodes()
             assertEquals("Botões «$label»", 2, buttons.size)
 

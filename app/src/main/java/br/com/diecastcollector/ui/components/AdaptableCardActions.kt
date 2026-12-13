@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -56,14 +57,19 @@ public data class CardAction(
  * [minActionWidth] é o piso da área de toque, e não uma reserva de rótulo: no padrão
  * compacto o botão pode ficar mais estreito que 96 dp, desde que não perca os 48 dp de
  * toque (FR-4049). A decisão de caber usa a largura medida, não um chute por quantidade.
+ *
+ * [overflowActions] são as ações menos frequentes: ficam sempre no menu de três pontos, à
+ * direita, enquanto [actions] aparecem como cápsulas à esquerda. Assim o cartão mostra o que
+ * se usa mais e esconde, sem sumir com ela, a ação destrutiva.
  */
 @Composable
 public fun AdaptableCardActions(
     actions: List<CardAction>,
     modifier: Modifier = Modifier,
     minActionWidth: Dp = 48.dp,
+    overflowActions: List<CardAction> = emptyList(),
 ) {
-    if (actions.isEmpty()) return
+    if (actions.isEmpty() && overflowActions.isEmpty()) return
 
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
@@ -98,7 +104,7 @@ public fun AdaptableCardActions(
                 // 8 dp entre áreas de toque vizinhas (FR-4020, FR-4046).
                 horizontalArrangement = Arrangement.spacedBy(
                     AppActionDefaults.Spacing,
-                    Alignment.End,
+                    if (overflowActions.isEmpty()) Alignment.End else Alignment.Start,
                 ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -111,28 +117,40 @@ public fun AdaptableCardActions(
                         presentation = ActionPresentation.COMPACT,
                     )
                 }
+                if (overflowActions.isNotEmpty()) {
+                    // O menu fica na borda direita: as cápsulas não mudam de lugar.
+                    Spacer(Modifier.weight(1f))
+                    CardActionsOverflowMenu(overflowActions)
+                }
             }
         } else {
-            var expanded by remember { mutableStateOf(false) }
-            Box {
-                IconButton(onClick = { expanded = true }) {
-                    Icon(
-                        imageVector = Icons.Filled.MoreVert,
-                        contentDescription = stringResource(R.string.common_more_actions),
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    actions.forEach { action ->
-                        DropdownMenuItem(
-                            text = { Text(action.label) },
-                            onClick = {
-                                expanded = false
-                                action.onClick()
-                            },
-                        )
-                    }
-                }
+            // Não coube: o menu guarda tudo, inclusive as ações de menor frequência.
+            CardActionsOverflowMenu(actions + overflowActions)
+        }
+    }
+}
+
+/** Menu de três pontos com rótulos inteiros, usado para as ações que não ficam na linha. */
+@Composable
+private fun CardActionsOverflowMenu(actions: List<CardAction>) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                imageVector = Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.common_more_actions),
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            actions.forEach { action ->
+                DropdownMenuItem(
+                    text = { Text(action.label) },
+                    onClick = {
+                        expanded = false
+                        action.onClick()
+                    },
+                )
             }
         }
     }

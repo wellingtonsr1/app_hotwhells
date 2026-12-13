@@ -60,6 +60,7 @@ import br.com.diecastcollector.domain.model.RarityFilter
 import br.com.diecastcollector.domain.model.RaritySummary
 import br.com.diecastcollector.domain.model.VariantSummary
 import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.ActionPresentation
 import br.com.diecastcollector.ui.components.AdaptiveGrid
 import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.FilterChip
@@ -432,11 +433,13 @@ private fun VariantCard(
     onClick: () -> Unit,
     onOpenExemplars: () -> Unit,
 ) {
+    // `Card(onClick = …)` em vez de `clickable`: o cartão ganha ondulação e papel de
+    // botão na árvore semântica, então se mostra tocável sem mudar o layout (FR-4010).
     Card(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .testTag(CatalogTags.CARD)
-            .clickable(onClick = onClick),
+            .testTag(CatalogTags.CARD),
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -468,10 +471,12 @@ private fun VariantCard(
             // espremia o nome em telas estreitas e em fonte ampliada.
             // O cartão continua abrindo o cadastro rápido; este atalho leva às unidades
             // já existentes, onde ficam edição, movimentação e arquivamento (FR-028).
+            // Cápsula compacta, como as demais ações de cartão (seção 16, FR-4042).
             AppActionButton(
                 label = stringResource(R.string.catalog_open_exemplars),
                 emphasis = ActionEmphasis.CONTEXTUAL,
                 onClick = onOpenExemplars,
+                presentation = ActionPresentation.COMPACT,
                 modifier = Modifier.align(Alignment.End),
             )
         }

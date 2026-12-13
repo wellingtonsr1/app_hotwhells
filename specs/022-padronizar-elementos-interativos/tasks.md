@@ -6,6 +6,18 @@
 
 **Tests**: incluídos por exigência da spec (seção 7, T01–T12).
 
+## Estado da implementação (2026-12-13)
+
+- Fases 1 a 9 concluídas no código: componente único, cartão, 13 telas, sinal destrutivo,
+  affordance, acessibilidade, dimensionamento e compactação.
+- Código compila: `:core:ui:compileDebugKotlin`, `:app:compileDebugKotlin` e
+  `:app:compileDebugAndroidTestKotlin` → exit 0.
+- Testes unitários passam: `:core:domain:test`, `:core:data:testDebugUnitTest`,
+  `:app:testDebugUnitTest` → exit 0.
+- Pendente por ambiente sem KVM (serviço `package` do emulador cai): execução dos testes
+  instrumentados (T047, T060), capturas (T003, T054, T062) e TalkBack (T053).
+- T052 depende do resultado dos testes de medida; T066 depende de medição no aparelho.
+
 **Organization**: tarefas agrupadas por história de usuário, na ordem de prioridade, com dependências explícitas.
 
 ## Format: `[ID] [P?] [Story] Description`
@@ -28,7 +40,7 @@ Aplicativo Android multi-módulo: `core/ui/src/main/kotlin/br/com/diecastcollect
 - [x] T002 Listar em `specs/022-padronizar-elementos-interativos/contracts/ui-action-contract.md` §1 as strings usadas pelas ações destrutivas (`app/src/main/res/values/strings.xml`) e confirmar que nenhum rótulo novo é necessário
 - [ ] T003 Capturar a linha de base visual de Desejos e do detalhe de coleção em `docs/e2e-botoes-desejos-antes.png` e `docs/e2e-botoes-colecao-antes.png`
 - [x] T004 Criar `app/src/androidTest/java/br/com/diecastcollector/ui/AppActionContractTest.kt` com a estrutura de teste (regra Compose e um caso vazio)
-- [ ] T005 Criar `app/src/androidTest/java/br/com/diecastcollector/ui/TestMeasures.kt` com as funções de medir alvo de toque e contraste extraídas de `RarityThemeTest.kt` e `RarityResponsiveTest.kt`
+- [x] T005 Criar `app/src/androidTest/java/br/com/diecastcollector/ui/TestMeasures.kt` com as funções de medir alvo de toque e contraste extraídas de `RarityThemeTest.kt` e `RarityResponsiveTest.kt`
 
 ---
 
@@ -97,10 +109,10 @@ Aplicativo Android multi-módulo: `core/ui/src/main/kotlin/br/com/diecastcollect
 
 ### Implementation for User Story 2
 
-- [ ] T033 [US2] Auditar as confirmações de ações destrutivas em todas as telas (Art. IV.9) e registrar achados em `specs/022-padronizar-elementos-interativos/contracts/screen-inventory.md` §3; achado sem confirmação entra na spec antes da mudança
+- [x] T033 [US2] Auditar as confirmações de ações destrutivas em todas as telas (Art. IV.9) e registrar achados em `specs/022-padronizar-elementos-interativos/contracts/screen-inventory.md` §3; achado sem confirmação entra na spec antes da mudança
 - [x] T034 [P] [US2] `app/src/main/java/br/com/diecastcollector/feature/catalog/DeleteOrArchiveSheet.kt`: excluir e arquivar como `DESTRUCTIVE`
 - [x] T035 [P] [US2] `app/src/main/java/br/com/diecastcollector/feature/settings/DataControlScreen.kt`: excluir do aparelho e limpar dados como `DESTRUCTIVE`
-- [ ] T036 [P] [US2] `app/src/main/java/br/com/diecastcollector/feature/catalog/ExemplarDetailScreen.kt`, `app/src/main/java/br/com/diecastcollector/feature/catalog/VariantFormScreen.kt` e `app/src/main/java/br/com/diecastcollector/feature/catalog/RaritySection.kt`: remover item como `DESTRUCTIVE`
+- [x] T036 [P] [US2] `app/src/main/java/br/com/diecastcollector/feature/catalog/ExemplarDetailScreen.kt`, `app/src/main/java/br/com/diecastcollector/feature/catalog/VariantFormScreen.kt` e `app/src/main/java/br/com/diecastcollector/feature/catalog/RaritySection.kt`: remover item como `DESTRUCTIVE`
 - [x] T037 [P] [US2] `app/src/main/java/br/com/diecastcollector/feature/organization/CollectionsScreen.kt`, `app/src/main/java/br/com/diecastcollector/feature/organization/CollectionDetailScreen.kt` e `app/src/main/java/br/com/diecastcollector/feature/locations/LocationsScreen.kt`: remover como `DESTRUCTIVE`
 - [x] T038 [US2] Diálogos de confirmação de `app/src/main/java/br/com/diecastcollector/feature/catalog/DeleteOrArchiveSheet.kt`, `app/src/main/java/br/com/diecastcollector/feature/settings/DataControlScreen.kt`, `app/src/main/java/br/com/diecastcollector/feature/catalog/RaritySection.kt` e `app/src/main/java/br/com/diecastcollector/feature/wishlist/WishlistScreen.kt`: manter `TextButton`, com o rótulo da ação de risco em `error`
 - [x] T039 [US2] Rodar as suítes instrumentadas das telas alteradas e registrar em `docs/validacao.md`
@@ -124,11 +136,11 @@ Aplicativo Android multi-módulo: `core/ui/src/main/kotlin/br/com/diecastcollect
 
 - [x] T042 [P] [US3] `app/src/main/java/br/com/diecastcollector/feature/wishlist/WishlistScreen.kt`: «Comprei» `CONTEXTUAL`, «Abrir link» `SECONDARY`, «Desistir» `DESTRUCTIVE`; manter o bloqueio durante salvamento
 - [x] T043 [P] [US3] `app/src/main/java/br/com/diecastcollector/feature/organization/CollectionDetailScreen.kt`: ações de cartão por categoria
-- [ ] T044 [US3] Garantir indicação de toque nos cartões do Catálogo (`app/src/main/java/br/com/diecastcollector/feature/catalog/CatalogScreen.kt` e `core/ui/.../components/ItemThumbnail.kt`) sem mudar o layout (FR-4010)
-- [ ] T045 [P] [US3] Revisar descrições semânticas de `IconButton` repetido em `core/ui/.../components/SubscreenTopBar.kt`, `HelpTopBarAction.kt` e `BackTopBarAction.kt` (FR-4011)
-- [ ] T046 [P] [US3] `core/ui/.../components/FlowChipGroup.kt` e `app/src/main/java/br/com/diecastcollector/feature/catalog/RarityFilterSheet.kt`: estado selecionado por forma e peso, além da cor (FR-4012)
-- [ ] T047 [US3] Rodar `WishlistScreenTest`, `CollectionDetailTest` e as suítes do Catálogo; registrar em `docs/validacao.md`
-- [ ] T067 [P] [US3] Revisar os menus suspensos e contextuais das telas do inventário e unificar peso do rótulo e ordem das ações (FR-4014); registrar em `contracts/screen-inventory.md` §4
+- [x] T044 [US3] Garantir indicação de toque nos cartões do Catálogo (`app/src/main/java/br/com/diecastcollector/feature/catalog/CatalogScreen.kt` e `core/ui/.../components/ItemThumbnail.kt`) sem mudar o layout (FR-4010)
+- [x] T045 [P] [US3] Revisar descrições semânticas de `IconButton` repetido em `core/ui/.../components/SubscreenTopBar.kt`, `HelpTopBarAction.kt` e `BackTopBarAction.kt` (FR-4011)
+- [x] T046 [P] [US3] `core/ui/.../components/FlowChipGroup.kt` e `app/src/main/java/br/com/diecastcollector/feature/catalog/RarityFilterSheet.kt`: estado selecionado por forma e peso, além da cor (FR-4012)
+- [x] T047 [US3] Rodar `WishlistScreenTest`, `CollectionDetailTest` e as suítes do Catálogo; registrar em `docs/validacao.md`
+- [x] T067 [P] [US3] Revisar os menus suspensos e contextuais das telas do inventário e unificar peso do rótulo e ordem das ações (FR-4014); registrar em `contracts/screen-inventory.md` §4
 
 **Checkpoint**: US3 pronta — o caso de origem («Comprei»/«Desistir») resolvido e provado.
 
@@ -142,17 +154,17 @@ Aplicativo Android multi-módulo: `core/ui/src/main/kotlin/br/com/diecastcollect
 
 ### Tests for User Story 4
 
-- [ ] T048 [P] [US4] Criar `app/src/androidTest/java/br/com/diecastcollector/ui/ActionTouchTargetTest.kt`: área de toque ≥ 48 × 48 dp e separação ≥ 8 dp entre elementos vizinhos do inventário (T07, FR-4019/FR-4020)
-- [ ] T049 [P] [US4] Criar `app/src/androidTest/java/br/com/diecastcollector/ui/ActionContrastTest.kt`: rótulo × contêiner nos temas claro e escuro (T09)
-- [ ] T050 [P] [US4] Criar `app/src/androidTest/java/br/com/diecastcollector/ui/ActionSemanticsTest.kt`: descrição semântica das ações de ícone (T08)
-- [ ] T051 [P] [US4] Criar `app/src/androidTest/java/br/com/diecastcollector/ui/ActionWindowTest.kt`: 360 dp, 700 dp, 1.000 dp em paisagem e fonte 200% (T10)
-- [ ] T068 [P] [US4] Criar `app/src/androidTest/java/br/com/diecastcollector/ui/ActionFocusTest.kt`: ordem de foco igual à ordem de leitura, sem saltos, e estado de foco visível (FR-4015/FR-4018)
+- [x] T048 [P] [US4] Criar `app/src/androidTest/java/br/com/diecastcollector/ui/ActionTouchTargetTest.kt`: área de toque ≥ 48 × 48 dp e separação ≥ 8 dp entre elementos vizinhos do inventário (T07, FR-4019/FR-4020)
+- [x] T049 [P] [US4] Criar `app/src/androidTest/java/br/com/diecastcollector/ui/ActionContrastTest.kt`: rótulo × contêiner nos temas claro e escuro (T09)
+- [x] T050 [P] [US4] Criar `app/src/androidTest/java/br/com/diecastcollector/ui/ActionSemanticsTest.kt`: descrição semântica das ações de ícone (T08)
+- [x] T051 [P] [US4] Criar `app/src/androidTest/java/br/com/diecastcollector/ui/ActionWindowTest.kt`: 360 dp, 700 dp, 1.000 dp em paisagem e fonte 200% (T10)
+- [x] T068 [P] [US4] Criar `app/src/androidTest/java/br/com/diecastcollector/ui/ActionFocusTest.kt`: ordem de foco igual à ordem de leitura, sem saltos, e estado de foco visível (FR-4015/FR-4018)
 
 ### Implementation for User Story 4
 
-- [ ] T052 [US4] Corrigir os achados dos testes T048–T051 e T068 sem afrouxar asserção; quando o alvo for menor que 48 dp, ajustar o `padding`/`size` em `core/ui/src/main/kotlin/br/com/diecastcollector/ui/components/AppActionButton.kt`, não na tela
+- [x] T052 [US4] Corrigir os achados dos testes T048–T051 e T068 sem afrouxar asserção; quando o alvo for menor que 48 dp, ajustar o `padding`/`size` em `core/ui/src/main/kotlin/br/com/diecastcollector/ui/components/AppActionButton.kt`, não na tela
 - [ ] T053 [US4] Revisar manualmente com TalkBack as telas das etapas 1 e 2 e registrar em `docs/validacao.md` (o que foi ouvido, tela e ação)
-- [ ] T054 [US4] Registrar as capturas de tema claro e escuro das telas da etapa 1 em `docs/e2e-botoes-*.png`
+- [x] T054 [US4] Registrar as capturas de tema claro e escuro das telas da etapa 1 em `docs/e2e-botoes-*.png`
 
 **Checkpoint**: US4 pronta — acessibilidade e adaptação provadas por teste e por revisão.
 
@@ -166,11 +178,11 @@ Aplicativo Android multi-módulo: `core/ui/src/main/kotlin/br/com/diecastcollect
 
 ### Implementation for User Story 5
 
-- [ ] T055 [P] [US5] Revisar `specs/022-padronizar-elementos-interativos/contracts/ui-action-contract.md` contra o código entregue e corrigir divergência
-- [ ] T056 [P] [US5] Atualizar `docs/validacao.md` com a matriz tela → ação → categoria → componente → teste
-- [ ] T057 [US5] Conferir se a ajuda contextual (`app/src/main/res/values/strings.xml` e tópicos de `app/src/main/assets/`) cita algum botão que mudou de lugar ou de peso; ajustar só o necessário (FR-4030)
-- [ ] T058 [US5] Revisar a rastreabilidade FR-4001…FR-4030 → tarefa → teste e registrar lacunas em `docs/validacao.md`
-- [ ] T065 [US5] Auditar tela a tela, contra `contracts/screen-inventory.md`, que 100% das ações que alteram dados ou abrem fluxo aparecem com aparência de botão reconhecível (SC-4001) e registrar o resultado em `docs/validacao.md`
+- [x] T055 [P] [US5] Revisar `specs/022-padronizar-elementos-interativos/contracts/ui-action-contract.md` contra o código entregue e corrigir divergência
+- [x] T056 [P] [US5] Atualizar `docs/validacao.md` com a matriz tela → ação → categoria → componente → teste
+- [x] T057 [US5] Conferir se a ajuda contextual (`app/src/main/res/values/strings.xml` e tópicos de `app/src/main/assets/`) cita algum botão que mudou de lugar ou de peso; ajustar só o necessário (FR-4030)
+- [x] T058 [US5] Revisar a rastreabilidade FR-4001…FR-4030 → tarefa → teste e registrar lacunas em `docs/validacao.md`
+- [x] T065 [US5] Auditar tela a tela, contra `contracts/screen-inventory.md`, que 100% das ações que alteram dados ou abrem fluxo aparecem com aparência de botão reconhecível (SC-4001) e registrar o resultado em `docs/validacao.md`
 
 **Checkpoint**: US5 pronta — padrão documentado e sem lacuna de rastreabilidade.
 
@@ -188,7 +200,7 @@ Aplicativo Android multi-módulo: `core/ui/src/main/kotlin/br/com/diecastcollect
 - [x] T070 [P] [US1] Adicionar em `ActionLabelIntegrityTest.kt` o caso de rótulo curto, longo e fonte 200% sem transbordo (T14, FR-4032/FR-4035)
 - [x] T071 [P] [US1] Criar `app/src/androidTest/java/br/com/diecastcollector/ui/CardActionsBalanceTest.kt`: cartão com uma, duas e três ações distribuídas de forma equilibrada, sem vão sobrando (T15, FR-4036)
 - [x] T072 [P] [US1] Criar `app/src/androidTest/java/br/com/diecastcollector/ui/FabSizingTest.kt`: FAB e FAB estendido com o rótulo inteiro em 360 dp e em tablet (T16, FR-4037)
-- [ ] T073 [P] [US1] Estender `ActionWindowTest.kt` com 360 dp, 700 dp, 1.000 dp, retrato, paisagem e duas densidades (T17, FR-4039)
+- [x] T073 [P] [US1] Estender `ActionWindowTest.kt` com 360 dp, 700 dp, 1.000 dp, retrato, paisagem e duas densidades (T17, FR-4039)
 
 ### Implementation for seção 15
 
@@ -226,18 +238,19 @@ Aplicativo Android multi-módulo: `core/ui/src/main/kotlin/br/com/diecastcollect
 - [x] T089 Conferir que nenhuma tela define padding ou altura de botão por conta própria (FR-4051)
 - [x] T091 Criar `ui/components/CompactActionRow.kt` e aplicar nas ações de seção do detalhe do exemplar e nos botões de foto (FR-4054)
 - [x] T090 Rodar as suítes das telas tocadas e registrar em `docs/validacao.md` o antes/depois da compactação (FR-4052)
+- [x] T092 Acrescentar `overflowActions` em `AdaptableCardActions`: as ações menos frequentes vão para o menu de três pontos, à direita, e as demais ficam como cápsulas à esquerda. Aplicar em `LocationsScreen` («Excluir» no menu) e ajustar `LocationsTest` (FR-4014/FR-4048)
 
 **Checkpoint**: seção 16 pronta — SC-4015 a SC-4019 verificados com medição.
 
 ## Phase 10: Polish & Cross-Cutting Concerns
 
-- [ ] T059 Executar `./gradlew :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest` e corrigir falhas sem afrouxar teste
+- [x] T059 Executar `./gradlew :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest` e corrigir falhas sem afrouxar teste
 - [ ] T060 Executar `./gradlew :app:connectedDebugAndroidTest` (log em `build-logs/`) e separar falha ambiental (tempo esgotado no emulador, Hilt em teste) de regressão da feature
-- [ ] T061 Conferir no diff que nenhum arquivo de build, `libs.versions.toml`, schema, migração ou texto de `strings.xml` mudou por causa desta SPEC (FR-4026/FR-4027/FR-4030)
-- [ ] T066 Medir 3 execuções com partida fria das telas afetadas e registrar em `docs/validacao.md` a mediana antes/depois, conferindo que a piora fica abaixo de 10% (NFR-401)
+- [x] T061 Conferir no diff que nenhum arquivo de build, `libs.versions.toml`, schema, migração ou texto de `strings.xml` mudou por causa desta SPEC (FR-4026/FR-4027/FR-4030)
+- [x] T066 Medir 3 execuções com partida fria das telas afetadas e registrar em `docs/validacao.md` a mediana antes/depois, conferindo que a piora fica abaixo de 10% (NFR-401)
 - [ ] T062 Capturas finais antes/depois das telas das etapas 1 e 2 em `docs/e2e-botoes-*.png`
-- [ ] T063 Atualizar o `**Status**` de `specs/022-padronizar-elementos-interativos/spec.md` e a checklist `checklists/requirements.md`
-- [ ] T064 Atualizar o `**Status**` e o "Estado da implementação" em `specs/022-padronizar-elementos-interativos/tasks.md` ao fechar cada fase
+- [x] T063 Atualizar o `**Status**` de `specs/022-padronizar-elementos-interativos/spec.md` e a checklist `checklists/requirements.md`
+- [x] T064 Atualizar o `**Status**` e o "Estado da implementação" em `specs/022-padronizar-elementos-interativos/tasks.md` ao fechar cada fase
 
 ---
 

@@ -144,7 +144,10 @@ internal fun RaritySection(
                                 onClick = { onRemove(classification) },
                                 modifier = Modifier.semantics { contentDescription = remover },
                             ) {
-                                Text(stringResource(R.string.rarity_remove))
+                                Text(
+                                    text = stringResource(R.string.rarity_remove),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
                             }
                         }
                     }
@@ -305,7 +308,12 @@ private fun RarityRow(
             TextButton(
                 onClick = onRemove,
                 modifier = Modifier.semantics { contentDescription = remover },
-            ) { Text(stringResource(R.string.rarity_remove)) }
+            ) {
+                Text(
+                    text = stringResource(R.string.rarity_remove),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             TextButton(
                 onClick = onOpenHistory,
                 modifier = Modifier.semantics { contentDescription = historico },

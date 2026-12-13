@@ -46,7 +46,9 @@ import br.com.diecastcollector.feature.duplicates.OfferSheetSubject
 import br.com.diecastcollector.feature.duplicates.UniqueExemplarDialog
 import br.com.diecastcollector.feature.duplicates.labelRes
 import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.ActionPresentation
 import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.AppActionDefaults
 import br.com.diecastcollector.ui.components.ItemThumbnail
 import br.com.diecastcollector.ui.theme.DiecastTheme
 import java.time.Instant
@@ -317,8 +319,8 @@ private fun ExemplarCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 4.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
+                horizontalArrangement = Arrangement.spacedBy(AppActionDefaults.Spacing),
+                verticalArrangement = Arrangement.spacedBy(AppActionDefaults.Spacing),
             ) {
                 // Com negociação ativa o rótulo é dominante, mas a disponibilidade
                 // registrada continua visível ao lado (FR-511).
@@ -334,16 +336,20 @@ private fun ExemplarCard(
                         modifier = Modifier.padding(end = 8.dp),
                     )
                 }
+                // Ações de cartão no padrão compacto: cápsula do tamanho do rótulo, com
+                // área de toque de 48 dp (seção 16, FR-4042/FR-4053).
                 AppActionButton(
                     label = stringResource(R.string.duplicates_offer_action),
                     emphasis = ActionEmphasis.SECONDARY,
                     onClick = onOpenOffer,
+                    presentation = ActionPresentation.COMPACT,
                 )
                 AppActionButton(
                     label = stringResource(R.string.duplicates_negotiate_action),
                     emphasis = ActionEmphasis.SECONDARY,
                     onClick = onNegotiate,
                     enabled = !negotiating,
+                    presentation = ActionPresentation.COMPACT,
                 )
             }
         }
