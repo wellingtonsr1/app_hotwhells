@@ -312,8 +312,8 @@ private fun String.withoutAccents(): String =
         .lowercase()
 
 /**
- * Campo de pesquisa inline, na mesma forma do Catálogo: volta, campo com dica e limpar
- * quando houver termo. Encerrar devolve o cabeçalho normal e limpa o termo.
+ * Campo de pesquisa inline, com lupa à esquerda e X à direita dentro do campo.
+ * O X limpa o termo e devolve o índice; a seta encerra a pesquisa.
  */
 @Composable
 private fun WishlistSearchField(
@@ -353,17 +353,19 @@ private fun WishlistSearchField(
                 .weight(1f)
                 .focusRequester(fieldFocus),
             singleLine = true,
-            placeholder = { Text(stringResource(R.string.wishlist_search_hint)) },
+            trailingIcon = if (query.isEmpty()) {
+                null
+            } else {
+                {
+                    IconButton(onClick = onClearSearch, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.catalog_search_clear),
+                        )
+                    }
+                }
+            },
         )
-        // O botão só existe com termo digitado; limpar não fecha nem tira o foco.
-        if (query.isNotEmpty()) {
-            IconButton(onClick = onClearSearch, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    Icons.Filled.Close,
-                    contentDescription = stringResource(R.string.catalog_search_clear),
-                )
-            }
-        }
     }
 }
 
