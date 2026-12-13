@@ -4233,3 +4233,20 @@ Alinhamento e hierarquia das ações, conforme a revisão de UX:
 - Evidência: `docs/e2e-localizacoes-capsulas.png` (cartões) e
   `docs/e2e-localizacoes-menu.png` (menu aberto com «Excluir»).
 - Testes: `LocationsTest`, `ActionCompactionTest` e `CardActionsContractTest` → 14/14.
+
+## Lista de desejos — ajustes de UX (2026-12-13)
+
+- Ações do cartão: «Comprei» e «Abrir link» como cápsulas à esquerda; «Desistir», que é
+  destrutiva e menos frequente, no menu de três pontos à direita.
+- Prioridade («Alta», «Média», «Baixa»): passou de `primary` (vermelho, cor de ação) para
+  `onSurfaceVariant`. Antes «Baixa» aparecia em vermelho, invertendo o sentido.
+- FAB: «+ Novo desejo», com o mesmo sinal dos outros FABs do app.
+- Componente: só a categoria de contorno desenha borda (`OUTLINED`). A tonal
+  (`CONTEXTUAL`) é preenchimento puro; com borda ela ficava igual à de contorno quando o
+  fundo do tema é próximo da superfície — era o caso de «Comprei» no tema escuro.
+- Evidência: `docs/e2e-desejos-capsulas.png` (cartões) e `docs/e2e-desejos-menu.png`
+  (menu aberto com «Desistir»).
+- Testes: `ActionContrastTest`, `ActionSemanticsTest`, `ActionTouchTargetTest`,
+  `ActionWindowTest`, `ActionCompactionTest`, `CardActionsContractTest`,
+  `CardActionsBalanceTest`, `CardAffordanceTest`, `WishlistScreenTest`,
+  `ModelDetailActionsTest` e `ModelDetailResponsiveTest` → 49/49.

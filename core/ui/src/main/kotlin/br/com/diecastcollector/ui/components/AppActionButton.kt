@@ -95,7 +95,9 @@ public fun AppActionButton(
             interactive = interactive,
             containerColor = containerColor,
             contentColor = labelColor,
-            bordered = style.component != ActionComponent.FILLED,
+            // Só a categoria de contorno desenha borda. A tonal já tem preenchimento; com
+            // borda ela ficava igual à de contorno quando o fundo é próximo da superfície.
+            bordered = style.component == ActionComponent.OUTLINED,
             contentDescription = contentDescription,
         ) {
             ActionLabel(label, loading, icon, contentDescription)

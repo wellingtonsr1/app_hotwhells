@@ -448,10 +448,12 @@ private fun WishlistCard(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
+                        // Prioridade é informação, não ação: vermelho no app é ação
+                        // principal ou destrutiva. O neutro mantém o sentido de «Baixa».
                         Text(
                             text = priorityLabel(item.priority),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
 
@@ -472,17 +474,23 @@ private fun WishlistCard(
                 }
             }
             if (open) {
-                // Três ações com rótulo inteiro ou em menu quando não couberem
-                // (T342, FR-309). Durante o salvamento o toque é ignorado, o que
-                // preserva o `enabled = false` dos botões anteriores.
+                // Ações com rótulo inteiro ou em menu quando não couberem (T342, FR-309).
+                // As de uso frequente ficam como cápsulas à esquerda; «Desistir», que é
+                // destrutiva e menos frequente, vai para o menu de três pontos.
+                // Durante o salvamento o toque é ignorado, o que preserva o
+                // `enabled = false` dos botões anteriores.
+                val acoes = wishlistCardActions(
+                    referenceUrl = item.referenceUrl,
+                    working = working,
+                    onBuy = onBuy,
+                    onDismiss = onDismiss,
+                    onOpenLink = { url -> openReferenceLink(context, url) },
+                )
                 AdaptableCardActions(
-                    actions = wishlistCardActions(
-                        referenceUrl = item.referenceUrl,
-                        working = working,
-                        onBuy = onBuy,
-                        onDismiss = onDismiss,
-                        onOpenLink = { url -> openReferenceLink(context, url) },
-                    ),
+                    actions = acoes.filter { it.emphasis != ActionEmphasis.DESTRUCTIVE },
+                    overflowActions = acoes.filter {
+                        it.emphasis == ActionEmphasis.DESTRUCTIVE
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),

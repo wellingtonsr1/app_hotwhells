@@ -7,7 +7,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -204,16 +204,18 @@ public class WishlistScreenTest {
     )
 
     /**
-     * Toca numa ação do cartão: direto no botão ou, quando a largura manda as ações para
-     * o menu, abre primeiro o menu «Mais ações». O caminho do toque continua o mesmo.
+     * Toca numa ação do cartão: direto na cápsula ou, quando a ação está no menu «Mais
+     * ações» (a destrutiva fica lá, e a largura também manda ações para o menu), abre o
+     * menu antes. O caminho do toque continua o mesmo.
      */
     private fun clicarAcao(rotulo: String) {
         composeRule.waitForIdle()
-        val menus = composeRule
-            .onAllNodesWithContentDescription("Mais ações")
-            .fetchSemanticsNodes()
-        if (menus.isNotEmpty()) {
-            composeRule.onNodeWithContentDescription("Mais ações").performClick()
+        val naLinha = composeRule.onAllNodesWithText(rotulo).fetchSemanticsNodes().isNotEmpty()
+        if (!naLinha) {
+            composeRule
+                .onAllNodesWithContentDescription("Mais ações")
+                .onFirst()
+                .performClick()
         }
         composeRule.onNodeWithText(rotulo).performClick()
     }
@@ -256,7 +258,7 @@ public class WishlistScreenTest {
 
     /**
      * T341/T343 (FR-309): em 360 dp com fonte 200% o título não é cortado a uma letra
-     * e a ação "Novo desejo" (FAB estendido, como o «+ Mini») continua inteira na tela.
+     * e a ação "+ Novo desejo" (FAB estendido, como o «+ Mini») continua inteira na tela.
      */
     @Test
     public fun cabecalhoMantemTituloEAcaoInteirosEm360ComFonteDobrada() {
@@ -274,9 +276,9 @@ public class WishlistScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Novo desejo").assertIsDisplayed()
+        composeRule.onNodeWithText("+ Novo desejo").assertIsDisplayed()
         val titulo = composeRule.onNodeWithText("Lista de desejos").getUnclippedBoundsInRoot()
-        val acao = composeRule.onNodeWithText("Novo desejo").getUnclippedBoundsInRoot()
+        val acao = composeRule.onNodeWithText("+ Novo desejo").getUnclippedBoundsInRoot()
         assertTrue(
             "Ação (${acao.top}) invade o título (${titulo.bottom})",
             titulo.bottom.value <= acao.top.value,
@@ -357,6 +359,6 @@ public class WishlistScreenTest {
         }
 
         composeRule.onNodeWithText("Nada na lista de desejos").assertIsDisplayed()
-        composeRule.onNodeWithText("Novo desejo").assertIsDisplayed()
+        composeRule.onNodeWithText("+ Novo desejo").assertIsDisplayed()
     }
 }

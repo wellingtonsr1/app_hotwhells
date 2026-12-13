@@ -253,7 +253,8 @@ em 2026-12-13. Sem inspeção visual nesta rodada.
 | componente `AppActionButton` | botão compacto | 360 dp | 48 dp | área de toque preservada com cápsula de 36 dp |
 | componente `CompactActionRow` | Disponibilidade + Negociar + Excluir | 360 dp, tema escuro | 36 dp de cápsula, 8 dp entre | desenho aprovado da seção 16 (`docs/e2e-compacto-modelo.png`) |
 | componente `AdaptableCardActions` | dois rótulos longos | 360 dp, fonte 200% | — | menu «Mais ações» com rótulo inteiro |
-| Cartão de desejo | Comprei / Abrir link / Desistir | 360 dp | padding 12 dp | três botões na linha, sem divisão de palavra |
+| Cartão de desejo | Comprei / Abrir link + menu | 360 dp | padding 12 dp | Comprei (tonal) e Abrir link (contorno) à esquerda; Desistir no menu de três pontos |
+| Componente `AppActionButton` | borda da cápsula | tema claro e escuro | — | só `OUTLINED` desenha borda; a tonal era confundida com contorno no tema escuro |
 | Locais | linha do cartão (Sublocal / Renomear + menu) | 360 dp | sim | «Sublocal» e «Renomear» são cápsulas à esquerda; «Excluir» fica no menu de três pontos, à direita | `overflowActions` em `AdaptableCardActions` (T091) |
 | Financeiro | Aplicar período / Limpar período | 360 dp | — | botões pelo conteúdo, alinhados à direita |
 | Editor de foto | Girar à esquerda / direita / Virar | 360 dp, fonte 200% | — | `FlowRow`; grupo quebra sem apertar rótulo |
