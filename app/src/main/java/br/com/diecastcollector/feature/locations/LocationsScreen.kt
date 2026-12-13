@@ -346,15 +346,6 @@ internal fun LocationSearchField(
                 }
             },
         )
-        // O botão só existe com termo digitado; limpar não fecha nem tira o foco.
-        if (query.isNotEmpty()) {
-            IconButton(onClick = onClearSearch, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    Icons.Filled.Close,
-                    contentDescription = stringResource(R.string.catalog_search_clear),
-                )
-            }
-        }
     }
 }
 

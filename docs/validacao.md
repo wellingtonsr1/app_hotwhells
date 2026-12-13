@@ -4284,11 +4284,12 @@ e a seta encerra a pesquisa.
 - Evidência: `docs/e2e-catalogo-limpar.png` (tema escuro, X dentro do campo). No aparelho
   o toque no X limpou o termo e o campo continuou aberto e focado.
 - Testes: `CatalogSearchScreenTest` → 22/22 (alvos de 48 dp conferidos).
-- Concluído: `WishlistScreen` e `LocationsScreen` agora têm o X (limpar) dentro do campo de busca, igual ao padrão da spec 022.
-  - Arquivo: `WishlistScreen.kt`, `LocationSearchField` (`trailingIcon`).
+- Concluído: `LocationsScreen` agora tem o X (limpar) dentro do campo de busca, igual ao padrão da spec 022.
+  - Arquivo: `LocationsScreen.kt`, `LocationSearchField` (`trailingIcon`).
   - Comportamento: o X aparece somente com termo digitado, limpa o termo e mantém o campo aberto e com foco.
-  - Evidência: testes `LocationsTest` (6/6) e `WishlistFormScreenTest` (4/4) passando.
-  - Pendente: `WishlistScreen` (campo de lista) e `LocationsScreen` já foram ajustados. Restam `WishlistScreen` da lista principal e `LocationsScreen` do campo de histórico, que mantêm o padrão antigo até nova revisão.
+  - Evidência: testes `LocationsTest` (6/6) passando.
+  - Concluído anteriormente: `WishlistScreen` tem o X dentro do campo.
+  - Concluído anteriormente: `WishlistScreen` e `LocationsScreen` já foram ajustados.
 
 ## Ajuda — busca com lupa e limpar no campo (2026-12-13)
 
