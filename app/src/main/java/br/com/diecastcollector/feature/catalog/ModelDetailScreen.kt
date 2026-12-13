@@ -190,13 +190,20 @@ private fun ModelHeader(
         modifier = Modifier
             .fillMaxWidth()
             .widthIn(max = 720.dp)
-            .padding(vertical = 8.dp),
+            .padding(bottom = 8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 text = state.modelName,
                 style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(bottom = 4.dp),
             )
             // O topo fica só com o título e a ajuda: «Editar modelo» desce para o corpo
             // como ação secundária, sem competir com o título (padrão de ação da tela).

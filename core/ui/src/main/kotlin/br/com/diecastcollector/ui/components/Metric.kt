@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -60,6 +61,7 @@ public fun MetricCard(
     modifier: Modifier = Modifier,
     valueFirst: Boolean = false,
     tag: String? = null,
+    valueColor: Color = Color.Unspecified,
 ) {
     Card(modifier = if (tag == null) modifier else modifier.testTag(tag)) {
         Column(
@@ -71,6 +73,7 @@ public fun MetricCard(
                 Text(
                     text = value,
                     style = MaterialTheme.typography.titleMedium,
+                    color = valueColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -86,7 +89,11 @@ public fun MetricCard(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(text = value, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = valueColor,
+                )
             }
         }
     }

@@ -58,7 +58,7 @@
     <string name="variant_fallback_label">Variante %1$s</string>
 
     <!-- Catálogo e cadastro mínimo de miniatura. -->
-    <string name="catalog_title">Coleção</string>
+    <string name="catalog_title">Catálogo</string>
     <string name="catalog_add">+ Mini</string>
     <string name="catalog_empty_title">Nenhuma miniatura ainda</string>
     <string name="catalog_thumbnail_photo">Foto de %1$s</string>
@@ -442,6 +442,7 @@
     <string name="series_manufacturer_value">Fabricante: %1$s</string>
     <string name="series_manufacturer_clear">Limpar fabricante</string>
     <string name="series_search_hint">Buscar série…</string>
+    <string name="series_select_manufacturer_hint">Selecione um fabricante acima para ver ou criar séries.</string>
     <string name="series_search_empty">Nenhuma série encontrada.</string>
     <plurals name="series_count">
         <item quantity="one">%1$d série</item>
@@ -1045,6 +1046,7 @@
     <string name="rarity_badge_description">%1$d classificações, situação mais forte: %2$s</string>
     <string name="rarity_filter">Filtrar</string>
     <string name="rarity_filter_title">Filtrar por raridade</string>
+    <string name="rarity_filter_apply">Aplicar</string>
     <string name="rarity_filter_family">Famílias</string>
     <string name="rarity_filter_type">Tipos</string>
     <string name="rarity_filter_status">Situação</string>

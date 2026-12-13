@@ -249,7 +249,12 @@ internal fun SeriesContent(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
-                state.selectedManufacturerId == null -> Unit
+                state.selectedManufacturerId == null -> Text(
+                    text = stringResource(R.string.series_select_manufacturer_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
                 state.items.isEmpty() -> Text(
                     text = stringResource(R.string.series_empty),
                     style = MaterialTheme.typography.bodyMedium,

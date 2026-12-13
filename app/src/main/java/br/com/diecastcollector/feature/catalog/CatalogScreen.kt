@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -31,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -275,6 +277,13 @@ internal fun CatalogContent(
                 FilterChip(
                     selected = !state.rarityFilter.isEmpty,
                     onClick = { rarityFilterOpen = true },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.FilterList,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
                     label = {
                         Text(
                             if (state.rarityFilterCount > 0) {
@@ -412,23 +421,35 @@ private fun CatalogShortcuts(
     onOpenBarcode: () -> Unit,
 ) {
     if (hasIncomplete) {
-        TextButton(onClick = onOpenIncomplete) {
-            Text(
-                text = stringResource(
-                    R.string.catalog_incomplete_action,
-                    incompleteCount,
-                ),
-            )
-        }
+        ShortcutButton(
+            text = stringResource(R.string.catalog_incomplete_action, incompleteCount),
+            onClick = onOpenIncomplete,
+        )
     }
-    TextButton(onClick = onOpenCollections) {
-        Text(stringResource(R.string.collections_open))
-    }
-    TextButton(onClick = onOpenDuplicates) {
-        Text(stringResource(R.string.duplicates_open))
-    }
-    TextButton(onClick = onOpenBarcode) {
-        Text(stringResource(R.string.recognition_barcode_title))
+    ShortcutButton(
+        text = stringResource(R.string.collections_open),
+        onClick = onOpenCollections,
+    )
+    ShortcutButton(
+        text = stringResource(R.string.duplicates_open),
+        onClick = onOpenDuplicates,
+    )
+    ShortcutButton(
+        text = stringResource(R.string.recognition_barcode_title),
+        onClick = onOpenBarcode,
+    )
+}
+
+@Composable
+private fun ShortcutButton(
+    text: String,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Text(text)
     }
 }
 

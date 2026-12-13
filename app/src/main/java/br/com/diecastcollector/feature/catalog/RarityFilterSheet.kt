@@ -108,7 +108,7 @@ internal fun RarityFilterSheet(
                 onClick = {
                     onApply(RarityFilter(typeIds = typeIds, families = families, statuses = statuses))
                 },
-            ) { Text(stringResource(R.string.rarity_editor_save)) }
+            ) { Text(stringResource(R.string.rarity_filter_apply)) }
         },
         dismissButton = {
             TextButton(onClick = { onApply(RarityFilter()) }) {

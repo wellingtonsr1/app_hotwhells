@@ -23,6 +23,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import br.com.diecastcollector.ui.components.SelectionRadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -460,10 +461,12 @@ private fun DiagnosticsSection(
                 text = diagnosticsStatus(state),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Button(
+            OutlinedButton(
                 onClick = onExport,
                 enabled = !state.exporting,
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
             ) {
                 Text(
                     text = if (state.exporting) {

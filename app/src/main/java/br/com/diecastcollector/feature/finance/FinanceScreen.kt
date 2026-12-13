@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -145,6 +146,11 @@ internal fun FinanceContent(
             MetricCard(
                 label = stringResource(R.string.dashboard_metric_difference),
                 value = formatMoneyPtBr(state.summary.differenceCents),
+                valueColor = if (state.summary.differenceCents < 0) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    Color.Unspecified
+                },
                 modifier = Modifier.weight(1f),
             )
             MetricCard(

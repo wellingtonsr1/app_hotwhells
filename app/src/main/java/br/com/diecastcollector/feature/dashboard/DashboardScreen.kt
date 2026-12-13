@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
@@ -211,23 +212,37 @@ private fun DashboardBody(modifier: Modifier, snapshot: DashboardSnapshot) {
  * cinco na expandida. A fonte ampliada continua mandando mais que a largura — com 200% de
  * escala três cartões por linha truncariam o valor, então nesse caso ficam dois.
  */
+private data class IndicatorItem(
+    val label: String,
+    val value: String,
+    val valueColor: Color = Color.Unspecified,
+)
+
 @Composable
 private fun IndicatorGrid(snapshot: DashboardSnapshot) {
-    val moneyInvested = moneyText(snapshot.investedCents)
-    val moneyEstimated = moneyText(snapshot.estimatedCents)
-    val moneyDifference = moneyText(snapshot.estimatedDifferenceCents)
-    val indicators = listOf(
-        stringResource(R.string.dashboard_metric_exemplars) to snapshot.ownedExemplars.toString(),
-        stringResource(R.string.dashboard_metric_models) to snapshot.distinctModels.toString(),
-        stringResource(R.string.dashboard_metric_variants) to snapshot.distinctVariants.toString(),
-        stringResource(R.string.dashboard_metric_manufacturers) to snapshot.distinctManufacturers.toString(),
-        stringResource(R.string.dashboard_metric_series) to snapshot.distinctSeries.toString(),
-        stringResource(R.string.dashboard_metric_collections) to snapshot.activeCollections.toString(),
-        stringResource(R.string.dashboard_metric_duplicates) to snapshot.variantsWithDuplicates.toString(),
-        stringResource(R.string.dashboard_metric_wanted) to snapshot.wantedItems.toString(),
-        stringResource(R.string.dashboard_metric_invested) to moneyInvested,
-        stringResource(R.string.dashboard_metric_estimated) to moneyEstimated,
-        stringResource(R.string.dashboard_metric_difference) to moneyDifference,
+    val countIndicators = listOf(
+        IndicatorItem(stringResource(R.string.dashboard_metric_exemplars), snapshot.ownedExemplars.toString()),
+        IndicatorItem(stringResource(R.string.dashboard_metric_models), snapshot.distinctModels.toString()),
+        IndicatorItem(stringResource(R.string.dashboard_metric_variants), snapshot.distinctVariants.toString()),
+        IndicatorItem(stringResource(R.string.dashboard_metric_manufacturers), snapshot.distinctManufacturers.toString()),
+        IndicatorItem(stringResource(R.string.dashboard_metric_series), snapshot.distinctSeries.toString()),
+        IndicatorItem(stringResource(R.string.dashboard_metric_collections), snapshot.activeCollections.toString()),
+        IndicatorItem(stringResource(R.string.dashboard_metric_duplicates), snapshot.variantsWithDuplicates.toString()),
+        IndicatorItem(stringResource(R.string.dashboard_metric_wanted), snapshot.wantedItems.toString()),
+    )
+    val differenceColor = if (snapshot.estimatedDifferenceCents < 0) {
+        MaterialTheme.colorScheme.error
+    } else {
+        Color.Unspecified
+    }
+    val financialIndicators = listOf(
+        IndicatorItem(stringResource(R.string.dashboard_metric_invested), moneyText(snapshot.investedCents)),
+        IndicatorItem(stringResource(R.string.dashboard_metric_estimated), moneyText(snapshot.estimatedCents)),
+        IndicatorItem(
+            stringResource(R.string.dashboard_metric_difference),
+            moneyText(snapshot.estimatedDifferenceCents),
+            valueColor = differenceColor,
+        ),
     )
 
     val windowSizeClass = LocalWindowSizeClass.current
@@ -237,22 +252,37 @@ private fun IndicatorGrid(snapshot: DashboardSnapshot) {
         windowSizeClass.isMediumOrWider -> 4
         else -> COLUMNS
     }
-    val columns = if (fontScale >= 1.3f) 2 else widthColumns
+    val countColumns = if (fontScale >= 1.3f) 2 else widthColumns
+    val financialColumns = when {
+        fontScale >= 1.3f -> 1
+        windowSizeClass.isMediumOrWider -> 3
+        else -> 2
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        indicators.chunked(columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { (label, value) ->
-                    MetricCard(
-                        label = label,
-                        value = value,
-                        modifier = Modifier.weight(1f),
-                        valueFirst = true,
-                        tag = DashboardTags.METRIC,
-                    )
-                }
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+        IndicatorRows(items = countIndicators, columns = countColumns)
+        IndicatorRows(items = financialIndicators, columns = financialColumns)
+    }
+}
+
+@Composable
+private fun IndicatorRows(
+    items: List<IndicatorItem>,
+    columns: Int,
+) {
+    items.chunked(columns).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { item ->
+                MetricCard(
+                    label = item.label,
+                    value = item.value,
+                    modifier = Modifier.weight(1f),
+                    valueFirst = true,
+                    tag = DashboardTags.METRIC,
+                    valueColor = item.valueColor,
+                )
             }
+            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }

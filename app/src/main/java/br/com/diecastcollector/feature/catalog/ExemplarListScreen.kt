@@ -152,13 +152,15 @@ internal fun ExemplarListContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 16.dp),
+                .padding(start = 16.dp, top = 16.dp, end = 16.dp),
         ) {
             // Cabeçalho em duas linhas: título e ajuda na primeira; subtítulo e ações na
             // segunda. Manter título, ajuda e os dois botões numa única `Row` espremia o
             // título («Exempl/ares») em 360 dp com fonte ampliada.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -166,7 +168,7 @@ internal fun ExemplarListContent(
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier
                         .weight(1f)
-                        .padding(top = 12.dp, bottom = 4.dp),
+                        .padding(bottom = 4.dp),
                 )
                 HelpTopBarAction()
             }

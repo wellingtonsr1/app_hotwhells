@@ -31,6 +31,7 @@ public fun FilterChip(
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     val selection = LocalSelectionColors.current
     // Seleção também por forma e peso (FR-4012): o chip marcado fica mais reto, com
@@ -39,6 +40,7 @@ public fun FilterChip(
     MaterialFilterChip(
         selected = selected,
         onClick = onClick,
+        leadingIcon = leadingIcon,
         label = {
             CompositionLocalProvider(
                 LocalTextStyle provides if (selected) {
@@ -110,6 +112,7 @@ public fun SelectionRadioButton(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     MaterialRadioButton(
         selected = selected,
