@@ -19,6 +19,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -191,6 +193,7 @@ internal fun HelpHubContent(
                 HelpSearchField(
                     query = query,
                     onQueryChange = onQueryChange,
+                    onClearSearch = onClearSearch,
                     searchFocus = searchFocus,
                 )
                 when (val current = search) {
@@ -226,6 +229,7 @@ internal fun HelpHubContent(
 private fun HelpSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
+    onClearSearch: () -> Unit,
     searchFocus: Boolean,
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -245,6 +249,23 @@ private fun HelpSearchField(
         onValueChange = onQueryChange,
         singleLine = true,
         label = { Text(stringResource(R.string.help_search_hint)) },
+        // Lupa e X ficam dentro do campo, como na busca de variante do desejo: o X limpa
+        // o termo e devolve o índice, sem fechar a tela.
+        leadingIcon = {
+            Icon(imageVector = Icons.Filled.Search, contentDescription = null)
+        },
+        trailingIcon = if (query.isEmpty()) {
+            null
+        } else {
+            {
+                IconButton(onClick = onClearSearch, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.catalog_search_clear),
+                    )
+                }
+            }
+        },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
         modifier = Modifier

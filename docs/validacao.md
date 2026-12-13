@@ -4285,3 +4285,16 @@ e a seta encerra a pesquisa.
   o toque no X limpou o termo e o campo continuou aberto e focado.
 - Testes: `CatalogSearchScreenTest` → 22/22 (alvos de 48 dp conferidos).
 - Pendente: `WishlistScreen` e `LocationsScreen` mantêm o X fora do campo.
+
+## Ajuda — busca com lupa e limpar no campo (2026-12-13)
+
+O campo «Pesquisar no manual» não tinha ícone nem botão de limpar: para apagar o termo
+era preciso apagar letra por letra.
+
+- Arquivo: `HelpHubScreen.kt`, `HelpSearchField`. Lupa no início e X no fim do campo
+  (`leadingIcon`/`trailingIcon`), como nas outras buscas.
+- O X só aparece com termo digitado. Ele chama `onClearSearch`: limpa o termo e devolve o
+  índice do manual, sem sair da tela.
+- Evidência: `docs/e2e-ajuda-limpar.png` (tema escuro, termo «backup», 11 resultados e o X
+  no campo). No aparelho, o toque no X limpou o termo e o índice voltou.
+- Testes: `HelpSearchTest` → 3/3.
