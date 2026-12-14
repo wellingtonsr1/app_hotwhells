@@ -71,6 +71,9 @@ import br.com.diecastcollector.feature.help.HelpElementRef
 import br.com.diecastcollector.feature.help.HelpResolver
 import br.com.diecastcollector.feature.help.HelpTarget
 import br.com.diecastcollector.feature.help.HelpTopicScreen
+import br.com.diecastcollector.feature.labels.LabelPreviewRoute
+import br.com.diecastcollector.feature.labels.LabelScanRoute
+import br.com.diecastcollector.feature.labels.LabelSelectionRoute
 import br.com.diecastcollector.feature.locations.LocationContentsScreen
 import br.com.diecastcollector.feature.locations.LocationsScreen
 import br.com.diecastcollector.feature.organization.CollectionDetailScreen
@@ -101,6 +104,10 @@ import br.com.diecastcollector.ui.components.selectionNavigationRailItemColors
  * [RouteArgs]: quem navega usa `navigate(destination.route(argumentos))` e quem recebe lê
  * pelo nome declarado aqui, nunca por string solta.
  */
+/** Argumentos das rotas de etiquetas (spec 023, T029). */
+private const val PRESET_ARG: String = "preset"
+private const val PREVIEW_ARG: String = "preview"
+
 public sealed class Destination(public val route: String) {
 
     /** Painel do estado da coleção (US3): a primeira tela do app. */
@@ -248,6 +255,26 @@ public sealed class Destination(public val route: String) {
     /** Inventário da localização e das sublocalizações (FR-094–FR-095). */
     public data object LocationContents : Destination("locations/{${RouteArgs.LOCATION_ID}}") {
         public fun routeFor(locationId: String): String = "locations/$locationId"
+    }
+
+    /**
+     * Seleção de itens para o lote de etiquetas (spec 023, T027).
+     *
+     * `preset` é o contexto de abertura (`EX:<id>` ou `LC:<id>`) vindo dos pontos de entrada
+     * do incremento 7. Sem deep link (P-06).
+     */
+    public data object Labels : Destination("labels?preset={preset}") {
+        public fun routeFor(preset: String? = null): String =
+            if (preset.isNullOrBlank()) "labels" else "labels?preset=${Uri.encode(preset)}"
+    }
+
+    /** Leitura de etiqueta por QR ou por código digitado (spec 023, T038). */
+    public data object LabelScan : Destination("labelScan")
+
+    /** Prévia paginada do lote de etiquetas (spec 023, T028). */
+    public data object LabelPreview : Destination("labelPreview?preview={preview}") {
+        /** Rota sem o argumento: o padrão `preview = true` marca a tela como prévia. */
+        public fun routeFor(): String = "labelPreview"
     }
 
     /** Ajustes: hub das opções do app (T132, T133). */
@@ -529,6 +556,8 @@ public fun AppNavHost(
                         onOpenCollections = { navController.navigate(Destination.Collections.route) },
                         onOpenDuplicates = { navController.navigate(Destination.Duplicates.route) },
                         onOpenBarcode = { navController.navigate(Destination.BarcodeScan.route) },
+                        // T046: etiquetar os resultados do filtro ativo (FR-4047).
+                        onLabel = { preset -> navController.navigate(Destination.Labels.routeFor(preset)) },
                     )
                 }
                 composable(Destination.BarcodeScan.route) {
@@ -790,6 +819,8 @@ public fun AppNavHost(
                         onOpenNegotiation = { exemplarId ->
                             navController.navigate(Destination.Negotiation.routeFor(exemplarId))
                         },
+                        // T044: etiquetar os exemplares desta variante (FR-4047).
+                        onLabel = { preset -> navController.navigate(Destination.Labels.routeFor(preset)) },
                         onEditModel = { modelId ->
                             navController.navigate(Destination.ModelForm.routeFor(modelId))
                         },
@@ -813,6 +844,8 @@ public fun AppNavHost(
                         onOpenNegotiation = { exemplarId ->
                             navController.navigate(Destination.Negotiation.routeFor(exemplarId))
                         },
+                        // T044: «Etiqueta» no exemplar aberto (FR-4047).
+                        onLabel = { preset -> navController.navigate(Destination.Labels.routeFor(preset)) },
                     )
                 }
                 composable(Destination.Wishlist.route) {
@@ -847,6 +880,8 @@ public fun AppNavHost(
                         onOpenContents = { locationId ->
                             navController.navigate(Destination.LocationContents.routeFor(locationId))
                         },
+                        // T045: «Etiquetar itens» na árvore (FR-4047).
+                        onLabel = { preset -> navController.navigate(Destination.Labels.routeFor(preset)) },
                     )
                 }
                 composable(
@@ -860,7 +895,39 @@ public fun AppNavHost(
                         onOpenExemplar = { exemplarId ->
                             navController.navigate(Destination.ExemplarDetail.routeFor(exemplarId))
                         },
+                        // T045: «Etiquetar esta localização» (FR-4047).
+                        onLabel = { preset -> navController.navigate(Destination.Labels.routeFor(preset)) },
                     )
+                }
+                composable(
+                    route = Destination.Labels.route,
+                    arguments = listOf(
+                        navArgument(PRESET_ARG) { type = NavType.StringType; nullable = true; defaultValue = null },
+                    ),
+                ) {
+                    LabelSelectionRoute(
+                        onPreview = { navController.navigate(Destination.LabelPreview.routeFor()) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable(Destination.LabelScan.route) {
+                    LabelScanRoute(
+                        onOpenExemplar = { exemplarId ->
+                            navController.navigate(Destination.ExemplarDetail.routeFor(exemplarId))
+                        },
+                        onOpenLocation = { locationId ->
+                            navController.navigate(Destination.LocationContents.routeFor(locationId))
+                        },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable(
+                    route = Destination.LabelPreview.route,
+                    arguments = listOf(
+                        navArgument(PREVIEW_ARG) { type = NavType.BoolType; defaultValue = true },
+                    ),
+                ) {
+                    LabelPreviewRoute(onAdjust = { navController.popBackStack() })
                 }
                 composable(Destination.Settings.route) {
                     SettingsRoute(

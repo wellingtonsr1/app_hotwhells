@@ -60,6 +60,7 @@ import br.com.diecastcollector.R
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.RarityFilter
 import br.com.diecastcollector.domain.model.RaritySummary
+import br.com.diecastcollector.domain.label.LabelPreset
 import br.com.diecastcollector.domain.model.VariantSummary
 import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.ActionPresentation
@@ -95,11 +96,16 @@ public fun CatalogScreen(
     onOpenDuplicates: () -> Unit,
     onOpenBarcode: () -> Unit,
     modifier: Modifier = Modifier,
+    // Ponto de entrada da geração de etiquetas: o que está na tela entra selecionado.
+    onLabel: (preset: String) -> Unit = {},
     viewModel: CatalogViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
     CatalogContent(
         state = state,
+        onLabel = {
+            onLabel(LabelPreset.encode(state.variants.map { LabelPreset.forVariant(it.variantId) }))
+        },
         onVariantClick = onVariantClick,
         onOpenExemplars = onOpenExemplars,
         onCreateEntry = onCreateEntry,
@@ -122,6 +128,7 @@ public fun CatalogScreen(
 @Composable
 internal fun CatalogContent(
     state: CatalogUiState,
+    onLabel: () -> Unit = {},
     onVariantClick: (VariantSummary) -> Unit,
     onOpenExemplars: (String) -> Unit,
     onCreateEntry: () -> Unit,
@@ -222,6 +229,13 @@ internal fun CatalogContent(
                             Icons.Filled.Search,
                             contentDescription = stringResource(R.string.search_open),
                         )
+                    }
+                    // Etiquetar fica ao lado da lupa: o filtro ativo já define o lote.
+                    TextButton(
+                        onClick = onLabel,
+                        modifier = Modifier.testTag("catalog_label"),
+                    ) {
+                        Text(stringResource(R.string.labels_action_results))
                     }
                     // A lupa vem antes da ajuda: busca é a ação principal do cabeçalho.
                     HelpTopBarAction()

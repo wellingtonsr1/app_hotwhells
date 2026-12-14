@@ -57,6 +57,7 @@ import br.com.diecastcollector.ui.components.CardAction
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.LocationArchivePolicy
+import br.com.diecastcollector.domain.label.LabelPreset
 import br.com.diecastcollector.domain.model.LocationType
 import br.com.diecastcollector.ui.components.AdaptiveGrid
 
@@ -71,6 +72,8 @@ public fun LocationsScreen(
     onBack: () -> Unit,
     onOpenContents: (locationId: String) -> Unit,
     modifier: Modifier = Modifier,
+    // Ponto de entrada da geração de etiquetas: a localização da linha entra selecionada.
+    onLabel: (preset: String) -> Unit = {},
     viewModel: LocationsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -79,6 +82,7 @@ public fun LocationsScreen(
         state = state,
         onBack = onBack,
         onOpenContents = onOpenContents,
+        onLabel = onLabel,
         onAdd = viewModel::onAdd,
         onRename = viewModel::onRename,
         onArchive = viewModel::onArchive,
@@ -92,6 +96,7 @@ internal fun LocationsContent(
     state: LocationsUiState,
     onBack: () -> Unit,
     onOpenContents: (String) -> Unit,
+    onLabel: (String) -> Unit = {},
     onAdd: (LocationType, String, String?) -> Unit,
     onRename: (String, String) -> Unit,
     onArchive: (String, LocationArchivePolicy) -> Unit,
@@ -217,6 +222,7 @@ internal fun LocationsContent(
                         LocationRow(
                             row = row,
                             onOpen = { onOpenContents(row.id) },
+                            onLabel = { onLabel(LabelPreset.forLocation(row.id)) },
                             onAddChild = {
                                 addParentId = row.id
                                 addOpen = true
@@ -383,6 +389,7 @@ private fun LocationRow(
     onAddChild: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
+    onLabel: () -> Unit = {},
 ) {
     Card(
         modifier = Modifier
@@ -438,6 +445,10 @@ private fun LocationRow(
                     CardAction(
                         label = stringResource(R.string.locations_rename),
                         onClick = onRename,
+                    ),
+                    CardAction(
+                        label = stringResource(R.string.labels_action_location_tree),
+                        onClick = onLabel,
                     ),
                 ),
                 overflowActions = listOf(

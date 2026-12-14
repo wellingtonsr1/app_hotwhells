@@ -264,6 +264,9 @@ public class LocationRepositoryImpl @Inject constructor(
     override fun observeActive(): Flow<List<Location>> =
         database.locationDao().observeActive().map { rows -> rows.map { it.toDomain() } }
 
+    override suspend fun allIncludingArchived(): List<Location> =
+        database.locationDao().allIncludingArchived().map { it.toDomain() }
+
     override fun observeTree(): Flow<List<LocationNode>> = combine(
         database.locationDao().observeActive(),
         database.locationDao().observeOwnedCounts(),

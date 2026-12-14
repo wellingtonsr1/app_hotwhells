@@ -18,6 +18,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,6 +38,7 @@ import br.com.diecastcollector.R
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.InventoryItem
+import br.com.diecastcollector.domain.label.LabelPreset
 import br.com.diecastcollector.feature.catalog.labelRes
 import br.com.diecastcollector.ui.components.AdaptiveGrid
 
@@ -45,6 +48,8 @@ public fun LocationContentsScreen(
     onBack: () -> Unit,
     onOpenExemplar: (exemplarId: String) -> Unit,
     modifier: Modifier = Modifier,
+    // Ponto de entrada da geração de etiquetas: esta localização já entra selecionada.
+    onLabel: (preset: String) -> Unit = {},
     viewModel: LocationContentsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -52,6 +57,7 @@ public fun LocationContentsScreen(
         state = state,
         onBack = onBack,
         onOpenExemplar = onOpenExemplar,
+        onLabel = { onLabel(LabelPreset.forLocation(state.locationId)) },
         modifier = modifier,
     )
 }
@@ -62,6 +68,7 @@ internal fun LocationContentsContent(
     onBack: () -> Unit,
     onOpenExemplar: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onLabel: () -> Unit = {},
 ) {
     // A lupa mora no detalhe da localização, no mesmo formato do Catálogo: ela troca o
     // cabeçalho pelo campo inline e filtra os exemplares exibidos, sem sair da tela.
@@ -113,6 +120,25 @@ internal fun LocationContentsContent(
                     // A lupa vem antes da ajuda: busca é a ação principal do cabeçalho.
                     HelpTopBarAction()
                 }
+            }
+
+            TextButton(
+                onClick = onLabel,
+                modifier = Modifier
+                    .padding(horizontal = 8.dp)
+                    .testTag("location_label"),
+            ) {
+                Text(stringResource(R.string.labels_action_location))
+            }
+
+            if (state.archived) {
+                Text(
+                    text = stringResource(R.string.inventory_archived_notice),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .testTag("inventory_archived"),
+                )
             }
 
             when {

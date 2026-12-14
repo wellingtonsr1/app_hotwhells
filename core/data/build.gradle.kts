@@ -57,6 +57,9 @@ dependencies {
     implementation(libs.documentfile)
     implementation(libs.coroutines.android)
     implementation(libs.mlkit.barcode)
+    // Codificação de QR das etiquetas (spec 023, P-03-A, ADR-023). Só codifica:
+    // a leitura continua no ML Kit. Declarada apenas aqui; a `:app` desenha a matriz.
+    implementation(libs.zxing.core)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)

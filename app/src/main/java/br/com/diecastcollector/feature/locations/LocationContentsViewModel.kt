@@ -11,6 +11,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 
 public data class LocationContentsUiState(
@@ -18,6 +19,8 @@ public data class LocationContentsUiState(
     val locationId: String = "",
     val name: String = "",
     val items: List<InventoryItem> = emptyList(),
+    /** Arquivada: o conteúdo continua visível e a tela informa a situação (RN-08). */
+    val archived: Boolean = false,
 )
 
 /**
@@ -39,12 +42,16 @@ public class LocationContentsViewModel @Inject constructor(
     public val state: StateFlow<LocationContentsUiState> = combine(
         locations.observeActive(),
         locations.observeContents(locationId),
-    ) { active, items ->
+        // A localização pode estar arquivada: `observeActive` não a trás, então o nome e a
+        // situação vêm da leitura direta (abertura pela leitura de etiqueta, T039).
+        flow { emit(locations.findById(locationId)) },
+    ) { active, items, local ->
         LocationContentsUiState(
             loading = false,
             locationId = locationId,
-            name = active.firstOrNull { it.id == locationId }?.name.orEmpty(),
+            name = local?.name ?: active.firstOrNull { it.id == locationId }?.name.orEmpty(),
             items = items,
+            archived = local?.archivedAt != null,
         )
     }.stateIn(
         scope = viewModelScope,

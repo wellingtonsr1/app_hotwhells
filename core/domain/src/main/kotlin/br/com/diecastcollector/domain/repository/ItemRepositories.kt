@@ -17,6 +17,7 @@ import br.com.diecastcollector.domain.model.Photo
 import br.com.diecastcollector.domain.model.PhotoAngle
 import br.com.diecastcollector.domain.model.Valuation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 /**
  * Exemplar físico (Art. I.1, I.12).
@@ -169,6 +170,15 @@ public interface LocationRepository {
 
     public suspend fun children(parentId: String): List<Location>
     public suspend fun findById(id: String): Location?
+
+    /**
+     * Todas as localizações, inclusive arquivadas.
+     *
+     * A leitura de etiqueta precisa do código impresso de uma localização arquivada: o
+     * código deriva do UUID, então a procura acontece sobre a lista completa (RN-08).
+     * A implementação por omissão serve a quem não precisa de arquivadas.
+     */
+    public suspend fun allIncludingArchived(): List<Location> = observeActive().first()
     public suspend fun add(type: LocationType, name: String, parentId: String? = null): DomainResult<Location>
     public suspend fun rename(id: String, name: String): DomainResult<Unit>
 

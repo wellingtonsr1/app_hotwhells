@@ -3752,6 +3752,52 @@ registradas) e o cartão da variante «Azul» marcado com «Aberta do acervo».
 
 ---
 
+# 37. Etiquetas e identificação
+
+<!-- help
+tela: labels
+cobre: labelPreview, labelScan
+-->
+
+
+> **Tela**: `labels` · **Arquivo**: `feature/labels/LabelSelectionScreen.kt` · **Acesso**: ainda sem ponto de entrada no menu (chega no incremento 7 da spec 023) · **Capturas**: nenhuma (tela posterior às capturas de 22/11/2026)
+
+### Finalidade
+
+Preparar a impressão das etiquetas que identificam cada miniatura e cada localização. A
+etiqueta leva um QR com só a identidade do registro e o código impresso: o QR identifica, não
+descreve.
+
+### Como acessar
+
+A tela de seleção ainda não tem ponto de entrada no menu. Ela é aberta pelo código, com o
+contexto de abertura opcional (`EX:<id>` do exemplar ou `LC:<id>` da localização).
+
+### Identificação visual
+
+Uma lista com caixa de marcação por item: nome e código impresso. Cada item marcado mostra a
+quantidade de cópias. O rodapé fixo mostra o total de etiquetas e o botão **Prévia**.
+
+### Elementos da tela
+
+| Elemento | Tipo | Onde fica | O que faz | Resultado |
+|---|---|---|---|---|
+| «N etiquetas» | indicador | rodapé | soma as cópias de todos os itens marcados | — |
+| **Prévia** | botão | rodapé | monta a prévia da folha | tela Prévia |
+| caixa de marcação | controle | linha | marca ou desmarca o item | o total muda |
+| «Mais uma cópia» | botão | linha marcada | soma uma cópia do item | o total muda |
+| «Menos uma cópia» | botão | linha marcada | tira uma cópia, até o mínimo de uma | o total muda |
+| código do item | texto | linha | mostra o código impresso na etiqueta | — |
+| aviso de repetição | aviso | topo da lista | informa que o mesmo registro veio de mais de uma entrada | as cópias são somadas |
+| «A prévia simula papel claro.» | aviso | Prévia | explica que a folha é sempre clara | — |
+
+### Como utilizar
+
+1. Marque os itens que quer etiquetar.
+2. Ajuste as cópias de cada item.
+3. Toque em **Prévia** para ver a folha e exportar o PDF.
+4. Na Prévia, **Ajustar** volta para a seleção sem perder o que já foi escolhido.
+
 ## Apêndice A — Registro de evidências
 
 Todas as capturas abaixo foram feitas no emulador `diecast_test` (API 36), com o APK de

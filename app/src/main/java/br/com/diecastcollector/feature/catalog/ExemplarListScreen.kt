@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,6 +45,7 @@ import br.com.diecastcollector.R
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.domain.model.DuplicateAvailability
+import br.com.diecastcollector.domain.label.LabelPreset
 import br.com.diecastcollector.domain.model.Exemplar
 import br.com.diecastcollector.domain.model.ExemplarStatus
 import br.com.diecastcollector.feature.duplicates.ExemplarOfferSheet
@@ -77,6 +79,8 @@ public fun ExemplarListScreen(
     onOpenModel: (modelId: String) -> Unit = {},
     editedMessage: String? = null,
     onEditedMessageShown: () -> Unit = {},
+    // Ponto de entrada da geração de etiquetas: a lista desta variante já entra selecionada.
+    onLabel: (preset: String) -> Unit = {},
     viewModel: ExemplarListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -112,6 +116,7 @@ public fun ExemplarListScreen(
 
     ExemplarListContent(
         onBack = onBack,
+        onLabel = { onLabel(LabelPreset.forVariant(state.variantId)) },
         state = state,
         onAddExemplar = { onAddExemplar(state.variantId) },
         onOpenExemplar = onOpenExemplar,
@@ -132,6 +137,7 @@ public fun ExemplarListScreen(
 @Composable
 internal fun ExemplarListContent(
     onBack: () -> Unit = {},
+    onLabel: () -> Unit = {},
     state: ExemplarListUiState,
     onAddExemplar: () -> Unit,
     onOpenExemplar: (String) -> Unit,
@@ -188,6 +194,12 @@ internal fun ExemplarListContent(
                         .offset(x = (-8).dp)
                         .padding(bottom = 4.dp),
                 )
+                TextButton(
+                    onClick = onLabel,
+                    modifier = Modifier.testTag("exemplars_label"),
+                ) {
+                    Text(stringResource(R.string.labels_action_exemplars))
+                }
                 HelpTopBarAction()
             }
 

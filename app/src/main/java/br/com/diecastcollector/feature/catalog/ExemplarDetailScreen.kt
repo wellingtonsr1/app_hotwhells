@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
 import br.com.diecastcollector.ui.components.HelpTopBarAction
+import br.com.diecastcollector.domain.label.LabelPreset
 import br.com.diecastcollector.domain.model.Acquisition
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.domain.model.DuplicateAvailability
@@ -102,6 +104,8 @@ public fun ExemplarDetailScreen(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenNegotiation: (exemplarId: String) -> Unit = {},
+    // Ponto de entrada da geração de etiquetas: o exemplar aberto já entra selecionado (FR-4047).
+    onLabel: (preset: String) -> Unit = {},
     viewModel: ExemplarDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -143,6 +147,7 @@ public fun ExemplarDetailScreen(
     ) { padding ->
         ExemplarDetailContent(
             onDone = onDone,
+            onOpenLabel = { onLabel(LabelPreset.forExemplar(state.exemplarId)) },
             state = state,
             contentPadding = padding,
             onConditionChange = viewModel::onConditionChange,
@@ -194,6 +199,7 @@ public fun ExemplarDetailScreen(
 @Composable
 internal fun ExemplarDetailContent(
     onDone: () -> Unit = {},
+    onOpenLabel: () -> Unit = {},
     state: ExemplarDetailUiState,
     contentPadding: PaddingValues,
     onConditionChange: (Condition) -> Unit,
@@ -306,6 +312,12 @@ internal fun ExemplarDetailContent(
                             text = state.internalCode,
                             style = MaterialTheme.typography.headlineSmall,
                         )
+                    }
+                    TextButton(
+                        onClick = onOpenLabel,
+                        modifier = Modifier.testTag("exemplar_label"),
+                    ) {
+                        Text(stringResource(R.string.labels_action_exemplar))
                     }
                     HelpTopBarAction()
                 }

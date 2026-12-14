@@ -1117,4 +1117,48 @@
     <string name="rarity_saved">Classificação salva.</string>
     <string name="rarity_removed">Classificação removida.</string>
     <string name="rarity_status_requires_source">Para confirmar, registre uma fonte oficial, de distribuidor ou especializada.</string>
+
+    <!-- Spec 023: etiquetas e identificação física -->
+    <string name="labels_title">Etiquetas</string>
+    <string name="labels_total">%1$d etiquetas</string>
+    <string name="labels_preview">Prévia</string>
+    <string name="labels_empty">Nada para etiquetar ainda. Cadastre uma miniatura ou uma localização.</string>
+    <string name="labels_repeat_warning">O mesmo registro veio de mais de uma entrada. As cópias foram somadas.</string>
+    <string name="labels_preview_title">Prévia</string>
+    <string name="labels_preview_summary">%1$s · %2$s</string>
+    <plurals name="labels_units">
+        <item quantity="one">%1$d etiqueta</item>
+        <item quantity="other">%1$d etiquetas</item>
+    </plurals>
+    <plurals name="labels_pages_count">
+        <item quantity="one">%1$d página</item>
+        <item quantity="other">%1$d páginas</item>
+    </plurals>
+
+    <string name="labels_page">Página %1$d de %2$d</string>
+    <string name="labels_previous_page">Página anterior</string>
+    <string name="labels_next_page">Próxima página</string>
+    <string name="labels_adjust">Ajustar</string>
+    <string name="labels_export">Exportar PDF</string>
+    <string name="labels_light_note">A prévia simula papel claro.</string>
+    <string name="labels_truncation_warning">Há texto cortado na etiqueta. O código está completo.</string>
+    <string name="labels_add_copy">Mais uma cópia</string>
+    <string name="labels_remove_copy">Menos uma cópia</string>
+    <string name="labels_action_exemplar">Etiqueta</string>
+    <string name="labels_action_exemplars">Etiquetar</string>
+    <string name="labels_action_location">Etiquetar esta localização</string>
+    <string name="labels_action_location_tree">Etiquetar itens</string>
+    <string name="labels_action_results">Etiquetar resultados</string>
+    <string name="label_scan_title">Ler etiqueta</string>
+    <string name="label_scan_field">Código ou conteúdo do QR</string>
+    <string name="label_scan_action">Ler</string>
+    <string name="label_scan_open_exemplar">Abrir exemplar</string>
+    <string name="label_scan_open_location">Abrir localização</string>
+    <string name="label_scan_unknown">Esta etiqueta não é do Diecast Collector.</string>
+    <string name="label_scan_version">Esta etiqueta foi criada por uma versão mais nova do aplicativo.</string>
+    <string name="label_scan_malformed">Etiqueta ilegível. Digite o código impresso.</string>
+    <string name="label_scan_invalid_code">Código não reconhecido. Confira os caracteres.</string>
+    <string name="label_scan_not_found">Nenhum registro corresponde a esta etiqueta.</string>
+    <string name="label_scan_archived">Este registro está arquivado.</string>
+    <string name="inventory_archived_notice">Esta localização está arquivada. O conteúdo continua visível.</string>
 </resources>

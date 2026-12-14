@@ -4303,3 +4303,318 @@ era preciso apagar letra por letra.
 - Evidência: `docs/e2e-ajuda-limpar.png` (tema escuro, termo «backup», 11 resultados e o X
   no campo). No aparelho, o toque no X limpou o termo e o índice voltou.
 - Testes: `HelpSearchTest` → 3/3.
+
+## Spec 023 — Incremento 1: dependência do codificador de QR (T001–T004, 2026-12-14)
+
+`com.google.zxing:core` 3.5.3 entrou no catálogo (`gradle/libs.versions.toml`) e foi declarado
+**apenas** em `:core:data` (`implementation(libs.zxing.core)`). A `:app` não declara a
+biblioteca: ela desenha a matriz de QR. A leitura continua no ML Kit.
+
+- Resolução confirmada: `./gradlew :core:data:dependencies --configuration releaseRuntimeClasspath`
+  mostra `com.google.zxing:core:3.5.3`.
+- Manifesto: `android.permission.INTERNET` continua com `tools:node="remove"`; nenhuma permissão nova.
+- Inventário R.5: linha acrescentada em `docs/dependencias.md` §1, com finalidade, versão,
+  licença, custo e plano de substituição.
+- ADR: `docs/adr-023-codificador-qr.md` (R.4/R.5/R.13).
+
+### Medição do APK de release (R.13)
+
+| Cenário | Bytes | Δ |
+|---|---|---|
+| Linha de base, antes da dependência | 21.228.323 | — |
+| Dependência declarada, **sem consumidor** (incremento 1) | 21.228.323 | **0** |
+| Dependência com o codificador alcançável (sonda temporária, ADR-023) | 21.244.707 | **+16.384 (+0,077 %)** |
+
+Leitura do resultado: com a dependência declarada mas sem nenhum uso, o R8 remove as classes
+e o APK não muda; isso **não** é o custo final. O custo efetivo é o da terceira linha, medido
+com o caminho `QRCodeWriter` alcançável, e fica em +0,077 %, abaixo do limite de +1 %.
+
+Pendências desta medição: repetir a medição quando `ZxingQrEncoder` (T010) e o seu teste (T012)
+estiverem no build, e medir o arranque frio com o zxing presente (T055).
+
+Comandos usados, com `JAVA_HOME` e `ANDROID_HOME` exportados:
+
+```bash
+./gradlew :app:assembleRelease
+ls -l app/build/outputs/apk/release/app-release.apk
+```
+
+## Spec 023 — Incremento 2: payload, código derivado e codificador (T005–T012, 2026-12-14)
+
+Testes escritos antes da implementação (falharam por referências inexistentes) e depois
+corridos contra o código.
+
+| Arquivo | Testes | Falhas | Erros |
+|---|---|---|---|
+| `core/domain/.../label/LabelPayloadCodecTest.kt` (T005) | 8 | 0 | 0 |
+| `core/domain/.../label/LabelCodeTest.kt` (T006) | 7 | 0 | 0 |
+| `core/data/.../label/QrRoundTripTest.kt` (T012) | 4 | 0 | 0 |
+
+Comandos e resultado:
+
+```bash
+./gradlew :core:domain:test --tests "br.com.diecastcollector.domain.label.*"   # 15 testes, 0 falhas
+./gradlew :core:data:testDebugUnitTest --tests "br.com.diecastcollector.data.label.*" # 4 testes, 0 falhas
+```
+
+Cobertura do incremento:
+- Payload `DCC1:<EX|LC>:<uuid>`: formatação, leitura, UUID em maiúsculas, `DCC9` recusado como
+  versão desconhecida, texto de outro app como etiqueta desconhecida, cinco formas de payload
+  malformado, ausência de valor e de texto livre (FR-4006–FR-4008, T13).
+- Código da localização: `L-XXXX-XXXX` estável, alfabeto Crockford sem `I/L/O/U`, 1.000
+  localizações sem colisão, normalização de digitação, recusa de tamanho e de caractere
+  inválido, correspondência com o UUID (FR-4003, RN-11, T06).
+- QR: ida e volta com decodificador independente (zxing em escopo de teste), zona quieta de
+  4 módulos, versão 3, correção de erro M (FR-4009–FR-4011, T08, SC-4004, SC-4007).
+
+APK de release depois do incremento: **21.228.323 bytes**, igual à linha de base. O
+`ZxingQrEncoder` existe em `:core:data`, mas ainda não é chamado por nenhuma tela, então o R8
+continua a remover o caminho. O custo efetivo medido com o codificador alcançável permanece
++16.384 bytes (+0,077 %, ADR-023) e será confirmado de novo quando a prévia usar o
+codificador (incremento 5) e no arranque (T055).
+
+Desvio registado: o primeiro teste do código esperava 10 caracteres; o formato real
+(`L-` + 4 + `-` + 4) tem 11. O teste foi corrigido, não o formato.
+
+## Spec 023 — Incremento 3: layout e modelos predefinidos (T013–T018, 2026-12-14)
+
+Testes escritos antes da implementação: a primeira execução falhou na compilação por
+referências inexistentes (`LabelLayoutEngine`, `LabelTemplates`, `LabelSheetConfig`,
+`LabelLayoutOutcome`). A implementação de T014 e T015 veio depois.
+
+| Arquivo | Testes | Falhas | Erros |
+|---|---|---|---|
+| `core/domain/.../label/LabelLayoutEngineTest.kt` (T013) | 11 | 0 | 0 |
+| `core/domain/.../label/LabelTemplatesTest.kt` (T016) | 7 | 0 | 0 |
+| `core/domain/.../label/LabelLayoutValidationTest.kt` (T017) | 7 | 0 | 0 |
+| `core/domain/.../label/LabelTruncationTest.kt` (T018) | 5 | 0 | 0 |
+
+Comando e resultado:
+
+```bash
+./gradlew :core:domain:test --tests "br.com.diecastcollector.domain.label.*"  # 45 testes, 0 falhas
+```
+
+Cobertura do incremento:
+- Layout: 30 etiquetas de 50×30 mm em 2 páginas de 24; A4 210×297 mm; nenhuma etiqueta
+  dividida; ordem esquerda→direita, topo→base; espaçamento entre etiquetas; cópias seguidas;
+  recusa de etiqueta maior que a área útil (com sugestão de 200 mm), de margens sem espaço e
+  de lote acima de 1.000 etiquetas; `perPage` de 24/12/6 (FR-4023, FR-4032, SC-4006).
+- Modelos: três predefinições (Miniatura 50×30/24, Caixa 70×40/12, Estante 90×50/6), campos
+  por modelo, caminho e contagem com data na Caixa, tipo e caminho na Estante, QR só com
+  `DCC1:<EX|LC>:<uuid>` (FR-4019, FR-4020, T03–T05, T20).
+- Legibilidade: QR abaixo de 20 mm recusado com a mensagem do limite; módulo ≥ 0,33 mm a
+  300 dpi nos três modelos; QR e código ocultos recusados; QR oculto exige código e vice-versa;
+  zona quieta de 4 módulos (RN-03, RN-04, FR-4012, T19).
+- Truncamento: nome cortado com reticências e sinalizado em `truncations`; código nunca
+  truncado; caminho cortado no limite de 30; tabela de limites do `data-model.md` §2.5
+  (FR-4024, FR-4031).
+
+Desvios registados (testes corrigidos, não o formato aprovado):
+- O caminho de exemplo tinha 33 caracteres e o limite da Caixa é 30: o teste foi ajustado para
+  um caminho que cabe, e o caso longo ficou no teste de truncamento.
+- O corte remove o espaço final antes da reticência, então o texto pode ficar 1 caractere
+  abaixo do limite. O teste passou a verificar o máximo, não a igualdade.
+
+Nenhum código Android entrou neste incremento: o motor é JVM puro e o APK não muda.
+
+## Spec 023 — Incremento 4: PDF e exportação (T019–T024, 2026-12-14)
+
+Testes escritos antes da implementação: a primeira execução falhou na compilação por
+referências inexistentes (`PdfLabelWriter`, `LabelPdfExporter`, `LabelOutputTarget`,
+`LabelExportResult`). Depois vieram T021–T023.
+
+| Arquivo | Testes | Falhas | Erros | Tempo |
+|---|---|---|---|---|
+| `core/data/.../label/PdfLabelWriterTest.kt` (T019) | 7 | 0 | 0 | 0,5 s |
+| `core/data/.../label/PdfLabelPerformanceTest.kt` (T020) | 3 | 0 | 0 | 2,5 s |
+| `core/data/.../label/LabelExportResultTest.kt` (T024) | 5 | 0 | 0 | 0,2 s |
+
+Comando e resultado:
+
+```bash
+./gradlew :core:data:testDebugUnitTest --tests "br.com.diecastcollector.data.label.*"  # 19 testes, 0 falhas
+./gradlew :app:compileDebugKotlin                                                     # compila (T023)
+```
+
+Cobertura do incremento:
+- Página A4 medida em pontos (595,28 × 841,89), etiqueta de 50×30 mm desenhada com
+  ±0,5 mm, 24 etiquetas na primeira página e 6 na segunda, texto vetorial (`Tj`, sem
+  imagem e sem `Do`), QR desenhado módulo a módulo com 274 módulos escuros, código da
+  localização, caminho e contagem no modelo Caixa, nome cortado com reticências
+  (FR-4032, FR-4034, NFR-4004, T17, T18).
+- Desempenho: 1.000 etiquetas em 42 páginas, dentro do limite de 20 s, sem imagem no
+  arquivo e abaixo de 25 MB; progresso chega a 1 no fim de cada página (NFR-4002,
+  NFR-4003, FR-4018, SC-4005).
+- Exportação: sucesso grava o PDF e devolve o nome `etiquetas-diecast-AAAA-MM-DD-HHmmss.pdf`;
+  seletor cancelado devolve `Cancelled` e não grava nada; falha de escrita devolve `Failure`
+  com a causa; exportar não altera seleção nem configuração (FR-4033, FR-4035, FR-4037,
+  NFR-4010).
+- Impressão: `LabelPrint` abre o diálogo do sistema com o mesmo PDF e devolve `false`
+  quando não há serviço de impressão, sem bloquear a exportação (FR-4036, FR-4037).
+
+**Desvios registados:**
+1. T021 pedia `android.graphics.pdf.PdfDocument`. Foi usado um escritor PDF 1.4 em Kotlin
+   puro, como o `PdfReportWriter` da spec 001: o `PdfDocument` depende de código nativo e não
+   roda no Robolectric, e T020 precisa de medir 1.000 etiquetas na JVM. O resultado continua
+   vetorial e sem bitmap por página.
+2. Os fluxos de conteúdo são comprimidos com `FlateDecode` (`java.util.zip.Deflater`, sem
+   dependência nova): 1.000 etiquetas com QR manteriam o arquivo grande sem compressão.
+3. O destino é uma interface (`LabelOutputTarget`). A tela abre o seletor
+   `ACTION_CREATE_DOCUMENT` de incremento 5 e passa a `Uri` a `LabelPdfExporter.safTarget`;
+   cancelar o seletor entrega `null` e nada é gravado. Assim T024 prova cancelamento e falha
+   sem emulador.
+4. O PDF não foi aberto num leitor externo. A verificação é estrutural: caixa de mídia,
+   fluxos descomprimidos, operadores de texto e de retângulo. A abertura real entra em T056
+   (quickstart) e T054.
+
+**Regra de desenho do PDF, para a prévia do incremento 5 repetir (D-07):** margem interna de
+2 mm; QR no canto superior esquerdo da área interna; texto à direita do QR, do topo para a
+base (código, depois as linhas); contorno de 0,2 mm quando não é folha adesiva.
+
+Nenhum ecrã foi executado neste incremento: a prévia e o seletor SAF entram no incremento 5.
+
+## Spec 023 — Incremento 5: seleção, prévia e exportação (T025–T033, 2026-12-14)
+
+Testes escritos antes das telas: a primeira execução falhou por referências inexistentes
+(`LabelSelectionContent`, `LabelPreviewContent`, `LabelsUiState`). Os testes Compose correram
+no emulador `hw_test` (Android 16, API 36), não na JVM.
+
+| Arquivo | Testes | Falhas |
+|---|---|---|
+| `app/.../labels/LabelSelectionTest.kt` (T031) | 6 | 0 |
+| `app/.../labels/LabelPreviewTest.kt` (T032) | 4 | 0 |
+| `app/.../labels/LabelPreviewThemeTest.kt` (T033) | 3 | 0 |
+
+Comando e resultado:
+
+```bash
+./gradlew :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=br.com.diecastcollector.feature.labels.LabelSelectionTest,br.com.diecastcollector.feature.labels.LabelPreviewTest,br.com.diecastcollector.feature.labels.LabelPreviewThemeTest
+# Starting 13 tests on hw_test(AVD) - 16 ... Finished 13 tests ... BUILD SUCCESSFUL
+```
+
+Cobertura do incremento:
+- Seleção: 30 itens → 30 etiquetas; cópias somadas (3 + 1 + 1 = 5); aviso de repetição quando
+  o mesmo registro vem de duas entradas; remover item sem sair da tela; seleção vazia
+  desabilita **Prévia**; o botão dispara a ação (FR-4013–FR-4017, T02, T07, T15).
+- Prévia: contagem igual à do motor de layout (30 etiquetas · 2 páginas); troca de página;
+  **Ajustar** volta sem perder a configuração; aviso de truncamento aparece quando há corte
+  (FR-4027–FR-4032, T16, SC-4006).
+- Tema: papel claro no tema escuro (luminância > 0,7); interface ao redor escura no tema
+  escuro (luminância < 0,5); aviso «A prévia simula papel claro.» visível (NFR-4006, T24).
+
+**Implementação entregue**: `LabelSessionStore` (`@Singleton` em memória), `LabelsUiState`
+(estado imutável, contagem, repetição, páginas), `LabelsViewModel` (seleção no
+`SavedStateHandle`, configuração na sessão, exportação por SAF), `LabelPreviewCanvas`,
+`LabelSelectionScreen`, `LabelPreviewScreen`, rotas `labels?preset={preset}` e
+`labelPreview?preview={preview}`, 16 rótulos novos em `strings.xml` e a ligação Hilt
+`LabelModule` do `QrEncoder`.
+
+**Desvios registados:**
+1. As duas rotas usam a mesma classe de ViewModel, distinguida pelo argumento `preview`. A
+   seleção vive no `SavedStateHandle` da rota de seleção e a configuração no
+   `LabelSessionStore`. Como a prévia é outra rota — e por isso outro `SavedStateHandle` —, o
+   store guarda também a última seleção, só como passagem entre as duas telas. Continua sem
+   ficheiro, preferência ou tabela (P-01-A, FR-4026), mas é uma extensão ao texto de D9 que
+   T062 deve confirmar.
+2. `:app:generateManualHelp` exige um capítulo para cada rota do host. Foi acrescentado o
+   capítulo 37 («Etiquetas e identificação») ao manual e o número entrou no grupo editorial
+   `localizacoes` em `tools/manualgen/.../Main.kt`. Sem isso, o build do teste instrumentado
+   falha antes de instalar o APK.
+3. `testTag` do Compose mantém o valor do primeiro nó. O rótulo da página ficou num `Box`
+   externo e o rótulo `labels_paper` no `Canvas`, senão o segundo era descartado.
+4. Os testes usam `createComposeRule` e as telas sem estado, sem Hilt nem banco: provam o que
+   a tela mostra e as intenções que devolve. A ligação real ao banco e ao Hilt não foi
+   exercitada por teste automático neste incremento; fica para o quickstart (T056) e para
+   T058/T062.
+5. O seletor SAF (`ACTION_CREATE_DOCUMENT`) está ligado na rota da prévia, mas nenhum teste
+   automático abre o seletor do sistema. A gravação está provada na JVM (T024).
+
+## Spec 023 — Verificação no emulador da seleção, prévia e exportação (2026-12-14)
+
+Execução no emulador `hw_test` (Android 16, API 36), app debug
+`br.com.diecastcollector.debug`, com 3 exemplares e 2 localizações inseridos no banco real
+(`HW-000001..3`, `Estante A`, `Caixa 3`). As telas abriram pela rota real
+(`Destination.Labels`), com o ViewModel, o Hilt e o Room de produção.
+
+| Passo | O que vi | Captura |
+|---|---|---|
+| Lista de seleção | 5 itens com nome e código impresso; exemplares `HW-000001..3` e códigos derivados `L-248H-24DA` e `L-48H2-48NA` | `validacao-023-selecao.png` |
+| Seleção e cópias | 5 itens marcados → «6 etiquetas» depois de somar uma cópia; **Prévia** habilitada | `validacao-023-selecao.png` |
+| Prévia | «5 etiquetas · 1 página», folha A4 clara com 5 etiquetas, QR e texto no lugar | `validacao-023-previa.png` |
+| Exportação | seletor SAF aberto com o nome `etiquetas-diecast-2026-12-14-152434.pdf` | `validacao-023-saf.png` |
+| Arquivo gravado | `Download/etiquetas-diecast-2026-12-14-152434.pdf`, 204.897 bytes, `%PDF-1.4`, 1 página, sem imagem | — |
+
+**Defeitos encontrados nesta execução e corrigidos antes do incremento 6:**
+1. `LabelsViewModel` derrubava a tela com `IllegalArgumentException: Invalid UUID string`
+   quando uma localização tinha id fora do formato UUID (dado inserido por fora do app). O
+   código derivado passou a usar `runCatching` e o item inválido é omitido.
+2. A navegação para `labelPreview?preview={preview}` levava o marcador literal, o modo de
+   prévia não era reconhecido e a tela mostrava «0 etiquetas». Passou a existir
+   `Destination.LabelPreview.routeFor()` = `labelPreview`, com o padrão `preview = true`.
+3. O texto da prévia estava 3× maior que a etiqueta: o tamanho em px era usado como `sp`.
+   Passou a `toSp()`.
+4. «1 páginas» e «1 etiquetas»: a contagem passou a usar plurais
+   (`labels_units`, `labels_pages_count`).
+
+Código temporário usado só para a captura (abrir direto na rota e registos de depuração) foi
+removido; `:app` voltou a abrir no painel.
+
+## Spec 023 — Incremento 6: leitura de etiqueta (T034–T038, T041, 2026-12-14)
+
+Testes escritos antes da implementação: o primeiro `LabelResolverTest` falhou na compilação
+por `LabelResolver` e `LabelLookup` inexistentes.
+
+| Arquivo | Testes | Falhas |
+|---|---|---|
+| `core/domain/.../label/LabelResolverTest.kt` (T034) | 12 | 0 |
+| `app/.../labels/LabelScanInvalidTest.kt` (T041) | 7 | 0 |
+
+Comandos e resultado:
+
+```bash
+./gradlew :core:domain:test --tests "br.com.diecastcollector.domain.label.LabelResolverTest"  # 12 testes, 0 falhas
+./gradlew :app:connectedDebugAndroidTest -P...class=LabelScanInvalidTest,LabelSelectionTest,LabelPreviewTest,LabelPreviewThemeTest
+# Starting 20 tests on hw_test(AVD) - 16 ... Finished 20 tests ... BUILD SUCCESSFUL
+```
+
+Cobertura do incremento:
+- Resolução: QR de exemplar, QR de localização, localização arquivada, código do exemplar
+  (`hw-000123` em minúsculas) e código `L-…`; texto de outro app, `DCC9`, payload malformado
+  e texto vazio são recusados **sem consultar** o banco (contador no teste falso); registo
+  inexistente devolve `NotFound`; a leitura não altera o acervo (FR-4006, FR-4007, RN-08,
+  T13, T14).
+- Tela de leitura: mensagem própria por erro, situação de arquivada com ação de abrir a
+  localização, e o campo continua editável depois do erro (FR-4038, FR-4041, FR-4044).
+
+**Pendências assumidas:**
+- T039 fica parcial: a rota `labelScan` já navega para `LocationContents` com o
+  `LOCATION_ID`, mas a indicação de «arquivada» naquela tela não foi verificada.
+- T040 fica bloqueada: o emulador não decodifica um QR real pela câmara (mesma limitação
+  `lac-01` do manual). A ida e volta do QR está provada na JVM (T012).
+- A tela ainda não captura a foto: `capturePhoto` e o ML Kit entram em T040/T037 completo.
+
+## Spec 023 — T039: destino de localização arquivada (2026-12-14)
+
+Verificação no emulador `hw_test` com o app debug e 2 localizações no banco (`Estante A` ativa,
+`Caixa 3` arquivada), 3 exemplares.
+
+| Passo | O que vi | Captura |
+|---|---|---|
+| Código `L-248H-24DA` (Estante A) na tela **Ler etiqueta** → **Abrir localização** | `LocationContents` abriu com o título «Estante A», «2 exemplares · Inclui as sublocalizações» e os dois cartões; sem aviso de arquivada | `validacao-023-localizacao.png` |
+| Código `L-48H2-48NA` (Caixa 3 arquivada) | «Este registro está arquivado.» e **Abrir localização** | — |
+| **Abrir localização** da arquivada | `LocationContents` com o título «Caixa 3», o aviso «Esta localização está arquivada. O conteúdo continua visível.» e os 2 exemplares | `validacao-023-localizacao-arquivada.png` |
+
+**Duas faltas encontradas e corrigidas:**
+1. O código `L-…` de uma localização arquivada devolvia `NotFound`, porque a procura só olhava
+   as ativas. Novo `LocationRepository.allIncludingArchived()` (com implementação por omissão
+   para não quebrar os fakes) e consulta `allIncludingArchived` no `LocationDao`. Sem coluna e
+   sem migração.
+2. `LocationContentsViewModel` lia o nome só de `observeActive()`: ao abrir uma localização
+   arquivada o título vinha vazio e nada avisava a situação. Passou a ler `findById` e a expor
+   `archived`; a tela mostra o aviso com o rótulo `inventory_archived`.
+
+Testes corridos depois da mudança:
+`./gradlew :core:domain:test --tests "…label.*" :app:testDebugUnitTest --tests "…feature.locations.*"`
+→ BUILD SUCCESSFUL. O código temporário que abria direto na rota foi removido.

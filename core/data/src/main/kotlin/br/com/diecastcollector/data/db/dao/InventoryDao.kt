@@ -31,6 +31,11 @@ public interface LocationDao {
     @Query("SELECT * FROM location WHERE archived_at IS NULL")
     public suspend fun allActive(): List<LocationEntity>
 
+    /** Todas as localizações, inclusive arquivadas: a leitura de etiqueta encontra o código
+     * impresso de uma localização que foi arquivada (RN-08). */
+    @Query("SELECT * FROM location")
+    public suspend fun allIncludingArchived(): List<LocationEntity>
+
     @Query("SELECT * FROM location WHERE id = :id")
     public suspend fun findById(id: String): LocationEntity?
 

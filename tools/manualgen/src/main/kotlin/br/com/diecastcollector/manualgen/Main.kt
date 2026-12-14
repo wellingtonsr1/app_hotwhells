@@ -161,7 +161,9 @@ private val GROUP_RANGES = listOf(
     GroupRange("consulta", "Código de barras e duplicados", 4, (20..22).toSet()),
     GroupRange("desejos", "Lista de desejos", 5, (23..24).toSet()),
     GroupRange("financeiro", "Financeiro", 6, setOf(25)),
-    GroupRange("localizacoes", "Localizações", 7, (26..27).toSet()),
+    // O capítulo 37 (etiquetas e identificação física) acompanha as localizações: a
+    // etiqueta identifica onde o exemplar está e também o próprio exemplar (spec 023).
+    GroupRange("localizacoes", "Localizações", 7, (26..27).toSet() + 37),
     GroupRange("ajustes", "Ajustes, dados e privacidade", 8, (28..34).toSet()),
     GroupRange("exemplos", "Exemplo completo", 9, setOf(35)),
 )
