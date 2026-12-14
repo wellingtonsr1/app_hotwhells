@@ -294,6 +294,7 @@ internal fun ExemplarDetailContent(
                     Column(
                         modifier = Modifier
                             .weight(1f)
+                            .offset(x = (-8).dp)
                             .padding(bottom = 4.dp),
                     ) {
                         Text(

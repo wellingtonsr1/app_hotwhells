@@ -2,6 +2,9 @@ package br.com.diecastcollector.navigation
 
 import android.net.Uri
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -488,6 +491,10 @@ public fun AppNavHost(
             NavHost(
                 navController = navController,
                 startDestination = startDestination.route,
+                enterTransition = { fadeIn(animationSpec = tween(150)) },
+                exitTransition = { fadeOut(animationSpec = tween(150)) },
+                popEnterTransition = { fadeIn(animationSpec = tween(150)) },
+                popExitTransition = { fadeOut(animationSpec = tween(150)) },
                 // O padding do shell entra uma vez só: a barra inferior já reservou o
                 // espaço dela (e o inset do sistema). Consumir esse inset evita que o
                 // Scaffold de cada tela reserve a barra de navegação do aparelho outra
