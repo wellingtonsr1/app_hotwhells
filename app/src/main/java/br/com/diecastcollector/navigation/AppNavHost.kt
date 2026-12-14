@@ -606,6 +606,7 @@ public fun AppNavHost(
                     }
                     val message by messages.collectAsState()
                     IncompleteEntriesScreen(
+                        onBack = { navController.popBackStack() },
                         onSelectModel = { modelId ->
                             navController.navigate(Destination.VariantForm.routeFor(modelId))
                         },
@@ -729,6 +730,7 @@ public fun AppNavHost(
                 ) { entry ->
                     val code = entry.arguments?.getString(RouteArgs.CODE)
                     CreateCatalogEntryScreen(
+                        onBack = { navController.popBackStack() },
                         onModelCreated = { modelId ->
                             // Cadastrar a miniatura é uma intenção só: o modelo resolvido segue
                             // direto para a variante, que cria o exemplar e recebe as fotos — e
@@ -752,6 +754,7 @@ public fun AppNavHost(
                     VariantFormScreen(
                         modelId = entry.arguments?.getString(RouteArgs.MODEL_ID).orEmpty(),
                         initialManufacturerCode = entry.arguments?.getString(RouteArgs.CODE),
+                        onBack = { navController.popBackStack() },
                         // Volta para quem abriu: catálogo no cadastro novo, lista de incompletos
                         // quando a variante está sendo criada para completar um modelo órfão.
                         onVariantSaved = { navController.popBackStack() },
@@ -762,6 +765,7 @@ public fun AppNavHost(
                     arguments = listOf(navArgument(RouteArgs.VARIANT_ID) { type = NavType.StringType }),
                 ) {
                     AddExemplarScreen(
+                        onBack = { navController.popBackStack() },
                         onSaved = { navController.popBackStack() },
                     )
                 }

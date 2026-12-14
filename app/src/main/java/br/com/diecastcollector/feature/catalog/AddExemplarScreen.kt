@@ -14,6 +14,11 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import br.com.diecastcollector.ui.components.FilterChip
 import androidx.compose.material3.MenuAnchorType
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -58,6 +63,7 @@ import br.com.diecastcollector.ui.theme.DiecastTheme
 public fun AddExemplarScreen(
     onSaved: (exemplarId: String) -> Unit,
     modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
     viewModel: AddExemplarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -80,6 +86,7 @@ public fun AddExemplarScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         AddExemplarContent(
+            onBack = onBack,
             state = state,
             contentPadding = padding,
             onConditionChange = viewModel::onConditionChange,
@@ -98,6 +105,7 @@ public fun AddExemplarScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AddExemplarContent(
+    onBack: () -> Unit = {},
     state: AddExemplarUiState,
     contentPadding: PaddingValues,
     onConditionChange: (Condition) -> Unit,
@@ -119,10 +127,21 @@ internal fun AddExemplarContent(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.offset(x = (-12).dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Voltar",
+                    )
+                }
                 Text(
                     text = stringResource(R.string.add_exemplar_title),
                     style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .offset(x = (-8).dp),
                 )
                 HelpTopBarAction()
             }

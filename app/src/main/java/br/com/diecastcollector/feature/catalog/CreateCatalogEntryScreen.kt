@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -43,6 +48,7 @@ import br.com.diecastcollector.ui.theme.DiecastTheme
 public fun CreateCatalogEntryScreen(
     onModelCreated: (modelId: String) -> Unit,
     modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
     viewModel: CreateCatalogEntryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -73,10 +79,21 @@ public fun CreateCatalogEntryScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.offset(x = (-12).dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Voltar",
+                        )
+                    }
                     Text(
                         text = stringResource(R.string.create_entry_title),
                         style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .offset(x = (-8).dp),
                     )
                     HelpTopBarAction()
                 }

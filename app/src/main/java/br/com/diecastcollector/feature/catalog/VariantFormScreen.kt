@@ -12,6 +12,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import br.com.diecastcollector.ui.components.FilterChip
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -70,6 +75,7 @@ public fun VariantFormScreen(
     onVariantSaved: (variantId: String) -> Unit,
     modifier: Modifier = Modifier,
     initialManufacturerCode: String? = null,
+    onBack: () -> Unit = {},
     viewModel: VariantFormViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -169,6 +175,7 @@ public fun VariantEditScreen(
 
 @Composable
 internal fun VariantFormContent(
+    onBack: () -> Unit = {},
     state: VariantFormUiState,
     onPrimaryColorChange: (String) -> Unit,
     onSecondaryColorsChange: (String) -> Unit,
@@ -236,6 +243,15 @@ internal fun VariantFormContent(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.offset(x = (-12).dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Voltar",
+                    )
+                }
                 Text(
                     text = stringResource(
                         if (showExemplarSection) {
@@ -245,7 +261,9 @@ internal fun VariantFormContent(
                         },
                     ),
                     style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .offset(x = (-8).dp),
                 )
                 HelpTopBarAction()
             }

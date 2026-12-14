@@ -7,11 +7,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -47,6 +52,7 @@ import br.com.diecastcollector.domain.model.MissingField
 public fun IncompleteEntriesScreen(
     onSelectModel: (modelId: String) -> Unit,
     modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
     viewModel: IncompleteEntriesViewModel = hiltViewModel(),
     onEditModel: (modelId: String) -> Unit = {},
     onEditVariant: (variantId: String) -> Unit = {},
@@ -55,6 +61,7 @@ public fun IncompleteEntriesScreen(
 ) {
     val state by viewModel.state.collectAsState()
     IncompleteEntriesContent(
+        onBack = onBack,
         state = state,
         onSelectModel = onSelectModel,
         onEditModel = onEditModel,
@@ -67,6 +74,7 @@ public fun IncompleteEntriesScreen(
 
 @Composable
 internal fun IncompleteEntriesContent(
+    onBack: () -> Unit = {},
     state: IncompleteEntriesUiState,
     onSelectModel: (modelId: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -96,13 +104,25 @@ internal fun IncompleteEntriesContent(
                 .padding(padding)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(bottom = 12.dp),
+            ) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.offset(x = (-12).dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Voltar",
+                    )
+                }
                 Text(
                     text = stringResource(R.string.incomplete_entries_title),
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier
                         .weight(1f)
-                        .padding(bottom = 12.dp),
+                        .offset(x = (-8).dp),
                 )
                 HelpTopBarAction()
             }
