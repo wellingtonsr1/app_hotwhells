@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +23,10 @@ import br.com.diecastcollector.ui.components.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -137,6 +142,7 @@ public fun ExemplarDetailScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         ExemplarDetailContent(
+            onDone = onDone,
             state = state,
             contentPadding = padding,
             onConditionChange = viewModel::onConditionChange,
@@ -187,6 +193,7 @@ public fun ExemplarDetailScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ExemplarDetailContent(
+    onDone: () -> Unit = {},
     state: ExemplarDetailUiState,
     contentPadding: PaddingValues,
     onConditionChange: (Condition) -> Unit,
@@ -275,13 +282,30 @@ internal fun ExemplarDetailContent(
                         .padding(top = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = state.internalCode,
-                        style = MaterialTheme.typography.headlineSmall,
+                    IconButton(
+                        onClick = onDone,
+                        modifier = Modifier.offset(x = (-12).dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Voltar",
+                        )
+                    }
+                    Column(
                         modifier = Modifier
                             .weight(1f)
                             .padding(bottom = 4.dp),
-                    )
+                    ) {
+                        Text(
+                            text = stringResource(R.string.negotiation_exemplar_unknown).uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = state.internalCode,
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
+                    }
                     HelpTopBarAction()
                 }
                 if (state.createdAt != null && state.updatedAt != null) {

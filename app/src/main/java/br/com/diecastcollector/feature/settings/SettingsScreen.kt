@@ -159,17 +159,15 @@ public fun SettingsScreen(
     var showReminder by remember { mutableStateOf(false) }
 
     Scaffold(modifier = modifier.fillMaxSize()) { padding ->
-        // T369: os 8 cartões param de esticar em E e a coluna rola dentro da altura
-        // disponível.
-        FormColumn(
-            modifier = Modifier.padding(padding),
-            scrollable = true,
-            // Mesmo topo do Painel e do Catálogo (12 dp): título no mesmo nível das
-            // outras abas.
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+            ) {
                 Icon(
                     imageVector = Icons.Filled.Settings,
                     contentDescription = null,
@@ -184,6 +182,14 @@ public fun SettingsScreen(
                 )
                 HelpTopBarAction()
             }
+            // T369: os 8 cartões param de esticar em E e a coluna rola dentro da altura
+            // disponível.
+            FormColumn(
+                modifier = Modifier.weight(1f),
+                scrollable = true,
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
         // Spec 006, FR-402: seção dentro de Ajustes, sem rota nova. Fica na mesma
         // FormColumn das demais opções, herdando o limite de 720 dp e a rolagem (Spec 005).
         // Spec 018, FR-011: Aparência fica isolada no topo, com o mesmo cabeçalho de grupo
@@ -345,6 +351,7 @@ public fun SettingsScreen(
                 icon = Icons.Filled.Info,
                 onClick = onAbout,
             )
+        }
         }
     }
     }

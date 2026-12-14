@@ -11,12 +11,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -67,6 +72,7 @@ public fun ExemplarListScreen(
     onOpenExemplar: (exemplarId: String) -> Unit,
     modifier: Modifier = Modifier,
     onOpenNegotiation: (exemplarId: String) -> Unit = {},
+    onBack: () -> Unit = {},
     onEditModel: (modelId: String) -> Unit = {},
     onOpenModel: (modelId: String) -> Unit = {},
     editedMessage: String? = null,
@@ -105,6 +111,7 @@ public fun ExemplarListScreen(
     }
 
     ExemplarListContent(
+        onBack = onBack,
         state = state,
         onAddExemplar = { onAddExemplar(state.variantId) },
         onOpenExemplar = onOpenExemplar,
@@ -124,6 +131,7 @@ public fun ExemplarListScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExemplarListContent(
+    onBack: () -> Unit = {},
     state: ExemplarListUiState,
     onAddExemplar: () -> Unit,
     onOpenExemplar: (String) -> Unit,
@@ -163,6 +171,15 @@ internal fun ExemplarListContent(
                     .padding(top = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.offset(x = (-12).dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Voltar",
+                    )
+                }
                 Text(
                     text = stringResource(R.string.exemplars_title),
                     style = MaterialTheme.typography.headlineSmall,

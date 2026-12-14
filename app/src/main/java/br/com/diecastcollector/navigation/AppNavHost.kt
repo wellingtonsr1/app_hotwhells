@@ -769,6 +769,7 @@ public fun AppNavHost(
                     }
                     val message by messages.collectAsState()
                     ExemplarListScreen(
+                        onBack = { navController.popBackStack() },
                         onAddExemplar = { variantId ->
                             navController.navigate(Destination.AddExemplar.routeFor(variantId))
                         },

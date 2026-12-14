@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -17,7 +18,11 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -152,6 +157,7 @@ internal fun ModelDetailContent(
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     ModelHeader(
                         state = state,
+                        onBack = onBack,
                         onEditModel = { onEditModel(state.modelId) },
                         onOpenRarityFilter = onOpenRarityFilter,
                     )
@@ -183,6 +189,7 @@ internal fun ModelDetailContent(
 @Composable
 private fun ModelHeader(
     state: ModelDetailUiState,
+    onBack: () -> Unit,
     onEditModel: () -> Unit,
     onOpenRarityFilter: () -> Unit,
 ) {
@@ -198,13 +205,30 @@ private fun ModelHeader(
                 .padding(top = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = state.modelName,
-                style = MaterialTheme.typography.headlineSmall,
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.offset(x = (-12).dp),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Voltar",
+                )
+            }
+            Column(
                 modifier = Modifier
                     .weight(1f)
                     .padding(bottom = 4.dp),
-            )
+            ) {
+                Text(
+                    text = stringResource(R.string.create_entry_model).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = state.modelName,
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+            }
             // O topo fica só com o título e a ajuda: «Editar modelo» desce para o corpo
             // como ação secundária, sem competir com o título (padrão de ação da tela).
             HelpTopBarAction()

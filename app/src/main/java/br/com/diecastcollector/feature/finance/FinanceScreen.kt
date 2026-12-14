@@ -107,13 +107,14 @@ internal fun FinanceContent(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             // Mesmo topo do Painel e do Catálogo (12 dp): título no mesmo nível das
-            // outras abas.
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            // outras abas, fixo acima da área rolável.
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(bottom = 12.dp),
+        ) {
             // Mesmo padrão de título da tela Ajustes: ícone da aba antes do texto.
             Icon(
                 imageVector = Icons.Filled.AttachMoney,
@@ -129,6 +130,14 @@ internal fun FinanceContent(
             )
             HelpTopBarAction()
         }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             MetricCard(
@@ -270,6 +279,7 @@ internal fun FinanceContent(
                     cents = month.cents,
                 )
             }
+        }
         }
     }
 }
