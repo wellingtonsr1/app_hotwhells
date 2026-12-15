@@ -89,12 +89,12 @@ public class LocationsTest {
         }
 
         compose.onNodeWithText("Sublocal").assertIsDisplayed()
-        compose.onNodeWithText("Renomear").assertIsDisplayed()
+        compose.onNodeWithText("Editar").assertIsDisplayed()
         compose.onNodeWithText("Etiquetar").assertIsDisplayed()
 
         abrirMenuDoPrimeiroCartao()
         compose.onNodeWithText("Excluir").assertIsDisplayed()
-        compose.onAllNodesWithText("Renomear").assertCountEquals(1)
+        compose.onAllNodesWithText("Editar").assertCountEquals(1)
     }
 
     @Test
@@ -322,7 +322,7 @@ public class LocationsTest {
             }
         }
 
-        compose.onNodeWithText("Renomear").performClick()
+        compose.onNodeWithText("Editar").performClick()
         compose.onNodeWithText("Editar localização").assertIsDisplayed()
         // O campo Tipo mostra o tipo atual e abre a lista com seta.
         compose.onAllNodesWithText("Prateleira").onLast().performClick()

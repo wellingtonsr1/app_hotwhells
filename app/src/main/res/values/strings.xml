@@ -466,7 +466,7 @@
     <string name="locations_back">Voltar</string>
     <string name="locations_add">+ Local</string>
     <string name="locations_add_child">Sublocal</string>
-    <string name="locations_rename">Renomear</string>
+    <string name="locations_rename">Editar</string>
     <string name="locations_delete">Excluir</string>
     <string name="locations_loading">Carregando localizações…</string>
     <string name="locations_empty_title">Nenhuma localização ainda</string>
