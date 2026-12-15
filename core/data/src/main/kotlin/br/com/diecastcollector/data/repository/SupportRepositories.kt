@@ -312,21 +312,44 @@ public class LocationRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun rename(id: String, name: String): DomainResult<Unit> {
-        if (name.isBlank()) {
+    override suspend fun rename(id: String, name: String): DomainResult<Unit> = writeEdit(id, name, null)
+
+    override suspend fun update(
+        id: String,
+        name: String,
+        type: LocationType,
+    ): DomainResult<Unit> = writeEdit(id, name, type)
+
+    /**
+     * Uma escrita para nome e tipo, com um registo de auditoria por campo que mudou.
+     * `type == null` é o caminho de [rename], que preserva o tipo atual.
+     */
+    private suspend fun writeEdit(
+        id: String,
+        name: String,
+        type: LocationType?,
+    ): DomainResult<Unit> {
+        val trimmed = name.trim()
+        if (trimmed.isBlank()) {
             return Result.failure(DomainError.Validation("Nome da localização é obrigatório."))
         }
         val current = database.locationDao().findById(id)
             ?: return Result.failure(DomainError.NotFound)
         val now = Instant.now(clock).toEpochMilli()
+        val newType = type ?: LocationType.valueOf(current.type)
         return try {
             database.locationDao().update(
-                current.copy(name = name.trim(), updatedAt = now),
+                current.copy(name = trimmed, type = newType.name, updatedAt = now),
             )
-            auditLogWriter.record("location", id, "name", current.name, name.trim(), "app")
+            if (trimmed != current.name) {
+                auditLogWriter.record("location", id, "name", current.name, trimmed, "app")
+            }
+            if (newType.name != current.type) {
+                auditLogWriter.record("location", id, "type", current.type, newType.name, "app")
+            }
             Result.success(Unit)
         } catch (error: Throwable) {
-            Result.failure(DomainError.Storage(error.message ?: "Falha ao renomear localização."))
+            Result.failure(DomainError.Storage(error.message ?: "Falha ao editar localização."))
         }
     }
 

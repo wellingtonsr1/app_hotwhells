@@ -206,6 +206,30 @@ public class LocationRepositoryTest {
         assertThat(repository.observeTree().first()).isEmpty()
     }
 
+    @Test
+    public fun `editar localizacao troca nome e tipo sem perder exemplares`(): Unit = runBlocking {
+        seed()
+
+        val result = repository.update("shelf", "Caixa 3", LocationType.CRATE)
+
+        assertThat(result.isSuccess).isTrue()
+        val shelf = repository.findById("shelf")!!
+        assertThat(shelf.name).isEqualTo("Caixa 3")
+        assertThat(shelf.type).isEqualTo(LocationType.CRATE)
+        assertThat(repository.findById("shelf")?.archivedAt).isNull()
+        assertThat(repository.observeContents("shelf").first()).hasSize(1)
+    }
+
+    @Test
+    public fun `editar localizacao recusa nome vazio`(): Unit = runBlocking {
+        seed()
+
+        val result = repository.update("shelf", "   ", LocationType.CRATE)
+
+        assertThat(result.isFailure).isTrue()
+        assertThat(repository.findById("shelf")?.type).isEqualTo(LocationType.SHELF)
+    }
+
     /** Estante A > Prateleira 3, com um exemplar na prateleira. */
     private suspend fun seed() {
         val t = 0L

@@ -88,7 +88,7 @@ public fun LocationsScreen(
         onOpenContents = onOpenContents,
         onLabel = onLabel,
         onAdd = viewModel::onAdd,
-        onRename = viewModel::onRename,
+        onEdit = viewModel::onEdit,
         onArchive = viewModel::onArchive,
         onMessageShown = viewModel::onMessageShown,
         modifier = modifier,
@@ -102,7 +102,7 @@ internal fun LocationsContent(
     onOpenContents: (String) -> Unit,
     onLabel: (String) -> Unit = {},
     onAdd: (LocationType, String, String?) -> Unit,
-    onRename: (String, String) -> Unit,
+    onEdit: (String, String, LocationType) -> Unit,
     onArchive: (String, LocationArchivePolicy) -> Unit,
     onMessageShown: () -> Unit,
     modifier: Modifier = Modifier,
@@ -253,10 +253,11 @@ internal fun LocationsContent(
     }
 
     renameTarget?.let { target ->
-        RenameLocationDialog(
+        EditLocationDialog(
             initialName = target.name,
-            onConfirm = { name ->
-                onRename(target.id, name)
+            initialType = target.type,
+            onConfirm = { name, type ->
+                onEdit(target.id, name, type)
                 renameTarget = null
             },
             onDismiss = { renameTarget = null },
@@ -519,39 +520,15 @@ private fun AddLocationDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                // Campo de lista suspensa com seta: o texto solto não indicava que o tipo
-                // se podia mudar.
-                ExposedDropdownMenuBox(
+                LocationTypeField(
+                    type = type,
                     expanded = expanded,
                     onExpandedChange = { expanded = it },
-                ) {
-                    OutlinedTextField(
-                        value = stringResource(type.labelRes()),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(R.string.locations_type)) },
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .menuAnchor(MenuAnchorType.PrimaryNotEditable),
-                    )
-                    ExposedDropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = { expanded = false },
-                    ) {
-                        LocationType.entries.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(option.labelRes())) },
-                                onClick = {
-                                    type = option
-                                    expanded = false
-                                },
-                            )
-                        }
-                    }
-                }
+                    onSelect = {
+                        type = it
+                        expanded = false
+                    },
+                )
                 Text(
                     text = stringResource(R.string.locations_parent) + ": " +
                         (parentName ?: stringResource(R.string.locations_no_parent)),
@@ -576,28 +553,82 @@ private fun AddLocationDialog(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RenameLocationDialog(
+private fun LocationTypeField(
+    type: LocationType,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onSelect: (LocationType) -> Unit,
+) {
+    // Campo de lista suspensa com seta: o texto solto não indicava que o tipo se podia mudar.
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
+    ) {
+        OutlinedTextField(
+            value = stringResource(type.labelRes()),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(stringResource(R.string.locations_type)) },
+            trailingIcon = {
+                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { onExpandedChange(false) },
+        ) {
+            LocationType.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(option.labelRes())) },
+                    onClick = { onSelect(option) },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditLocationDialog(
     initialName: String,
-    onConfirm: (String) -> Unit,
+    initialType: LocationType,
+    onConfirm: (String, LocationType) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var name by remember { mutableStateOf(initialName) }
+    var type by remember { mutableStateOf(initialType) }
+    var expanded by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.locations_rename_title)) },
+        title = { Text(stringResource(R.string.locations_edit_title)) },
         text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(R.string.locations_name)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.locations_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                LocationTypeField(
+                    type = type,
+                    expanded = expanded,
+                    onExpandedChange = { expanded = it },
+                    onSelect = {
+                        type = it
+                        expanded = false
+                    },
+                )
+            }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) {
+            TextButton(onClick = { onConfirm(name, type) }, enabled = name.isNotBlank()) {
                 Text(stringResource(R.string.locations_save))
             }
         },

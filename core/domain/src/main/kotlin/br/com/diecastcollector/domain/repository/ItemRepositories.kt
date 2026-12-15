@@ -183,6 +183,16 @@ public interface LocationRepository {
     public suspend fun rename(id: String, name: String): DomainResult<Unit>
 
     /**
+     * Edita nome e tipo de uma localização existente. Corrige um local gravado com o tipo
+     * errado sem apagar nem recriar, para manter exemplares e histórico no mesmo lugar.
+     */
+    public suspend fun update(
+        id: String,
+        name: String,
+        type: LocationType,
+    ): DomainResult<Unit> = rename(id, name)
+
+    /**
      * Arquiva a localização devolvendo quantos exemplares foram tratados (FR-093).
      * Falha com `Blocked` quando há sublocalização ativa ou exemplares sem política.
      */

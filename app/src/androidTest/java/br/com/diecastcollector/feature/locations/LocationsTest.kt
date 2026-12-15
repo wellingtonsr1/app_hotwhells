@@ -58,7 +58,7 @@ public class LocationsTest {
                     onBack = {},
                     onOpenContents = {},
                     onAdd = { _, _, _ -> },
-                    onRename = { _, _ -> },
+                    onEdit = { _, _, _ -> },
                     onArchive = { _, _ -> },
                     onMessageShown = {},
                 )
@@ -81,7 +81,7 @@ public class LocationsTest {
                     onBack = {},
                     onOpenContents = {},
                     onAdd = { _, _, _ -> },
-                    onRename = { _, _ -> },
+                    onEdit = { _, _, _ -> },
                     onArchive = { _, _ -> },
                     onMessageShown = {},
                 )
@@ -111,7 +111,7 @@ public class LocationsTest {
                     onBack = {},
                     onOpenContents = {},
                     onAdd = { _, _, _ -> },
-                    onRename = { _, _ -> },
+                    onEdit = { _, _, _ -> },
                     onArchive = { _, _ -> },
                     onMessageShown = {},
                 )
@@ -141,7 +141,7 @@ public class LocationsTest {
                     onBack = {},
                     onOpenContents = {},
                     onAdd = { _, _, _ -> },
-                    onRename = { _, _ -> },
+                    onEdit = { _, _, _ -> },
                     onArchive = { _, chosen -> policy = chosen },
                     onMessageShown = {},
                 )
@@ -184,7 +184,7 @@ public class LocationsTest {
                         onBack = {},
                         onOpenContents = {},
                         onAdd = { _, _, _ -> },
-                        onRename = { _, _ -> },
+                        onEdit = { _, _, _ -> },
                         onArchive = { _, _ -> },
                         onMessageShown = {},
                     )
@@ -284,7 +284,7 @@ public class LocationsTest {
                         onBack = {},
                         onOpenContents = {},
                         onAdd = { _, _, _ -> },
-                        onRename = { _, _ -> },
+                        onEdit = { _, _, _ -> },
                         onArchive = { _, _ -> },
                         onMessageShown = {},
                     )
@@ -297,6 +297,42 @@ public class LocationsTest {
             compose.waitForIdle()
             assertEquals("Colunas de localizações em $target", colunas, colunasDe(nomes))
         }
+    }
+
+    /**
+     * Editar o local permite corrigir o tipo: «Caixa Preta - 01» gravada como Prateleira
+     * passa a Caixa no mesmo registo, sem perder exemplares.
+     */
+    @Test
+    public fun renomearPermiteTrocarOTipoDoLocal() {
+        var editado: Triple<String, String, LocationType>? = null
+        compose.setContent {
+            DiecastTheme {
+                LocationsContent(
+                    state = state(
+                        rows = listOf(row("box1", "Caixa Preta - 01", LocationType.SHELF, depth = 0)),
+                    ),
+                    onBack = {},
+                    onOpenContents = {},
+                    onAdd = { _, _, _ -> },
+                    onEdit = { id, name, type -> editado = Triple(id, name, type) },
+                    onArchive = { _, _ -> },
+                    onMessageShown = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("Renomear").performClick()
+        compose.onNodeWithText("Editar localização").assertIsDisplayed()
+        // O campo Tipo mostra o tipo atual e abre a lista com seta.
+        compose.onAllNodesWithText("Prateleira").onLast().performClick()
+        compose.onNodeWithText("Caixa").performClick()
+        compose.onNodeWithText("Salvar").performClick()
+
+        assertEquals(
+            Triple("box1", "Caixa Preta - 01", LocationType.CRATE),
+            editado,
+        )
     }
 
     /** Abre o menu de três pontos do primeiro cartão, onde ficam as ações menos frequentes. */

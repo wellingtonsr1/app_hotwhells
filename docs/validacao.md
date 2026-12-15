@@ -4975,3 +4975,22 @@ cabeçalho de «Exemplares». Depois do cabeçalho partilhado no detalhe,
 **Captura:** `docs/validacao-023-exemplares-cabecalho.png` (emulador `hw_test`, densidade 480
 = 360 dp, tema escuro, rota real Catálogo → «Ver exemplares»): seta e título nos recuos do
 `SubscreenTopBar`, «Etiquetar» antes do ícone de ajuda, cartões e FAB iguais.
+
+## Edição do tipo de localização (2026-12-15)
+
+**Revisão UX:** locais já criados só podiam ser renomeados; «Caixa Preta - 01» gravada como
+Prateleira não podia passar a Caixa sem apagar o local.
+
+**Alteração:** `LocationRepository.update(id, name, type)` (omissão delega em `rename`);
+`LocationRepositoryImpl.writeEdit` valida o nome, grava nome e tipo e audita cada campo
+alterado. `LocationsScreen` usa `LocationTypeField` (`ExposedDropdownMenuBox` com seta, igual
+ao de «Nova localização») no diálogo «Editar localização», aberto pela ação «Renomear» do
+cartão. `LocationsViewModel.onEdit` chama `update`.
+
+**Evidência:** `LocationRepositoryTest` (2 testes novos) e `LocationsViewModelTest` (1 teste
+novo) verdes; `LocationsTest` 8/8 verde no `hw_test`, incluindo
+`renomearPermiteTrocarOTipoDoLocal`.
+
+**Captura:** `docs/validacao-023-editar-localizacao.png` (emulador `hw_test`,
+densidade 480 = 360 dp, tema escuro, rota real Ajustes → Localizações → «Renomear» em
+«Estante A»): diálogo «Editar localização» com «Nome» e «Tipo» (Prateleira) e seta do menu.

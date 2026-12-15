@@ -481,7 +481,7 @@
     <string name="locations_subtree_count">(%1$d na subárvore)</string>
     <string name="locations_add_title">Nova localização</string>
     <string name="locations_add_child_title">Nova sublocalização</string>
-    <string name="locations_rename_title">Renomear localização</string>
+    <string name="locations_edit_title">Editar localização</string>
     <string name="locations_name">Nome</string>
     <string name="locations_type">Tipo</string>
     <string name="locations_parent">Dentro de</string>

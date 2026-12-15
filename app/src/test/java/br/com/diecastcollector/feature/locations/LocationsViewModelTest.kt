@@ -101,11 +101,28 @@ public class LocationsViewModelTest {
         collector.cancel()
     }
 
+    @Test
+    public fun `editar localizacao envia nome e tipo ao repositorio`(): Unit = runTest {
+        val repository = FakeLocationRepository(handled = 0, advertisedOnScreen = 1)
+        val viewModel = LocationsViewModel(repository)
+        val collector = launch(dispatcher) { viewModel.state.collect {} }
+        advanceUntilIdle()
+
+        viewModel.onEdit("box", "Caixa Preta - 01", LocationType.CRATE)
+        advanceUntilIdle()
+
+        assertThat(repository.updated)
+            .isEqualTo(Triple("box", "Caixa Preta - 01", LocationType.CRATE))
+        collector.cancel()
+    }
+
     private class FakeLocationRepository(
         private val handled: Int,
         advertisedOnScreen: Int,
         private val failure: String? = null,
     ) : LocationRepository {
+
+        var updated: Triple<String, String, LocationType>? = null
 
         private val tree = listOf(
             LocationNode(
@@ -138,6 +155,15 @@ public class LocationsViewModelTest {
 
         override suspend fun rename(id: String, name: String): DomainResult<Unit> =
             Result.success(Unit)
+
+        override suspend fun update(
+            id: String,
+            name: String,
+            type: LocationType,
+        ): DomainResult<Unit> {
+            updated = Triple(id, name, type)
+            return Result.success(Unit)
+        }
 
         override suspend fun archive(
             id: String,

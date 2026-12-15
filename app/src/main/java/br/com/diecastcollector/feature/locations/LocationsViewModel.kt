@@ -103,8 +103,8 @@ public class LocationsViewModel @Inject constructor(
         run { locations.add(type, name, parentId) }
     }
 
-    public fun onRename(id: String, name: String) {
-        run { locations.rename(id, name) }
+    public fun onEdit(id: String, name: String, type: LocationType) {
+        run { locations.update(id, name, type) }
     }
 
     /**
