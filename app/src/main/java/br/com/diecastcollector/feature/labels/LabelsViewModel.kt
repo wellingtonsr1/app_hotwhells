@@ -14,6 +14,7 @@ import br.com.diecastcollector.domain.label.LabelLayoutEngine
 import br.com.diecastcollector.domain.label.LabelLayoutOutcome
 import br.com.diecastcollector.domain.label.LabelPage
 import br.com.diecastcollector.domain.label.LabelSheetConfig
+import br.com.diecastcollector.domain.label.LabelTemplates
 import br.com.diecastcollector.domain.label.LabelType
 import br.com.diecastcollector.domain.label.QrEncoder
 import br.com.diecastcollector.domain.model.Exemplar
@@ -63,8 +64,6 @@ public class LabelsViewModel @Inject constructor(
     private val presetParts: List<String> = savedStateHandle.get<String>(ARG_PRESET).orEmpty()
         .split(',')
         .filter { it.isNotBlank() }
-    private val presetIds: List<String> = presetParts
-        .mapNotNull { it.substringAfter(':', "").takeIf(String::isNotBlank) }
 
     /** A pré-seleção do ponto de entrada entra uma vez, quando a lista de registros chega. */
     private var presetApplied: Boolean = false
@@ -83,7 +82,6 @@ public class LabelsViewModel @Inject constructor(
             } else {
                 savedStateHandle.get<Map<String, Int>>(ARG_COPIES).orEmpty()
             },
-            presetIds = presetIds,
             config = session.config.value,
             loading = true,
         ),
@@ -107,9 +105,9 @@ public class LabelsViewModel @Inject constructor(
                 variantRepository.observeSummaries(),
                 locationRepository.observeTree(),
             ) { exemplares, variantes, arvore ->
-                Pair(buildAvailable(exemplares, variantes, arvore), exemplares)
-            }.collect { (disponiveis, exemplares) ->
-                aplicarPreset(disponiveis, exemplares)
+                Triple(buildAvailable(exemplares, variantes, arvore), exemplares, arvore)
+            }.collect { (disponiveis, exemplares, arvore) ->
+                aplicarPreset(disponiveis, exemplares, arvore)
             }
         }
         viewModelScope.launch {
@@ -130,6 +128,22 @@ public class LabelsViewModel @Inject constructor(
     }
 
     /** Soma ou tira uma cópia, entre 1 e 50 por item (FR-4016). */
+    /** Marca todos os registros disponíveis (FR-4014). */
+    public fun onSelectAll() {
+        _state.update { atual ->
+            atual.copy(selectedIds = atual.available.map { it.entityId })
+        }
+        persistSelection()
+    }
+
+    /** Desmarca todos os registros, mantendo a configuração da sessão. */
+    public fun onClearAll() {
+        _state.update { atual ->
+            atual.copy(selectedIds = emptyList(), presetIds = emptyList())
+        }
+        persistSelection()
+    }
+
     public fun onCopiesChange(entityId: String, delta: Int) {
         _state.update { atual ->
             val novo = (atual.copiesOf(entityId) + delta).coerceIn(1, MAX_COPIES)
@@ -196,28 +210,94 @@ public class LabelsViewModel @Inject constructor(
      * Uma variante expande nos exemplares dela; ids que não existem na lista ficam de fora,
      * para a contagem e a prévia nunca mostrarem um registro que o usuário não pode ver.
      */
-    private fun aplicarPreset(disponiveis: List<LabelItem>, exemplares: List<Exemplar>) {
-        val ids = presetParts.flatMap { parte ->
+    private fun aplicarPreset(
+        disponiveis: List<LabelItem>,
+        exemplares: List<Exemplar>,
+        arvore: List<LocationNode>,
+    ) {
+        fun expandir(parte: String): List<String> {
             val id = parte.substringAfter(':', "")
-            when {
+            return when {
                 id.isBlank() -> emptyList()
                 LabelPreset.typeOf(parte) == LabelPreset.Type.VARIANT ->
                     exemplares.filter { it.variantId == id }.map { it.id }
+                LabelPreset.typeOf(parte) == LabelPreset.Type.LOCATION_ITEMS -> {
+                    val locais = subtreeIds(arvore, id)
+                    exemplares.filter { it.locationId in locais }.map { it.id }
+                }
                 else -> listOf(id)
             }
-        }.distinct()
-        val validos = ids.filter { id -> disponiveis.any { item -> item.entityId == id } }
+        }
+
+        val brutos = presetParts.flatMap(::expandir)
+        // Pontos de entrada de escopo (itens da localização e resultados do Catálogo) mostram
+        // só o que está nesse escopo; os demais pontos de entrada mantêm a lista completa.
+        val temEscopo = presetParts.any {
+            val tipo = LabelPreset.typeOf(it)
+            tipo == LabelPreset.Type.VARIANT || tipo == LabelPreset.Type.LOCATION_ITEMS
+        }
+        val escopo = if (temEscopo) presetParts.flatMap(::expandir).toSet() else null
+        val disponiveisExibidos = if (escopo == null) {
+            disponiveis
+        } else {
+            disponiveis.filter { it.entityId in escopo }
+        }
+        // Repetição só existe quando o mesmo registro chega por mais de uma entrada
+        // (ex.: exemplar e variante); uma única entrada não é duplicidade (RN-07).
+        val repetidos = brutos.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.toList()
+        val ids = brutos.distinct()
+        val validos = ids.filter { id -> disponiveisExibidos.any { item -> item.entityId == id } }
         val aplicar = !presetApplied
         presetApplied = true
         _state.update { atual ->
             atual.copy(
-                available = disponiveis,
+                available = disponiveisExibidos,
                 selectedIds = if (aplicar) (atual.selectedIds + validos).distinct() else atual.selectedIds,
-                presetIds = ids.ifEmpty { atual.presetIds },
+                presetIds = repetidos,
                 loading = false,
             )
         }
         if (aplicar && validos.isNotEmpty()) persistSelection()
+        if (aplicar) {
+            val parteLocal = presetParts.firstOrNull {
+                LabelPreset.typeOf(it) == LabelPreset.Type.LOCATION
+            }
+            val localId = parteLocal?.substringAfter(':', "")
+            val item = disponiveis.firstOrNull {
+                it.type == LabelType.LOCATION && it.entityId == localId
+            }
+            if (item != null) {
+                val modelo = LabelTemplates.forLocationType(item.locationTypeName)
+                val atual = session.config.value
+                session.updateConfig(
+                    LabelTemplates.configFor(modelo, copies = atual.copies, orientation = atual.orientation)
+                        .copy(
+                            marginMm = atual.marginMm,
+                            gapXMm = atual.gapXMm,
+                            gapYMm = atual.gapYMm,
+                            adhesive = atual.adhesive,
+                        ),
+                )
+            }
+        }
+    }
+
+    /** Ids da localização e de toda a sua subárvore; vazio se o id não existir. */
+    private fun subtreeIds(arvore: List<LocationNode>, locationId: String): Set<String> {
+        val encontrados = mutableSetOf<String>()
+        fun visitar(no: LocationNode) {
+            if (no.location.id == locationId) {
+                fun todos(atual: LocationNode) {
+                    encontrados += atual.location.id
+                    atual.children.forEach(::todos)
+                }
+                todos(no)
+            } else {
+                no.children.forEach(::visitar)
+            }
+        }
+        arvore.forEach(::visitar)
+        return encontrados
     }
 
     /**

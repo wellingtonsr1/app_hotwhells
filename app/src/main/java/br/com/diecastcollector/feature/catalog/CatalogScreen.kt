@@ -98,6 +98,8 @@ public fun CatalogScreen(
     modifier: Modifier = Modifier,
     // Ponto de entrada da geração de etiquetas: o que está na tela entra selecionado.
     onLabel: (preset: String) -> Unit = {},
+    // Atalho para ler a etiqueta de qualquer registro (FR-4038).
+    onOpenLabelScan: () -> Unit = {},
     viewModel: CatalogViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -114,6 +116,7 @@ public fun CatalogScreen(
         onOpenCollections = onOpenCollections,
         onOpenDuplicates = onOpenDuplicates,
         onOpenBarcode = onOpenBarcode,
+        onOpenLabelScan = onOpenLabelScan,
         onCloseSearch = viewModel::onCloseSearch,
         onClearSearch = viewModel::onClearSearch,
         onQueryChange = viewModel::onQueryChange,
@@ -138,6 +141,7 @@ internal fun CatalogContent(
     onOpenCollections: () -> Unit = {},
     onOpenDuplicates: () -> Unit = {},
     onOpenBarcode: () -> Unit = {},
+    onOpenLabelScan: () -> Unit = {},
     onCloseSearch: () -> Unit = {},
     onClearSearch: () -> Unit = {},
     onQueryChange: (String) -> Unit = {},
@@ -259,6 +263,7 @@ internal fun CatalogContent(
                         onOpenCollections = onOpenCollections,
                         onOpenDuplicates = onOpenDuplicates,
                         onOpenBarcode = onOpenBarcode,
+                        onOpenLabelScan = onOpenLabelScan,
                     )
                 }
             } else {
@@ -275,6 +280,7 @@ internal fun CatalogContent(
                         onOpenCollections = onOpenCollections,
                         onOpenDuplicates = onOpenDuplicates,
                         onOpenBarcode = onOpenBarcode,
+                        onOpenLabelScan = onOpenLabelScan,
                     )
                 }
             }
@@ -433,6 +439,7 @@ private fun CatalogShortcuts(
     onOpenCollections: () -> Unit,
     onOpenDuplicates: () -> Unit,
     onOpenBarcode: () -> Unit,
+    onOpenLabelScan: () -> Unit = {},
 ) {
     if (hasIncomplete) {
         ShortcutButton(
@@ -451,6 +458,10 @@ private fun CatalogShortcuts(
     ShortcutButton(
         text = stringResource(R.string.recognition_barcode_title),
         onClick = onOpenBarcode,
+    )
+    ShortcutButton(
+        text = stringResource(R.string.label_scan_title),
+        onClick = onOpenLabelScan,
     )
 }
 

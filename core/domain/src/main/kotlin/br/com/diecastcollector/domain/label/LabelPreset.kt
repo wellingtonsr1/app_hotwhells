@@ -14,6 +14,8 @@ public object LabelPreset {
         EXEMPLAR("EX"),
         LOCATION("LC"),
         VARIANT("VR"),
+        /** Todos os exemplares de uma localização e da sua subárvore (FR-4013). */
+        LOCATION_ITEMS("LI"),
     }
 
     private const val SEPARATOR: String = ","
@@ -22,6 +24,8 @@ public object LabelPreset {
     public fun forExemplar(id: String): String = "${Type.EXEMPLAR.tag}$TAG_SEPARATOR$id"
 
     public fun forLocation(id: String): String = "${Type.LOCATION.tag}$TAG_SEPARATOR$id"
+
+    public fun forLocationItems(id: String): String = "${Type.LOCATION_ITEMS.tag}$TAG_SEPARATOR$id"
 
     /** Variante: todos os exemplares dela entram na seleção. */
     public fun forVariant(id: String): String = "${Type.VARIANT.tag}$TAG_SEPARATOR$id"

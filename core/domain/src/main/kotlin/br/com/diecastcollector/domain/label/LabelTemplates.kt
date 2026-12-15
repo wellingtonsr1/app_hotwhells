@@ -80,6 +80,17 @@ public object LabelTemplates {
 
     public fun byId(id: String): LabelTemplate? = all.firstOrNull { it.id == id }
 
+    /**
+     * Modelo inicial de uma etiqueta de localização pelo tipo da localização (T056):
+     * caixa, gaveta e compartimento usam Caixa; estante, prateleira, rack e armário usam
+     * Estante; os demais usam Caixa.
+     */
+    public fun forLocationType(typeName: String?): LabelTemplate = when (typeName?.uppercase()) {
+        "SHELF", "RACK", "CABINET" -> ESTANTE
+        "CRATE", "DRAWER", "COMPARTMENT" -> CAIXA
+        else -> CAIXA
+    }
+
     /** Configuração inicial de um modelo: margem de 5 mm, sem espaçamento, QR e código visíveis. */
     public fun configFor(
         template: LabelTemplate = DEFAULT,

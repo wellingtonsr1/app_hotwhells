@@ -1149,9 +1149,27 @@
     <string name="labels_action_location">Etiquetar esta localização</string>
     <string name="labels_action_location_tree">Etiquetar itens</string>
     <string name="labels_action_results">Etiquetar resultados</string>
+    <string name="labels_config_template">Modelo</string>
+    <string name="labels_config_width">Largura (mm)</string>
+    <string name="labels_config_height">Altura (mm)</string>
+    <string name="labels_config_margin">Margem (mm)</string>
+    <string name="labels_config_show_qr">QR</string>
+    <string name="labels_config_show_code">Código</string>
+    <string name="labels_config_summary">%1$s · %2$s × %3$s mm · margem %4$s mm</string>
+    <string name="labels_config_edit">Alterar</string>
+    <string name="labels_config_done">Concluir</string>
+    <string name="labels_select_all">Selecionar todos</string>
+    <string name="labels_clear_all">Desmarcar todos</string>
+    <plurals name="labels_selection_count">
+        <item quantity="one">%1$d de %2$d item</item>
+        <item quantity="other">%1$d de %2$d itens</item>
+    </plurals>
     <string name="label_scan_title">Ler etiqueta</string>
     <string name="label_scan_field">Código ou conteúdo do QR</string>
     <string name="label_scan_action">Ler</string>
+    <string name="label_scan_camera">Ler com a câmera</string>
+    <string name="label_scan_reading">Lendo imagem…</string>
+    <string name="label_scan_read_failed">Não foi possível ler a imagem. Digite o código impresso.</string>
     <string name="label_scan_open_exemplar">Abrir exemplar</string>
     <string name="label_scan_open_location">Abrir localização</string>
     <string name="label_scan_unknown">Esta etiqueta não é do Diecast Collector.</string>

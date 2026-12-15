@@ -153,7 +153,7 @@ public enum class LabelLayoutError(public val message: String) {
     LABEL_WIDER_THAN_CONTENT("A etiqueta é mais larga que a área útil. Reduza a largura ou a margem."),
     LABEL_TALLER_THAN_CONTENT("A etiqueta é mais alta que a área útil. Reduza a altura ou a margem."),
     NO_SPACE_FOR_LABEL("As margens não deixam espaço para uma etiqueta."),
-    QR_TOO_SMALL("O QR precisa de pelo menos 20 mm de lado."),
+    QR_TOO_SMALL("O QR precisa de pelo menos 20 mm de lado e de caber na etiqueta."),
     NOTHING_VISIBLE("Escolha o QR, o código ou os dois."),
     TOO_MANY_LABELS("O limite é de 1.000 etiquetas por lote."),
 }

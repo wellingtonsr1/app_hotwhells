@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -51,9 +52,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
-import br.com.diecastcollector.ui.components.ActionEmphasis
-import br.com.diecastcollector.ui.components.AdaptableCardActions
 import br.com.diecastcollector.ui.components.CardAction
+import br.com.diecastcollector.ui.components.CompactActionRow
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.LocationArchivePolicy
@@ -222,7 +222,7 @@ internal fun LocationsContent(
                         LocationRow(
                             row = row,
                             onOpen = { onOpenContents(row.id) },
-                            onLabel = { onLabel(LabelPreset.forLocation(row.id)) },
+                            onLabel = { onLabel(LabelPreset.forLocationItems(row.id)) },
                             onAddChild = {
                                 addParentId = row.id
                                 addOpen = true
@@ -401,9 +401,10 @@ private fun LocationRow(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            var menuOpen by remember { mutableStateOf(false) }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -422,6 +423,30 @@ private fun LocationRow(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                // Ações menos frequentes ficam no canto superior direito do cartão.
+                Box {
+                    IconButton(
+                        onClick = { menuOpen = true },
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Icon(
+                            Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.common_more_actions),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = menuOpen,
+                        onDismissRequest = { menuOpen = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.locations_delete)) },
+                            onClick = {
+                                menuOpen = false
+                                onDelete()
+                            },
+                        )
+                    }
+                }
             }
             Text(
                 text = buildString {
@@ -434,9 +459,8 @@ private fun LocationRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            // Ações do local pelo componente de cartão: as duas de uso frequente ficam na
-            // linha e «Excluir» vai para o menu de três pontos (SPEC 022).
-            AdaptableCardActions(
+            // As ações frequentes ficam visíveis no cartão; «Excluir» fica no menu do topo.
+            CompactActionRow(
                 actions = listOf(
                     CardAction(
                         label = stringResource(R.string.locations_add_child),
@@ -447,15 +471,8 @@ private fun LocationRow(
                         onClick = onRename,
                     ),
                     CardAction(
-                        label = stringResource(R.string.labels_action_location_tree),
+                        label = stringResource(R.string.labels_action_exemplars),
                         onClick = onLabel,
-                    ),
-                ),
-                overflowActions = listOf(
-                    CardAction(
-                        label = stringResource(R.string.locations_delete),
-                        onClick = onDelete,
-                        emphasis = ActionEmphasis.DESTRUCTIVE,
                     ),
                 ),
                 modifier = Modifier.fillMaxWidth(),

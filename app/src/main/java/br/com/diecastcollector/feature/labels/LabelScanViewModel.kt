@@ -2,12 +2,15 @@ package br.com.diecastcollector.feature.labels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.diecastcollector.data.di.BarcodeRecognition
 import br.com.diecastcollector.domain.label.LabelCode
 import br.com.diecastcollector.domain.label.LabelLocationState
 import br.com.diecastcollector.domain.label.LabelLookup
 import br.com.diecastcollector.domain.label.LabelResolution
 import br.com.diecastcollector.domain.label.LabelResolver
 import br.com.diecastcollector.domain.repository.ExemplarRepository
+import br.com.diecastcollector.domain.recognition.RecognitionInput
+import br.com.diecastcollector.domain.recognition.RecognitionProvider
 import br.com.diecastcollector.domain.repository.LocationRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -23,6 +26,7 @@ public data class LabelScanUiState(
     val text: String = "",
     val resolution: LabelResolution? = null,
     val reading: Boolean = false,
+    val readFailed: Boolean = false,
 )
 
 /**
@@ -35,6 +39,7 @@ public data class LabelScanUiState(
 public class LabelScanViewModel @Inject constructor(
     exemplarRepository: ExemplarRepository,
     locationRepository: LocationRepository,
+    @BarcodeRecognition private val recognitionProvider: RecognitionProvider,
 ) : ViewModel() {
 
     private val exemplares = exemplarRepository
@@ -64,14 +69,29 @@ public class LabelScanViewModel @Inject constructor(
     public val state: StateFlow<LabelScanUiState> = _state.asStateFlow()
 
     public fun onTextChange(value: String) {
-        _state.update { it.copy(text = value, resolution = null) }
+        _state.update { it.copy(text = value, resolution = null, readFailed = false) }
+    }
+
+    /** Foto estática da etiqueta: o mesmo caminho de validação do QR e do texto (FR-4038). */
+    public fun onImageCaptured(bytes: ByteArray) {
+        _state.update { it.copy(reading = true, resolution = null, readFailed = false) }
+        viewModelScope.launch {
+            val raw = runCatching {
+                recognitionProvider.recognize(RecognitionInput.Image(bytes)).rawValue
+            }.getOrNull()
+            if (raw.isNullOrBlank()) {
+                _state.update { it.copy(reading = false, readFailed = true) }
+            } else {
+                onRead(raw)
+            }
+        }
     }
 
     /** Texto digitado ou conteúdo do QR: o mesmo caminho de validação. */
     public fun onRead(raw: String = _state.value.text) {
         val texto = raw.trim()
         if (texto.isEmpty()) return
-        _state.update { it.copy(text = texto, reading = true, resolution = null) }
+        _state.update { it.copy(text = texto, reading = true, resolution = null, readFailed = false) }
         viewModelScope.launch {
             val resultado = resolver.resolve(texto)
             _state.update { it.copy(reading = false, resolution = resultado) }

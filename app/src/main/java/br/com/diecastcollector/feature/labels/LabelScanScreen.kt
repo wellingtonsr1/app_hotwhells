@@ -1,5 +1,11 @@
 package br.com.diecastcollector.feature.labels
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,21 +19,31 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
 import br.com.diecastcollector.domain.label.LabelResolution
+import br.com.diecastcollector.feature.media.readImageBytes
+import java.io.File
 
 /**
  * Leitura de etiqueta (T037, FR-4038, FR-4041, FR-4043, FR-4044, NFR-4007).
@@ -45,6 +61,8 @@ public fun LabelScanContent(
     onOpenLocation: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onUseCamera: () -> Unit = {},
+    cameraDenied: Boolean = false,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -83,6 +101,35 @@ public fun LabelScanContent(
                 ) {
                     Text(stringResource(R.string.label_scan_action))
                 }
+                OutlinedButton(
+                    onClick = onUseCamera,
+                    enabled = !state.reading,
+                    modifier = Modifier.testTag("scan_camera"),
+                ) {
+                    Text(stringResource(R.string.label_scan_camera))
+                }
+            }
+            if (state.reading) {
+                Text(
+                    text = stringResource(R.string.label_scan_reading),
+                    modifier = Modifier.testTag("scan_reading"),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            if (state.readFailed) {
+                Text(
+                    text = stringResource(R.string.label_scan_read_failed),
+                    modifier = Modifier.testTag("scan_message"),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+            if (cameraDenied) {
+                Text(
+                    text = stringResource(R.string.recognition_camera_denied),
+                    modifier = Modifier.testTag("scan_camera_denied"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
 
             val resolucao = state.resolution
@@ -138,6 +185,41 @@ public fun LabelScanRoute(
     viewModel: LabelScanViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val contexto = LocalContext.current
+    var cameraDenied by remember { mutableStateOf(false) }
+    var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingUri by remember { mutableStateOf<Uri?>(null) }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+    ) { success ->
+        val uri = tempCameraUri
+        if (success && uri != null) pendingUri = uri
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            cameraDenied = false
+            val uri = createLabelTempImageUri(contexto)
+            tempCameraUri = uri
+            cameraLauncher.launch(uri)
+        } else {
+            cameraDenied = true
+        }
+    }
+
+    LaunchedEffect(pendingUri) {
+        val uri = pendingUri ?: return@LaunchedEffect
+        try {
+            viewModel.onImageCaptured(readImageBytes(contexto.contentResolver, uri))
+        } catch (_: Exception) {
+            viewModel.onImageCaptured(ByteArray(0))
+        } finally {
+            pendingUri = null
+        }
+    }
+
     LabelScanContent(
         state = state,
         onTextChange = viewModel::onTextChange,
@@ -145,5 +227,30 @@ public fun LabelScanRoute(
         onOpenExemplar = onOpenExemplar,
         onOpenLocation = onOpenLocation,
         onBack = onBack,
+        onUseCamera = {
+            val granted = ContextCompat.checkSelfPermission(
+                contexto,
+                Manifest.permission.CAMERA,
+            ) == PackageManager.PERMISSION_GRANTED
+            if (granted) {
+                val uri = createLabelTempImageUri(contexto)
+                tempCameraUri = uri
+                cameraLauncher.launch(uri)
+            } else {
+                permissionLauncher.launch(Manifest.permission.CAMERA)
+            }
+        },
+        cameraDenied = cameraDenied,
+    )
+}
+
+private fun createLabelTempImageUri(context: Context): Uri {
+    val tempFile = File.createTempFile("label_capture_", ".jpg", context.cacheDir).apply {
+        deleteOnExit()
+    }
+    return FileProvider.getUriForFile(
+        context,
+        "${context.packageName}.fileprovider",
+        tempFile,
     )
 }

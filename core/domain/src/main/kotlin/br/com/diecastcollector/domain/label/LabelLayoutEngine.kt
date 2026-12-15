@@ -44,7 +44,9 @@ public class LabelLayoutEngine(private val encoder: QrEncoder) {
         if (config.labelHeightMm > usableHeight) errors += LabelLayoutError.LABEL_TALLER_THAN_CONTENT
 
         val qrSide = qrSide(config, template)
-        if (config.showQr && qrSide < MIN_QR_MM) errors += LabelLayoutError.QR_TOO_SMALL
+        if (config.showQr && (qrSide < MIN_QR_MM || qrSide > config.labelWidthMm || qrSide > config.labelHeightMm)) {
+            errors += LabelLayoutError.QR_TOO_SMALL
+        }
         if (!config.showQr && !config.showCode) errors += LabelLayoutError.NOTHING_VISIBLE
 
         val expanded = items.flatMap { item -> List(item.copies.coerceAtLeast(0)) { item } }

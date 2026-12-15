@@ -3,6 +3,7 @@ package br.com.diecastcollector.feature.locations
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
@@ -69,6 +70,31 @@ public class LocationsTest {
         compose.onNodeWithText("Caixa 12").assertIsDisplayed()
         compose.onNodeWithText("2 exemplares").assertExists()
         compose.onNodeWithText("1 exemplar").assertExists()
+    }
+
+    @Test
+    public fun acoesFrequentesFicamVisiveisEMenuSoTemExcluir() {
+        compose.setContent {
+            DiecastTheme {
+                LocationsContent(
+                    state = state(rows = listOf(row("box", "Caixa 12", LocationType.CRATE, depth = 0))),
+                    onBack = {},
+                    onOpenContents = {},
+                    onAdd = { _, _, _ -> },
+                    onRename = { _, _ -> },
+                    onArchive = { _, _ -> },
+                    onMessageShown = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("Sublocal").assertIsDisplayed()
+        compose.onNodeWithText("Renomear").assertIsDisplayed()
+        compose.onNodeWithText("Etiquetar").assertIsDisplayed()
+
+        abrirMenuDoPrimeiroCartao()
+        compose.onNodeWithText("Excluir").assertIsDisplayed()
+        compose.onAllNodesWithText("Renomear").assertCountEquals(1)
     }
 
     @Test

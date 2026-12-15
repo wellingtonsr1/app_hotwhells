@@ -23,7 +23,7 @@ public object LabelPrint {
     public const val JOB_NAME: String = "Etiquetas Diecast Collector"
 
     public fun isAvailable(context: Context): Boolean =
-        context.getSystemService(PrintManager::class.java) != null
+        context.getSystemService(Context.PRINT_SERVICE) as? PrintManager != null
 
     /** Abre o diálogo de impressão. Devolve `false` quando não há impressão disponível. */
     public fun print(
@@ -32,7 +32,7 @@ public object LabelPrint {
         jobName: String = JOB_NAME,
     ): Boolean {
         if (pages.isEmpty()) return false
-        val manager = context.getSystemService(PrintManager::class.java) ?: return false
+        val manager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return false
 
         val pdf = PdfLabelWriter.write(pages)
         manager.print(

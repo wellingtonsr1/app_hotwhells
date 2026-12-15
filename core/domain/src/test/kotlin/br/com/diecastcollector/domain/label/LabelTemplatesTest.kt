@@ -144,4 +144,12 @@ public class LabelTemplatesTest {
         assertThat(paginas.dropLast(1).flatMap { it.labels }).hasSize(18)
         assertThat(paginas.last().labels).hasSize(2)
     }
+
+    @Test
+    public fun `modelo inicial da localizacao depende do tipo`() {
+        assertThat(LabelTemplates.forLocationType("CRATE")).isEqualTo(LabelTemplates.CAIXA)
+        assertThat(LabelTemplates.forLocationType("SHELF")).isEqualTo(LabelTemplates.ESTANTE)
+        assertThat(LabelTemplates.forLocationType("RACK")).isEqualTo(LabelTemplates.ESTANTE)
+        assertThat(LabelTemplates.forLocationType(null)).isEqualTo(LabelTemplates.CAIXA)
+    }
 }

@@ -92,11 +92,19 @@ public fun AdaptableCardActions(
             ).size.width
             larguraDasAcoes += maxOf(texto + paddingPx, minWidthPx)
         }
-        val espacosPx = with(density) {
-            (AppActionDefaults.Spacing * (actions.size - 1)).toPx()
+        val espacos = when {
+            overflowActions.isNotEmpty() && actions.isNotEmpty() -> actions.size + 1
+            actions.size > 1 -> actions.size - 1
+            else -> 0
+        }
+        val espacosPx = with(density) { (AppActionDefaults.Spacing * espacos).toPx() }
+        val overflowPx = if (overflowActions.isEmpty()) {
+            0f
+        } else {
+            with(density) { 48.dp.toPx() }
         }
         val maxWidthPx = with(density) { maxWidth.toPx() }
-        val fitsInRow = larguraDasAcoes + espacosPx <= maxWidthPx
+        val fitsInRow = larguraDasAcoes + espacosPx + overflowPx <= maxWidthPx
 
         if (fitsInRow) {
             Row(

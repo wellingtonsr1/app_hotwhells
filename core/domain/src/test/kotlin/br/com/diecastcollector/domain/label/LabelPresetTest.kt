@@ -57,6 +57,13 @@ public class LabelPresetTest {
     }
 
     @Test
+    public fun presetDeItensDALocalizacaoUsaLI() {
+        assertThat(LabelPreset.forLocationItems("loc-1")).isEqualTo("LI:loc-1")
+        assertThat(LabelPreset.typeOf("LI:loc-1")).isEqualTo(LabelPreset.Type.LOCATION_ITEMS)
+        assertThat(LabelPreset.idsOf("LI:loc-1")).containsExactly("loc-1")
+    }
+
+    @Test
     public fun presetVazioNaoProduzId() {
         assertThat(LabelPreset.encode(emptyList())).isEmpty()
         assertThat(LabelPreset.idsOf("")).isEmpty()

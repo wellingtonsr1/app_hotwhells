@@ -62,6 +62,30 @@ class CardActionsContractTest {
     }
 
     @Test
+    fun menuDeTresPontosFicaVisivelQuandoAsAcoesCabemMasOMenuNao() {
+        composeRule.setContent {
+            DiecastTheme(mode = ThemeMode.LIGHT) {
+                AdaptableCardActions(
+                    actions = listOf(
+                        CardAction("Sublocal", {}, ActionEmphasis.SECONDARY),
+                        CardAction("Renomear", {}, ActionEmphasis.SECONDARY),
+                        CardAction("Etiquetar itens", {}, ActionEmphasis.CONTEXTUAL),
+                    ),
+                    overflowActions = listOf(
+                        CardAction("Excluir", {}, ActionEmphasis.DESTRUCTIVE),
+                    ),
+                    modifier = Modifier.width(320.dp).testTag("acoes"),
+                )
+            }
+        }
+
+        // Sem espaço para as ações e o menu na mesma linha, tudo vai para o menu.
+        composeRule.onAllNodesWithText("Sublocal").assertCountEquals(0)
+        composeRule.onNodeWithContentDescription(maisAcoes).assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Excluir").assertIsDisplayed()
+    }
+
+    @Test
     fun menuDeTresPontosQuandoNaoCabe() {
         var tocadas = 0
 

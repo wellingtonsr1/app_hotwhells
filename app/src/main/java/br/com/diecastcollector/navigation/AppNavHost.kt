@@ -556,6 +556,7 @@ public fun AppNavHost(
                         onOpenCollections = { navController.navigate(Destination.Collections.route) },
                         onOpenDuplicates = { navController.navigate(Destination.Duplicates.route) },
                         onOpenBarcode = { navController.navigate(Destination.BarcodeScan.route) },
+                        onOpenLabelScan = { navController.navigate(Destination.LabelScan.route) },
                         // T046: etiquetar os resultados do filtro ativo (FR-4047).
                         onLabel = { preset -> navController.navigate(Destination.Labels.routeFor(preset)) },
                     )

@@ -62,6 +62,18 @@ public class LabelLayoutValidationTest {
     }
 
     @Test
+    public fun `etiqueta 25 por 15 com QR e recusada porque o QR nao cabe`() {
+        val config = LabelTemplates.configFor(LabelTemplates.MINIATURA).copy(
+            labelWidthMm = 25f,
+            labelHeightMm = 15f,
+        )
+
+        val recusa = recusa(engine.layout(config, LabelTemplates.MINIATURA, listOf(item)))
+
+        assertThat(recusa.errors).contains(LabelLayoutError.QR_TOO_SMALL)
+    }
+
+    @Test
     public fun `QR e codigo ocultos ao mesmo tempo sao recusados`() {
         val config = LabelTemplates.configFor(LabelTemplates.MINIATURA).copy(showQr = false, showCode = false)
 

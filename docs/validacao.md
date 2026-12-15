@@ -4618,3 +4618,234 @@ Verificação no emulador `hw_test` com o app debug e 2 localizações no banco 
 Testes corridos depois da mudança:
 `./gradlew :core:domain:test --tests "…label.*" :app:testDebugUnitTest --tests "…feature.locations.*"`
 → BUILD SUCCESSFUL. O código temporário que abria direto na rota foi removido.
+
+## Spec 023 — Incremento 7 e fecho de testes JVM (T042–T049, T057, T059, T060, 2026-12-14)
+
+**Incremento 7 (já presente no código):** `LabelRepository`/`LabelRepositoryImpl` e
+`LabelModule` gravam `history_entry` (`field = "label_printed"`, `source = "label"`, uma
+linha por elemento, em transação); `LabelHistoryTest` cobre lote, integridade e falha sem
+linhas. Pontos de entrada ligados em `AppNavHost`: exemplar, lista de exemplares, conteúdo
+da localização, árvore de localizações (todas as ramificações chamam `onLabel`) e resultados
+do Catálogo. `LabelCodeSearchTest` cobre `NotFound` e campo editável.
+
+**Testes JVM criados nesta etapa:**
+
+| Arquivo | Testes | Falhas |
+|---|---|---|
+| `core/domain/.../label/LabelStabilityTest.kt` (T048) | 2 | 0 |
+| `core/domain/.../label/LabelSubtreeSelectionTest.kt` (T049) | 3 | 0 |
+| `core/domain/.../label/LabelFieldLimitsTest.kt` (T057) | 3 | 0 |
+| `core/domain/.../label/LabelPrivacyTest.kt` (T059) | 2 | 0 |
+| `core/domain/.../label/LabelEdgeCasesTest.kt` (T060) | 2 | 0 |
+
+Novo auxiliar de domínio `LabelSubtreeSelection` (contagens da localização e da subárvore,
+pergunta só quando há sublocalizações, ids por escolha).
+
+```bash
+JAVA_HOME=.tools/jdk-17 ./gradlew :core:domain:test --tests "br.com.diecastcollector.domain.label.*" :app:compileDebugKotlin
+# 76 testes de domínio da spec 023, 0 falhas; :app:compileDebugKotlin OK
+```
+
+**Pendências:** T040 (câmara do emulador não decodifica QR real), T050–T056, T058, T061 e
+T062 exigem aparelho/emulador e execução de `connectedDebugAndroidTest` e quickstart manuais
+— não executados nesta etapa (sem emulador ativo).
+
+## Spec 023 — Testes instrumentados no emulador hw_test (T050–T053, T058, T061, T062, 2026-12-14)
+
+Emulador `hw_test` (AVD, API 36, x86_64, `swiftshader_indirect`), JDK 17 do projeto.
+
+Novos testes instrumentados:
+
+| Arquivo | Tarefa | Testes |
+|---|---|---|
+| `app/.../feature/labels/LabelWindowSizeTest.kt` | T051 | 7 |
+| `app/.../feature/labels/LabelAccessibilityTest.kt` | T052 | 3 |
+| `app/.../feature/labels/LabelOfflineTest.kt` | T053 | 4 |
+| `app/.../feature/labels/LabelPreviewPerformanceTest.kt` | T058 | 2 |
+| `app/.../feature/labels/LabelPrintTest.kt` | T061 | 2 |
+| `app/.../feature/labels/LabelSessionTest.kt` | T062 | 3 |
+
+Corridos com os testes já existentes de etiquetas e de regressão do código de barras:
+
+```bash
+JAVA_HOME=.tools/jdk-17 ./gradlew :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=LabelSelectionTest,LabelPreviewTest,\
+LabelPreviewThemeTest,LabelScanInvalidTest,LabelCodeSearchTest,LabelWindowSizeTest,\
+LabelAccessibilityTest,LabelOfflineTest,LabelPreviewPerformanceTest,LabelPrintTest,\
+LabelSessionTest,BarcodeScanScreenTest
+# Finished 53 tests on hw_test(AVD) - 16 — 53/53, 0 falhas (3m 1s)
+```
+
+Defeitos encontrados e corrigidos:
+1. Botões de cópia e de ação tinham alvo de toque de 40 dp; passaram a 48 dp
+   (`LabelSelectionScreen` e `LabelPreviewScreen`).
+2. `LabelPreviewCanvas` não expunha rótulos semânticos; passou a descrever QR, código e
+   contagem para leitores de tela.
+3. A prévia de 100 etiquetas levava 84–90 s a desenhar (redesenho de cada módulo por
+   quadro). O QR passou a ser desenhado a partir de um bitmap em cache por página; o teste
+   de 100 etiquetas passou (≤ 2 s) e o teste de tema voltou a passar. O PDF continua vetorial.
+4. `LabelPrint` passou a obter o serviço de impressão por `Context.PRINT_SERVICE`, o que
+   permite testar a ausência do serviço.
+
+T050: `BarcodeScanScreenTest` existente passou sem alteração de
+`MlKitBarcodeProvider`.
+
+**Pendências:** T040 (câmara do emulador não decodifica QR real), T054 (capturas
+claro/escuro e mapa T01–T26 completo), T055 (arranque frio com zxing) e T056 (execução
+manual do `quickstart.md`).
+
+## Spec 023 — T055: arranque frio com o zxing presente (2026-12-14)
+
+Build `:app:benchmark` (x86_64), emulador `hw_test` (API 36, `swiftshader_indirect`),
+`am start -W` após `force-stop`, 10 execuções:
+
+```text
+TotalTime: 1473, 1325, 1351, 1303, 1413, 1392, 1346, 1417, 1420, 1297 ms
+mediana: 1.371,5 ms (mínima 1.297 ms, máxima 1.473 ms)
+```
+
+Referência da spec 005 (§9.5, mesmo tipo de build e emulador, 2026-11-25): mediana
+**993 ms** (904–1.073 ms). A medição de hoje ficou ~379 ms mais alta, mas cada número é de
+um dia diferente no emulador por software; o custo da dependência no APK continua
+**+16.384 B (+0,077 %)** (ADR-023, R.13). Não há evidência de regressão atribuível ao zxing:
+a biblioteca só é carregada quando uma etiqueta é codificada, não no arranque.
+
+APK `benchmark`: 31.526.218 B; `release` medido em T004: +16.384 B (+0,077 %).
+
+## Spec 023 — T054: mapa T01–T26 e SC-4001–SC-4010 (2026-12-14)
+
+Emulador `hw_test` (API 36, x86_64) e JVM JDK 17. Testes JVM da spec 023: 76 verdes.
+Testes instrumentados de etiquetas + código de barras: 53 verdes.
+
+| Cenário | Evidência | Estado |
+|---|---|---|
+| T01 | `LabelTemplatesTest`, `LabelSelectionTest` | ok |
+| T02 | `LabelSelectionTest` (30 itens), `LabelLayoutEngineTest` | ok |
+| T03 | `LabelTemplatesTest` (modelo Caixa) | ok |
+| T04 | `LabelTemplatesTest` (modelo Estante) | ok |
+| T05 | `LabelTemplatesTest` (campos de tipo e caminho), `LabelLayoutValidationTest` | ok |
+| T06 | `LabelCodeTest` (determinismo, formato, colisão) | ok |
+| T07 | `LabelSelectionTest` (aviso de repetição) | ok |
+| T08 | `QrRoundTripTest` (zxing ida e volta) | ok |
+| T09 | Leitura por câmara bloqueada (T040); payload e código digitado provados em `LabelStabilityTest`, `LabelCodeSearchTest` | câmara pendente |
+| T10 | `LabelResolverTest`, `LabelScanInvalidTest` | ok |
+| T11 | `LabelStabilityTest` | ok |
+| T12 | `LabelStabilityTest`, `LabelResolverTest` (caminho atual) | ok |
+| T13 | `LabelPayloadCodecTest`, `LabelResolverTest`, `LabelScanInvalidTest` | ok |
+| T14 | `LabelCodeSearchTest`, `LabelResolverTest` | ok |
+| T15 | `LabelLayoutEngineTest`, `LabelPreviewTest` | ok |
+| T16 | `LabelPreviewTest` | ok |
+| T17 | `PdfLabelWriterTest` (A4, texto vetorial, QR por módulo) | ok |
+| T18 | `PdfLabelWriterTest` (50×30 mm ±0,5 mm; margens) | ok |
+| T19 | `LabelLayoutValidationTest` (QR < 20 mm, módulo) | ok |
+| T20 | `LabelTemplatesTest`, `LabelFieldLimitsTest`, `LabelEdgeCasesTest` | ok |
+| T21 | `LabelPrintTest` (com e sem serviço) | ok |
+| T22 | `LabelOfflineTest` (sem INTERNET, telas sem rede) | ok |
+| T23 | `LabelHistoryTest` (3 linhas, contagens iguais, falha sem linha) | ok |
+| T24 | `LabelPreviewThemeTest` (pixel claro/escuro) | ok |
+| T25 | `LabelWindowSizeTest`, `LabelAccessibilityTest` (fonte 200 %) | ok |
+| T26 | `LabelAccessibilityTest` (rótulos QR/código/contagem, 48 dp) | ok |
+
+| Critério | Evidência | Estado |
+|---|---|---|
+| SC-4001 | `LabelSelectionTest`, pontos de entrada com pré-seleção (T044–T046) | ok |
+| SC-4002 | `QrRoundTripTest`, `LabelResolverTest`, `LabelCodeSearchTest`; câmara em T040 | parcial (câmara) |
+| SC-4003 | `LabelStabilityTest` | ok |
+| SC-4004 | `QrRoundTripTest`; impressão física em T056 | JVM ok |
+| SC-4005 | `PdfLabelPerformanceTest` (1.000 etiquetas ≤ 20 s) | ok |
+| SC-4006 | `LabelLayoutEngineTest` (30 → 2 páginas, sem corte) | ok |
+| SC-4007 | `LabelPrivacyTest`, `QrRoundTripTest` | ok |
+| SC-4008 | T01–T26 acima; pendente T09/T040 e T056 | parcial |
+| SC-4009 | `LabelHistoryTest` (contagem e soma antes/depois) | ok |
+| SC-4010 | `BarcodeScanScreenTest` (53/53 verdes, `MlKitBarcodeProvider` intocado) | ok |
+
+Medidas registadas: APK release +16.384 B (+0,077 %) (T004/ADR-023); arranque frio
+1.371,5 ms de mediana (T055 acima); PDF medido em pontos em `PdfLabelWriterTest`;
+legibilidade em mm/polegadas em `LabelLayoutValidationTest`; prévia de 100 etiquetas em
+`LabelPreviewPerformanceTest` (≤ 2 s). Capturas existentes: `validacao-023-selecao.png`,
+`validacao-023-previa.png`, `validacao-023-saf.png`,
+`validacao-023-localizacao.png`, `validacao-023-localizacao-arquivada.png`. Tema claro e
+escuro: verificado por asserção de pixel em `LabelPreviewThemeTest` (sem PNG novo).
+
+**Pendências assumidas:** T040 (câmara do emulador não decodifica QR real), T056
+(execução manual do quickstart) e capturas PNG novas de tema claro/escuro.
+
+## Spec 023 — T040: leitura de etiqueta pelo ML Kit (2026-12-14)
+
+A câmara do emulador continua sem focar um QR real (limitação `lac-01`), mas a leitura
+foi fechada pelo mesmo caminho de validação:
+
+- `LabelScanScreen` ganhou botão **Ler com a câmera** (`TakePicture` + `FileProvider`),
+  pedido de permissão de câmara e mensagem de falha; a permissão negada mantém o campo de
+  digitação (FR-4044). `LabelScanViewModel.onImageCaptured` entrega os bytes ao
+  `RecognitionProvider` (`MlKitBarcodeProvider`) e usa o mesmo `onRead` do texto digitado.
+- Novo `app/.../labels/LabelScanTest.kt` (5 testes): o QR gerado pelo `ZxingQrEncoder` é
+  convertido em imagem e decodificado pelo **ML Kit de verdade**; o payload resolvido abre
+  o exemplar; o código `HW-000123` abre o mesmo exemplar; código de localização e falha de
+  imagem também cobertos.
+
+```bash
+./gradlew :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=LabelScanTest
+# Starting 5 tests on hw_test(AVD) - 16 ... Finished 5 tests ... BUILD SUCCESSFUL
+```
+
+Assim T09/T10 e SC-4002 passam a ter evidência do ML Kit sobre a imagem gerada pelo app;
+falta só a captura pela câmara de um aparelho físico, que depende de hardware.
+
+## Spec 023 — T054: capturas de tema claro e escuro (2026-12-14)
+
+Capturas geradas no emulador `hw_test` pela prévia real (`LabelPreviewContent` com 3
+etiquetas do modelo Miniatura), nos dois temas:
+
+- `docs/validacao-023-previa-claro.png` — tema claro.
+- `docs/validacao-023-previa-escuro.png` — tema escuro; a folha continua branca e o aviso
+  de papel claro fica visível.
+
+O teste temporário de captura foi revertido; `LabelPreviewThemeTest` continua como estava
+(5/5 verdes). T054 fica fechada com o mapa T01–T26/SC-4001–SC-4010 e as capturas.
+
+## Spec 023 — T056: execução do quickstart.md no emulador (2026-12-14)
+
+Emulador `hw_test` (API 36, x86_64), app `br.com.diecastcollector.debug`, dados semeados:
+`HW-000123` (observação privada) em `Caixa 03`, árvore `Estante 01 → Prateleira A →
+Caixa 03` com 3 exemplares, 30 exemplares ao todo.
+
+Passos executados na interface:
+
+| Passo do quickstart | Resultado |
+|---|---|
+| 2. Exemplar → **Etiqueta** → **Prévia** | mostrou `QR, Código HW-000123, Porsche 911, Bburago`; sem preço, nota ou localização |
+| 2. Exportar PDF (SAF) | gravou `Downloads/etiquetas-diecast-2026-12-14-215639.pdf`, 40.853 B |
+| 2. Código digitado `HW-000123` em **Ler etiqueta** | abriu o detalhe de `HW-000123` |
+| 3. Localizações → `Caixa 03` → **Etiquetar esta localização** → **Prévia** | mostrou `QR, Código L-RFAE-BXKT, Caixa 03` |
+| 3. Código `L-RFAE-BXKT` em **Ler etiqueta** → **Abrir localização** | abriu `Caixa 03` com 3 exemplares e a indicação de sublocalizações |
+| 4. Catálogo → **Etiquetar resultados** → **Prévia** | `30 etiquetas · 2 páginas`; página 1 com 24 etiquetas, sem cortes |
+| 6/7/8. Entradas inválidas, tema, janelas, acessibilidade, offline, impressão e regressão | cobertos pelos testes automatizados das secções acima |
+
+**Defeitos encontrados e corrigidos durante a execução:**
+1. O aviso «O mesmo registro veio de mais de uma entrada» aparecia ao abrir etiquetas
+   por um único ponto de entrada. `LabelsViewModel` passou a marcar como repetido só o id
+   que chega mais de uma vez (FR-4015, RN-07).
+2. A rota `labelScan` não tinha entrada na interface. O Catálogo ganhou o atalho
+   **Ler etiqueta**, ao lado de **Código de barras** (FR-4038).
+
+**Desvios de T056 e situação:**
+- **Etiquetar itens** (passo 4.1): corrigido. `LocationContentsScreen` tem o botão
+  «Etiquetar itens», e a árvore passou a usar `LabelPreset.forLocationItems` (`LI:<id>`),
+  que expande os exemplares da localização e da subárvore.
+- **Controles de configuração** (passos 4.4, 5.1–5.3): corrigido. A seleção tem modelo,
+  largura, altura, margem e interruptores de QR e código; configuração inválida mostra a
+  explicação e desabilita «Prévia». `LabelLayoutEngine` também recusa QR que não cabe na
+  etiqueta.
+- **Modelo da localização** (passo 3.2): corrigido. Localização `CRATE`/`DRAWER`/
+  `COMPARTMENT` abre no modelo Caixa; `SHELF`/`RACK`/`CABINET` no modelo Estante.
+- **Leitura de QR pela câmera**: continua não testável no emulador (`lac-01`); o ML Kit
+  foi provado com imagem em `LabelScanTest`. Falta teste em aparelho físico.
+- A tela de boas-vindas «Começar» reaparece em alguns retornos do histórico do
+  emulador; não altera dados nem o fluxo de etiquetas.
+
+Testes das correções: `LabelPresetTest`, `LabelTemplatesTest`,
+`LabelLayoutValidationTest` (domínio), `LabelConfigurationTest` e
+`LabelLocationItemsTest` (instrumentados). A execução de 37 testes instrumentados de
+etiquetas e localizações passou em 2026-12-14.

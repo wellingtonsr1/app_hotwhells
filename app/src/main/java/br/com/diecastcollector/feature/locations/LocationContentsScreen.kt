@@ -58,6 +58,7 @@ public fun LocationContentsScreen(
         onBack = onBack,
         onOpenExemplar = onOpenExemplar,
         onLabel = { onLabel(LabelPreset.forLocation(state.locationId)) },
+        onLabelItems = { onLabel(LabelPreset.forLocationItems(state.locationId)) },
         modifier = modifier,
     )
 }
@@ -69,6 +70,7 @@ internal fun LocationContentsContent(
     onOpenExemplar: (String) -> Unit,
     modifier: Modifier = Modifier,
     onLabel: () -> Unit = {},
+    onLabelItems: () -> Unit = {},
 ) {
     // A lupa mora no detalhe da localização, no mesmo formato do Catálogo: ela troca o
     // cabeçalho pelo campo inline e filtra os exemplares exibidos, sem sair da tela.
@@ -122,13 +124,23 @@ internal fun LocationContentsContent(
                 }
             }
 
-            TextButton(
-                onClick = onLabel,
-                modifier = Modifier
-                    .padding(horizontal = 8.dp)
-                    .testTag("location_label"),
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(stringResource(R.string.labels_action_location))
+                TextButton(
+                    onClick = onLabel,
+                    modifier = Modifier.testTag("location_label"),
+                ) {
+                    Text(stringResource(R.string.labels_action_location))
+                }
+                TextButton(
+                    onClick = onLabelItems,
+                    enabled = state.items.isNotEmpty(),
+                    modifier = Modifier.testTag("location_label_items"),
+                ) {
+                    Text(stringResource(R.string.labels_action_location_tree))
+                }
             }
 
             if (state.archived) {

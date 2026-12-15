@@ -37,7 +37,10 @@ public data class LabelsUiState(
             return available.filter { it.entityId in escolhidos }
         }
 
-    /** Registros que chegaram por mais de uma entrada: a tela avisa e as cópias somam (FR-4015). */
+    /**
+     * Registros que chegaram por mais de uma entrada: `presetIds` guarda só os repetidos,
+     * e a tela avisa sem marcar quem veio por uma única entrada (FR-4015, RN-07).
+     */
     public val duplicates: List<String>
         get() = selectedIds.filter { it in presetIds }.distinct()
 
