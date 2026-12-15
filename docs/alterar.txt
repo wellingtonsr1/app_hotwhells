@@ -1,0 +1,10 @@
+Não segue totalmente. Vejo estes desvios:
+1. Título quebrado: "Catálogo" ocupa duas linhas porque a barra tem busca, ajuda e "Etiquetar resultados". O título deve ficar em uma linha.
+2. Ação demais na barra: "Etiquetar resultados" é longo e disputa espaço com o título. Melhor um ícone ou item no menu.
+3. Chips cortados: a fileira começa com um chip parcial à esquerda e corta à direita. Falta margem inicial e indicação de rolagem.
+4. Ações misturadas com filtros: "Duplicados", "Código de barras" e "Ler etiqueta" parecem filtros, mas são ações. Devem ficar separadas ou em um menu.
+5. FAB sobre o conteúdo: "+ Mini" cobre o cartão "Chevrolet Camaro". A lista precisa de espaço no fim para o último item passar acima do botão.
+6. Botão repetido: "Ver exemplares" em todos os cartões deixa a lista alta. O cartão inteiro pode ser clicável, com uma seta.
+7. Rótulo curto: "+ Mini" não deixa claro o que cria. Use "Novo mini" ou só o ícone "+".
+
+O rodapé com a aba ativa em ciano está correto. Quer que eu corrija os pontos 1, 2, 3 e 5?
