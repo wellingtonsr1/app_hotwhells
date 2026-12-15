@@ -43,6 +43,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -467,9 +468,20 @@ private fun configForTemplate(config: LabelSheetConfig, template: LabelTemplate)
 public fun LabelSelectionRoute(
     onPreview: () -> Unit,
     onBack: () -> Unit,
+    autoPreview: Boolean = false,
     viewModel: LabelsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    // Entrada pelo detalhe do exemplar (US6-1): assim que a seleção do contexto fica
+    // pronta, abre a prévia uma vez. «Ajustar» na prévia volta para esta seleção.
+    var saltou by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(autoPreview, state.loading, state.hasSelection) {
+        if (autoPreview && !saltou && !state.loading && state.hasSelection) {
+            saltou = true
+            viewModel.rememberSelection()
+            onPreview()
+        }
+    }
     LabelSelectionContent(
         state = state,
         onToggle = viewModel::onToggle,

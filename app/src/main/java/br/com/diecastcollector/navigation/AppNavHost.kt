@@ -107,6 +107,7 @@ import br.com.diecastcollector.ui.components.selectionNavigationRailItemColors
 /** Argumentos das rotas de etiquetas (spec 023, T029). */
 private const val PRESET_ARG: String = "preset"
 private const val PREVIEW_ARG: String = "preview"
+private const val AUTO_PREVIEW_ARG: String = "autoPreview"
 
 public sealed class Destination(public val route: String) {
 
@@ -263,9 +264,18 @@ public sealed class Destination(public val route: String) {
      * `preset` é o contexto de abertura (`EX:<id>` ou `LC:<id>`) vindo dos pontos de entrada
      * do incremento 7. Sem deep link (P-06).
      */
-    public data object Labels : Destination("labels?preset={preset}") {
-        public fun routeFor(preset: String? = null): String =
-            if (preset.isNullOrBlank()) "labels" else "labels?preset=${Uri.encode(preset)}"
+    public data object Labels : Destination("labels?preset={preset}&autoPreview={autoPreview}") {
+        /**
+         * `autoPreview` abre a prévia direto quando a seleção do contexto fica pronta
+         * (entrada pelo detalhe do exemplar, US6-1). «Ajustar» na prévia volta à seleção.
+         */
+        public fun routeFor(preset: String? = null, autoPreview: Boolean = false): String {
+            val query = buildList {
+                if (!preset.isNullOrBlank()) add("preset=${Uri.encode(preset)}")
+                if (autoPreview) add("autoPreview=true")
+            }
+            return "labels" + if (query.isEmpty()) "" else "?${query.joinToString("&")}"
+        }
     }
 
     /** Leitura de etiqueta por QR ou por código digitado (spec 023, T038). */
@@ -845,8 +855,12 @@ public fun AppNavHost(
                         onOpenNegotiation = { exemplarId ->
                             navController.navigate(Destination.Negotiation.routeFor(exemplarId))
                         },
-                        // T044: «Etiqueta» no exemplar aberto (FR-4047).
-                        onLabel = { preset -> navController.navigate(Destination.Labels.routeFor(preset)) },
+                        // T044: «Etiqueta» no exemplar aberto (FR-4047); vai direto à prévia (US6-1).
+                        onLabel = { preset ->
+                            navController.navigate(
+                                Destination.Labels.routeFor(preset, autoPreview = true),
+                            )
+                        },
                     )
                 }
                 composable(Destination.Wishlist.route) {
@@ -904,11 +918,13 @@ public fun AppNavHost(
                     route = Destination.Labels.route,
                     arguments = listOf(
                         navArgument(PRESET_ARG) { type = NavType.StringType; nullable = true; defaultValue = null },
+                        navArgument(AUTO_PREVIEW_ARG) { type = NavType.BoolType; defaultValue = false },
                     ),
-                ) {
+                ) { entry ->
                     LabelSelectionRoute(
                         onPreview = { navController.navigate(Destination.LabelPreview.routeFor()) },
                         onBack = { navController.popBackStack() },
+                        autoPreview = entry.arguments?.getBoolean(AUTO_PREVIEW_ARG) ?: false,
                     )
                 }
                 composable(Destination.LabelScan.route) {
