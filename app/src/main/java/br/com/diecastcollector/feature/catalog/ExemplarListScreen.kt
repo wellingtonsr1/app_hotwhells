@@ -11,17 +11,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -43,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
 import br.com.diecastcollector.ui.components.HelpTopBarAction
+import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.domain.model.DuplicateAvailability
 import br.com.diecastcollector.domain.label.LabelPreset
@@ -155,6 +152,25 @@ internal fun ExemplarListContent(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            // Mesmo cabeçalho da Prévia: «← Exemplares» com o recuo e o inset da barra de
+            // estado do `SubscreenTopBar`.
+            SubscreenTopBar(
+                title = stringResource(R.string.exemplars_title),
+                onBack = onBack,
+                backContentDescription = stringResource(R.string.exemplars_back),
+                modifier = Modifier.statusBarsPadding(),
+            ) {
+                AppActionButton(
+                    label = stringResource(R.string.labels_action_exemplars),
+                    emphasis = ActionEmphasis.TERTIARY,
+                    onClick = onLabel,
+                    presentation = ActionPresentation.COMPACT,
+                    modifier = Modifier.testTag("exemplars_label"),
+                )
+                HelpTopBarAction()
+            }
+        },
         floatingActionButton = {
             // FAB estendido: o rótulo precisa caber inteiro (SPEC 022, FR-4037).
             ExtendedFloatingActionButton(onClick = onAddExemplar) {
@@ -166,42 +182,8 @@ internal fun ExemplarListContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(start = 16.dp, top = 16.dp, end = 16.dp),
+                .padding(start = 16.dp, end = 16.dp),
         ) {
-            // Cabeçalho em duas linhas: título e ajuda na primeira; subtítulo e ações na
-            // segunda. Manter título, ajuda e os dois botões numa única `Row` espremia o
-            // título («Exempl/ares») em 360 dp com fonte ampliada.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.offset(x = (-12).dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Voltar",
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.exemplars_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier
-                        .weight(1f)
-                        .offset(x = (-8).dp)
-                        .padding(bottom = 4.dp),
-                )
-                TextButton(
-                    onClick = onLabel,
-                    modifier = Modifier.testTag("exemplars_label"),
-                ) {
-                    Text(stringResource(R.string.labels_action_exemplars))
-                }
-                HelpTopBarAction()
-            }
 
             // Sem esta linha o título «Exemplares» e o atalho de edição ficam sem
             // referência: a tela lista unidades de uma variante, mas o botão edita o modelo.
@@ -224,7 +206,7 @@ internal fun ExemplarListContent(
             state.modelId?.let { modelId ->
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     TextButton(onClick = { onOpenModel(modelId) }) {

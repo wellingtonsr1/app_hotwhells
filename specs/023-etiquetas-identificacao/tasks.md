@@ -131,6 +131,8 @@ gradle/libs.versions.toml · core/data/build.gradle.kts
 - [X] T046 [US6] Ação "Etiquetar resultados" em `app/src/main/java/br/com/diecastcollector/feature/catalog/CatalogScreen.kt`, com filtro ativo, selecionando exatamente o que está na tela — FR-4047
 - [X] T047 Busca por código digitado (`internal_code` e `L-…`) a partir do campo de leitura, reusando a busca integrada do Catálogo (spec 011) em `app/src/main/java/br/com/diecastcollector/feature/catalog/CatalogScreen.kt`, com teste de `NotFound` em `app/src/androidTest/java/br/com/diecastcollector/feature/labels/LabelCodeSearchTest.kt` — FR-4048, FR-4005
 
+> **Evidência (2026-12-14, incremento 7)**: `LabelPresetTest` 7 verdes (`:core:domain:test`); `LabelHistoryTest` 4 verdes (`:core:data:testDebugUnitTest`); `LabelCodeSearchTest` 4 verdes no emulador `hw_test` (`connectedDebugAndroidTest`). `:app:compileDebugKotlin` passou. Na T046 a ação ficou na linha de atalhos do Catálogo, não no cabeçalho: no cabeçalho o título «Catálogo» quebrava em duas linhas. Em 2026-12-15 passou para o menu de três pontos do topo, junto com «Ler etiqueta», e a barra de atalhos quebra em linhas sem rolagem horizontal (`CatalogShortcutsTest`, 4 verdes no emulador `hw_test`). Registo em `docs/validacao.md`.
+
 ---
 
 ## Fase 8 — Incremento 8: validação final e evidência (T048–T056)

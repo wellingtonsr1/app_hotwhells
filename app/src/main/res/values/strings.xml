@@ -295,6 +295,8 @@
     <!-- Exemplares da variante, edição, movimentação e arquivamento (FR-028, FR-091). -->
     <string name="catalog_open_exemplars">Ver exemplares</string>
     <string name="exemplars_title">Exemplares</string>
+    <string name="exemplars_back">Voltar</string>
+    <string name="exemplar_back">Voltar</string>
     <string name="exemplars_add">+ Exemplar</string>
     <string name="exemplars_empty_title">Nenhum exemplar ativo</string>
     <string name="exemplars_empty_hint">Toque em + Exemplar para registrar a primeira unidade desta variante.</string>
@@ -1139,6 +1141,7 @@
     <string name="labels_previous_page">Página anterior</string>
     <string name="labels_next_page">Próxima página</string>
     <string name="labels_adjust">Ajustar</string>
+    <string name="labels_back">Voltar</string>
     <string name="labels_export">Exportar PDF</string>
     <string name="labels_light_note">A prévia simula papel claro.</string>
     <string name="labels_truncation_warning">Há texto cortado na etiqueta. O código está completo.</string>

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -23,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
@@ -37,7 +37,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -66,6 +65,7 @@ import br.com.diecastcollector.domain.label.QrEncoder
 import br.com.diecastcollector.domain.label.QrMatrix
 import br.com.diecastcollector.ui.components.CardAction
 import br.com.diecastcollector.ui.components.CompactActionRow
+import br.com.diecastcollector.ui.components.SubscreenTopBar
 
 /** Só valida a configuração; a matriz de QR gerada não é usada na seleção. */
 private val VALIDATION_ENCODER = QrEncoder { _, _ -> QrMatrix(1, BooleanArray(1)) }
@@ -105,13 +105,12 @@ public fun LabelSelectionContent(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.labels_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
-                },
+            // Mesmo cabeçalho da Prévia: «← Etiquetas» com o recuo e o inset da barra de estado.
+            SubscreenTopBar(
+                title = stringResource(R.string.labels_title),
+                onBack = onBack,
+                backContentDescription = stringResource(R.string.labels_back),
+                modifier = Modifier.statusBarsPadding(),
             )
         },
         bottomBar = {

@@ -4849,3 +4849,129 @@ Testes das correções: `LabelPresetTest`, `LabelTemplatesTest`,
 `LabelLayoutValidationTest` (domínio), `LabelConfigurationTest` e
 `LabelLocationItemsTest` (instrumentados). A execução de 37 testes instrumentados de
 etiquetas e localizações passou em 2026-12-14.
+
+## Spec 023 — Incremento 7: histórico e pontos de entrada (2026-12-14)
+
+**Testes primeiro** (ficaram vermelhos antes da implementação: `Unresolved reference LabelPreset`,
+`LabelPrintRecord`, `LabelRepositoryImpl`).
+
+| Tarefa | Evidência |
+|---|---|
+| T042 | `LabelRepository` (domínio) + `LabelRepositoryImpl` + ligação em `LabelModule`: um `history_entry` por elemento (`field = "label_printed"`, `new_value` = cópias, `source = "label"`), numa transação. O lote inválido é recusado antes da escrita. `LabelsViewModel` registra depois do PDF gravado, só em `Success`. |
+| T043 | `LabelHistoryTest` — 4 verdes (`:core:data:testDebugUnitTest --tests "*LabelHistoryTest*"`): lote de 3 grava 3 linhas com a quantidade; contagem das tabelas do acervo igual antes e depois; lote inválido não grava nada; lote vazio não escreve. |
+| T044 | Ação «Etiqueta» no detalhe do exemplar (tag `exemplar_label`) e «Etiquetar» na lista de exemplares (tag `exemplars_label`), com preset `EX:<id>` e `VR:<id>`. `LabelPresetTest` — 7 verdes (`:core:domain:test --tests "*LabelPresetTest*"`). |
+| T045 | «Etiquetar esta localização» (tag `location_label`) e «Etiquetar itens» em cada localização da árvore, com preset `LC:<id>`. |
+| T046 | «Etiquetar resultados» (tag `catalog_label`) na linha de atalhos do Catálogo, com preset `VR:` de cada variante visível. Ficou nos atalhos, e não no cabeçalho, porque no cabeçalho o título «Catálogo» quebrava em duas linhas. |
+| T047 | `LabelCodeSearchTest` — 4 verdes no emulador `hw_test` (`connectedDebugAndroidTest`, classe `LabelCodeSearchTest`): código interno desconhecido e `L-…` desconhecido dão `NotFound` com mensagem própria; campo continua editável; `L-…` de localização arquivada mostra a situação e o botão de abertura. |
+
+`LabelPreset` passou a pré-selecionar de fato: o `LabelsViewModel` expande `VR:<id>` nos exemplares
+da variante e marca só os ids que existem na lista; a pré-seleção entra uma vez, quando a lista
+chega.
+
+`./gradlew :app:compileDebugKotlin` → BUILD SUCCESSFUL.
+
+**Não verificado visualmente:** a ação nova do Catálogo e as demais após a correção final. O
+emulador desligou (`no devices/emulators found`) antes da captura. Falta abrir cada ponto de
+entrada no aparelho e confirmar a seleção pré-preenchida.
+
+## Catálogo — barra de atalhos sem rolagem (2026-12-15)
+
+**Testes primeiro:** `CatalogShortcutsTest` (4 testes) falhou antes da implementação —
+rolagem horizontal presente (1 nó), «Ler etiqueta» visível fora do menu e menu ausente.
+
+**Alteração:** a barra de atalhos do Catálogo passou a usar `FlowChipGroup` em todas as
+larguras (sem `horizontalScroll`); «Ler etiqueta» e «Etiquetar resultados» passaram para o
+menu de três pontos do topo (ícone «Mais ações»). Atende FR-4033, FR-4045, FR-4048 e FR-4054.
+A linha fica com até 4 atalhos: Incompletos (N), Coleções, Duplicados, Código de barras.
+
+**Evidência:** `CatalogShortcutsTest` — 4 verdes, 0 falhas no emulador `hw_test`
+(`:app:connectedDebugAndroidTest`, `tests="4" failures="0" errors="0"`): atalhos quebram em
+linhas sem rolagem horizontal; atalhos de etiqueta só aparecem no menu; «Etiquetar
+resultados» e «Ler etiqueta» no menu chamam a ação e fecham o menu.
+
+**Testes afetados (2026-12-15):** `IncompleteEntriesTest` (3), `DuplicatesFlowTest` (2) e
+`CatalogScreenTest` (11) — 16 executados, 3 falhas na primeira execução no `hw_test`
+(depois do ajuste abaixo, `DuplicatesFlowTest` passou):
+- `CatalogScreenTest.arquivoInvalidoCaiNoMarcadorSemQuebrarOCartao` — falha ambiental já
+  registrada (Coil não marca a foto inválida em 5 s no emulador). Os outros 10 passam.
+- `DuplicatesFlowTest` (2 testes) — falhava antes de tocar nos atalhos, em
+  `waitForText("Coleção")` (linhas 52 e 178): o texto exato «Coleção» não existe na tela do
+  Catálogo atual. Ajustado para esperar por «Duplicados» e removidas as chamadas
+  `performScrollTo()` em botões fora de área rolável (linha de ações da folha e da tela de
+  negociação). Reexecutado em 2026-12-15: **2 verdes, 0 falhas** no `hw_test`.
+- `IncompleteEntriesTest`: 3 verdes.
+
+**Capturas (emulador `hw_test`, 360 dp):** `docs/validacao-023-catalogo-atalhos.png` mostra
+os atalhos quebrados em duas linhas (Incompletos, Coleções, Duplicados / Código de barras)
+sem rolagem horizontal e o botão «Mais ações» no topo; `docs/validacao-023-catalogo-menu.png`
+mostra o menu aberto com «Ler etiqueta» e «Etiquetar resultados».
+
+## Prévia das etiquetas — padrão de ações da spec 022 (2026-12-15)
+
+**Testes primeiro:** 4 casos novos em `LabelPreviewTest` falharam antes da alteração —
+«Ajustar» preenchido como principal (87,6 % da cor `primary`), «Exportar PDF» em 2 linhas,
+ícone de voltar sem descrição «Voltar» e alvo de toque de 40 dp nos ícones de página.
+
+**Alteração (`LabelPreviewScreen.kt`):** cabeçalho com `SubscreenTopBar` e descrição
+«Voltar»; «Ajustar» em `AppActionButton` SECONDARY e «Exportar PDF» em `AppActionButton`
+PRIMARY, ambos convencionais, sem `weight` nem altura própria; rodapé em `FlowChipGroup`
+(8 dp), com quebra de linha quando não cabe; ícones de página com 48 dp. Nova string
+`labels_back` («Voltar»). Atende contrato §1, §4, §6, §8 e §9 (FR-4004, FR-4031, FR-4033,
+FR-4041, FR-4045, FR-4048, FR-4049).
+
+**Evidência:** `LabelPreviewTest` (8), `LabelPreviewThemeTest` (3), `LabelAccessibilityTest`
+(3), `LabelWindowSizeTest` (7) e `LabelOfflineTest` (4) — 25 testes, 0 falhas no `hw_test`.
+
+**Capturas (emulador `hw_test`, 360 dp, rota real até a Prévia):**
+- `docs/validacao-023-previa-ux.png` (fonte 100 %): «Ajustar» em contorno, «Exportar PDF»
+  preenchido e em uma linha, ícone de voltar «Voltar» e os quatro controles cabem em uma
+  linha no rodapé.
+- `docs/validacao-023-previa-ux-200.png` (fonte 200 %, alterada e restaurada para 100 %):
+  o grupo quebra em duas linhas — setas e «Ajustar» na primeira, «Exportar PDF» na segunda,
+  ainda em uma linha. A 200 % o título «Prévia» ficava sobre a barra de estado; corrigido
+  com `statusBarsPadding()` no cabeçalho e coberto por `cabecalhoFicaAbaixoDaBarraDeEstadoEmFonte200`
+  em `LabelPreviewTest` (inset simulado de 40 dp; título deixa de ficar em 16 dp).
+
+**Correção da folha sobre as ações (2026-12-15):** a folha usava `fillMaxWidth().aspectRatio`
+com altura maior que o espaço restante e desenhava por cima do rodapé (botões sobre o papel
+branco, texto sem contraste). Teste novo `folhaDaPreviaCabeNaAreaSemSobreporAsAcoes`
+(`LabelPreviewTest`) falhou antes da correção (folha cruzando as ações) e passou depois.
+**Alteração (`LabelPreviewScreen.kt`):** `BoxWithConstraints` centraliza a folha e limita a
+largura por `minOf(maxWidth - 32.dp, (maxHeight - 32.dp) * proporção)`. `LabelPreviewTest`
+10/10 verde no `hw_test`. Captura: `docs/validacao-023-previa-correcao-folha.png` (rota real
+até a Prévia: folha termina acima do rodapé, «Ajustar» e «Exportar PDF» visíveis e legíveis).
+
+**Rodapé em 360 dp (2026-12-15):** em 360 dp os quatro controles (setas, «Ajustar»,
+«Exportar PDF») passavam da largura por poucos dp e «Exportar PDF» caía sozinho para outra
+linha, à esquerda (mesmo com fonte 100 %). Teste novo
+`ajustarEExportarFicamEmUmaLinhaEm360Dp` (`LabelPreviewTest`) falhou antes (topo de «Exportar
+PDF» 4,2 dp abaixo de «Ajustar») e passou depois. **Alteração (`LabelPreviewScreen.kt`):** as
+setas de página passam para a linha «Página 1 de 8» (à direita, 48 dp) e o rodapé fica só com
+«Ajustar» e «Exportar PDF», numa linha em 360 dp a 100 %; a 200 % o grupo continua a quebrar
+em duas linhas. `LabelPreviewTest` 11/11, `LabelAccessibilityTest` e `LabelWindowSizeTest`
+10/10 verde no `hw_test`. Captura em `hw_test` com densidade 480 (360 dp, tema escuro):
+`docs/validacao-023-previa-rodape-360dp.png`.
+
+## Cabeçalho de «Exemplares» e do exemplar — componente partilhado (2026-12-15)
+
+**Revisão UX:** «Exemplares» tinha cabeçalho próprio (`Row` com `offset(x = -12.dp)` na seta,
+`offset(x = -8.dp)` no título, `padding(top = 12.dp)` e «Voltar» literal), «Etiquetar» em
+`TextButton` isolado e «Ver modelo»/«Editar modelo» com 4 dp entre eles. O detalhe do
+exemplar repetia o mesmo cabeçalho próprio, com «Etiqueta» também em `TextButton`.
+
+**Alteração (`ExemplarListScreen.kt`):** cabeçalho com `SubscreenTopBar` e
+`statusBarsPadding()`, «Etiquetar» em `AppActionButton` TERTIARY compacto e descrição
+«Voltar» (`exemplars_back`); «Ver modelo» e «Editar modelo» com 8 dp.
+**Alteração (`ExemplarDetailScreen.kt`):** mesmo `SubscreenTopBar`, com o código interno como
+título, «Etiqueta» em `AppActionButton` TERTIARY compacto e descrição «Voltar»
+(`exemplar_back`); o corpo passou para uma coluna com rolagem abaixo do cabeçalho fixo.
+Atende contrato §1, §4, §6, §8 e §9 (FR-4031, FR-4041, FR-4046).
+
+**Evidência:** `ExemplarNegotiationResponsiveTest` 4/4 verde no `hw_test` (API 36) com o novo
+cabeçalho de «Exemplares». Depois do cabeçalho partilhado no detalhe,
+`ExemplarNegotiationResponsiveTest`, `ExemplarDetailScreenTest` e `PrimaryActionTest` —
+9 testes, 0 falhas no `hw_test`.
+
+**Captura:** `docs/validacao-023-exemplares-cabecalho.png` (emulador `hw_test`, densidade 480
+= 360 dp, tema escuro, rota real Catálogo → «Ver exemplares»): seta e título nos recuos do
+`SubscreenTopBar`, «Etiquetar» antes do ícone de ajuda, cartões e FAB iguais.

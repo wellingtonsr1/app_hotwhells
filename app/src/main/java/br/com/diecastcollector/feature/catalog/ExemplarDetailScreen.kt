@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -23,10 +22,6 @@ import br.com.diecastcollector.ui.components.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -53,7 +48,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.ActionPresentation
 import br.com.diecastcollector.ui.components.HelpTopBarAction
+import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.domain.label.LabelPreset
 import br.com.diecastcollector.domain.model.Acquisition
 import br.com.diecastcollector.domain.model.Condition
@@ -277,50 +274,35 @@ internal fun ExemplarDetailContent(
             else -> Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(contentPadding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .padding(contentPadding),
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                // Mesmo cabeçalho partilhado da Prévia e de «Exemplares».
+                SubscreenTopBar(
+                    title = state.internalCode,
+                    onBack = onDone,
+                    backContentDescription = stringResource(R.string.exemplar_back),
                 ) {
-                    IconButton(
-                        onClick = onDone,
-                        modifier = Modifier.offset(x = (-12).dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Voltar",
-                        )
-                    }
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .offset(x = (-8).dp)
-                            .padding(bottom = 4.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.negotiation_exemplar_unknown).uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = state.internalCode,
-                            style = MaterialTheme.typography.headlineSmall,
-                        )
-                    }
-                    TextButton(
+                    AppActionButton(
+                        label = stringResource(R.string.labels_action_exemplar),
+                        emphasis = ActionEmphasis.TERTIARY,
                         onClick = onOpenLabel,
+                        presentation = ActionPresentation.COMPACT,
                         modifier = Modifier.testTag("exemplar_label"),
-                    ) {
-                        Text(stringResource(R.string.labels_action_exemplar))
-                    }
+                    )
                     HelpTopBarAction()
                 }
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                Text(
+                    text = stringResource(R.string.negotiation_exemplar_unknown).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 if (state.createdAt != null && state.updatedAt != null) {
                     Text(
                         text = stringResource(
@@ -877,6 +859,7 @@ internal fun ExemplarDetailContent(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
                 }
             }
         }

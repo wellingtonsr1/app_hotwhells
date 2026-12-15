@@ -24,8 +24,12 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import br.com.diecastcollector.ui.components.FilterChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -481,6 +485,7 @@ private fun LocationRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddLocationDialog(
     parentId: String?,
@@ -514,14 +519,28 @@ private fun AddLocationDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Box {
-                    TextButton(onClick = { expanded = true }) {
-                        Text(
-                            stringResource(R.string.locations_type) + ": " +
-                                stringResource(type.labelRes()),
-                        )
-                    }
-                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                // Campo de lista suspensa com seta: o texto solto não indicava que o tipo
+                // se podia mudar.
+                ExposedDropdownMenuBox(
+                    expanded = expanded,
+                    onExpandedChange = { expanded = it },
+                ) {
+                    OutlinedTextField(
+                        value = stringResource(type.labelRes()),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(R.string.locations_type)) },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable),
+                    )
+                    ExposedDropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false },
+                    ) {
                         LocationType.entries.forEach { option ->
                             DropdownMenuItem(
                                 text = { Text(stringResource(option.labelRes())) },

@@ -7,7 +7,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -49,7 +48,7 @@ class DuplicatesFlowTest {
         seed()
 
         composeRule.onNodeWithText("Catálogo").performClick()
-        waitForText("Coleção")
+        waitForText("Duplicados")
         composeRule.onNodeWithText("Duplicados").performClick()
         waitForText("Mattel · Twin Mill")
 
@@ -61,19 +60,19 @@ class DuplicatesFlowTest {
         composeRule.onAllNodesWithText("Disponibilidade")[0].performClick()
         waitForText("Disponibilidade do exemplar")
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("45,00")
-        composeRule.onNodeWithText("Salvar").performScrollTo().performClick()
+        composeRule.onNodeWithText("Salvar").performClick()
         waitForText("Disponibilidade atualizada.")
         waitForText("Venda · R$ 45,00")
 
         // Reserva: abre a negociação com o exemplar reservado.
         composeRule.onAllNodesWithText("Negociar")[0].performClick()
         waitForText("Nova negociação")
-        composeRule.onNodeWithText("Abrir negociação").performScrollTo().performClick()
+        composeRule.onNodeWithText("Abrir negociação").performClick()
         waitForText("Negociação aberta.")
         waitForText("Negociação Reservada")
 
         // Cancelamento: o exemplar volta a ficar livre e o evento continua no histórico.
-        composeRule.onNodeWithText("Cancelar negociação").performScrollTo().performClick()
+        composeRule.onNodeWithText("Cancelar negociação").performClick()
         waitForText("Cancelar negociação?")
         composeRule.onNodeWithText("Confirmar cancelamento").performClick()
         waitForText("Negociação cancelada.")
@@ -175,7 +174,7 @@ class DuplicatesFlowTest {
         seed()
 
         composeRule.onNodeWithText("Catálogo").performClick()
-        waitForText("Coleção")
+        waitForText("Duplicados")
         composeRule.onNodeWithText("Duplicados").performClick()
         waitForText("Mattel · Twin Mill")
 

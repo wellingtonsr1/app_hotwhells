@@ -2,7 +2,6 @@ package br.com.diecastcollector.feature.catalog
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,8 +22,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,7 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
@@ -69,8 +70,6 @@ import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.ItemThumbnail
-import br.com.diecastcollector.ui.components.LocalWindowSizeClass
-import br.com.diecastcollector.ui.components.isMediumOrWider
 import br.com.diecastcollector.ui.theme.DiecastTheme
 
 /** Marcas de teste dos cartões do acervo (T323). */
@@ -234,55 +233,57 @@ internal fun CatalogContent(
                             contentDescription = stringResource(R.string.search_open),
                         )
                     }
-                    // Etiquetar fica ao lado da lupa: o filtro ativo já define o lote.
-                    TextButton(
-                        onClick = onLabel,
-                        modifier = Modifier.testTag("catalog_label"),
-                    ) {
-                        Text(stringResource(R.string.labels_action_results))
-                    }
                     // A lupa vem antes da ajuda: busca é a ação principal do cabeçalho.
                     HelpTopBarAction()
+                    // Ações de etiqueta no menu de três pontos: na linha de atalhos elas
+                    // somavam dois botões e empurravam o grupo para três linhas no telefone.
+                    var labelMenuOpen by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton(
+                            onClick = { labelMenuOpen = true },
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(
+                                Icons.Filled.MoreVert,
+                                contentDescription = stringResource(R.string.common_more_actions),
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = labelMenuOpen,
+                            onDismissRequest = { labelMenuOpen = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.label_scan_title)) },
+                                onClick = {
+                                    labelMenuOpen = false
+                                    onOpenLabelScan()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.labels_action_results)) },
+                                onClick = {
+                                    labelMenuOpen = false
+                                    onLabel()
+                                },
+                                modifier = Modifier.testTag("catalog_label"),
+                            )
+                        }
+                    }
                 }
             }
             // Atalhos numa linha própria: no cabeçalho eles não cabiam e «Duplicados»
-            // quebrava uma letra por linha em telas estreitas. Na compacta a linha rola
-            // dentro de si; da média em diante há espaço para quebrar em duas linhas e
-            // mostrar os quatro atalhos de uma vez (T316, FR-309).
-            val windowSizeClass = LocalWindowSizeClass.current
-            // Com fonte ampliada os quatro atalhos não cabem numa linha nem na compacta: a
-            // linha rolável deixava «Duplicados» cortado («Di»). Nesse caso o grupo quebra em
-            // duas linhas, como já acontece da janela média em diante.
-            val fonteAmpliada = LocalDensity.current.fontScale >= 1.3f
-            if (windowSizeClass.isMediumOrWider || fonteAmpliada) {
-                FlowChipGroup {
-                    CatalogShortcuts(
-                        hasIncomplete = state.hasIncomplete,
-                        incompleteCount = state.incompleteCount,
-                        onOpenIncomplete = onOpenIncomplete,
-                        onOpenCollections = onOpenCollections,
-                        onOpenDuplicates = onOpenDuplicates,
-                        onOpenBarcode = onOpenBarcode,
-                        onOpenLabelScan = onOpenLabelScan,
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CatalogShortcuts(
-                        hasIncomplete = state.hasIncomplete,
-                        incompleteCount = state.incompleteCount,
-                        onOpenIncomplete = onOpenIncomplete,
-                        onOpenCollections = onOpenCollections,
-                        onOpenDuplicates = onOpenDuplicates,
-                        onOpenBarcode = onOpenBarcode,
-                        onOpenLabelScan = onOpenLabelScan,
-                    )
-                }
+            // quebrava uma letra por linha em telas estreitas. O grupo quebra em linhas
+            // em todas as larguras (FR-4033, FR-4048): a rolagem horizontal escondia
+            // botões sem nenhum aviso.
+            FlowChipGroup {
+                CatalogShortcuts(
+                    hasIncomplete = state.hasIncomplete,
+                    incompleteCount = state.incompleteCount,
+                    onOpenIncomplete = onOpenIncomplete,
+                    onOpenCollections = onOpenCollections,
+                    onOpenDuplicates = onOpenDuplicates,
+                    onOpenBarcode = onOpenBarcode,
+                )
             }
 
             var rarityFilterOpen by remember { mutableStateOf(false) }
@@ -439,7 +440,6 @@ private fun CatalogShortcuts(
     onOpenCollections: () -> Unit,
     onOpenDuplicates: () -> Unit,
     onOpenBarcode: () -> Unit,
-    onOpenLabelScan: () -> Unit = {},
 ) {
     if (hasIncomplete) {
         ShortcutButton(
@@ -459,19 +459,17 @@ private fun CatalogShortcuts(
         text = stringResource(R.string.recognition_barcode_title),
         onClick = onOpenBarcode,
     )
-    ShortcutButton(
-        text = stringResource(R.string.label_scan_title),
-        onClick = onOpenLabelScan,
-    )
 }
 
 @Composable
 private fun ShortcutButton(
     text: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     OutlinedButton(
         onClick = onClick,
+        modifier = modifier,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
     ) {
         Text(text)

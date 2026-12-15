@@ -4,30 +4,28 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -37,6 +35,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
 import br.com.diecastcollector.domain.label.LabelPage
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.FlowChipGroup
+import br.com.diecastcollector.ui.components.SubscreenTopBar
 
 /**
  * Prévia paginada do lote (T028, FR-4027–FR-4032).
@@ -44,7 +46,6 @@ import br.com.diecastcollector.domain.label.LabelPage
  * Mostra a contagem de etiquetas e de páginas, avisa sobre texto cortado e sobre o papel
  * simulado, e exporta o mesmo PDF pelo seletor do sistema.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun LabelPreviewContent(
     pages: List<LabelPage>,
@@ -61,13 +62,11 @@ public fun LabelPreviewContent(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.labels_preview_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onAdjust) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
-                },
+            SubscreenTopBar(
+                title = stringResource(R.string.labels_preview_title),
+                onBack = onAdjust,
+                backContentDescription = stringResource(R.string.labels_back),
+                modifier = Modifier.statusBarsPadding(),
             )
         },
     ) { espaco ->
@@ -89,13 +88,40 @@ public fun LabelPreviewContent(
                     .testTag("labels_preview_summary"),
                 style = MaterialTheme.typography.titleMedium,
             )
-            Text(
-                text = stringResource(R.string.labels_page, state.pageIndex + 1, pages.size.coerceAtLeast(1)),
+            // Setas junto da contagem de páginas: no rodapé, os quatro controles passavam
+            // da largura em 360 dp e «Exportar PDF» caía sozinho para outra linha.
+            Row(
                 modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .testTag("labels_page_label"),
-                style = MaterialTheme.typography.bodyMedium,
-            )
+                    .fillMaxWidth()
+                    .padding(start = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.labels_page, state.pageIndex + 1, pages.size.coerceAtLeast(1)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("labels_page_label"),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                IconButton(
+                    onClick = { onPageChange(state.pageIndex - 1) },
+                    enabled = state.pageIndex > 0,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("labels_previous_page"),
+                ) {
+                    Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(R.string.labels_previous_page))
+                }
+                IconButton(
+                    onClick = { onPageChange(state.pageIndex + 1) },
+                    enabled = state.pageIndex < pages.lastIndex,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("labels_next_page"),
+                ) {
+                    Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(R.string.labels_next_page))
+                }
+            }
             Text(
                 text = stringResource(R.string.labels_light_note),
                 modifier = Modifier
@@ -112,9 +138,10 @@ public fun LabelPreviewContent(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
+                    .fillMaxWidth()
                     .then(
                         if (pagina != null) {
                             Modifier.testTag("labels_preview_page_${state.pageIndex + 1}")
@@ -122,50 +149,37 @@ public fun LabelPreviewContent(
                             Modifier
                         },
                     ),
+                contentAlignment = Alignment.Center,
             ) {
                 if (pagina != null) {
-                    LabelPreviewCanvas(page = pagina, modifier = Modifier.padding(16.dp))
+                    // A folha cabe na largura e na altura restantes: com `fillMaxWidth` fixo a
+                    // proporção A4 passava da altura do espaço e desenhava sobre as ações.
+                    val proporcao = pagina.widthMm / pagina.heightMm
+                    val largura = minOf(maxWidth - 32.dp, (maxHeight - 32.dp) * proporcao)
+                        .coerceAtLeast(0.dp)
+                    LabelPreviewCanvas(
+                        page = pagina,
+                        modifier = Modifier.width(largura),
+                    )
                 }
             }
-            Row(
+            FlowChipGroup(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                IconButton(
-                    onClick = { onPageChange(state.pageIndex - 1) },
-                    enabled = state.pageIndex > 0,
-                    modifier = Modifier.testTag("labels_previous_page"),
-                ) {
-                    Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(R.string.labels_previous_page))
-                }
-                IconButton(
-                    onClick = { onPageChange(state.pageIndex + 1) },
-                    enabled = state.pageIndex < pages.lastIndex,
-                    modifier = Modifier.testTag("labels_next_page"),
-                ) {
-                    Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(R.string.labels_next_page))
-                }
-                Button(
+                AppActionButton(
+                    label = stringResource(R.string.labels_adjust),
+                    emphasis = ActionEmphasis.SECONDARY,
                     onClick = onAdjust,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("labels_adjust"),
-                ) {
-                    Text(stringResource(R.string.labels_adjust))
-                }
-                Button(
+                    modifier = Modifier.testTag("labels_adjust"),
+                )
+                AppActionButton(
+                    label = stringResource(R.string.labels_export),
+                    emphasis = ActionEmphasis.PRIMARY,
                     onClick = onExport,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("labels_export"),
-                ) {
-                    Text(stringResource(R.string.labels_export))
-                }
+                    modifier = Modifier.testTag("labels_export"),
+                )
             }
         }
     }
