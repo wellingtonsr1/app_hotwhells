@@ -118,7 +118,7 @@ public class SpendingReportTest {
         assertThat(report.exitedCount).isEqualTo(1)
 
         assertThat(report.byMonth.map { it.yearMonth }).containsExactly("2026-02", "2026-03").inOrder()
-        assertThat(report.byMonth.map { it.totalCents }).containsExactly(2000L, 12300L).inOrder()
+        assertThat(report.byMonth.map { it.totalCents }).containsExactly(2000L, 15300L).inOrder()
         assertThat(report.byManufacturer.sumOf { it.totalCents }).isEqualTo(report.totalCents)
         assertThat(report.bySeries.sumOf { it.totalCents }).isEqualTo(report.totalCents)
         assertThat(report.byMonth.sumOf { it.totalCents }).isEqualTo(report.totalCents)
@@ -290,7 +290,9 @@ public class SpendingReportTest {
         assertThat(report.purchases).isEqualTo(1)
         assertThat(report.totalCents).isEqualTo(0L)
         assertThat(report.withoutValue.map { it.internalCode }).containsExactly("HW-2")
-        assertThat(report.byMonth.single().purchases).isEqualTo(1)
+        assertThat(report.byMonth.map { it.yearMonth }).containsExactly("2026-02", "2026-03").inOrder()
+        assertThat(report.byMonth.map { it.purchases }).containsExactly(0, 1).inOrder()
+        assertThat(report.byMonth.last().totalCents).isEqualTo(0L)
     }
 
     private fun exemplar(

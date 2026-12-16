@@ -88,8 +88,10 @@ import br.com.diecastcollector.feature.settings.RarityTypesRoute
 import br.com.diecastcollector.feature.settings.PrivacyPolicyScreen
 import br.com.diecastcollector.feature.settings.SettingsRoute
 import br.com.diecastcollector.feature.reports.CompositionScreen
+import br.com.diecastcollector.feature.reports.DuplicatesScreen
 import br.com.diecastcollector.feature.reports.PriceRankingScreen
 import br.com.diecastcollector.feature.reports.ReportKind
+import br.com.diecastcollector.feature.reports.SpendingScreen
 import br.com.diecastcollector.feature.reports.ReportPlaceholderScreen
 import br.com.diecastcollector.feature.reports.ReportsScreen
 import br.com.diecastcollector.feature.transfer.BackupScreen
@@ -1034,15 +1036,19 @@ public fun AppNavHost(
                     )
                 }
                 composable(Destination.ReportSpending.route) {
-                    ReportPlaceholderScreen(
-                        title = stringResource(R.string.report_spending_title),
+                    SpendingScreen(
                         onBack = { navController.popBackStack() },
+                        onOpenExemplar = { exemplarId ->
+                            navController.navigate(Destination.ExemplarDetail.routeFor(exemplarId))
+                        },
                     )
                 }
                 composable(Destination.ReportDuplicates.route) {
-                    ReportPlaceholderScreen(
-                        title = stringResource(R.string.report_duplicates_title),
+                    DuplicatesScreen(
                         onBack = { navController.popBackStack() },
+                        onOpenExemplar = { exemplarId ->
+                            navController.navigate(Destination.ExemplarDetail.routeFor(exemplarId))
+                        },
                     )
                 }
                 composable(Destination.ReportValuations.route) {

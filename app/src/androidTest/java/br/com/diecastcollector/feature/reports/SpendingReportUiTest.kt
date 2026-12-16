@@ -200,6 +200,26 @@ public class SpendingReportUiTest {
             acquisitionDate = "2026-02-20",
             acquisitionPriceCents = 5000,
         ),
+        ReportExemplar(
+            exemplarId = "e3",
+            internalCode = "MB-1",
+            modelId = "cm3",
+            modelName = "MBX",
+            manufacturerId = "mf2",
+            manufacturerName = "Matchbox",
+            seriesId = null,
+            seriesName = null,
+            scale = "1:18",
+            variantId = "v3",
+            colorName = "Azul",
+            releaseYear = 2023,
+            condition = "DAMAGED",
+            status = "OWNED",
+            locationId = null,
+            locationName = null,
+            acquisitionDate = "2025-01-10",
+            acquisitionPriceCents = 3000,
+        ),
     )
 
     private class FakeReportRepository(

@@ -1,0 +1,903 @@
+package br.com.diecastcollector.feature.reports
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import br.com.diecastcollector.R
+import br.com.diecastcollector.domain.model.CompositionFilter
+import br.com.diecastcollector.domain.model.CompositionOption
+import br.com.diecastcollector.domain.model.Condition
+import br.com.diecastcollector.domain.model.ReportMath
+import br.com.diecastcollector.domain.model.SpendingAcquisitionItem
+import br.com.diecastcollector.domain.model.SpendingComparison
+import br.com.diecastcollector.domain.model.SpendingDrillDownKind
+import br.com.diecastcollector.domain.model.SpendingFilter
+import br.com.diecastcollector.domain.model.SpendingPeriod
+import br.com.diecastcollector.domain.model.SpendingPeriodPreset
+import br.com.diecastcollector.feature.catalog.labelRes
+import br.com.diecastcollector.ui.components.FlowChipGroup
+import br.com.diecastcollector.ui.components.HelpTopBarAction
+import br.com.diecastcollector.ui.components.SubscreenTopBar
+import br.com.diecastcollector.ui.format.formatMoneyPtBr
+import br.com.diecastcollector.ui.format.formatYearMonthPtBr
+
+/** Marcas de teste do RF03 (T022). */
+internal object SpendingTags {
+    const val LIST = "report-spending-list"
+    const val EXPORT = "report-spending-export"
+    const val CUSTOM_FROM = "report-spending-custom-from"
+    const val CUSTOM_TO = "report-spending-custom-to"
+    const val DRILLDOWN_BACK = "report-spending-drilldown-back"
+    const val WITHOUT_VALUE_TOGGLE = "report-spending-without-toggle"
+
+    fun period(preset: SpendingPeriodPreset): String =
+        "report-spending-period-${preset.name}"
+
+    fun group(kind: SpendingDrillDownKind, key: String): String =
+        "report-spending-group-${kind.name}-$key"
+
+    fun acquisition(id: String): String = "report-spending-acquisition-$id"
+
+    fun withoutValueItem(id: String): String = "report-spending-without-$id"
+
+    fun filterOption(dimension: String, value: String): String =
+        "report-spending-filter-$dimension-$value"
+}
+
+@Composable
+public fun SpendingScreen(
+    onBack: () -> Unit,
+    onOpenExemplar: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: SpendingViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsState()
+    var exportNotice by remember { mutableStateOf(false) }
+    SpendingContent(
+        state = state,
+        onBack = onBack,
+        onSelectPreset = viewModel::selectPreset,
+        onCustomFromChange = viewModel::updateCustomFrom,
+        onCustomToChange = viewModel::updateCustomTo,
+        onFilterChange = viewModel::applyFilter,
+        onClearFilters = viewModel::clearFilters,
+        onMinValueChange = viewModel::updateMinValue,
+        onMaxValueChange = viewModel::updateMaxValue,
+        onOpenGroup = viewModel::openGroup,
+        onCloseGroup = viewModel::closeGroup,
+        onToggleWithoutValue = viewModel::toggleWithoutValue,
+        onOpenExemplar = onOpenExemplar,
+        onExport = { exportNotice = true },
+        onRetry = viewModel::retry,
+        exportNotice = exportNotice,
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun SpendingContent(
+    state: SpendingUiState,
+    onBack: () -> Unit,
+    onSelectPreset: (SpendingPeriodPreset) -> Unit,
+    onCustomFromChange: (String) -> Unit,
+    onCustomToChange: (String) -> Unit,
+    onFilterChange: (SpendingFilter) -> Unit,
+    onClearFilters: () -> Unit,
+    onMinValueChange: (String) -> Unit,
+    onMaxValueChange: (String) -> Unit,
+    onOpenGroup: (SpendingDrillDownKind, String) -> Unit,
+    onCloseGroup: () -> Unit,
+    onToggleWithoutValue: () -> Unit,
+    onOpenExemplar: (String) -> Unit,
+    onExport: () -> Unit,
+    modifier: Modifier = Modifier,
+    onRetry: () -> Unit = {},
+    exportNotice: Boolean = false,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
+        SubscreenTopBar(
+            title = stringResource(R.string.report_spending_title),
+            onBack = onBack,
+            backContentDescription = stringResource(R.string.report_back),
+        ) {
+            HelpTopBarAction()
+        }
+        when {
+            state.loading -> Column(modifier = Modifier.padding(16.dp)) {
+                ReportStateMessage(state = ReportScreenState.Loading)
+            }
+            state.error != null -> Column(modifier = Modifier.padding(16.dp)) {
+                ReportStateMessage(
+                    state = ReportScreenState.Error(state.error),
+                    onRetry = onRetry,
+                )
+            }
+            state.baseIsEmpty -> Column(modifier = Modifier.padding(16.dp)) {
+                ReportStateMessage(state = ReportScreenState.Empty)
+            }
+            else -> LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .testTag(SpendingTags.LIST),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item(key = "origin") {
+                    OriginSection(state = state)
+                }
+                item(key = "period") {
+                    PeriodSection(
+                        state = state,
+                        onSelectPreset = onSelectPreset,
+                        onCustomFromChange = onCustomFromChange,
+                        onCustomToChange = onCustomToChange,
+                    )
+                }
+                item(key = "filters") {
+                    FilterSection(
+                        state = state,
+                        onFilterChange = onFilterChange,
+                        onClearFilters = onClearFilters,
+                        onMinValueChange = onMinValueChange,
+                        onMaxValueChange = onMaxValueChange,
+                    )
+                }
+                state.filterErrorRes?.let { errorRes ->
+                    item(key = "filter-error") {
+                        Text(
+                            text = stringResource(errorRes),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+                item(key = "export") {
+                    ExportSection(
+                        state = state,
+                        onExport = onExport,
+                        exportNotice = exportNotice,
+                    )
+                }
+                if (state.filteredEmpty) {
+                    item(key = "empty") {
+                        ReportStateMessage(
+                            state = if (state.filter.isActive) {
+                                ReportScreenState.EmptyByFilter
+                            } else {
+                                ReportScreenState.Empty
+                            },
+                            onClearFilters = onClearFilters,
+                        )
+                    }
+                } else {
+                    item(key = "indicators") {
+                        Indicators(state = state)
+                    }
+                    state.report.comparison?.let { comparison ->
+                        item(key = "comparison") {
+                            ComparisonSection(comparison = comparison)
+                        }
+                    }
+                    val drillKind = state.drillDownKind
+                    val drillKey = state.drillDownKey
+                    if (drillKind != null && drillKey != null) {
+                        item(key = "drill-header") {
+                            DrillDownHeader(state = state, onCloseGroup = onCloseGroup)
+                        }
+                        items(state.drillDownItems, key = { "drill:${it.exemplarId}" }) { item ->
+                            AcquisitionRow(
+                                item = item,
+                                tag = SpendingTags.acquisition(item.exemplarId),
+                                onClick = { onOpenExemplar(item.exemplarId) },
+                            )
+                        }
+                    } else {
+                        if (state.report.byMonth.isNotEmpty()) {
+                            item(key = "month-title") {
+                                ReportSectionTitle(stringResource(R.string.report_spending_month_title))
+                            }
+                            item(key = "month-chart") {
+                                HorizontalBarChart(
+                                    bars = state.report.byMonth.map { month ->
+                                        ReportBar(
+                                            label = formatYearMonthPtBr(month.yearMonth),
+                                            value = month.totalCents,
+                                            valueText = formatMoneyPtBr(month.totalCents),
+                                        )
+                                    },
+                                )
+                            }
+                            items(state.report.byMonth, key = { "month:${it.yearMonth}" }) { month ->
+                                GroupCard(
+                                    tag = SpendingTags.group(
+                                        SpendingDrillDownKind.MONTH,
+                                        month.yearMonth,
+                                    ),
+                                    label = formatYearMonthPtBr(month.yearMonth),
+                                    valueText = stringResource(
+                                        R.string.report_spending_group_value,
+                                        formatMoneyPtBr(month.totalCents),
+                                        month.purchases,
+                                    ),
+                                    onClick = {
+                                        onOpenGroup(SpendingDrillDownKind.MONTH, month.yearMonth)
+                                    },
+                                )
+                            }
+                        }
+                        if (state.report.byManufacturer.isNotEmpty()) {
+                            item(key = "manufacturer-title") {
+                                ReportSectionTitle(
+                                    stringResource(R.string.report_spending_manufacturer_title),
+                                )
+                            }
+                            item(key = "manufacturer-chart") {
+                                HorizontalBarChart(
+                                    bars = state.report.byManufacturer.map { group ->
+                                        ReportBar(
+                                            label = group.label,
+                                            value = group.totalCents,
+                                            valueText = formatMoneyPtBr(group.totalCents),
+                                        )
+                                    },
+                                )
+                            }
+                            items(
+                                state.report.byManufacturer,
+                                key = { "manufacturer:${it.key}" },
+                            ) { group ->
+                                GroupCard(
+                                    tag = SpendingTags.group(
+                                        SpendingDrillDownKind.MANUFACTURER,
+                                        group.key,
+                                    ),
+                                    label = group.label,
+                                    valueText = stringResource(
+                                        R.string.report_spending_group_value,
+                                        formatMoneyPtBr(group.totalCents),
+                                        group.purchases,
+                                    ),
+                                    onClick = {
+                                        onOpenGroup(
+                                            SpendingDrillDownKind.MANUFACTURER,
+                                            group.key,
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                        if (state.report.bySeries.isNotEmpty()) {
+                            item(key = "series-title") {
+                                ReportSectionTitle(
+                                    stringResource(R.string.report_spending_series_title),
+                                )
+                            }
+                            item(key = "series-chart") {
+                                HorizontalBarChart(
+                                    bars = state.report.bySeries.map { group ->
+                                        ReportBar(
+                                            label = group.label,
+                                            value = group.totalCents,
+                                            valueText = formatMoneyPtBr(group.totalCents),
+                                        )
+                                    },
+                                )
+                            }
+                            items(state.report.bySeries, key = { "series:${it.key}" }) { group ->
+                                GroupCard(
+                                    tag = SpendingTags.group(
+                                        SpendingDrillDownKind.SERIES,
+                                        group.key,
+                                    ),
+                                    label = group.label,
+                                    valueText = stringResource(
+                                        R.string.report_spending_group_value,
+                                        formatMoneyPtBr(group.totalCents),
+                                        group.purchases,
+                                    ),
+                                    onClick = {
+                                        onOpenGroup(SpendingDrillDownKind.SERIES, group.key)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    if (state.report.withoutValue.isNotEmpty()) {
+                        item(key = "without-header") {
+                            WithoutValueHeader(
+                                state = state,
+                                onToggleWithoutValue = onToggleWithoutValue,
+                            )
+                        }
+                        if (state.showWithoutValue) {
+                            items(
+                                state.report.withoutValue,
+                                key = { "without:${it.exemplarId}" },
+                            ) { item ->
+                                WithoutValueRow(
+                                    item = item,
+                                    tag = SpendingTags.withoutValueItem(item.exemplarId),
+                                    onClick = { onOpenExemplar(item.exemplarId) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OriginSection(state: SpendingUiState) {
+    Text(
+        text = stringResource(R.string.report_spending_period_active, periodLabel(state)),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    ReportOriginNote(
+        text = stringResource(
+            R.string.report_spending_origin,
+            state.report.consideredCount,
+            state.report.exitedCount,
+            filterSummary(state),
+        ),
+    )
+    ReportOriginNote(text = stringResource(R.string.report_spending_no_other_expenses))
+}
+
+@Composable
+private fun PeriodSection(
+    state: SpendingUiState,
+    onSelectPreset: (SpendingPeriodPreset) -> Unit,
+    onCustomFromChange: (String) -> Unit,
+    onCustomToChange: (String) -> Unit,
+) {
+    ReportSectionTitle(stringResource(R.string.report_spending_period_selector))
+    FlowChipGroup {
+        SpendingPeriodPreset.entries.forEach { preset ->
+            FilterChip(
+                selected = state.period.preset == preset,
+                onClick = { onSelectPreset(preset) },
+                label = { Text(stringResource(preset.labelRes())) },
+                modifier = Modifier.testTag(SpendingTags.period(preset)),
+            )
+        }
+    }
+    if (state.period.preset == SpendingPeriodPreset.CUSTOM) {
+        OutlinedTextField(
+            value = state.customFromText,
+            onValueChange = onCustomFromChange,
+            label = { Text(stringResource(R.string.report_spending_custom_from)) },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(SpendingTags.CUSTOM_FROM),
+        )
+        OutlinedTextField(
+            value = state.customToText,
+            onValueChange = onCustomToChange,
+            label = { Text(stringResource(R.string.report_spending_custom_to)) },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(SpendingTags.CUSTOM_TO),
+        )
+    }
+}
+
+@Composable
+private fun FilterSection(
+    state: SpendingUiState,
+    onFilterChange: (SpendingFilter) -> Unit,
+    onClearFilters: () -> Unit,
+    onMinValueChange: (String) -> Unit,
+    onMaxValueChange: (String) -> Unit,
+) {
+    val active = state.filter.isActive ||
+        state.period.preset != SpendingPeriodPreset.LAST_30_DAYS ||
+        state.period.from != null ||
+        state.period.to != null
+    ReportFilterBar(active = active, onClear = onClearFilters) {
+        Text(
+            text = stringResource(R.string.report_filter_title),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        DimensionChips(
+            title = stringResource(R.string.report_filter_manufacturer),
+            options = state.options.manufacturers,
+            selected = state.filter.manufacturerId,
+            dimension = "manufacturer",
+            onSelect = { value ->
+                onFilterChange(
+                    state.filter.copy(
+                        manufacturerId = if (state.filter.manufacturerId == value) null else value,
+                    ),
+                )
+            },
+        )
+        DimensionChips(
+            title = stringResource(R.string.report_filter_series),
+            options = state.options.series,
+            selected = state.filter.seriesId,
+            dimension = "series",
+            onSelect = { value ->
+                onFilterChange(
+                    state.filter.copy(seriesId = if (state.filter.seriesId == value) null else value),
+                )
+            },
+        )
+        DimensionChips(
+            title = stringResource(R.string.report_filter_scale),
+            options = state.options.scales,
+            selected = state.filter.scale,
+            dimension = "scale",
+            onSelect = { value ->
+                onFilterChange(
+                    state.filter.copy(scale = if (state.filter.scale == value) null else value),
+                )
+            },
+        )
+        DimensionChips(
+            title = stringResource(R.string.report_filter_variant),
+            options = state.options.variants,
+            selected = state.filter.variantId,
+            dimension = "variant",
+            onSelect = { value ->
+                onFilterChange(
+                    state.filter.copy(
+                        variantId = if (state.filter.variantId == value) null else value,
+                    ),
+                )
+            },
+        )
+        DimensionChips(
+            title = stringResource(R.string.report_filter_location),
+            options = state.options.locations,
+            selected = state.filter.locationId,
+            dimension = "location",
+            onSelect = { value ->
+                onFilterChange(
+                    state.filter.copy(
+                        locationId = if (state.filter.locationId == value) null else value,
+                    ),
+                )
+            },
+        )
+        if (state.options.conditions.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.report_filter_condition),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            FlowChipGroup {
+                state.options.conditions.forEach { value ->
+                    val label = Condition.entries.firstOrNull { it.name == value }
+                        ?.let { stringResource(it.labelRes()) }
+                        ?: value
+                    FilterChip(
+                        selected = state.filter.condition == value,
+                        onClick = {
+                            onFilterChange(
+                                state.filter.copy(
+                                    condition = if (state.filter.condition == value) null else value,
+                                ),
+                            )
+                        },
+                        label = { Text(label) },
+                        modifier = Modifier.testTag(
+                            SpendingTags.filterOption("condition", value),
+                        ),
+                    )
+                }
+            }
+        }
+        Text(
+            text = stringResource(R.string.report_priciest_value_range_title),
+            style = MaterialTheme.typography.labelLarge,
+        )
+        OutlinedTextField(
+            value = state.minValueText,
+            onValueChange = onMinValueChange,
+            label = { Text(stringResource(R.string.report_priciest_min_value)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = state.maxValueText,
+            onValueChange = onMaxValueChange,
+            label = { Text(stringResource(R.string.report_priciest_max_value)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun DimensionChips(
+    title: String,
+    options: List<CompositionOption>,
+    selected: String?,
+    dimension: String,
+    onSelect: (String) -> Unit,
+) {
+    if (options.isEmpty()) return
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+    )
+    FlowChipGroup {
+        options.forEach { option ->
+            FilterChip(
+                selected = selected == option.value,
+                onClick = { onSelect(option.value) },
+                label = { Text(option.label) },
+                modifier = Modifier.testTag(
+                    SpendingTags.filterOption(dimension, option.value),
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExportSection(
+    state: SpendingUiState,
+    onExport: () -> Unit,
+    exportNotice: Boolean,
+) {
+    Button(
+        onClick = onExport,
+        enabled = state.canExport,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .testTag(SpendingTags.EXPORT),
+    ) {
+        Text(stringResource(R.string.report_export))
+    }
+    if (!state.canExport) {
+        Text(
+            text = stringResource(R.string.report_export_disabled),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (exportNotice) {
+        Text(
+            text = stringResource(R.string.report_export_pending),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun Indicators(state: SpendingUiState) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            ReportSectionTitle(stringResource(R.string.report_spending_indicators_title))
+            Text(
+                text = stringResource(R.string.report_spending_total),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = formatMoneyPtBr(state.report.totalCents),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Text(stringResource(R.string.report_spending_purchases, state.report.purchases))
+            Text(
+                stringResource(
+                    R.string.report_spending_without_value_count,
+                    state.report.withoutValue.size,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ComparisonSection(comparison: SpendingComparison) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            ReportSectionTitle(stringResource(R.string.report_spending_comparison_title))
+            Text(
+                stringResource(
+                    R.string.report_spending_previous_total,
+                    formatMoneyPtBr(comparison.previousTotalCents),
+                ),
+            )
+            Text(
+                stringResource(
+                    R.string.report_spending_difference,
+                    formatMoneyPtBr(comparison.differenceCents),
+                ),
+            )
+            val variation = comparison.percentTenths?.let { ReportMath.formatSignedPercent(it) }
+                ?: stringResource(R.string.report_comparison_no_base)
+            Text(stringResource(R.string.report_spending_variation, variation))
+        }
+    }
+}
+
+@Composable
+private fun GroupCard(
+    tag: String,
+    label: String,
+    valueText: String,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onClick)
+            .testTag(tag),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(text = label, style = MaterialTheme.typography.titleMedium)
+            Text(text = valueText, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+private fun DrillDownHeader(
+    state: SpendingUiState,
+    onCloseGroup: () -> Unit,
+) {
+    ReportSectionTitle(stringResource(R.string.report_spending_drilldown_title))
+    state.drillDownLabel?.let { label ->
+        Text(text = label, style = MaterialTheme.typography.titleMedium)
+    }
+    TextButton(
+        onClick = onCloseGroup,
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .testTag(SpendingTags.DRILLDOWN_BACK),
+    ) {
+        Text(stringResource(R.string.report_spending_drilldown_back))
+    }
+}
+
+@Composable
+private fun AcquisitionRow(
+    item: SpendingAcquisitionItem,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    val series = item.seriesName?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.report_no_series)
+    val date = item.acquisitionDate?.formatPtBr() ?: stringResource(R.string.report_no_data)
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onClick)
+            .testTag(tag),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = "${item.internalCode} · ${item.modelName}",
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text("${item.manufacturerName} · $series")
+            Text(stringResource(R.string.report_spending_acquisition_date, date))
+            Text(
+                stringResource(
+                    R.string.report_spending_acquisition_price,
+                    item.priceCents?.let { formatMoneyPtBr(it) }
+                        ?: stringResource(R.string.report_no_value),
+                ),
+            )
+            Text(
+                stringResource(
+                    R.string.report_spending_acquisition_shipping,
+                    item.shippingCents?.let { formatMoneyPtBr(it) }
+                        ?: stringResource(R.string.report_not_informed),
+                ),
+            )
+            Text(
+                stringResource(
+                    R.string.report_spending_acquisition_discount,
+                    item.discountCents?.let { formatMoneyPtBr(it) }
+                        ?: stringResource(R.string.report_not_informed),
+                ),
+            )
+            Text(
+                stringResource(
+                    R.string.report_spending_acquisition_total,
+                    item.totalCents?.let { formatMoneyPtBr(it) }
+                        ?: stringResource(R.string.report_no_value),
+                ),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            if (item.isExit) {
+                Text(
+                    text = stringResource(R.string.report_exemplar_exit),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WithoutValueHeader(
+    state: SpendingUiState,
+    onToggleWithoutValue: () -> Unit,
+) {
+    ReportSectionTitle(stringResource(R.string.report_spending_without_value_title))
+    Text(
+        stringResource(
+            R.string.report_spending_without_value_count,
+            state.report.withoutValue.size,
+        ),
+    )
+    TextButton(
+        onClick = onToggleWithoutValue,
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .testTag(SpendingTags.WITHOUT_VALUE_TOGGLE),
+    ) {
+        Text(
+            stringResource(
+                if (state.showWithoutValue) {
+                    R.string.report_spending_without_value_hide
+                } else {
+                    R.string.report_spending_without_value_show
+                },
+            ),
+        )
+    }
+}
+
+@Composable
+private fun WithoutValueRow(
+    item: SpendingAcquisitionItem,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    val date = item.acquisitionDate?.formatPtBr() ?: stringResource(R.string.report_no_data)
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onClick)
+            .testTag(tag),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = "${item.internalCode} · ${item.modelName}",
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(stringResource(R.string.report_spending_acquisition_date, date))
+            Text(stringResource(R.string.report_no_value))
+        }
+    }
+}
+
+@Composable
+private fun periodLabel(state: SpendingUiState): String {
+    val presetLabel = stringResource(state.period.preset.labelRes())
+    if (state.period.preset != SpendingPeriodPreset.CUSTOM) return presetLabel
+    return "$presetLabel: ${windowText(state.period)}"
+}
+
+@Composable
+private fun windowText(period: SpendingPeriod): String {
+    val from = period.from?.formatPtBr()
+    val to = period.to?.formatPtBr()
+    return when {
+        from == null && to == null -> stringResource(R.string.report_spending_window_all)
+        from == null -> stringResource(R.string.report_spending_window_to, to.orEmpty())
+        to == null -> stringResource(R.string.report_spending_window_from, from)
+        else -> stringResource(R.string.report_spending_window_range, from, to)
+    }
+}
+
+@Composable
+private fun filterSummary(state: SpendingUiState): String {
+    val parts = mutableListOf<String>()
+    state.filter.manufacturerId?.let { id ->
+        val label = state.options.manufacturers.firstOrNull { it.value == id }?.label ?: id
+        parts += "${stringResource(R.string.report_filter_manufacturer)}: $label"
+    }
+    state.filter.seriesId?.let { id ->
+        val label = if (id == CompositionFilter.NO_SERIES) {
+            stringResource(R.string.report_no_series)
+        } else {
+            state.options.series.firstOrNull { it.value == id }?.label ?: id
+        }
+        parts += "${stringResource(R.string.report_filter_series)}: $label"
+    }
+    state.filter.scale?.let { scale ->
+        parts += "${stringResource(R.string.report_filter_scale)}: $scale"
+    }
+    state.filter.variantId?.let { id ->
+        val label = state.options.variants.firstOrNull { it.value == id }?.label ?: id
+        parts += "${stringResource(R.string.report_filter_variant)}: $label"
+    }
+    state.filter.locationId?.let { id ->
+        val label = state.options.locations.firstOrNull { it.value == id }?.label ?: id
+        parts += "${stringResource(R.string.report_filter_location)}: $label"
+    }
+    state.filter.condition?.let { value ->
+        val label = Condition.entries.firstOrNull { it.name == value }
+            ?.let { stringResource(it.labelRes()) }
+            ?: value
+        parts += "${stringResource(R.string.report_filter_condition)}: $label"
+    }
+    if (state.filter.minValueCents != null || state.filter.maxValueCents != null) {
+        val min = state.filter.minValueCents?.let { formatMoneyPtBr(it) }
+            ?: stringResource(R.string.report_filter_min_unbounded)
+        val max = state.filter.maxValueCents?.let { formatMoneyPtBr(it) }
+            ?: stringResource(R.string.report_filter_max_unbounded)
+        parts += stringResource(R.string.report_filter_value_range_summary, min, max)
+    }
+    return if (parts.isEmpty()) {
+        stringResource(R.string.report_origin_no_filters)
+    } else {
+        parts.joinToString(" · ")
+    }
+}
+
+@Composable
+private fun SpendingPeriodPreset.labelRes(): Int = when (this) {
+    SpendingPeriodPreset.LAST_7_DAYS -> R.string.report_spending_period_last_7
+    SpendingPeriodPreset.LAST_30_DAYS -> R.string.report_spending_period_last_30
+    SpendingPeriodPreset.LAST_90_DAYS -> R.string.report_spending_period_last_90
+    SpendingPeriodPreset.LAST_12_MONTHS -> R.string.report_spending_period_last_12
+    SpendingPeriodPreset.CURRENT_YEAR -> R.string.report_spending_period_current_year
+    SpendingPeriodPreset.PREVIOUS_YEAR -> R.string.report_spending_period_previous_year
+    SpendingPeriodPreset.CUSTOM -> R.string.report_spending_period_custom
+}

@@ -49,18 +49,18 @@
 
 ## Fase 4 — RF03 Gastos por período (FR-6060–FR-6074)
 
-- [ ] T018 Implementar `SpendingPeriod` com os 7 períodos (padrão «Últimos 30 dias»), janelas inclusivas, período personalizado (ponta aberta), validação de período invertido — FR-6060–FR-6062, RC-07, PD-09.
-- [ ] T019 Implementar totais, compras, sem valor informado, séries por mês (meses zerados só com duas pontas), por fabricante e por série, comparação com janela anterior — FR-6062–FR-6068, RC-08, RC-09, PD-08.
-- [ ] T020 Testes JUnit: cada preset, personalizado, bordas inclusivas, soma dos grupos = total, sem duplicar aquisição, vendas/trocas fora — Testes §12 itens 8–9.
-- [ ] T021 Tela RF03: seletor de período, filtros aplicáveis, indicadores, barras por mês/fabricante/série, comparação, drill-down de aquisições, bloco «Sem valor informado», linha abre ficha — FR-6070, FR-6071.
-- [ ] T022 Testes de UI RF03: período inválido mantém o anterior, drill-down, filtros sem resultado desabilitam exportação.
+- [x] T018 Implementar `SpendingPeriod` com os 7 períodos (padrão «Últimos 30 dias»), janelas inclusivas, período personalizado (ponta aberta), validação de período invertido — FR-6060–FR-6062, RC-07, PD-09. Evidência: `SpendingReport.kt`, `SpendingReportTest` 7/7, `build-logs/t025-f4-tests.log`.
+- [x] T019 Implementar totais, compras, sem valor informado, séries por mês (meses zerados só com duas pontas), por fabricante e por série, comparação com janela anterior — FR-6062–FR-6068, RC-08, RC-09, PD-08. Evidência: `SpendingReportCalculator`, `SpendingReportTest` 7/7, `ReportRepositoryTest` 4/4, `build-logs/t025-f4-tests.log`.
+- [x] T020 Testes JUnit: cada preset, personalizado, bordas inclusivas, soma dos grupos = total, sem duplicar aquisição, vendas/trocas fora — Testes §12 itens 8–9. Evidência: `SpendingReportTest` 7/7, `ReportRepositoryTest.gastos reais somam aquisicoes do periodo e separam sem valor`, `build-logs/t025-f4-tests-red.log` e `build-logs/t025-f4-tests.log`.
+- [x] T021 Tela RF03: seletor de período, filtros aplicáveis, indicadores, barras por mês/fabricante/série, comparação, drill-down de aquisições, bloco «Sem valor informado», linha abre ficha — FR-6070, FR-6071. Evidência: `SpendingViewModel.kt`, `SpendingScreen.kt`, rota `settings/reports/spending` em `AppNavHost.kt`, strings pt-BR, `build-logs/t025-f4-tests.log`.
+- [x] T022 Testes de UI RF03: período inválido mantém o anterior, drill-down, filtros sem resultado desabilitam exportação. Evidência: `SpendingReportUiTest` 3/3 no `hw_test`, `build-logs/t025-f4-connected.log`.
 
 ## Fase 5 — RF04 Duplicatas disponíveis (FR-6080–FR-6088)
 
-- [ ] T023 Implementar grupos por `variant_id` com >1 exemplar da população (todos os status, PD-01), disponível = oferta `TRADE`/`SALE`/`BOTH`, negociação ativa separada — FR-6080–FR-6083, RC-10.
-- [ ] T024 Testes JUnit: grupo só com >1 exemplar, variantes diferentes não são duplicata, disponível e negociação separadas — Testes §12 itens 10–11.
-- [ ] T025 Tela RF04: filtros aplicáveis, ordenação padrão, cartões por grupo com exemplares (código, condição, disponibilidade), «Preço pedido na oferta» com rótulo, linha abre ficha — FR-6081–FR-6087.
-- [ ] T026 Testes de UI RF04: estado vazio sem duplicatas, grupo com 0 disponíveis.
+- [x] T023 Implementar grupos por `variant_id` com >1 exemplar da população (todos os status, PD-01), disponível = oferta `TRADE`/`SALE`/`BOTH`, negociação ativa separada — FR-6080–FR-6083, RC-10. Evidência: `DuplicatesReport.kt`, `DuplicatesReportTest` 7/7, `ReportRepositoryTest` 5/5, `build-logs/t025-f5-tests.log`.
+- [x] T024 Testes JUnit: grupo só com >1 exemplar, variantes diferentes não são duplicata, disponível e negociação separadas — Testes §12 itens 10–11. Evidência: `DuplicatesReportTest` 7/7, `ReportRepositoryTest.duplicatas reais agrupam variante e separam disponibilidade de negociacao`, `build-logs/t025-f5-tests-red.log` e `build-logs/t025-f5-tests.log`.
+- [x] T025 Tela RF04: filtros aplicáveis, ordenação padrão, cartões por grupo com exemplares (código, condição, disponibilidade), «Preço pedido na oferta» com rótulo, linha abre ficha — FR-6081–FR-6087. Evidência: `DuplicatesViewModel.kt`, `DuplicatesScreen.kt`, rota `settings/reports/duplicates` em `AppNavHost.kt`, strings pt-BR, `build-logs/t025-f5-tests.log`.
+- [x] T026 Testes de UI RF04: estado vazio sem duplicatas, grupo com 0 disponíveis. Evidência: `DuplicatesReportUiTest` 3/3 no `hw_test` (vazio, 0 disponíveis, preço/negociação/ficha), `build-logs/t025-f5-connected.log`.
 
 ## Fase 6 — RF05 Modelos mais valorizados (FR-6100–FR-6114)
 

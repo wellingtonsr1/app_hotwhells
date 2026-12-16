@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import br.com.diecastcollector.data.db.AppDatabase
 import br.com.diecastcollector.domain.model.CompositionFilter
 import br.com.diecastcollector.domain.model.CompositionReportCalculator
+import br.com.diecastcollector.domain.model.DuplicatesReportCalculator
 import br.com.diecastcollector.domain.model.IsoDate
 import br.com.diecastcollector.domain.model.PriceBase
 import br.com.diecastcollector.domain.model.PriceRankingReportCalculator
@@ -148,12 +149,64 @@ public class ReportRepositoryTest {
         assertThat(report.withoutValue.map { it.internalCode }).containsExactly("HW-3")
         assertThat(report.byManufacturer.single().totalCents).isEqualTo(15300L)
         assertThat(report.bySeries.sumOf { it.totalCents }).isEqualTo(report.totalCents)
-        assertThat(report.byMonth.map { it.yearMonth }).containsExactly("2026-01").inOrder()
-        assertThat(report.byMonth.single().totalCents).isEqualTo(15300L)
+        assertThat(report.byMonth.map { it.yearMonth })
+            .containsExactly("2026-01", "2026-02", "2026-03").inOrder()
+        assertThat(report.byMonth.map { it.totalCents })
+            .containsExactly(15300L, 0L, 0L).inOrder()
         assertThat(report.comparison?.previousTotalCents).isEqualTo(0L)
         assertThat(report.comparison?.percentTenths).isNull()
         assertThat(report.byMonth.flatMap { it.members }.map { it.exemplarId }.distinct())
             .containsExactly("e1", "e2")
+    }
+
+    @Test
+    public fun `duplicatas reais agrupam variante e separam disponibilidade de negociacao`(): Unit = runBlocking {
+        seed()
+        val db = database.openHelper.writableDatabase
+        db.execSQL(
+            "INSERT INTO variant (id, model_id, fingerprint, series_id, primary_color_id, wheels_type, " +
+                "base_type, decoration, release_year, collection_number, series_number, edition, " +
+                "manufacturer_code, packaging_type, archived_at, created_at, updated_at) " +
+                "VALUES ('v4', 'cm1', 'fp4', 's1', NULL, NULL, NULL, NULL, 2024, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0)",
+        )
+        db.execSQL(
+            "INSERT INTO exemplar (id, variant_id, internal_code, condition, packaging_condition, " +
+                "location_id, status, notes, row_version, created_at, updated_at) " +
+                "VALUES ('e5', 'v4', 'HW-4', 'SEALED', NULL, NULL, 'OWNED', NULL, 0, 5, 5)",
+        )
+        db.execSQL(
+            "INSERT INTO duplicate_offer (id, exemplar_id, availability, condition, asking_price_cents, notes, created_at, updated_at) " +
+                "VALUES ('o1', 'e1', 'SALE', NULL, 7000, NULL, 0, 0)",
+        )
+        db.execSQL(
+            "INSERT INTO duplicate_offer (id, exemplar_id, availability, condition, asking_price_cents, notes, created_at, updated_at) " +
+                "VALUES ('o2', 'e2', 'UNAVAILABLE', NULL, NULL, NULL, 0, 0)",
+        )
+        db.execSQL(
+            "INSERT INTO negotiation (id, exemplar_id, type, counterparty, channel, status, started_at, " +
+                "closed_at, amount_cents, currency, notes, received_exemplar_id) " +
+                "VALUES ('n1', 'e1', 'SALE', NULL, NULL, 'OPEN', 0, NULL, NULL, NULL, NULL, NULL)",
+        )
+
+        val population = repository.observePopulation().first()
+        val report = DuplicatesReportCalculator.build(population.exemplars)
+
+        assertThat(population.exemplars).hasSize(5)
+        assertThat(report.groups.map { it.variantId }).containsExactly("v1")
+        val group = report.groups.single()
+        assertThat(group.total).isEqualTo(2)
+        assertThat(group.available).isEqualTo(1)
+        assertThat(group.exemplars.map { it.internalCode }).containsExactly("HW-1", "HW-2").inOrder()
+        val e1 = group.exemplars.first { it.exemplarId == "e1" }
+        assertThat(e1.offerStatus.name).isEqualTo("SALE")
+        assertThat(e1.askingPriceCents).isEqualTo(7000L)
+        assertThat(e1.hasActiveNegotiation).isTrue()
+        assertThat(e1.isAvailable).isTrue()
+        val e2 = group.exemplars.first { it.exemplarId == "e2" }
+        assertThat(e2.offerStatus.name).isEqualTo("UNAVAILABLE")
+        assertThat(e2.isAvailable).isFalse()
+        assertThat(group.activeNegotiationCount).isEqualTo(1)
+        assertThat(report.consideredCount).isEqualTo(5)
     }
 
     private fun seed() {
