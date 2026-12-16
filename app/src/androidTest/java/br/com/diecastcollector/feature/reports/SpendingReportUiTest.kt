@@ -1,0 +1,211 @@
+package br.com.diecastcollector.feature.reports
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.SavedStateHandle
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import br.com.diecastcollector.domain.model.ReportExemplar
+import br.com.diecastcollector.domain.model.ReportPopulation
+import br.com.diecastcollector.domain.model.SpendingDrillDownKind
+import br.com.diecastcollector.domain.model.SpendingPeriodPreset
+import br.com.diecastcollector.domain.repository.ReportRepository
+import br.com.diecastcollector.ui.theme.DiecastTheme
+import com.google.common.truth.Truth.assertThat
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** RF03 Gastos por período: período inválido, drill-down e exportação (T022). */
+@RunWith(AndroidJUnit4::class)
+public class SpendingReportUiTest {
+
+    @get:Rule
+    public val composeRule = createComposeRule()
+
+    @Test
+    public fun periodoInvalidoMantemOAnteriorEMostraMensagem() {
+        composeRule.setContent {
+            DiecastTheme { SpendingHost() }
+        }
+
+        scrollToTag(SpendingTags.period(SpendingPeriodPreset.CUSTOM))
+        composeRule.onNodeWithTag(SpendingTags.period(SpendingPeriodPreset.CUSTOM))
+            .performClick()
+        scrollToTag(SpendingTags.CUSTOM_FROM)
+        composeRule.onNodeWithTag(SpendingTags.CUSTOM_FROM)
+            .performTextReplacement("10/03/2026")
+        scrollToText("R$ 100,00")
+
+        scrollToTag(SpendingTags.CUSTOM_TO)
+        composeRule.onNodeWithTag(SpendingTags.CUSTOM_TO)
+            .performTextReplacement("01/02/2026")
+
+        scrollToText("A data inicial não pode ser posterior à data final.")
+        composeRule.onNodeWithText("A data inicial não pode ser posterior à data final.")
+            .assertIsDisplayed()
+        scrollToText("R$ 100,00")
+        composeRule.onNodeWithText("R$ 100,00").assertIsDisplayed()
+        composeRule.onNodeWithTag(SpendingTags.period(SpendingPeriodPreset.CUSTOM))
+            .assertIsSelected()
+    }
+
+    @Test
+    public fun drillDownDeFabricanteListaAquisicoesEAbreFicha() {
+        var opened: String? = null
+        composeRule.setContent {
+            DiecastTheme { SpendingHost(onOpenExemplar = { opened = it }) }
+        }
+
+        val groupKey = "mf1"
+        scrollToTag(SpendingTags.group(SpendingDrillDownKind.MANUFACTURER, groupKey))
+        composeRule.onNodeWithTag(
+            SpendingTags.group(SpendingDrillDownKind.MANUFACTURER, groupKey),
+        ).performClick()
+
+        scrollToTag(SpendingTags.acquisition("e1"))
+        composeRule.onNodeWithTag(SpendingTags.acquisition("e1"))
+            .assertIsDisplayed()
+            .performClick()
+        assertThat(opened).isEqualTo("e1")
+
+        scrollToTag(SpendingTags.DRILLDOWN_BACK)
+        composeRule.onNodeWithTag(SpendingTags.DRILLDOWN_BACK).performClick()
+        scrollToTag(SpendingTags.group(SpendingDrillDownKind.MANUFACTURER, groupKey))
+        composeRule.onNodeWithTag(
+            SpendingTags.group(SpendingDrillDownKind.MANUFACTURER, groupKey),
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    public fun filtroSemResultadoDesabilitaExportacao() {
+        composeRule.setContent {
+            DiecastTheme { SpendingHost() }
+        }
+
+        scrollToTag(SpendingTags.EXPORT)
+        composeRule.onNodeWithTag(SpendingTags.EXPORT).assertIsEnabled()
+
+        scrollToTag(SpendingTags.filterOption("condition", "DAMAGED"))
+        composeRule.onNodeWithTag(SpendingTags.filterOption("condition", "DAMAGED"))
+            .performClick()
+
+        scrollToText("Nenhum resultado para os filtros.")
+        composeRule.onNodeWithText("Nenhum resultado para os filtros.")
+            .assertIsDisplayed()
+        scrollToTag(SpendingTags.EXPORT)
+        composeRule.onNodeWithTag(SpendingTags.EXPORT).assertIsNotEnabled()
+    }
+
+    private fun scrollToTag(tag: String) {
+        composeRule.onNodeWithTag(SpendingTags.LIST).performScrollToNode(hasTestTag(tag))
+    }
+
+    private fun scrollToText(text: String) {
+        composeRule.onNodeWithTag(SpendingTags.LIST).performScrollToNode(hasText(text))
+    }
+
+    @Composable
+    private fun SpendingHost(onOpenExemplar: (String) -> Unit = {}) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val viewModel = remember {
+            SpendingViewModel(
+                reportRepository = FakeReportRepository(sampleExemplars()),
+                savedStateHandle = SavedStateHandle(),
+                context = context,
+                clock = fixedClock(),
+            )
+        }
+        val state by viewModel.state.collectAsState()
+        SpendingContent(
+            state = state,
+            onBack = {},
+            onSelectPreset = viewModel::selectPreset,
+            onCustomFromChange = viewModel::updateCustomFrom,
+            onCustomToChange = viewModel::updateCustomTo,
+            onFilterChange = viewModel::applyFilter,
+            onClearFilters = viewModel::clearFilters,
+            onMinValueChange = viewModel::updateMinValue,
+            onMaxValueChange = viewModel::updateMaxValue,
+            onOpenGroup = viewModel::openGroup,
+            onCloseGroup = viewModel::closeGroup,
+            onToggleWithoutValue = viewModel::toggleWithoutValue,
+            onOpenExemplar = onOpenExemplar,
+            onExport = {},
+            onRetry = viewModel::retry,
+        )
+    }
+
+    private fun fixedClock(): Clock =
+        Clock.fixed(Instant.parse("2026-03-15T12:00:00Z"), ZoneOffset.UTC)
+
+    private fun sampleExemplars(): List<ReportExemplar> = listOf(
+        ReportExemplar(
+            exemplarId = "e1",
+            internalCode = "HW-1",
+            modelId = "cm1",
+            modelName = "Twin Mill",
+            manufacturerId = "mf1",
+            manufacturerName = "Hot Wheels",
+            seriesId = "s1",
+            seriesName = "Mainline",
+            scale = "1:64",
+            variantId = "v1",
+            colorName = "Vermelho",
+            releaseYear = 2024,
+            condition = "SEALED",
+            status = "OWNED",
+            locationId = "loc1",
+            locationName = "Estante A",
+            acquisitionDate = "2026-03-10",
+            acquisitionPriceCents = 10000,
+        ),
+        ReportExemplar(
+            exemplarId = "e2",
+            internalCode = "HW-2",
+            modelId = "cm2",
+            modelName = "Bone Shaker",
+            manufacturerId = "mf1",
+            manufacturerName = "Hot Wheels",
+            seriesId = "s1",
+            seriesName = "Mainline",
+            scale = "1:64",
+            variantId = "v2",
+            colorName = "Preto",
+            releaseYear = 2022,
+            condition = "SEALED",
+            status = "SOLD",
+            locationId = null,
+            locationName = null,
+            acquisitionDate = "2026-02-20",
+            acquisitionPriceCents = 5000,
+        ),
+    )
+
+    private class FakeReportRepository(
+        private val exemplars: List<ReportExemplar>,
+    ) : ReportRepository {
+        override fun observePopulation(): Flow<ReportPopulation> =
+            flowOf(ReportPopulation(exemplars = exemplars))
+    }
+}

@@ -2,6 +2,7 @@ package br.com.diecastcollector.feature.reports
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,15 +10,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import br.com.diecastcollector.ui.components.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,26 +36,27 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
-import br.com.diecastcollector.ui.components.SubscreenTopBar
-import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.data.importexport.ReportFormat
 import br.com.diecastcollector.data.importexport.ReportWriters
 import br.com.diecastcollector.data.repository.InventoryReport
+import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.FormColumn
+import br.com.diecastcollector.ui.components.HelpTopBarAction
+import br.com.diecastcollector.ui.components.SubscreenTopBar
 import java.time.Instant
 
 /**
- * Relatórios (T118/T116, FR-124–FR-128).
+ * Hub de Relatórios (spec 025, FR-6002/FR-6202).
  *
- * Gera o inventário no formato escolhido — PDF, CSV ou XLSX — no próprio aparelho, sem
- * rede: o botão abre o seletor de arquivos (SAF) com o nome datado já sugerido e o arquivo
- * é escrito no destino escolhido. Progresso e resultado aparecem na própria tela.
+ * Mantém a exportação do inventário atual e acrescenta os seis relatórios analíticos em
+ * cartões. A rota continua `settings/reports`; as cinco abas principais não mudam.
  */
 @Composable
 public fun ReportsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenReport: (ReportKind) -> Unit = {},
     viewModel: ReportsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -69,11 +73,12 @@ public fun ReportsScreen(
         ActivityResultContracts.CreateDocument(ReportFormat.XLSX.mimeType),
     ) { uri -> uri?.let { viewModel.generate(it, ReportFormat.XLSX) } }
 
-    ReportsContent(
+    ReportsHubContent(
         state = state,
         selectedFormat = format,
         onSelectFormat = { selected -> formatIndex = selected.ordinal },
         onBack = onBack,
+        onOpenReport = onOpenReport,
         onGenerate = {
             val name = ReportWriters.fileName("colecao-inventario", format, Instant.now())
             when (format) {
@@ -88,17 +93,16 @@ public fun ReportsScreen(
 }
 
 @Composable
-internal fun ReportsContent(
+internal fun ReportsHubContent(
     state: ReportsViewModel.State,
     selectedFormat: ReportFormat,
     onSelectFormat: (ReportFormat) -> Unit,
     onBack: () -> Unit,
+    onOpenReport: (ReportKind) -> Unit,
     onGenerate: () -> Unit,
     onDismissMessage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // T369: largura de leitura e rolagem próprias em E. Tela empilhada, sem Scaffold:
-    // reserva a barra de status e a de navegação aqui; o cabeçalho ocupa a largura toda.
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -117,83 +121,201 @@ internal fun ReportsContent(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-
+            Text(
+                text = stringResource(R.string.reports_hub_intro),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            ReportSectionTitle(stringResource(R.string.reports_section_analytical))
+            reportHubItems().forEach { item ->
+                ReportHubCard(item = item, onClick = { onOpenReport(item.kind) })
+            }
+            ReportSectionTitle(stringResource(R.string.reports_section_inventory))
             Text(
                 text = stringResource(R.string.reports_intro),
                 style = MaterialTheme.typography.bodyMedium,
             )
-
-            // Spec 021, T070: o recorte de raridades entra no mesmo relatório; a tela só
-            // informa o que será incluído e como cada variante é contada.
-            Text(
-                text = stringResource(
-                    when (selectedFormat) {
-                        ReportFormat.PDF, ReportFormat.XLSX -> R.string.reports_rarity_note_pdf_xlsx
-                        ReportFormat.CSV -> R.string.reports_rarity_note_csv
-                    },
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            InventoryExportContent(
+                state = state,
+                selectedFormat = selectedFormat,
+                onSelectFormat = onSelectFormat,
+                onGenerate = onGenerate,
+                onDismissMessage = onDismissMessage,
             )
+        }
+    }
+}
 
-            Text(
-                text = stringResource(R.string.reports_format_label),
-                style = MaterialTheme.typography.titleSmall,
+@Composable
+private fun ReportHubCard(item: ReportHubItem, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 56.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Icon(
+                imageVector = item.icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
             )
-            FlowChipGroup {
-                ReportFormat.entries.forEach { format ->
-                    FilterChip(
-                        selected = format == selectedFormat,
-                        onClick = { onSelectFormat(format) },
-                        label = { Text(formatLabel(format)) },
-                        enabled = !state.busy,
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(item.titleRes),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(item.descriptionRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Conteúdo atual da tela de Relatórios (inventário).
+ *
+ * Mantido com a mesma assinatura para os testes de responsividade e tema existentes
+ * (SC-012); o hub usa a mesma seção de exportação dentro de [ReportsHubContent].
+ */
+@Composable
+internal fun ReportsContent(
+    state: ReportsViewModel.State,
+    selectedFormat: ReportFormat,
+    onSelectFormat: (ReportFormat) -> Unit,
+    onBack: () -> Unit,
+    onGenerate: () -> Unit,
+    onDismissMessage: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
+        SubscreenTopBar(
+            title = stringResource(R.string.reports_title),
+            onBack = onBack,
+            backContentDescription = stringResource(R.string.reports_back),
+        ) {
+            HelpTopBarAction()
+        }
+        FormColumn(
+            modifier = Modifier.weight(1f),
+            scrollable = true,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.reports_intro),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            InventoryExportContent(
+                state = state,
+                selectedFormat = selectedFormat,
+                onSelectFormat = onSelectFormat,
+                onGenerate = onGenerate,
+                onDismissMessage = onDismissMessage,
+            )
+        }
+    }
+}
+
+@Composable
+private fun InventoryExportContent(
+    state: ReportsViewModel.State,
+    selectedFormat: ReportFormat,
+    onSelectFormat: (ReportFormat) -> Unit,
+    onGenerate: () -> Unit,
+    onDismissMessage: () -> Unit,
+) {
+    // Spec 021, T070: o recorte de raridades entra no mesmo relatório; a tela só
+    // informa o que será incluído e como cada variante é contada.
+    Text(
+        text = stringResource(
+            when (selectedFormat) {
+                ReportFormat.PDF, ReportFormat.XLSX -> R.string.reports_rarity_note_pdf_xlsx
+                ReportFormat.CSV -> R.string.reports_rarity_note_csv
+            },
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+
+    Text(
+        text = stringResource(R.string.reports_format_label),
+        style = MaterialTheme.typography.titleSmall,
+    )
+    FlowChipGroup {
+        ReportFormat.entries.forEach { format ->
+            FilterChip(
+                selected = format == selectedFormat,
+                onClick = { onSelectFormat(format) },
+                label = { Text(formatLabel(format)) },
+                enabled = !state.busy,
+            )
+        }
+    }
+
+    Button(
+        onClick = onGenerate,
+        enabled = !state.busy,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(stringResource(R.string.reports_generate))
+    }
+
+    if (state.busy) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CircularProgressIndicator(modifier = Modifier.padding(4.dp))
+            Text(stringResource(R.string.reports_busy))
+        }
+    }
+
+    state.created?.let { result -> CreatedCard(result = result, onDismiss = onDismissMessage) }
+
+    state.failure?.let { detail ->
+        Card {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.reports_error_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                if (detail.isNotBlank()) {
+                    Text(
+                        text = detail,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
-
-            Button(
-                onClick = onGenerate,
-                enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.reports_generate))
-            }
-
-            if (state.busy) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.padding(4.dp))
-                    Text(stringResource(R.string.reports_busy))
-                }
-            }
-
-            state.created?.let { result -> CreatedCard(result = result, onDismiss = onDismissMessage) }
-
-            state.failure?.let { detail ->
-                Card {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.reports_error_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        if (detail.isNotBlank()) {
-                            Text(
-                                text = detail,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        TextButton(onClick = onDismissMessage) {
-                            Text(stringResource(R.string.reports_dismiss))
-                        }
-                    }
+                TextButton(onClick = onDismissMessage) {
+                    Text(stringResource(R.string.reports_dismiss))
                 }
             }
         }

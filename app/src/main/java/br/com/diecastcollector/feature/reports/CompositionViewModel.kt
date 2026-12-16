@@ -1,0 +1,196 @@
+package br.com.diecastcollector.feature.reports
+
+import android.content.Context
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import br.com.diecastcollector.R
+import br.com.diecastcollector.domain.model.CompositionFilter
+import br.com.diecastcollector.domain.model.CompositionOptions
+import br.com.diecastcollector.domain.model.CompositionOptionsBuilder
+import br.com.diecastcollector.domain.model.CompositionReport
+import br.com.diecastcollector.domain.model.CompositionReportCalculator
+import br.com.diecastcollector.domain.model.ReportExemplar
+import br.com.diecastcollector.domain.model.ReportGrouping
+import br.com.diecastcollector.domain.model.ReportPopulation
+import br.com.diecastcollector.domain.repository.ReportRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
+
+/** Estado da tela RF01 (FR-6011: filtros e agrupamento sobrevivem à recriação). */
+public data class CompositionUiState(
+    val loading: Boolean = true,
+    val error: String? = null,
+    val baseExemplarCount: Int = 0,
+    val baseIsEmpty: Boolean = false,
+    val grouping: ReportGrouping = ReportGrouping.MANUFACTURER,
+    val filter: CompositionFilter = CompositionFilter(),
+    val options: CompositionOptions = CompositionOptions(),
+    val report: CompositionReport = CompositionReport.empty(ReportGrouping.MANUFACTURER),
+    val selectedGroupKey: String? = null,
+) {
+    public val selectedGroup: br.com.diecastcollector.domain.model.CompositionGroup?
+        get() = report.groups.firstOrNull { it.key == selectedGroupKey }
+
+    public val selectedMembers: List<ReportExemplar>
+        get() = selectedGroupKey?.let { report.membersByKey[it] }.orEmpty()
+
+    public val filteredEmpty: Boolean
+        get() = !loading && error == null && !baseIsEmpty && report.totalExemplars == 0
+}
+
+/** ViewModel do RF01: observa a população local, aplica filtros e agrega o agrupamento. */
+@HiltViewModel
+public class CompositionViewModel @Inject constructor(
+    reportRepository: ReportRepository,
+    private val savedStateHandle: SavedStateHandle,
+    @ApplicationContext private val context: Context,
+) : ViewModel() {
+
+    private sealed interface DataState {
+        data object Loading : DataState
+        data class Error(val message: String) : DataState
+        data class Ready(val population: ReportPopulation) : DataState
+    }
+
+    private val grouping = MutableStateFlow(readGrouping())
+    private val filter = MutableStateFlow(readFilter())
+    private val selectedGroup = MutableStateFlow(savedStateHandle.get<String>(KEY_GROUP))
+    private val retry = MutableStateFlow(0)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val data: Flow<DataState> = retry.flatMapLatest {
+        reportRepository.observePopulation()
+            .map<ReportPopulation, DataState> { DataState.Ready(it) }
+            .onStart { emit(DataState.Loading) }
+            .catch { error ->
+                emit(DataState.Error(error.message.orEmpty()))
+            }
+    }
+
+    public val state: StateFlow<CompositionUiState> = combine(
+        data,
+        grouping,
+        filter,
+        selectedGroup,
+    ) { dataState, currentGrouping, currentFilter, currentGroupKey ->
+        when (dataState) {
+            DataState.Loading -> CompositionUiState(loading = true)
+            is DataState.Error -> CompositionUiState(
+                loading = false,
+                error = dataState.message,
+                grouping = currentGrouping,
+                filter = currentFilter,
+            )
+            is DataState.Ready -> {
+                val population = dataState.population
+                val noSeriesLabel = context.getString(R.string.report_no_series)
+                val report = CompositionReportCalculator.build(
+                    exemplars = population.exemplars,
+                    grouping = currentGrouping,
+                    filter = currentFilter,
+                    locations = population.locations,
+                    noSeriesLabel = noSeriesLabel,
+                )
+                val options = CompositionOptionsBuilder.from(
+                    exemplars = population.exemplars,
+                    locations = population.locations,
+                    noSeriesLabel = noSeriesLabel,
+                )
+                CompositionUiState(
+                    loading = false,
+                    baseExemplarCount = population.exemplars.size,
+                    baseIsEmpty = population.exemplars.isEmpty(),
+                    grouping = currentGrouping,
+                    filter = currentFilter,
+                    options = options,
+                    report = report,
+                    selectedGroupKey = currentGroupKey?.takeIf { key ->
+                        report.groups.any { it.key == key }
+                    },
+                )
+            }
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = CompositionUiState(),
+    )
+
+    public fun selectGrouping(value: ReportGrouping) {
+        if (grouping.value == value) return
+        grouping.value = value
+        savedStateHandle[KEY_GROUPING] = value.name
+        clearSelectedGroup()
+    }
+
+    public fun applyFilter(value: CompositionFilter) {
+        filter.value = value
+        savedStateHandle[KEY_MANUFACTURER] = value.manufacturerId
+        savedStateHandle[KEY_SERIES] = value.seriesId
+        savedStateHandle[KEY_SCALE] = value.scale
+        savedStateHandle[KEY_VARIANT] = value.variantId
+        savedStateHandle[KEY_LOCATION] = value.locationId
+        savedStateHandle[KEY_CONDITION] = value.condition
+        clearSelectedGroup()
+    }
+
+    public fun clearFilters() {
+        applyFilter(CompositionFilter())
+    }
+
+    public fun openGroup(key: String) {
+        selectedGroup.value = key
+        savedStateHandle[KEY_GROUP] = key
+    }
+
+    public fun closeGroup() {
+        clearSelectedGroup()
+    }
+
+    public fun retry() {
+        retry.value = retry.value + 1
+    }
+
+    private fun clearSelectedGroup() {
+        selectedGroup.value = null
+        savedStateHandle.remove<String>(KEY_GROUP)
+    }
+
+    private fun readGrouping(): ReportGrouping =
+        savedStateHandle.get<String>(KEY_GROUPING)
+            ?.let { name -> ReportGrouping.entries.firstOrNull { it.name == name } }
+            ?: ReportGrouping.MANUFACTURER
+
+    private fun readFilter(): CompositionFilter = CompositionFilter(
+        manufacturerId = savedStateHandle[KEY_MANUFACTURER],
+        seriesId = savedStateHandle[KEY_SERIES],
+        scale = savedStateHandle[KEY_SCALE],
+        variantId = savedStateHandle[KEY_VARIANT],
+        locationId = savedStateHandle[KEY_LOCATION],
+        condition = savedStateHandle[KEY_CONDITION],
+    )
+
+    private companion object {
+        const val KEY_GROUPING = "report_composition_grouping"
+        const val KEY_GROUP = "report_composition_group"
+        const val KEY_MANUFACTURER = "report_composition_manufacturer"
+        const val KEY_SERIES = "report_composition_series"
+        const val KEY_SCALE = "report_composition_scale"
+        const val KEY_VARIANT = "report_composition_variant"
+        const val KEY_LOCATION = "report_composition_location"
+        const val KEY_CONDITION = "report_composition_condition"
+    }
+}

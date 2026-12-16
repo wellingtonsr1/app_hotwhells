@@ -164,7 +164,9 @@ private val GROUP_RANGES = listOf(
     // O capítulo 37 (etiquetas e identificação física) acompanha as localizações: a
     // etiqueta identifica onde o exemplar está e também o próprio exemplar (spec 023).
     GroupRange("localizacoes", "Localizações", 7, (26..27).toSet() + 37),
-    GroupRange("ajustes", "Ajustes, dados e privacidade", 8, (28..34).toSet()),
+    // O capítulo 38 (relatórios analíticos) fica no grupo de Ajustes: o módulo abre em
+    // Ajustes → Relatórios e mantém a exportação do inventário (spec 025).
+    GroupRange("ajustes", "Ajustes, dados e privacidade", 8, (28..34).toSet() + 38),
     GroupRange("exemplos", "Exemplo completo", 9, setOf(35)),
 )
 

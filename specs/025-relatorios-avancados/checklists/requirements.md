@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [x] No [NEEDS CLARIFICATION] markers remain — decisões críticas foram resolvidas com padrão fundamentado e registradas em §16 (PD-01 a PD-09) para aprovação explícita
+- [x] No [NEEDS CLARIFICATION] markers remain — decisões críticas foram resolvidas com padrão fundamentado e registradas em §16 (PD-01 a PD-09), aprovadas em 2026-12-16
 - [x] Requirements are testable and unambiguous — FR-6001 a FR-6306 verificáveis; regras de cálculo RC-01 a RC-15 com fórmulas, bordas, arredondamento e ausência
 - [x] Success criteria are measurable — SC-001 a SC-012 com métricas numéricas/verificáveis
 - [x] Success criteria are technology-agnostic — descrevem resultados para o usuário/negócio; metas de tempo citam o ambiente de referência aprovado pelo projeto
@@ -31,5 +31,5 @@
 
 ## Notes
 
-- Nenhum item pendente de qualidade automática. As decisões em §16 (PD-01 a PD-09) exigem aprovação humana antes de `/speckit-plan`; enquanto isso, a SPEC adota a recomendação indicada em cada uma.
+- Nenhum item pendente de qualidade automática. As decisões em §16 (PD-01 a PD-09) foram aprovadas em 2026-12-16 (ver `Clarifications` e §16): PD-01 todos os status; PD-02 linha = exemplar; PD-03 Categoria indisponível e Situação não filtrável; PD-04 gráficos nativos; PD-05 estrutura de exportação atual; PD-06 sem histórico de completude; PD-07 filtros por relatório; PD-08 janela anterior automática; PD-09 RF03 «Últimos 30 dias» e RF02 «Valor estimado».
 - O prompt pediu explicitamente examinar a implementação atual, o padding existente e as versões do ambiente; por isso o documento mantém uma seção técnica verificada, separada dos requisitos de comportamento.

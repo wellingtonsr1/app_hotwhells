@@ -4994,3 +4994,54 @@ novo) verdes; `LocationsTest` 8/8 verde no `hw_test`, incluindo
 **Captura:** `docs/validacao-023-editar-localizacao.png` (emulador `hw_test`,
 densidade 480 = 360 dp, tema escuro, rota real Ajustes → Localizações → «Renomear» em
 «Estante A»): diálogo «Editar localização» com «Nome» e «Tipo» (Prateleira) e seta do menu.
+
+## Spec 025 — T001/T002: linha de base da regressão (2026-12-16)
+
+**Branch:** `025-relatorios-avancados`, criada a partir de `main` (`fcd538b`) sem alteração de código.
+**Ambiente:** JDK 17 (`.tools/jdk17`), `--offline`, emulador `hw_test` (API 36, `emulator-5554`).
+
+**Testes unitários (JVM):**
+- `:core:domain:test` — **182 testes, 0 falhas**.
+- `:core:data:testDebugUnitTest` — **414 testes, 5 falhas** pré-existentes: `DataControlRepositoryTest` (4: «falha ao remover fotos…», «contagem reflete o acervo…», «exclusao remove as fotos do disco», «banco continua utilizavel…») e `RestorePerformanceTest.restauraMilExemplaresEDoisMilFotosEmMenosDeCincoMinutos`.
+- `:app:testDebugUnitTest` — **305 testes, 2 falhas** pré-existentes: `HelpContextualCoverageTest` (2: manifest com 31 telas/35 rotas contra 30/31 esperados).
+- Logs: `build-logs/t025-baseline-unit.log`, `build-logs/t025-baseline-unit-app-domain.log`.
+
+**Testes instrumentados (regressão SC-012):** 32 classes de Relatórios/Inventário (via `SettingsResponsiveTest` e `AppearanceGlobalTest`), Financeiro, Painel, Duplicados, Coleções, Ficha do exemplar, Responsividade e Tema — **122 testes, 6 falhas** pré-existentes:
+- `DuplicatesUnchangedTest.duplicadosMantemAsMassasEAsAcoes` — nó sem pai com rolagem (`scrollToNode`).
+- `ListsResponsiveTest.painelEm360TemTresColunas` (4 colunas), `painelEm700TemQuatroColunas` (6), `painelEm1000TemCincoColunas` (7).
+- `SettingsResponsiveTest.ajustesRespeitaLarguraDeLeitura` — largura fora do intervalo em 1000 dp.
+- `ResponsiveComponentsTest.acoesViramMenuQuandoNaoCabem` — componente não exibido.
+- Log: `build-logs/t025-baseline-connected.log`.
+
+**Conclusão:** linha de base registrada; as 13 falhas são anteriores à spec 025 e ficam como referência para SC-012.
+
+## Spec 025 — Fase 1: fundação do módulo de relatórios (T003–T009, 2026-12-16)
+
+**Código:** `core:data` ganhou `ReportDao.observePopulation()` (todos os status, última avaliação `date DESC, created_at DESC`, foto principal, oferta e negociação ativa sem N+1), registado em `AppDatabase` sem mudança de schema (v5). `core:domain` ganhou `ReportModels.kt` (`ReportGrouping`, `CompositionGroup`, `PriceRankingItem`, `ValuationItem`, `CollectionReportItem`, `DuplicateGroupItem`, `ReportMath`) reutilizando `Acquisition.totalCost()`, `CollectionProgressCalculator` e `IsoDate`. `app` ganhou `ReportHub.kt`, `ReportComponents.kt` (barra de filtros, estados, nota de origem, barras horizontais nativas em Canvas, progresso) e `ReportPlaceholderScreen.kt`; `ReportsScreen` virou hub com «Relatórios analíticos» (6 cartões) e «Inventário» (exportação atual preservada); `ReportsContent` mantém a assinatura para a regressão. `AppNavHost` ganhou as 6 rotas `settings/reports/*` e manteve as 5 abas e `settings/reports`. Strings pt-BR em `strings.xml`. Manual ganhou o capítulo 38 «Relatórios analíticos» (critérios de cálculo e limitações), capítulo 30 citando o hub e grupo editorial no `manualgen`.
+
+**Testes (2026-12-16, JDK 17, `--offline`):**
+- `ReportModelsTest` 9/9; `ReportDaoTest` 3/3; `ReportRoutesTest` 3/3; `ReportsHubModelTest` 4/4; `ReportHelpCoverageTest` 2/2; `HelpContextualCoverageTest` 5/5; `ManualCoverageTest` 3/3.
+- Instrumentados no `hw_test` (API 36): `ReportsHubUiTest` 2/2, `SettingsResponsiveTest.relatoriosRespeitaLarguraDeLeitura` e `SettingsResponsiveTest.acoesPrincipaisContinuamVisiveisPorClasse` 1/1 cada (4 testes, 0 falhas).
+- Logs: `build-logs/t025-f1-tests.log`, `build-logs/t025-f1-androidtest-compile.log`, `build-logs/t025-f1-connected.log`.
+
+**Nota:** a linha de base (T002) tinha 2 falhas em `HelpContextualCoverageTest` por contagens antigas do manifest (30 telas/31 rotas); os números foram atualizados para 32 telas/41 rotas e o teste passa. As 6 telas de relatório são placeholders até T012/T016/T021/T025/T029/T033.
+
+## Spec 025 — Fase 2: RF01 Composição (T010–T013, 2026-12-16)
+
+**Código:** `core:domain` ganhou `ReportExemplar`, `ReportLocation`, `ReportPopulation`, `ReportRepository`, `CompositionFilter`, `CompositionReport`, `CompositionOptions`, `CompositionReportCalculator` e `CompositionOptionsBuilder`. A agregação cobre os 6 agrupamentos, ordena por exemplares ↓, modelos ↓ e rótulo, usa percentual a 1 casa (meio para cima) e trata total zero sem 0%. `core:data` ganhou `ReportRepositoryImpl`, que combina `ReportDao.observePopulation()` com `LocationDao.observeActive()` para o filtro de localização com sublocalizações, e a ligação Hilt no `DatabaseModule`. `app` ganhou `CompositionViewModel` (filtros, agrupamento e grupo aberto em `SavedStateHandle`), `CompositionScreen` (nota de origem, seletor dos 6 agrupamentos, filtros de fabricante/série/escala/variante/localização/condição, indicadores, barras horizontais nativas + lista textual, drill-down com volta aos grupos e abertura da ficha) e strings pt-BR. `ReportFilterBar` aceita seções em `ColumnScope`. A rota `settings/reports/composition` deixou o placeholder e abre `CompositionScreen`; as demais continuam placeholders.
+
+**Testes (2026-12-16, JDK 17, `--offline`):**
+- `CompositionReportTest` 9/9; `ReportModelsTest` 9/9; `ReportRepositoryTest` 2/2 (Robolectric, Room em memória com seed SQL e todos os status); `ReportDaoTest` 3/3.
+- Regressão focada JVM: `ReportRoutesTest` 3/3; `ReportsHubModelTest` 4/4; `ReportHelpCoverageTest` 2/2; `HelpContextualCoverageTest` 5/5; `ManualCoverageTest` 3/3; `:app:compileDebugAndroidTestKotlin` OK.
+- Instrumentados no `hw_test` (API 36): `CompositionReportUiTest` 3/3 (agrupamento, drill-down/ficha e retorno com agrupamento, filtro e drill-down preservados).
+- Logs: `build-logs/t025-f2-tests-red.log` (vermelho inicial: classes ausentes), `build-logs/t025-f2-tests.log` (verde JVM + compilação instrumentada), `build-logs/t025-f2-connected.log` (verde instrumentado; primeira execução falhou no harness de teste, corrigido com `SaveableStateHolder` para reproduzir a pilha de navegação).
+
+## Spec 025 — Fase 3: RF02 Miniaturas mais caras (T014–T017, 2026-12-16)
+
+**Código:** `core:domain` ganhou `PriceRankingReport.kt` (`PriceSortOrder`, `PriceRankingFilter`, `PriceRankingReport`, `PriceRankingReportCalculator`), reutilizando `Acquisition.totalCost()` para «Valor pago» e a última avaliação resolvida pelo `ReportDao` para «Valor estimado». Variantes sem valor na base ficam fora do ranking e são contadas; valores nunca viram R$ 0,00; diferença só existe com os dois valores; avaliação zero é valor válido. `PriceRankingItem` ganhou `acquisitionDate`, `valuationDate` e `status` (saídas marcadas). `app` ganhou `PriceRankingViewModel` (base, ordem, filtros de dimensão, período pela data da base e faixa de valores em `SavedStateHandle`; entradas inválidas são rejeitadas mantendo o último filtro válido) e `PriceRankingScreen` (nota de origem, base ativa, «Valor estimado»/«Valor pago», ordem, filtros, ressalva de estimativa, contagem de ausentes e lista em `LazyColumn` com `ItemThumbnail`, «Pago», «Estimado», «Diferença», data de referência/fonte e abertura da ficha). Strings pt-BR adicionadas; rota `settings/reports/priciest` usa a tela real.
+
+**Testes (2026-12-16, JDK 17, `--offline`):**
+- `PriceRankingReportTest` 7/7; `CompositionReportTest` 9/9; `ReportModelsTest` 9/9; `ReportRepositoryTest` 3/3 (Room em memória com aquisição/avaliação); `ReportDaoTest` 3/3.
+- Regressão focada JVM: `ReportRoutesTest` 3/3; `ReportsHubModelTest` 4/4; `ReportHelpCoverageTest` 2/2; `HelpContextualCoverageTest` 5/5; `ManualCoverageTest` 3/3; `:app:compileDebugAndroidTestKotlin` OK.
+- Instrumentados no `hw_test` (API 36): `PriceRankingReportUiTest` 3/3 (troca de base, ressalva/ausentes, ordem e linha abre ficha).
+- Logs: `build-logs/t025-f3-tests-red.log` (vermelho inicial: classes ausentes), `build-logs/t025-f3-tests.log` (verde JVM + compilação instrumentada), `build-logs/t025-f3-connected.log` (verde instrumentado).

@@ -12,6 +12,20 @@
 
 > **Âmbito desta SPEC**: documentação e especificação apenas. Nenhum código foi escrito. A implementação depende de `/speckit-plan`, `/speckit-tasks` e da aprovação das decisões pendentes (§16).
 
+## Clarifications
+
+### Session 2026-12-16
+
+- Q: Qual é o período padrão de RF03 ao abrir e a base padrão de RF02? → A: RF03 «Últimos 30 dias»; RF02 «Valor estimado» (PD-09).
+- Q: Os filtros ficam por relatório ou são compartilhados entre relatórios? → A: Estado próprio por relatório; não compartilhar filtros entre relatórios na v1 (PD-07).
+- Q: Quais exemplares entram nos relatórios: só o acervo ativo (OWNED) ou também vendidos, trocados e arquivados? → A: Todos os status (OWNED, SOLD, TRADED, ARCHIVED), com as saídas identificadas separadamente (PD-01).
+- Q: Em RF02 e RF05, cada linha é um exemplar ou um agregado por variante/modelo? → A: Linha = exemplar, com modelo e variante como identificação (PD-02).
+- Q: Os gráficos devem ser nativos (Compose) ou de biblioteca externa? → A: Nativos, sem dependência nova (PD-04).
+- Q: Como devem ser os arquivos exportados: PDF com indicadores e tabelas, XLSX com abas, CSV com a tabela principal — ou estender os escritores para gráficos no PDF? → A: Reutilizar a estrutura atual (PD-05).
+- Q: Para a evolução da completude em RF06, mostrar só o estado atual com nota de indisponibilidade, ou criar histórico de progresso? → A: Só o estado atual, com nota «Evolução histórica não disponível» (PD-06).
+- Q: Oferecer filtro «Categoria» e filtro «Situação do exemplar»? → A: Não. «Categoria» não está disponível (não há campo no modelo); «Situação do exemplar» não é filtrável na v1; os relatórios incluem todos os status (PD-03, pela recomendação).
+- Q: A comparação de RF03 usa janela anterior automática ou dois períodos escolhidos? → A: Janela imediatamente anterior de mesma duração, automática (PD-08, pela recomendação).
+
 ---
 
 ## Documentos e código consultados (2026-12-16)
@@ -101,7 +115,7 @@ Não existe arquivo com o nome «Documento Mestre» no repositório; o documento
 | `wishlist_item` | `status`, `max_price_cents`, `found_price_cents` | Consultada; **não** é base de completude nem destes seis relatórios |
 | `rarity_classification` / `rarity_*` | classificação de raridade | Não usada nos seis relatórios; raridade não é valor (spec 021, D-05) |
 
-**Regra de população (proposta, ver PD-01)**: os relatórios analisam o acervo ativo (`exemplar.status = 'OWNED'`), a mesma população do Painel, do Financeiro, de Duplicados e do progresso de Coleções. Exemplares `SOLD`, `TRADED` e `ARCHIVED` continuam no banco e podem aparecer na ficha, mas não entram em totais, contagens, rankings ou percentuais.
+**Regra de população (decidida em PD-01, 2026-12-16)**: os relatórios incluem exemplares de **todos os status** (`OWNED`, `SOLD`, `TRADED`, `ARCHIVED`); vendidos, trocados e arquivados são identificados separadamente na nota de origem e nas linhas. Consequência: RF03 e demais totais podem diferir do Financeiro, do Painel e de Duplicados (que só contam `OWNED`); a diferença é explicada na nota de origem e no manual.
 
 ### 3.2 Dados ausentes ou insuficientes (não serão inventados)
 
@@ -115,15 +129,15 @@ Não existe arquivo com o nome «Documento Mestre» no repositório; o documento
 | Histórico de valorização antes da aquisição | `valuation` guarda histórico de avaliações do exemplar; não guarda valor na data da aquisição nem valores de mercado passados | RF05 calcula valorização entre custo de aquisição e avaliação mais recente; o histórico de avaliações pode mostrar «desde a avaliação anterior», rotulado à parte |
 | Moeda estrangeira | Campo `currency` existe (padrão BRL), mas a interface e a formatação só suportam BRL (Anexo A, A7) | Todos os relatórios tratam valores como BRL; não há conversão nem exibição de outra moeda |
 | Lista externa de referência | Sem catálogo remoto/externo | Nenhum relatório completa dados com fonte externa; tudo vem do banco local |
-| Filtro «Situação do exemplar» | Status existe, mas os módulos atuais só analisam `OWNED` | Situação fica fixa em «acervo ativo (OWNED)» na v1; filtro de status fica para decisão posterior (PD-03) |
+| Filtro «Situação do exemplar» | Todos os status entram (PD-01), mas os módulos atuais só analisam `OWNED` | Todos os status entram na base; filtro de situação fica fora na v1 (PD-03) |
 
 ## 4. Decisões de projeto
 
 - **D-01 — Um módulo, seis relatórios, sem nova aba.** Acesso em Ajustes → Relatórios (`settings/reports`), como hoje. O hub lista os seis relatórios analíticos e mantém a exportação do inventário existente. Nenhuma aba nova na barra/trilho principal (spec 005: cinco destinos fixos).
 - **D-02 — Tela própria por relatório.** Cada relatório tem rota própria abaixo de `settings/reports`, com `SubscreenTopBar` (voltar, título, ajuda `?`), corpo rolável e filtros aplicáveis. O estado volta ao hub pelo voltar do sistema e da seta.
 - **D-03 — Somente leitura.** Nenhum relatório grava, altera, arquiva ou exclui dado; não cria trilha de auditoria. Toda alteração continua nas telas de origem.
-- **D-04 — Mesma população do restante do app.** Acervo ativo (`OWNED`). Nenhum total inclui vendidos, trocados ou arquivados; nenhuma regra existente é mudada.
-- **D-05 — Reutilizar a regra antes de recalcular.** Custos usam `Acquisition.totalCost()` e a mesma regra do `FinanceDao` (preço + frete − desconto; sem preço não há valor). Duplicatas usam variante + exemplares `OWNED` (mesma regra do `DuplicateRepository`). Completude usa `CollectionProgressCalculator` e os itens da coleção. Avaliação «atual» segue a ordem `date DESC, created_at DESC` do `ValuationDao`.
+- **D-04 — População dos relatórios (PD-01).** Todos os status (`OWNED`, `SOLD`, `TRADED`, `ARCHIVED`), com as saídas identificadas separadamente. Nenhuma regra existente dos outros módulos é mudada.
+- **D-05 — Reutilizar a regra antes de recalcular.** Custos usam `Acquisition.totalCost()` e a mesma regra do `FinanceDao` (preço + frete − desconto; sem preço não há valor). Duplicatas usam variante + exemplares da população (todos os status; regra do `DuplicateRepository` adaptada à população). Completude usa `CollectionProgressCalculator` e os itens da coleção. Avaliação «atual» segue a ordem `date DESC, created_at DESC` do `ValuationDao`.
 - **D-06 — Nada de valor inventado.** Valor ausente é «sem valor informado»/«sem dados», nunca R$ 0,00. Estimativa é sempre rotulada como estimativa do colecionador com a data da avaliação. Valor pago nunca é chamado de valor de mercado.
 - **D-07 — Rastreabilidade por drill-down.** Toda contagem, ranking, grupo ou percentual pode ser aberto até os registros que o compõem; linhas de exemplar abrem a ficha existente (`ExemplarDetail`). Cada relatório informa a base (quantos exemplares entraram e quantos ficaram de fora e por quê).
 - **D-08 — Filtros por relatório.** Cada relatório mostra só os filtros que se aplicam aos seus dados e mantém o próprio estado; filtros não são transferidos automaticamente de um relatório para outro. «Limpar filtros» restaura o estado inicial do relatório.
@@ -242,7 +256,7 @@ O colecionador acompanha cada coleção personalizada: itens/unidades previstos,
 
 - Acervo vazio: todos os relatórios mostram estado vazio com texto; nenhum percentual ou gráfico com zero falso.
 - Filtros sem resultado: mensagem «Nenhum resultado para os filtros» e ação «Limpar filtros»; exportação desabilitada.
-- Exemplar vendido/trocado/arquivado: fora dos relatórios (população `OWNED`); continua acessível pela ficha quando o usuário chega por outro caminho.
+- Exemplar vendido/trocado/arquivado: entra nos relatórios (PD-01), identificado como saída na nota de origem e na linha; continua acessível pela ficha.
 - Fabricante ou série arquivados referenciados por exemplar possuído: o nome continua exibido; nada é escondido nem apagado.
 - Variante sem série: agrupada como «Sem série» em todos os relatórios.
 - Modelo sem escala explícita: usa a escala padrão `1:64` já gravada.
@@ -279,7 +293,7 @@ O colecionador acompanha cada coleção personalizada: itens/unidades previstos,
 
 - **FR-6020**: O relatório DEVE oferecer os seis agrupamentos: fabricante; série; escala; fabricante e série; fabricante e escala; série e escala.
 - **FR-6021**: Cada linha de grupo DEVE mostrar, no mínimo, quantidade de modelos distintos, quantidade de exemplares e participação percentual; o rótulo deve distinguir explicitamente «Modelos» de «Exemplares» (IV.3).
-- **FR-6022**: «Modelo distinto» DEVE ser contado por `car_model.id` distinto no grupo; «exemplar» por exemplar `OWNED` distinto. O percentual DEVE ser calculado sobre o total de exemplares `OWNED` considerados (com filtros), com uma casa decimal; total zero mostra «Sem dados», não 0%.
+- **FR-6022**: «Modelo distinto» DEVE ser contado por `car_model.id` distinto no grupo; «exemplar» por exemplar distinto (todos os status, PD-01). O percentual DEVE ser calculado sobre o total de exemplares considerados (com filtros), com uma casa decimal; total zero mostra «Sem dados», não 0%.
 - **FR-6023**: Fabricante DEVE ser o fabricante do modelo (`car_model.manufacturer_id`); série DEVE ser a série da variante (`variant.series_id`); variante sem série entra no grupo «Sem série». Escala DEVE ser `car_model.scale` como cadastrada.
 - **FR-6024**: A ordenação padrão DEVE ser por exemplares (maior primeiro), depois modelos (maior primeiro), depois rótulo em ordem alfabética; o rótulo do grupo deve incluir os nomes das dimensões combinadas.
 - **FR-6025**: O drill-down de um grupo DEVE listar os exemplares que o compõem (código interno, modelo, variante, condição, localização) com acesso à ficha.
@@ -312,7 +326,7 @@ O colecionador acompanha cada coleção personalizada: itens/unidades previstos,
   - Ano atual: 1º de janeiro do ano corrente até hoje;
   - Ano anterior: 1º de janeiro a 31 de dezembro do ano anterior;
   - Personalizado: de/até informados pelo usuário, inclusivos; ponta em branco = sem limite daquele lado; as duas em branco = todo o período.
-- **FR-6062**: Total gasto DEVE ser a soma do custo total (preço + frete − desconto) das aquisições do período pertencentes a exemplares `OWNED`; aquisições com preço nulo NÃO entram na soma e DEVEM ser contadas à parte como «sem valor informado». Cada aquisição é contada exatamente uma vez (1:1 com exemplar).
+- **FR-6062**: Total gasto DEVE ser a soma do custo total (preço + frete − desconto) das aquisições do período pertencentes a exemplares do acervo (todos os status, PD-01), com as saídas identificadas à parte; aquisições com preço nulo NÃO entram na soma e DEVEM ser contadas à parte como «sem valor informado». Cada aquisição é contada exatamente uma vez (1:1 com exemplar).
 - **FR-6063**: «Quantidade de compras» DEVE contar as aquisições com custo informado no período; as sem valor informado DEVEM aparecer em contagem separada.
 - **FR-6064**: Gastos por mês DEVEM ser agrupados por `substr(acquisition.date, 1, 7)` (AAAA-MM), em ordem cronológica crescente; para períodos com as duas pontas definidas, meses do intervalo sem gasto DEVEM aparecer com R$ 0,00 para mostrar a evolução; para períodos abertos, apenas meses com gasto.
 - **FR-6065**: Gastos por fabricante DEVEM agrupar pelo fabricante do modelo da variante do exemplar; gastos por série DEVEM agrupar pela série da variante, com «Sem série» para nulos.
@@ -328,7 +342,7 @@ O colecionador acompanha cada coleção personalizada: itens/unidades previstos,
 
 ### 6.5 RF04 — Duplicatas disponíveis (FR-6080–FR-6088)
 
-- **FR-6080**: O relatório DEVE agrupar exemplares `OWNED` por `variant_id`, incluindo apenas variantes com mais de um exemplar possuído — a mesma regra de Duplicados e do Painel. Duas variantes diferentes do mesmo modelo NÃO são duplicatas.
+- **FR-6080**: O relatório DEVE agrupar exemplares da população (todos os status, PD-01) por `variant_id`, incluindo apenas variantes com mais de um exemplar — a mesma regra de Duplicados e do Painel, com saídas identificadas. Duas variantes diferentes do mesmo modelo NÃO são duplicatas.
 - **FR-6081**: Cada grupo DEVE mostrar foto principal, fabricante, modelo, série (ou «Sem série»), variante (cor/ano), quantidade total de exemplares, quantidade de exemplares disponíveis para troca ou venda e a situação de cada exemplar.
 - **FR-6082**: «Disponível» DEVE significar oferta existente com disponibilidade `TRADE`, `SALE` ou `BOTH` (`UNAVAILABLE` e ausência de oferta não são disponíveis). A negociação ativa DEVE ser exibida separadamente, sem ser confundida com disponibilidade nem removida da contagem.
 - **FR-6083**: A quantidade disponível DEVE ser a contagem de exemplares do grupo com oferta disponível; o grupo DEVEM aparecer mesmo com 0 disponíveis (indicado como «Nenhum exemplar disponível»), com resumo «N grupos · M com exemplar disponível».
@@ -340,7 +354,7 @@ O colecionador acompanha cada coleção personalizada: itens/unidades previstos,
 
 ### 6.6 RF05 — Modelos mais valorizados (FR-6100–FR-6114)
 
-- **FR-6100**: Cada linha do ranking DEVE corresponder a um exemplar `OWNED` com custo de aquisição e avaliação atual válidos (ver §7); modelo e variante são identificação, e exemplares diferentes do mesmo modelo/variante aparecem em linhas separadas com seu código (ver PD-02 para agregação).
+- **FR-6100**: Cada linha do ranking DEVE corresponder a um exemplar da população (todos os status, PD-01) com custo de aquisição e avaliação atual válidos (ver §7); modelo e variante são identificação, e exemplares diferentes do mesmo modelo/variante aparecem em linhas separadas com seu código (ver PD-02 para agregação).
 - **FR-6101**: «Valor de aquisição» DEVE ser `Acquisition.totalCost()` (preço + frete − desconto; nulo se preço nulo); «Valor atual» DEVE ser a avaliação mais recente (`date DESC, created_at DESC`), exibida com data e fonte e rotulada como estimativa do colecionador, nunca como preço de mercado.
 - **FR-6102**: Variação absoluta DEVE ser `valor atual − valor de aquisição` (em centavos); variação percentual DEVE ser `((valor atual − valor de aquisição) / valor de aquisição) × 100` somente quando o custo de aquisição for maior que zero, arredondada a uma casa decimal (meio para cima), com sinal. Variações negativas DEVEM ser exibidas com sinal e texto (ex.: «−12,3% · desvalorização»), não só por cor.
 - **FR-6103**: Custo de aquisição igual a zero é valor informado válido: a variação absoluta é calculada (`valor atual − 0`) e o percentual é exibido como «não calculável (aquisição igual a zero)»; não é ausência de dado nem divisão por zero.
@@ -393,7 +407,7 @@ O colecionador acompanha cada coleção personalizada: itens/unidades previstos,
 - **FR-6164**: Filtros DEVEM ser aplicados antes das agregações: totais, contagens, percentuais e listas refletem a base filtrada; a nota de origem informa a base filtrada.
 - **FR-6165**: Quando os filtros zerarem a base, mostrar «Nenhum resultado para os filtros» e «Limpar filtros»; indicadores/gráficos não exibem zeros enganosos.
 - **FR-6166**: Valores inválidos (data invertida, valor mínimo maior que o máximo, número inválido) DEVEM ser rejeitados com mensagem clara e manter o último estado válido aplicado.
-- **FR-6167**: «Categoria» não é oferecida (não há campo no modelo); «Situação do exemplar» fica fixa em acervo ativo (`OWNED`) na v1, sem filtro (ver PD-03). Essas ausências devem constar da documentação da funcionalidade.
+- **FR-6167**: O filtro «Categoria» NÃO está disponível (não existe campo no modelo); o filtro «Situação do exemplar» NÃO é filtrável na v1 (PD-03). Os relatórios incluem todos os status (PD-01), sem controle de filtro por situação. Essas ausências devem constar da documentação da funcionalidade.
 - **FR-6168**: O estado dos filtros (e da aba/base/agrupamento escolhido) DEVE sobreviver à recriação/rotação da tela e ser preservado no retorno do detalhe.
 
 ### 6.9 Visualizações e gráficos (FR-6180–FR-6187)
@@ -503,12 +517,12 @@ O colecionador acompanha cada coleção personalizada: itens/unidades previstos,
 ### 7.1 Regras de negócio
 
 - **RN-01 — Somente leitura**: relatórios não criam, alteram nem excluem registros; toda alteração é feita nas telas de origem.
-- **RN-02 — Acervo ativo**: totais, contagens, rankings e percentuais consideram apenas exemplares `OWNED`; vendidos, trocados e arquivados ficam fora (PD-01).
+- **RN-02 — População**: totais, contagens, rankings e percentuais consideram todos os status; vendidos, trocados e arquivados entram e são identificados como saídas (PD-01).
 - **RN-03 — Modelo, variante e exemplar não se misturam**: contagens e rótulos distinguem os três conceitos; variantes diferentes do mesmo modelo nunca são a mesma variante nem duplicata.
 - **RN-04 — Valor pago não é valor de mercado**: aquisição é custo pago; avaliação é estimativa do colecionador; não existe preço de mercado separado no modelo. O app nunca rotula um como outro.
 - **RN-05 — Sem valor inventado**: dado ausente fica ausente, com texto próprio; não vira zero, sentinela ou estimativa.
 - **RN-06 — Valorização exige base completa**: só há valorização com custo de aquisição e avaliação atual; custo zero permite absoluta, mas não percentual; data de avaliação anterior à aquisição não gera valorização.
-- **RN-07 — Duplicata é repetição da mesma variante**: grupo só existe com mais de um exemplar `OWNED` da mesma `variant_id`; oferta disponível e negociação ativa são informações distintas.
+- **RN-07 — Duplicata é repetição da mesma variante**: grupo só existe com mais de um exemplar da mesma `variant_id` na população (todos os status, PD-01); oferta disponível e negociação ativa são informações distintas.
 - **RN-08 — Completude exige referência**: só há «completa»/«incompleta» para coleção personalizada com itens previstos; série sem coleção, coleção vazia/sem colecionáveis e itens inconsistentes não recebem selo de completa; desejo não é item previsto; raridade não define completude.
 - **RN-09 — Raridade não é valor**: classificações de raridade não alteram preço, valorização, gasto ou completude destes relatórios (spec 021, D-05).
 - **RN-10 — Vendas e trocas não são gasto**: saídas de acervo não entram como compra nem como despesa nos relatórios financeiros.
@@ -518,7 +532,7 @@ O colecionador acompanha cada coleção personalizada: itens/unidades previstos,
 
 ### 7.2 Regras de cálculo e integridade dos dados
 
-- **RC-01 — População**: acervo ativo = exemplares com `status = 'OWNED'`; todos os relatórios partem dessa base (PD-01).
+- **RC-01 — População**: todos os exemplares, independentemente de `status`; saídas (`SOLD`, `TRADED`, `ARCHIVED`) são identificadas separadamente (PD-01).
 - **RC-02 — Modelo × variante × exemplar**: contagem de modelos distintos por `car_model.id`; variantes por `variant.id`; exemplares por `exemplar.id`. Nunca contar exemplares como modelos nem variantes diferentes como a mesma variante (Constituição I.1/I.3).
 - **RC-03 — Participação (RF01)**: `percentual = (exemplares do grupo ÷ total de exemplares considerados) × 100`, arredondado a 1 casa (meio para cima); total zero → «Sem dados».
 - **RC-04 — Custo de aquisição**: `total = price_cents + shipping_cents − discount_cents`; se `price_cents` for nulo, o custo é ausente (não é zero); frete/desconto nulos valem zero na soma quando há preço. Regra idêntica a `Acquisition.totalCost()` e ao `FinanceDao`.
@@ -527,7 +541,7 @@ O colecionador acompanha cada coleção personalizada: itens/unidades previstos,
 - **RC-07 — Períodos (RF03)**: as janelas de FR-6061, inclusivas, com data local do aparelho; `acquisition.date` é texto ISO, comparação cronológica direta. Período personalizado invertido é inválido.
 - **RC-08 — Agregação financeira (RF03)**: total = soma dos custos das aquisições do período; cada aquisição é contada uma vez por ser 1:1 com o exemplar; grupos por mês/fabricante/série devem somar o total; aquisições sem valor ficam fora da soma e aparecem contadas à parte; vendas/trocas não são gasto.
 - **RC-09 — Comparação (RF03)**: janela anterior de mesma duração; `diferença = total atual − total anterior`; `percentual = (diferença ÷ total anterior) × 100` somente se anterior > 0; anterior = 0 → «sem base de comparação»; sem início definido no personalizado → sem comparação.
-- **RC-10 — Duplicatas (RF04)**: agrupar exemplares `OWNED` por `variant_id`, somente grupos com contagem > 1; disponível = oferta com `TRADE`/`SALE`/`BOTH`; negociação ativa é informação separada; variantes diferentes nunca se misturam.
+- **RC-10 — Duplicatas (RF04)**: agrupar exemplares da população (todos os status, PD-01) por `variant_id`, somente grupos com contagem > 1; disponível = oferta com `TRADE`/`SALE`/`BOTH`; negociação ativa é informação separada; variantes diferentes nunca se misturam.
 - **RC-11 — Completude (RF06)**: única implementação é o `CollectionProgressCalculator` (unidades de itens colecionáveis, `expected` > 0, `nonCollectible` fora; percentual inteiro 0–100; `known = 0` não é completa). O relatório não recalcula por outra fórmula; status de dados insuficientes é uma classificação de apresentação baseada nos itens (FR-6133).
 - **RC-12 — Arredondamento e moeda**: dinheiro em centavos inteiros e formatação `formatMoneyPtBr` (BRL); percentuais com uma casa decimal (exceto RF06, que usa o inteiro existente para não divergir de Painel/Coleções); não usar `Double` para dinheiro.
 - **RC-13 — Ausência**: `null` = ausente = texto «não informado»/«sem dados»/«sem avaliação»/«sem valor»; nunca 0, sentinela ou valor inventado (Constituição I.9).
@@ -548,8 +562,8 @@ O colecionador acompanha cada coleção personalizada: itens/unidades previstos,
 | Condição do exemplar | Sim | Sim | Sim | Sim | Sim | Não |
 | Período | Não (foto atual) | Sim (data da base escolhida) | Sim (data da aquisição) | Não (foto atual) | Sim (data da avaliação atual) | Não |
 | Faixa de valores (R$) | Não | Sim (valor da base) | Sim (custo total) | Não | Sim (valor atual estimado) | Não |
-| Categoria | Não existe | Não existe | Não existe | Não existe | Não existe | Não existe |
-| Situação do exemplar | Fixa `OWNED` | Fixa `OWNED` | Fixa `OWNED` | Fixa `OWNED` | Fixa `OWNED` | Fixa `OWNED` |
+| Categoria | Não disponível (sem campo) | Não disponível (sem campo) | Não disponível (sem campo) | Não disponível (sem campo) | Não disponível (sem campo) | Não disponível (sem campo) |
+| Situação do exemplar | Não filtrável (inclui todos os status) | Não filtrável (inclui todos os status) | Não filtrável (inclui todos os status) | Não filtrável (inclui todos os status) | Não filtrável (inclui todos os status) | Não filtrável (inclui todos os status) |
 | Status da coleção (local) | — | — | — | — | — | Sim (Todas/Completas/Incompletas/Sem definição/Dados insuficientes) |
 
 ### 8.2 Regras gerais de filtro
@@ -602,12 +616,12 @@ Toda visualização segue FR-6180–FR-6187 (título, unidade, legenda quando ho
 | 2 | Coleção agrupada por série | Domínio + dados | série e «Sem série» separadas |
 | 3 | Coleção agrupada por escala | Domínio + dados | escalas diferentes agrupadas pelo valor cadastrado |
 | 4 | Contagem correta de modelos | Domínio + dados | mesma variante com 2 exemplares = 1 modelo; variantes diferentes = 2 modelos |
-| 5 | Contagem correta de exemplares | Domínio + dados | 2 exemplares da mesma variante contam 2; só `OWNED` |
+| 5 | Contagem correta de exemplares | Domínio + dados | 2 exemplares da mesma variante contam 2; todos os status (PD-01) |
 | 6 | Ranking das miniaturas mais caras | Domínio + dados | ordem desc/asc e base estimado/pago conferidas |
 | 7 | Tratamento de valores ausentes | Domínio + dados | sem avaliação/sem preço fora do ranking, contados; nunca R$ 0,00 |
 | 8 | Gastos por diferentes períodos | Domínio + dados | cada preset e personalizado, bordas inclusivas e data-base |
 | 9 | Correção dos agrupamentos financeiros | Domínio + dados | grupos somam o total; sem duplicar aquisição; sem contar venda |
-| 10 | Identificação correta de duplicatas | Dados | grupo só com >1 `OWNED` por variante; oferta disponível |
+| 10 | Identificação correta de duplicatas | Dados | grupo só com >1 exemplar por variante; oferta disponível |
 | 11 | Diferenciação de variantes | Dados/domínio | mesmo modelo com variantes diferentes não é duplicata nem soma indevida |
 | 12 | Cálculo de valorização | Domínio | absoluta e percentual conferidos; datas e fonte |
 | 13 | Tratamento de variação negativa | Domínio + UI | sinal/texto de desvalorização; ordenação correta |
@@ -634,7 +648,7 @@ Complementos: casos de borda do §5, datas inconsistentes, período invertido, f
 - **SC-002**: 0 valores inventados: todo valor ausente aparece com texto de ausência; nenhum exemplar sem avaliação ou sem aquisição vira R$ 0,00 no ranking; aquisição zero tem percentual «não calculável».
 - **SC-003**: 100% dos agregados (grupos, meses, rankings, percentuais) têm drill-down para os registros que os compõem, e as linhas de exemplar levam à ficha.
 - **SC-004**: Filtros combinados e «Limpar filtros» produzem exatamente os mesmos números que o cálculo direto sobre a base filtrada, em 100% dos cenários de teste.
-- **SC-005**: Com os mesmos dados, os números dos relatórios são idênticos aos das telas de origem (Financeiro, Painel, Duplicados, Coleções, Inventário): 0 divergências.
+- **SC-005**: Com os mesmos dados, os números dos relatórios são idênticos aos das telas de origem para os exemplares `OWNED` (Financeiro, Painel, Duplicados, Coleções, Inventário): 0 divergências. A diferença causada por incluir saídas (PD-01) é explicada na nota de origem.
 - **SC-006**: PDF, CSV e XLSX de cada relatório contêm título, data/hora, período, filtros, indicadores, tabelas, unidades/moeda e ressalvas, e respeitam os filtros aplicados.
 - **SC-007**: Todos os seis relatórios funcionam offline, sem permissão nova e sem chamada de rede, incluindo filtros e exportação.
 - **SC-008**: Os seis relatórios passam em verificação de tema claro/escuro, fonte 200%, janela compacta, paisagem compacta e pelo menos uma janela maior (média/expandida), sem corte, sobreposição ou controle inalcançável.
@@ -683,6 +697,7 @@ Cada decisão apresenta problema, alternativas, prós/contras, impacto técnico 
 - **Prós/contras**: (A) consistência total com o app, menos regra nova; (B) reflete desembolso histórico, mas muda o significado de «gastos do acervo» e cria diferença em relação ao Financeiro atual, além de exigir decisão sobre vendidos/arquivados em RF01/RF02/RF05.
 - **Impacto técnico**: (A) nenhum; (B) regras e consultas específicas, testes de consistência e possivelmente mudar textos do Financeiro (fora do escopo).
 - **Recomendação**: **(A) somente `OWNED` na v1**, mantendo consistência com o Financeiro e demais módulos; registrar a limitação na nota de origem e no manual.
+- **Decisão aprovada (2026-12-16)**: **(B) todos os status** (`OWNED`, `SOLD`, `TRADED`, `ARCHIVED`), com as saídas identificadas separadamente; a nota de origem explica a diferença em relação ao Financeiro.
 
 ### PD-02 — Unidade de RF02/RF05: exemplar ou agregado por variante/modelo?
 - **Problema**: custo de aquisição e avaliação são do exemplar; o título fala em «miniaturas»/«modelos».
@@ -690,13 +705,15 @@ Cada decisão apresenta problema, alternativas, prós/contras, impacto técnico 
 - **Prós/contras**: (A) rastreável, sem ambiguidade, alinhado ao modelo de dados e à ficha; (B) visão mais curta, mas soma avaliações de exemplares diferentes, esconde quais unidades completam cada valor e complica dados ausentes/duplicatas.
 - **Impacto técnico**: (A) nenhum; (B) nova regra de agregação e testes adicionais.
 - **Recomendação**: **(A) linha = exemplar**, com modelo/variante exibidos como identificação; oferecer agregação futura se houver pedido.
+- **Decisão aprovada (2026-12-16)**: **(A) linha = exemplar** em RF02 e RF05.
 
 ### PD-03 — Filtro «Categoria» e filtro «Situação do exemplar»
-- **Problema**: o prompt lista «Categoria» e «Situação do exemplar» como filtros possíveis, mas não existe campo de categoria e a situação é fixa `OWNED` nos módulos atuais.
-- **Alternativas**: (A) não oferecer «Categoria» e manter situação fixa `OWNED` na v1, documentando; (B) criar categoria (novo campo/migração) e/ou permitir filtrar `SOLD`/`TRADED`/`ARCHIVED` em relatórios específicos; (C) mapear «categoria» para coleção ou família de raridade (semântica diferente).
+- **Problema**: o prompt lista «Categoria» e «Situação do exemplar» como filtros possíveis, mas não existe campo de categoria; e os relatórios incluem todos os status (PD-01), sem filtro de situação na v1.
+- **Alternativas**: (A) não oferecer «Categoria» e não oferecer filtro de «Situação» na v1 (todos os status entram, PD-01), documentando; (B) criar categoria (novo campo/migração) e/ou permitir filtrar `SOLD`/`TRADED`/`ARCHIVED` em relatórios específicos; (C) mapear «categoria» para coleção ou família de raridade (semântica diferente).
 - **Prós/contras**: (A) sem mudança de dados/regras, escopo controlado; (B) atende literalmente, mas exige decisão de produto e migração, além de redefinir totais; (C) pode induzir a erro (coleção não é categoria; raridade não é valor).
 - **Impacto técnico**: (A) nenhum; (B) migração de schema v5→v6 e regras em módulos existentes; (C) apenas apresentação, mas conceito ambíguo.
 - **Recomendação**: **(A)** na v1; registrar as lacunas em documentação; reavaliar em spec futura.
+- **Decisão aprovada (2026-12-16, pela recomendação)**: **(A)** — «Categoria» não está disponível (não há campo no modelo); «Situação do exemplar» não é filtrável na v1; todos os status entram na base (PD-01).
 
 ### PD-04 — Tecnologia dos gráficos
 - **Problema**: o projeto não tem biblioteca de gráficos; adicionar uma impacta tamanho/startup e exige ADR/dependência.
@@ -704,6 +721,7 @@ Cada decisão apresenta problema, alternativas, prós/contras, impacto técnico 
 - **Prós/contras**: (A) zero dependência, controle total de acessibilidade/tema/responsividade, alinhado às telas atuais; (B) mais tipos prontos, porém licença/versão/tamanho/startup, risco de estilo divergente e testes mais difíceis.
 - **Impacto técnico**: (A) componentes próprios simples e testáveis; (B) ADR R.4/R.5, dependência registrada e delta de APK.
 - **Recomendação**: **(A) nativo, sem dependência nova**; gráficos por barras/linhas com alternativa textual.
+- **Decisão aprovada (2026-12-16)**: **(A) nativo, sem dependência nova** (PD-04).
 
 ### PD-05 — Estrutura da exportação e gráficos no PDF
 - **Problema**: os escritores atuais recebem uma tabela por CSV e várias seções/abas para PDF/XLSX; desenhar gráficos no PDF próprio exigiria evolução do escritor.
@@ -711,6 +729,7 @@ Cada decisão apresenta problema, alternativas, prós/contras, impacto técnico 
 - **Prós/contras**: (A) reutiliza a infraestrutura atual, simples e testável, conteúdo auditável em tabelas; (B) mais fiel à tela, porém mais código no escritor PDF/CSV, mais superfície de testes e arquivos maiores; (C) multiplica arquivos e confunde o usuário.
 - **Impacto técnico**: (A) reutilização direta e pequenos ajustes de tabelas; (B) evolução de `PdfReportWriter`/`ReportWriters`; (C) fluxo SAF múltiplo.
 - **Recomendação**: **(A)** na v1; gráficos ficam na tela e os números vão completos nas tabelas.
+- **Decisão aprovada (2026-12-16)**: **(A)** — PDF com indicadores e tabelas (sem gráficos), XLSX com aba de resumo + abas de dados, CSV com a tabela principal (PD-05).
 
 ### PD-06 — Evolução histórica da completude
 - **Problema**: não existe histórico/snapshot de completude; derivar do passado com dados atuais seria inventar informação.
@@ -718,6 +737,7 @@ Cada decisão apresenta problema, alternativas, prós/contras, impacto técnico 
 - **Prós/contras**: (A) correto e sem custo; (B) atende ao pedido de evolução, mas muda o modelo/schema, exige migração e regras de gravação; (C) ignora quando o item foi incluído na coleção e datas de itens faltantes, portanto seria enganoso.
 - **Impacto técnico**: (A) nenhum; (B) schema v5→v6, novo DAO/repositório, escritas em criação/edição/compra; (C) nenhum, mas dados não confiáveis.
 - **Recomendação**: **(A) na v1**; (B) fica como evolução futura em spec própria; (C) rejeitada.
+- **Decisão aprovada (2026-12-16)**: **(A)** — só o estado atual com nota de indisponibilidade (PD-06).
 
 ### PD-07 — Filtros compartilhados entre relatórios
 - **Problema**: o prompt pede avaliar preservar filtros na navegação entre relatórios sem comportamentos inesperados.
@@ -725,6 +745,7 @@ Cada decisão apresenta problema, alternativas, prós/contras, impacto técnico 
 - **Prós/contras**: (A) previsível, evita aplicar filtro fora de contexto; (B) menos toques para comparações, mas pode esconder dados sem o usuário perceber ou mudar o significado (ex.: período em RF01/RF04/RF06 não se aplica).
 - **Impacto técnico**: (A) estado local por relatório/VM; (B) estado compartilhado adicional e indicação de filtros ativos em todas as telas.
 - **Recomendação**: **(A)** na v1; reavaliar com uso real.
+- **Decisão aprovada (2026-12-16)**: **(A)** — cada relatório tem estado próprio de filtros; ao trocar de relatório, começa no padrão; voltar do drill-down preserva o estado do relatório aberto.
 
 ### PD-08 — Comparação de períodos em RF03
 - **Problema**: «comparação entre períodos» pode significar período anterior automático ou escolha livre de dois períodos.
@@ -732,6 +753,7 @@ Cada decisão apresenta problema, alternativas, prós/contras, impacto técnico 
 - **Prós/contras**: (A) um toque, regra única e testável; (B) flexível, porém mais controles, mais estado e mais chance de confusão no celular.
 - **Impacto técnico**: (A) cálculo de janela anterior no domínio; (B) segunda seleção de datas e novos casos de teste.
 - **Recomendação**: **(A)** na v1.
+- **Decisão aprovada (2026-12-16, pela recomendação)**: **(A)** — comparação automática com o período imediatamente anterior de mesma duração; sem anterior > 0 mostra «sem base de comparação».
 
 ### PD-09 — Período padrão de RF03 e base padrão de RF02 (menor)
 - **Problema**: definir o que aparece ao abrir sem filtros.
@@ -739,6 +761,7 @@ Cada decisão apresenta problema, alternativas, prós/contras, impacto técnico 
 - **Prós/contras**: períodos padrão históricos podem esconder dados antigos; base estimado mostra o valor atual, base pago mostra o custo real.
 - **Impacto técnico**: apenas valores iniciais e testes.
 - **Recomendação**: RF03 «Últimos 30 dias», RF02 «Valor estimado», sempre com o período/base em destaque e «Limpar filtros» disponível.
+- **Decisão aprovada (2026-12-16)**: RF03 «Últimos 30 dias»; RF02 «Valor estimado».
 
 ## 17. Rastreabilidade
 
@@ -761,7 +784,7 @@ Cada decisão apresenta problema, alternativas, prós/contras, impacto técnico 
 ## 18. Assumptions
 
 - Todos os valores existentes são BRL (Anexo A, A7); não há conversão de moeda.
-- O acervo ativo para relatórios é `exemplar.status = 'OWNED'` (PD-01).
+- Os relatórios incluem todos os status (`OWNED`, `SOLD`, `TRADED`, `ARCHIVED`), com as saídas identificadas separadamente (PD-01).
 - A ficha do exemplar (spec 024) e a tela de detalhe da coleção existentes continuam com as rotas e o comportamento atuais.
 - As bibliotecas e os componentes atuais (Compose Material 3, Room v5, PDF/CSV/XLSX próprios) são suficientes; nenhuma dependência nova é necessária para a recomendação.
 - O emulador de referência (`hw_test_26`, Android 8.0.0/API 26, x86_64, 1080×1920, 420 dpi, 1,5 GB) é usado para testes e medições comparativas; as metas não representam garantia em aparelho físico.

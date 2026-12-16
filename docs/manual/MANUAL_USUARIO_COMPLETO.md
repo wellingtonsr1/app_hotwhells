@@ -57,6 +57,8 @@ posteriores, registradas no fim do capítulo 35)
 34. [Privacidade](#34-privacidade)
 35. [Exemplo completo: Nissan Skyline GT-R R34](#35-exemplo-completo-nissan-skyline-gt-r-r34)
 36. [Tela do modelo](#36-tela-do-modelo)
+37. [Etiquetas e identificação](#37-etiquetas-e-identificacao)
+38. [Relatórios analíticos](#38-relatorios-analiticos)
 
 # 1. Navegação principal
 
@@ -3031,7 +3033,7 @@ tela: settings/reports
 
 ### Finalidade
 
-Gerar o **inventário** do acervo no próprio aparelho, sem conexão, em PDF, CSV ou XLSX.
+Gerar o **inventário** do acervo no próprio aparelho, sem conexão, em PDF, CSV ou XLSX. A mesma tela é o hub dos seis relatórios analíticos descritos no capítulo 38.
 
 ### Como acessar
 
@@ -3798,6 +3800,57 @@ quantidade de cópias. O rodapé fixo mostra o total de etiquetas e o botão **P
 2. Ajuste as cópias de cada item.
 3. Toque em **Prévia** para ver a folha e exportar o PDF.
 4. Na Prévia, **Ajustar** volta para a seleção sem perder o que já foi escolhido.
+
+# 38. Relatórios analíticos
+
+<!-- help
+tela: settings/reports/composition
+cobre: settings/reports/priciest, settings/reports/spending, settings/reports/duplicates, settings/reports/valuations, settings/reports/completion
+-->
+
+> **Tela**: `settings/reports/composition` e as cinco rotas irmãs · **Arquivo**: `feature/reports/` · **Acesso**: Ajustes → Relatórios → cartão do relatório · **Capturas**: nenhuma (telas posteriores às capturas de 22/11/2026)
+
+### Finalidade
+
+Apresentar seis leituras da coleção, sempre a partir dos dados locais e sem conexão: composição
+por fabricante, série e escala; miniaturas mais caras; gastos por período; duplicatas
+disponíveis; modelos mais valorizados; e coleção completa versus incompleta.
+
+### Como acessar
+
+**Ajustes** → **Relatórios** → toque no cartão do relatório desejado. A seta **Voltar** e o
+voltar do sistema retornam ao hub de Relatórios.
+
+### Critérios de cálculo
+
+- **População**: todos os exemplares entram nos relatórios, inclusive vendidos, trocados e
+  arquivados. As saídas são identificadas à parte; por isso um total de relatório pode diferir
+  do Financeiro, do Painel e de Duplicados, que contam só os exemplares possuídos.
+- **Modelo, variante e exemplar**: um modelo distinto é contado por modelo; exemplares
+  diferentes da mesma variante contam como exemplares, nunca como um modelo só.
+- **Percentuais**: composição, comparação e valorização usam uma casa decimal, arredondada
+  com meio para cima. Total zero mostra «Sem dados» ou «sem base de comparação», nunca 0%.
+- **Ausência de valor**: custo de aquisição sem preço, avaliação ausente e itens sem
+  definição aparecem com o motivo. Nenhum ausente vira R$ 0,00.
+- **Estimativa**: a avaliação é sempre a última cadastrada, pela ordem de data e criação, e é
+  exibida como estimativa do colecionador, nunca como preço de mercado. Variações negativas
+  aparecem com sinal e texto.
+- **Gastos**: a base são as aquisições de exemplares. O total é preço + frete − desconto,
+  cada aquisição contada uma vez; vendas e trocas não são gasto. A comparação usa a janela
+  imediatamente anterior de mesma duração; personalizado sem data inicial não compara.
+- **Duplicatas**: só variantes com mais de um exemplar. Disponível é a oferta de troca, venda ou
+  ambos; negociação ativa é mostrada separada e não é disponibilidade.
+- **Completude**: usa a mesma regra de Coleções e do Painel, com as unidades previstas dos itens
+  colecionáveis. Coleção sem itens previstos fica «Sem definição de itens esperados»; série do
+  catálogo sem coleção também, sem percentual nem selo.
+- **Filtros**: cada relatório tem o próprio estado. Não existe filtro «Categoria» (não há campo
+  no modelo) nem filtro «Situação do exemplar»; os filtros são combinados por E e «Limpar
+  filtros» restaura o padrão do relatório.
+
+### Limitações
+
+Não há evolução histórica da completude: o relatório mostra o estado atual e informa «Evolução
+histórica não disponível». Desejos e raridades não são base de valor nem de completude.
 
 ## Apêndice A — Registro de evidências
 

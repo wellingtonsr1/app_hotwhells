@@ -18,6 +18,7 @@ import br.com.diecastcollector.data.repository.LocationRepositoryImpl
 import br.com.diecastcollector.data.repository.NegotiationRepositoryImpl
 import br.com.diecastcollector.data.repository.PhotoRepositoryImpl
 import br.com.diecastcollector.data.repository.RarityRepositoryImpl
+import br.com.diecastcollector.data.repository.ReportRepositoryImpl
 import br.com.diecastcollector.data.storage.AndroidPhotoProcessor
 import br.com.diecastcollector.data.storage.PhotoProcessor
 import br.com.diecastcollector.data.recognition.MlKitBarcodeProvider
@@ -52,6 +53,7 @@ import br.com.diecastcollector.domain.repository.PhotoRepository
 import br.com.diecastcollector.domain.repository.RarityRepository
 import br.com.diecastcollector.domain.repository.RealVehicleRepository
 import br.com.diecastcollector.domain.repository.RecognitionRepository
+import br.com.diecastcollector.domain.repository.ReportRepository
 import br.com.diecastcollector.domain.repository.SearchRepository
 import br.com.diecastcollector.domain.repository.SeriesRepository
 import br.com.diecastcollector.domain.repository.ValuationRepository
@@ -245,6 +247,10 @@ public abstract class RepositoryModule {
     public abstract fun bindNegotiationRepository(
         impl: NegotiationRepositoryImpl,
     ): NegotiationRepository
+
+    @Binds
+    @Singleton
+    public abstract fun bindReportRepository(impl: ReportRepositoryImpl): ReportRepository
 
     @Binds
     @Singleton

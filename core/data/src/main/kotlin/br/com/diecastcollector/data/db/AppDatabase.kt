@@ -25,6 +25,7 @@ import br.com.diecastcollector.data.db.dao.NegotiationEventDao
 import br.com.diecastcollector.data.db.dao.PhotoDao
 import br.com.diecastcollector.data.db.dao.RealVehicleDao
 import br.com.diecastcollector.data.db.dao.RecognitionResultDao
+import br.com.diecastcollector.data.db.dao.ReportDao
 import br.com.diecastcollector.data.db.dao.SearchDao
 import br.com.diecastcollector.data.db.dao.SearchIndexDao
 import br.com.diecastcollector.data.db.dao.SeriesDao
@@ -180,6 +181,9 @@ public abstract class AppDatabase : RoomDatabase() {
 
     /** Tipos e classificações de raridade (FR-3060–FR-3101). */
     public abstract fun rarityDao(): RarityDao
+
+    /** População somente leitura dos relatórios avançados (spec 025, FR-6329). */
+    public abstract fun reportDao(): ReportDao
 
     public companion object {
         public const val DATABASE_NAME: String = "diecast.db"

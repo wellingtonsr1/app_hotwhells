@@ -87,6 +87,10 @@ import br.com.diecastcollector.feature.settings.DataControlRoute
 import br.com.diecastcollector.feature.settings.RarityTypesRoute
 import br.com.diecastcollector.feature.settings.PrivacyPolicyScreen
 import br.com.diecastcollector.feature.settings.SettingsRoute
+import br.com.diecastcollector.feature.reports.CompositionScreen
+import br.com.diecastcollector.feature.reports.PriceRankingScreen
+import br.com.diecastcollector.feature.reports.ReportKind
+import br.com.diecastcollector.feature.reports.ReportPlaceholderScreen
 import br.com.diecastcollector.feature.reports.ReportsScreen
 import br.com.diecastcollector.feature.transfer.BackupScreen
 import br.com.diecastcollector.feature.transfer.ImportScreen
@@ -301,6 +305,24 @@ public sealed class Destination(public val route: String) {
 
     /** Relatórios em PDF gerados no aparelho (T118, FR-126–FR-128). */
     public data object Reports : Destination("settings/reports")
+
+    /** RF01: coleção por fabricante, série e escala (spec 025). */
+    public data object ReportComposition : Destination("settings/reports/composition")
+
+    /** RF02: miniaturas mais caras (spec 025). */
+    public data object ReportPriciest : Destination("settings/reports/priciest")
+
+    /** RF03: gastos por período (spec 025). */
+    public data object ReportSpending : Destination("settings/reports/spending")
+
+    /** RF04: duplicatas disponíveis (spec 025). */
+    public data object ReportDuplicates : Destination("settings/reports/duplicates")
+
+    /** RF05: modelos mais valorizados (spec 025). */
+    public data object ReportValuations : Destination("settings/reports/valuations")
+
+    /** RF06: coleção completa versus incompleta (spec 025). */
+    public data object ReportCompletion : Destination("settings/reports/completion")
 
     /** Importação de CSV com pré-visualização (T115, FR-134–FR-139). */
     public data object Import : Destination("settings/import")
@@ -980,7 +1002,60 @@ public fun AppNavHost(
                     BackupScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Destination.Reports.route) {
-                    ReportsScreen(onBack = { navController.popBackStack() })
+                    ReportsScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenReport = { kind ->
+                            val destination = when (kind) {
+                                ReportKind.COMPOSITION -> Destination.ReportComposition
+                                ReportKind.PRICIEST -> Destination.ReportPriciest
+                                ReportKind.SPENDING -> Destination.ReportSpending
+                                ReportKind.DUPLICATES -> Destination.ReportDuplicates
+                                ReportKind.VALUATIONS -> Destination.ReportValuations
+                                ReportKind.COMPLETION -> Destination.ReportCompletion
+                            }
+                            navController.navigate(destination.route)
+                        },
+                    )
+                }
+                composable(Destination.ReportComposition.route) {
+                    CompositionScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenExemplar = { exemplarId ->
+                            navController.navigate(Destination.ExemplarDetail.routeFor(exemplarId))
+                        },
+                    )
+                }
+                composable(Destination.ReportPriciest.route) {
+                    PriceRankingScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenExemplar = { exemplarId ->
+                            navController.navigate(Destination.ExemplarDetail.routeFor(exemplarId))
+                        },
+                    )
+                }
+                composable(Destination.ReportSpending.route) {
+                    ReportPlaceholderScreen(
+                        title = stringResource(R.string.report_spending_title),
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable(Destination.ReportDuplicates.route) {
+                    ReportPlaceholderScreen(
+                        title = stringResource(R.string.report_duplicates_title),
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable(Destination.ReportValuations.route) {
+                    ReportPlaceholderScreen(
+                        title = stringResource(R.string.report_valuations_title),
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable(Destination.ReportCompletion.route) {
+                    ReportPlaceholderScreen(
+                        title = stringResource(R.string.report_completion_title),
+                        onBack = { navController.popBackStack() },
+                    )
                 }
                 composable(Destination.Import.route) {
                     ImportScreen(onBack = { navController.popBackStack() })
