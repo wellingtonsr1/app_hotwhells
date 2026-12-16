@@ -1,32 +1,33 @@
 package br.com.diecastcollector.feature.catalog
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import br.com.diecastcollector.domain.model.Acquisition
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.domain.model.ExemplarStatus
 import br.com.diecastcollector.domain.model.IsoDate
 import br.com.diecastcollector.domain.model.MoneyCents
+import br.com.diecastcollector.domain.model.PackagingCondition
 import br.com.diecastcollector.domain.model.Valuation
-import br.com.diecastcollector.testing.WindowSizeFrame
+import br.com.diecastcollector.domain.model.VariantSummary
 import br.com.diecastcollector.ui.theme.DiecastTheme
 import java.time.Instant
 import java.time.LocalDate
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
 /**
- * Aquisição e avaliação no detalhe do exemplar (T091/T092, FR-074–FR-086).
+ * Ficha somente leitura do exemplar (spec 024, FR-5001–FR-5008).
  *
- * O teste cobra o que o painel depende: custo total calculado a partir de preço/frete e o
- * valor estimado sempre rotulado como estimativa do colecionador.
+ * O que o teste protege: a ficha mostra os dados (inclusive custo e avaliação), o resumo da
+ * variante e os vazios, mas não expõe campo, chip ou botão de salvar; a edição fica no lápis.
  */
 class ExemplarDetailScreenTest {
 
@@ -54,9 +55,6 @@ class ExemplarDetailScreenTest {
                             createdAt = now,
                             updatedAt = now,
                         ),
-                        acquisitionPrice = "59,00",
-                        acquisitionShipping = "12,00",
-                        acquisitionDate = "02/11/2026",
                         valuations = listOf(
                             Valuation(
                                 id = "val1",
@@ -70,15 +68,6 @@ class ExemplarDetailScreenTest {
                         loading = false,
                     ),
                     contentPadding = PaddingValues(0.dp),
-                    onConditionChange = {},
-                    onPackagingChange = {},
-                    onNotesChange = {},
-                    onTargetLocationChange = {},
-                    onMoveNoteChange = {},
-                    onSaveDetails = {},
-                    onMove = {},
-                    onArchive = {},
-                    onDelete = {},
                 )
             }
         }
@@ -92,64 +81,71 @@ class ExemplarDetailScreenTest {
             .assertIsDisplayed()
     }
 
-    /**
-     * T326/T332 (FR-313, SC-303): em 360 dp com fonte 200% as cinco condições e as cinco
-     * opções de embalagem — incluindo «não informada» — continuam inteiras e alcançáveis.
-     */
     @Test
-    fun condicaoEEmbalagemCabemInteirasEm360ComFonteDobrada() {
-        renderResponsive(width = 360.dp, fontScale = 2f)
-
-        CHIPS.forEach { label ->
-            composeRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
-            val bounds = composeRule.onNodeWithText(label).getUnclippedBoundsInRoot()
-            assertTrue(
-                "$label saiu da tela: ${bounds.left}..${bounds.right}",
-                bounds.left.value >= 0f && bounds.right.value <= 360f,
-            )
-        }
+    fun fichaESomenteLeituraESemCamposOuSalvar() {
+        exemplar()
+        // Nenhum campo/chip da edição e nenhum botão de salvar.
+        composeRule.onNodeWithText("Salvar alterações").assertDoesNotExist()
+        composeRule.onNodeWithText("Lacrado").assertDoesNotExist()
+        composeRule.onNodeWithText("Lacrada").assertDoesNotExist()
+        // Valores de leitura.
+        composeRule.onNodeWithText("Solto").assertExists()
+        composeRule.onNodeWithText("Não informada").assertExists()
+        composeRule.onNodeWithText("Não informado").assertExists()
+        // Ação de edição (lápis) com rótulo acessível.
+        composeRule.onNodeWithContentDescription("Editar exemplar").assertHasClickAction()
+        composeRule.onNodeWithTag("exemplar_edit").assertHasClickAction()
+        composeRule.onNodeWithText("Etiqueta").assertExists()
     }
 
-    private fun renderResponsive(width: Dp, fontScale: Float = 1f) {
+    @Test
+    fun mostraResumoDaVarianteESemFotos() {
         composeRule.setContent {
             DiecastTheme {
-                WindowSizeFrame(width = width, fontScale = fontScale) {
-                    ExemplarDetailContent(
-                        state = ExemplarDetailUiState(
-                            exemplarId = "e1",
-                            internalCode = "HW-000001",
-                            status = ExemplarStatus.OWNED,
-                            condition = Condition.SEALED,
-                            loading = false,
+                ExemplarDetailContent(
+                    state = ExemplarDetailUiState(
+                        exemplarId = "e1",
+                        internalCode = "HW-000001",
+                        status = ExemplarStatus.OWNED,
+                        condition = Condition.LOOSE,
+                        loading = false,
+                        variantSummary = VariantSummary(
+                            variantId = "v1",
+                            modelName = "Camaro",
+                            manufacturerName = "Hot Wheels",
+                            colorName = "Vermelho",
+                            releaseYear = 2024,
+                            exemplarCount = 1,
+                            primaryPhotoPath = null,
                         ),
-                        contentPadding = PaddingValues(0.dp),
-                        onConditionChange = {},
-                        onPackagingChange = {},
-                        onNotesChange = {},
-                        onTargetLocationChange = {},
-                        onMoveNoteChange = {},
-                        onSaveDetails = {},
-                        onMove = {},
-                        onArchive = {},
-                        onDelete = {},
-                    )
-                }
+                    ),
+                    contentPadding = PaddingValues(0.dp),
+                )
             }
         }
+
+        composeRule.onNodeWithText("Camaro").assertExists()
+        composeRule.onNodeWithText("Vermelho · 2024").assertExists()
+        composeRule.onNodeWithTag("photos_empty").performScrollTo().assertExists()
+        composeRule.onNodeWithText("Sem fotos").assertExists()
     }
 
-    private companion object {
-        val CHIPS = listOf(
-            "Lacrado",
-            "Solto",
-            "Danificado",
-            "Restaurado",
-            "Incompleto",
-            "Lacrada",
-            "Aberta",
-            "Danificada",
-            "Sem embalagem",
-            "Não informada",
-        )
+    private fun exemplar() {
+        composeRule.setContent {
+            DiecastTheme {
+                ExemplarDetailContent(
+                    state = ExemplarDetailUiState(
+                        exemplarId = "e1",
+                        internalCode = "HW-000001",
+                        status = ExemplarStatus.OWNED,
+                        condition = Condition.LOOSE,
+                        packagingCondition = null,
+                        notes = "",
+                        loading = false,
+                    ),
+                    contentPadding = PaddingValues(0.dp),
+                )
+            }
+        }
     }
 }

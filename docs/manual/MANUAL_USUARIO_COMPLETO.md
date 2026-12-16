@@ -1475,6 +1475,7 @@ segundo exemplar apareceu antes de ser movido; em `14c` o primeiro já está na 
 
 <!-- help
 tela: exemplar/{exemplarId}
+cobre: exemplar/{exemplarId}/edit
 -->
 
 

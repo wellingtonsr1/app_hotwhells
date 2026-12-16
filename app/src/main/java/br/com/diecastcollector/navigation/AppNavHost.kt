@@ -55,6 +55,7 @@ import br.com.diecastcollector.feature.catalog.AddExemplarScreen
 import br.com.diecastcollector.feature.catalog.CatalogScreen
 import br.com.diecastcollector.feature.catalog.CreateCatalogEntryScreen
 import br.com.diecastcollector.feature.catalog.ExemplarDetailScreen
+import br.com.diecastcollector.feature.catalog.ExemplarEditScreen
 import br.com.diecastcollector.feature.catalog.ExemplarListScreen
 import br.com.diecastcollector.feature.catalog.IncompleteEntriesScreen
 import br.com.diecastcollector.feature.catalog.ModelDetailScreen
@@ -188,9 +189,14 @@ public sealed class Destination(public val route: String) {
         public fun routeFor(variantId: String): String = "catalog/variant/$variantId/exemplars"
     }
 
-    /** Detalhe do exemplar: condição, embalagem, localização, histórico e arquivamento. */
+    /** Ficha do exemplar (spec 024): somente leitura, com ações explícitas. */
     public data object ExemplarDetail : Destination("exemplar/{${RouteArgs.EXEMPLAR_ID}}") {
         public fun routeFor(exemplarId: String): String = "exemplar/$exemplarId"
+    }
+
+    /** Edição do exemplar (spec 024): condição, embalagem, observações e fotos. */
+    public data object ExemplarEdit : Destination("exemplar/{${RouteArgs.EXEMPLAR_ID}}/edit") {
+        public fun routeFor(exemplarId: String): String = "exemplar/$exemplarId/edit"
     }
     /** Coleções com progresso (US5): abertas do cabeçalho do catálogo. */
     public data object Collections : Destination("catalog/collections")
@@ -669,6 +675,7 @@ public fun AppNavHost(
                     val variantUpdated = stringResource(R.string.incomplete_variant_updated)
                     VariantEditScreen(
                         variantId = it.arguments?.getString(RouteArgs.VARIANT_ID).orEmpty(),
+                        onBack = { navController.popBackStack() },
                         onSaved = {
                             navController.previousBackStackEntry?.savedStateHandle?.set(
                                 RouteArgs.INCOMPLETE_MESSAGE,
@@ -849,11 +856,15 @@ public fun AppNavHost(
                 composable(
                     route = Destination.ExemplarDetail.route,
                     arguments = listOf(navArgument(RouteArgs.EXEMPLAR_ID) { type = NavType.StringType }),
-                ) {
+                ) { entry ->
+                    val exemplarId = entry.arguments?.getString(RouteArgs.EXEMPLAR_ID).orEmpty()
                     ExemplarDetailScreen(
                         onDone = { navController.popBackStack() },
-                        onOpenNegotiation = { exemplarId ->
-                            navController.navigate(Destination.Negotiation.routeFor(exemplarId))
+                        onEdit = {
+                            navController.navigate(Destination.ExemplarEdit.routeFor(exemplarId))
+                        },
+                        onOpenNegotiation = { id ->
+                            navController.navigate(Destination.Negotiation.routeFor(id))
                         },
                         // T044: «Etiqueta» no exemplar aberto (FR-4047); vai direto à prévia (US6-1).
                         onLabel = { preset ->
@@ -862,6 +873,12 @@ public fun AppNavHost(
                             )
                         },
                     )
+                }
+                composable(
+                    route = Destination.ExemplarEdit.route,
+                    arguments = listOf(navArgument(RouteArgs.EXEMPLAR_ID) { type = NavType.StringType }),
+                ) {
+                    ExemplarEditScreen(onClose = { navController.popBackStack() })
                 }
                 composable(Destination.Wishlist.route) {
                     WishlistScreen(

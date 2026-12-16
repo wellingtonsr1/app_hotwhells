@@ -80,7 +80,7 @@ class PrimaryActionTest {
     }
 
     @Test
-    fun detalheDoExemplarTemUmaAcaoPrincipalPreenchida() {
+    fun fichaDoExemplarNaoTemSalvarEMantemDestrutivasComContorno() {
         rolavel = true
         comTemaClaro {
             ExemplarDetailContent(
@@ -91,27 +91,13 @@ class PrimaryActionTest {
                     loading = false,
                 ),
                 contentPadding = PaddingValues(0.dp),
-                onConditionChange = {},
-                onPackagingChange = {},
-                onNotesChange = {},
-                onTargetLocationChange = {},
-                onMoveNoteChange = {},
-                onSaveDetails = {},
-                onMove = {},
-                onArchive = {},
-                onDelete = {},
             )
         }
 
-        val salvar = strings.getString(R.string.exemplar_save)
+        // Spec 024: a ficha é somente leitura; «Salvar alterações» mora na tela de edição.
+        composeRule.onNodeWithText(strings.getString(R.string.exemplar_save)).assertDoesNotExist()
 
-        // O botão de salvar do bloco de detalhes é preenchido com a cor principal.
-        assertTrue(
-            "Salvar sem fundo primary: ${fracaoDeCor(salvar, corPrincipal)}",
-            fracaoDeCor(salvar, corPrincipal) > 0.3,
-        )
-
-        // Arquivar e excluir ficam com contorno: nenhum fundo preenchido.
+        // Arquivar e excluir continuam com contorno: nenhum fundo preenchido.
         listOf(
             strings.getString(R.string.exemplar_archive),
             strings.getString(R.string.exemplar_delete),

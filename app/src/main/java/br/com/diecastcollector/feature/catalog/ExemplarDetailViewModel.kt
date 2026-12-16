@@ -24,6 +24,7 @@ import br.com.diecastcollector.domain.model.RarityClassification
 import br.com.diecastcollector.domain.model.RarityClassificationDraft
 import br.com.diecastcollector.domain.model.RarityType
 import br.com.diecastcollector.domain.model.Valuation
+import br.com.diecastcollector.domain.model.VariantSummary
 import br.com.diecastcollector.domain.repository.AcquisitionRepository
 import br.com.diecastcollector.domain.repository.DuplicateRepository
 import br.com.diecastcollector.domain.repository.ExemplarDependents
@@ -33,6 +34,7 @@ import br.com.diecastcollector.domain.repository.NegotiationRepository
 import br.com.diecastcollector.domain.repository.PhotoRepository
 import br.com.diecastcollector.domain.repository.RarityRepository
 import br.com.diecastcollector.domain.repository.ValuationRepository
+import br.com.diecastcollector.domain.repository.VariantRepository
 import br.com.diecastcollector.domain.usecase.RemoveRarityClassification
 import br.com.diecastcollector.domain.usecase.SaveRarityClassification
 import br.com.diecastcollector.domain.usecase.UniqueExemplarPolicy
@@ -48,11 +50,19 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Ação recusada por versão desatualizada; define o botão que a tela repete (FR-011). */
 public enum class ExemplarConflictAction { MOVE, ARCHIVE }
+
+/** Foto nova capturada no formulário de edição, gravada só ao tocar em «Salvar alterações». */
+public class PendingExemplarPhoto(
+    public val id: String,
+    public val angle: PhotoAngle,
+    public val bytes: ByteArray,
+)
 
 /**
  * Estado da edição de um exemplar.
@@ -68,6 +78,12 @@ public data class ExemplarDetailUiState(
     val condition: Condition = Condition.SEALED,
     val packagingCondition: PackagingCondition? = null,
     val notes: String = "",
+    // Valores persistidos, para detectar alteração pendente no formulário de edição.
+    val originalCondition: Condition = Condition.SEALED,
+    val originalPackaging: PackagingCondition? = null,
+    val originalNotes: String = "",
+    /** Resumo da variante exibido como leitura na ficha (nunca editado aqui). */
+    val variantSummary: VariantSummary? = null,
     val locations: List<Location> = emptyList(),
     val currentLocationId: String? = null,
     val targetLocationId: String? = null,
@@ -76,6 +92,12 @@ public data class ExemplarDetailUiState(
     val dependents: ExemplarDependents = ExemplarDependents(),
     /** Fotos gravadas do exemplar, na ordem do repositório (principal primeiro). */
     val photos: List<Photo> = emptyList(),
+    /** Fotos novas ainda não gravadas (spec 024: entram em «Salvar/Cancelar»). */
+    val pendingPhotos: List<PendingExemplarPhoto> = emptyList(),
+    /** Fotos gravadas marcadas para remoção, aplicada no «Salvar alterações». */
+    val pendingRemovedPhotoIds: Set<String> = emptySet(),
+    /** Foto escolhida como principal, aplicada no «Salvar alterações». */
+    val pendingPrimaryPhotoId: String? = null,
     val workingPhoto: Boolean = false,
     val rowVersion: Long = 0L,
     val createdAt: Instant? = null,
@@ -132,6 +154,15 @@ public data class ExemplarDetailUiState(
 ) {
     public val isArchived: Boolean get() = status == ExemplarStatus.ARCHIVED
 
+    /** Condição, embalagem, observações e fotos entram em «Salvar/Cancelar». */
+    public val hasPendingChanges: Boolean
+        get() = condition != originalCondition ||
+            packagingCondition != originalPackaging ||
+            notes.trim() != originalNotes.trim() ||
+            pendingPhotos.isNotEmpty() ||
+            pendingRemovedPhotoIds.isNotEmpty() ||
+            pendingPrimaryPhotoId != null
+
     /** O botão de excluir só habilita sem vínculos; com qualquer um, a tela oferece arquivar. */
     public val canDelete: Boolean get() = !loading && !notFound && !dependents.hasAny
 
@@ -153,6 +184,7 @@ public class ExemplarDetailViewModel @Inject constructor(
     private val saveRarity: SaveRarityClassification,
     private val removeRarity: RemoveRarityClassification,
     private val clock: Clock,
+    private val variants: VariantRepository,
 ) : ViewModel() {
 
     private val exemplarId: String = savedStateHandle[RouteArgs.EXEMPLAR_ID] ?: ""
@@ -222,33 +254,26 @@ public class ExemplarDetailViewModel @Inject constructor(
 
     // ---- Fotografias -------------------------------------------------------------
 
-    /** Nova captura vai direto para o exemplar: ele já existe, então não há pendência. */
+    /** Nova captura fica pendente no formulário de edição; a gravação ocorre no «Salvar».
+     */
     public fun onAddPhoto(bytes: ByteArray, angle: PhotoAngle) {
-        if (bytes.isEmpty() || _state.value.workingPhoto) return
-        _state.update { it.copy(workingPhoto = true) }
-        viewModelScope.launch {
-            photoRepository.add(exemplarId, angle, bytes).fold(
-                onSuccess = {
-                    _state.update { it.copy(workingPhoto = false) }
-                    refresh(showLoading = false)
-                },
-                onFailure = { error ->
-                    _state.update { it.copy(workingPhoto = false, message = error.toMessage()) }
-                },
+        if (bytes.isEmpty()) return
+        _state.update {
+            it.copy(
+                pendingPhotos = it.pendingPhotos + PendingExemplarPhoto(
+                    id = UUID.randomUUID().toString(),
+                    angle = angle,
+                    bytes = bytes,
+                ),
             )
         }
     }
 
     public fun onSetPrimaryPhoto(photoId: String) {
-        if (_state.value.workingPhoto) return
-        _state.update { it.copy(workingPhoto = true) }
-        viewModelScope.launch {
-            photoRepository.setPrimary(exemplarId, photoId).fold(
-                onSuccess = { _state.update { it.copy(workingPhoto = false) } },
-                onFailure = { error ->
-                    _state.update { it.copy(workingPhoto = false, message = error.toMessage()) }
-                },
-            )
+        _state.update {
+            val alreadyPrimary = it.photos.firstOrNull { photo -> photo.id == photoId }
+                ?.isPrimary == true
+            it.copy(pendingPrimaryPhotoId = if (alreadyPrimary) null else photoId)
         }
     }
 
@@ -308,20 +333,21 @@ public class ExemplarDetailViewModel @Inject constructor(
         }
     }
 
-    /** Apaga o registro e o arquivo; os dependentes são recarregados para o botão de excluir. */
+    /** Remoção fica pendente até «Salvar alterações»; fotos novas saem da lista pendente. */
     public fun onRemovePhoto(photoId: String) {
-        if (_state.value.workingPhoto) return
-        _state.update { it.copy(workingPhoto = true) }
-        viewModelScope.launch {
-            photoRepository.remove(photoId).fold(
-                onSuccess = {
-                    _state.update { it.copy(workingPhoto = false) }
-                    refresh(showLoading = false)
-                },
-                onFailure = { error ->
-                    _state.update { it.copy(workingPhoto = false, message = error.toMessage()) }
-                },
-            )
+        _state.update {
+            val wasPending = it.pendingPhotos.any { photo -> photo.id == photoId }
+            if (wasPending) {
+                it.copy(
+                    pendingPhotos = it.pendingPhotos.filterNot { photo -> photo.id == photoId },
+                    pendingPrimaryPhotoId = it.pendingPrimaryPhotoId.takeIf { id -> id != photoId },
+                )
+            } else {
+                it.copy(
+                    pendingRemovedPhotoIds = it.pendingRemovedPhotoIds + photoId,
+                    pendingPrimaryPhotoId = it.pendingPrimaryPhotoId.takeIf { id -> id != photoId },
+                )
+            }
         }
     }
 
@@ -731,24 +757,86 @@ public class ExemplarDetailViewModel @Inject constructor(
                 notes = current.notes.trim().ifBlank { null },
                 expectedRowVersion = current.rowVersion,
             )
-            result.fold(
-                onSuccess = { exemplar ->
-                    _state.update {
-                        it.copy(
-                            saving = false,
-                            status = exemplar.status,
-                            condition = exemplar.condition,
-                            packagingCondition = exemplar.packagingCondition,
-                            notes = exemplar.notes.orEmpty(),
-                            rowVersion = exemplar.rowVersion,
-                            message = UiMessage(R.string.exemplar_changes_saved),
+            val exemplar = result.getOrNull()
+            if (exemplar == null) {
+                _state.update {
+                    it.copy(
+                        saving = false,
+                        message = (result.exceptionOrNull() as? DomainError ?: DomainError.Storage("Falha ao gravar foto.")).toMessage(),
+                    )
+                }
+                return@launch
+            }
+
+            // Detalhes já gravados: zera a pendência textual antes das fotos, para que
+            // uma falha de foto não faça o usuário regravar os campos.
+            _state.update {
+                it.copy(
+                    status = exemplar.status,
+                    condition = exemplar.condition,
+                    packagingCondition = exemplar.packagingCondition,
+                    notes = exemplar.notes.orEmpty(),
+                    originalCondition = exemplar.condition,
+                    originalPackaging = exemplar.packagingCondition,
+                    originalNotes = exemplar.notes.orEmpty(),
+                    rowVersion = exemplar.rowVersion,
+                )
+            }
+
+            var photoError: DomainError? = null
+            val addedIds = mutableMapOf<String, String>()
+            for (pending in _state.value.pendingPhotos) {
+                val added = photoRepository.add(exemplarId, pending.angle, pending.bytes)
+                val photo = added.getOrNull()
+                if (photo == null) {
+                    photoError = added.exceptionOrNull() as? DomainError ?: DomainError.Storage("Falha ao gravar foto.")
+                    break
+                }
+                addedIds[pending.id] = photo.id
+                _state.update { state ->
+                    state.copy(
+                        pendingPhotos = state.pendingPhotos.filterNot { it.id == pending.id },
+                    )
+                }
+            }
+
+            if (photoError == null) {
+                for (photoId in _state.value.pendingRemovedPhotoIds) {
+                    val removed = photoRepository.remove(photoId)
+                    if (removed.isFailure) {
+                        photoError = removed.exceptionOrNull() as? DomainError ?: DomainError.Storage("Falha ao gravar foto.")
+                        break
+                    }
+                    _state.update { state ->
+                        state.copy(
+                            pendingRemovedPhotoIds = state.pendingRemovedPhotoIds - photoId,
                         )
                     }
-                },
-                onFailure = { error ->
-                    _state.update { it.copy(saving = false, message = error.toMessage()) }
-                },
-            )
+                }
+            }
+
+            val pendingPrimary = _state.value.pendingPrimaryPhotoId
+            if (photoError == null && pendingPrimary != null) {
+                val targetId = addedIds[pendingPrimary] ?: pendingPrimary
+                val primaryResult = photoRepository.setPrimary(exemplarId, targetId)
+                if (primaryResult.isFailure) {
+                    photoError = primaryResult.exceptionOrNull() as? DomainError ?: DomainError.Storage("Falha ao gravar foto.")
+                } else {
+                    _state.update { it.copy(pendingPrimaryPhotoId = null) }
+                }
+            }
+
+            val errorAtEnd = photoError
+            _state.update {
+                it.copy(
+                    saving = false,
+                    message = if (errorAtEnd == null) {
+                        UiMessage(R.string.exemplar_changes_saved)
+                    } else {
+                        errorAtEnd.toMessage()
+                    },
+                )
+            }
         }
     }
 
@@ -902,14 +990,20 @@ public class ExemplarDetailViewModel @Inject constructor(
             _state.update { it.copy(loading = false, notFound = true, dependents = dependents) }
             return
         }
+        val summary = variants.observeSummaries().first()
+            .firstOrNull { it.variantId == exemplar.variantId }
         _state.update {
             it.copy(
                 internalCode = exemplar.internalCode,
                 variantId = exemplar.variantId,
+                variantSummary = summary,
                 status = exemplar.status,
                 condition = exemplar.condition,
                 packagingCondition = exemplar.packagingCondition,
                 notes = exemplar.notes.orEmpty(),
+                originalCondition = exemplar.condition,
+                originalPackaging = exemplar.packagingCondition,
+                originalNotes = exemplar.notes.orEmpty(),
                 currentLocationId = exemplar.locationId,
                 targetLocationId = exemplar.locationId,
                 rowVersion = exemplar.rowVersion,

@@ -304,6 +304,17 @@
     <string name="exemplar_dates">Cadastrado em %1$s · alterado em %2$s</string>
     <string name="exemplar_archived_badge">Arquivado — fora do acervo</string>
     <string name="exemplar_condition">Condição</string>
+    <string name="exemplar_edit_action">Editar exemplar</string>
+    <string name="exemplar_edit_title">Editar exemplar %1$s</string>
+    <string name="exemplar_edit_discard_title">Descartar alterações?</string>
+    <string name="exemplar_edit_discard_message">As alterações de condição, embalagem, observações e fotos serão descartadas.</string>
+    <string name="exemplar_edit_discard_confirm">Descartar</string>
+    <string name="exemplar_edit_discard_keep">Continuar editando</string>
+    <string name="exemplar_value_not_informed">Não informado</string>
+    <string name="exemplar_photos_empty">Sem fotos</string>
+    <string name="exemplar_variant_section">Variante</string>
+    <string name="exemplar_acquisition_edit">Editar aquisição</string>
+    <string name="exemplar_acquisition_add">Adicionar aquisição</string>
     <string name="exemplar_packaging">Embalagem</string>
     <string name="exemplar_notes">Observações</string>
     <string name="exemplar_save">Salvar alterações</string>

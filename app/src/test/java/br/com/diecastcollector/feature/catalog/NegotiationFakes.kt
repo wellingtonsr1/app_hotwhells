@@ -80,6 +80,9 @@ internal class FakeExemplarCatalog : ExemplarRepository {
     var lastArchiveVersion: Long? = null
     var moveCalls: Int = 0
     var archiveCalls: Int = 0
+    var updateCalls: Int = 0
+    var lastUpdate: Triple<Condition, PackagingCondition?, String?>? = null
+    var updateResult: DomainResult<Exemplar>? = null
 
     override fun observeOwned(): Flow<List<Exemplar>> = exemplars
 
@@ -98,7 +101,11 @@ internal class FakeExemplarCatalog : ExemplarRepository {
         packagingCondition: PackagingCondition?,
         notes: String?,
         expectedRowVersion: Long,
-    ): DomainResult<Exemplar> = Result.failure(DomainError.NotFound)
+    ): DomainResult<Exemplar> {
+        updateCalls++
+        lastUpdate = Triple(condition, packagingCondition, notes)
+        return updateResult ?: Result.failure(DomainError.NotFound)
+    }
 
     override suspend fun move(
         id: String,
@@ -233,6 +240,14 @@ internal class FakeLocations : LocationRepository {
 }
 
 internal class FakePhotos : PhotoRepository {
+    var addResult: DomainResult<Photo> = Result.failure(DomainError.NotFound)
+    var setPrimaryResult: DomainResult<Unit> = Result.failure(DomainError.NotFound)
+    var removeResult: DomainResult<Unit> = Result.failure(DomainError.NotFound)
+    var addCalls: Int = 0
+    var removeCalls: Int = 0
+    var setPrimaryCalls: Int = 0
+    var lastPrimaryId: String? = null
+
     override fun observeByExemplar(exemplarId: String): Flow<List<Photo>> = flowOf(emptyList())
 
     override fun observePrimaryPathsByVariant(variantId: String): Flow<Map<String, String>> =
@@ -242,13 +257,21 @@ internal class FakePhotos : PhotoRepository {
         exemplarId: String,
         angle: PhotoAngle,
         source: ByteArray,
-    ): DomainResult<Photo> = Result.failure(DomainError.NotFound)
+    ): DomainResult<Photo> {
+        addCalls++
+        return addResult
+    }
 
-    override suspend fun setPrimary(exemplarId: String, photoId: String): DomainResult<Unit> =
-        Result.failure(DomainError.NotFound)
+    override suspend fun setPrimary(exemplarId: String, photoId: String): DomainResult<Unit> {
+        setPrimaryCalls++
+        lastPrimaryId = photoId
+        return setPrimaryResult
+    }
 
-    override suspend fun remove(photoId: String): DomainResult<Unit> =
-        Result.failure(DomainError.NotFound)
+    override suspend fun remove(photoId: String): DomainResult<Unit> {
+        removeCalls++
+        return removeResult
+    }
 
     override suspend fun saveEdit(
         photoId: String,

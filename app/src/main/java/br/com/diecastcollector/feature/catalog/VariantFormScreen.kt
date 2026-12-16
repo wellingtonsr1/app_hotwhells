@@ -91,6 +91,7 @@ public fun VariantFormScreen(
 
     VariantFormContent(
         state = state,
+        onBack = onBack,
         onPrimaryColorChange = viewModel::onPrimaryColorChange,
         onSecondaryColorsChange = viewModel::onSecondaryColorsChange,
         onWheelsTypeChange = viewModel::onWheelsTypeChange,
@@ -122,6 +123,7 @@ public fun VariantEditScreen(
     variantId: String,
     onSaved: () -> Unit,
     modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
     viewModel: VariantFormViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -136,6 +138,7 @@ public fun VariantEditScreen(
 
     VariantFormContent(
         state = state,
+        onBack = onBack,
         onPrimaryColorChange = viewModel::onPrimaryColorChange,
         onSecondaryColorsChange = viewModel::onSecondaryColorsChange,
         onWheelsTypeChange = viewModel::onWheelsTypeChange,

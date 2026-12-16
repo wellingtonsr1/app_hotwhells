@@ -101,6 +101,8 @@ public fun PhotoGrid(
     modifier: Modifier = Modifier,
     /** Abre o editor para uma foto já gravada; ausente em formulários com capturas pendentes. */
     onEditPhoto: ((PhotoTile) -> Unit)? = null,
+    /** Ficha somente leitura (spec 024): sem captura, sem editar, sem remover e sem definir principal. */
+    readOnly: Boolean = false,
 ) {
     var selectedAngle by remember { mutableStateOf(PhotoAngle.FRONT) }
     // Tocar na miniatura abre a foto inteira; o visualizador é local à grade para
@@ -153,15 +155,27 @@ public fun PhotoGrid(
         }
 
         // Ações de captura (câmera ou Photo Picker)
-        PhotoCaptureActions(
-            selectedAngle = selectedAngle,
-            onPhotoBytesReceived = onAddPhotoBytes,
-            onPermissionDenied = onPermissionDenied,
-        )
+        if (!readOnly) {
+            PhotoCaptureActions(
+                selectedAngle = selectedAngle,
+                onPhotoBytesReceived = onAddPhotoBytes,
+                onPermissionDenied = onPermissionDenied,
+            )
+        }
 
-        if (photos.isNotEmpty()) {
+        if (readOnly && photos.isEmpty()) {
+            Text(
+                text = stringResource(R.string.exemplar_photos_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("photos_empty"),
+            )
+        }
+        val shownPhotos = if (readOnly) photos.filter { it.angle == selectedAngle } else photos
+
+        if (shownPhotos.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                photos.chunked(photoColumns).forEach { rowPhotos ->
+                shownPhotos.chunked(photoColumns).forEach { rowPhotos ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -170,14 +184,19 @@ public fun PhotoGrid(
                             PhotoItemCard(
                                 tile = tile,
                                 onOpen = {
-                                    fullScreenIndex = photos.indexOfFirst { it.id == tile.id }
+                                    fullScreenIndex = shownPhotos.indexOfFirst { it.id == tile.id }
                                 },
                                 onSetPrimary = { onSetPrimary(tile.id) },
                                 onRemove = { onRemovePhoto(tile.id) },
-                                onEdit = onEditPhoto
-                                    ?.takeIf { !tile.pending }
-                                    ?.let { handler -> { handler(tile) } },
+                                onEdit = if (readOnly) {
+                                    null
+                                } else {
+                                    onEditPhoto
+                                        ?.takeIf { !tile.pending }
+                                        ?.let { handler -> { handler(tile) } }
+                                },
                                 modifier = Modifier.weight(1f),
+                                readOnly = readOnly,
                             )
                         }
                         if (rowPhotos.size == 1) {
@@ -190,8 +209,9 @@ public fun PhotoGrid(
     }
 
     fullScreenIndex?.let { index ->
+        val shownPhotos = if (readOnly) photos.filter { it.angle == selectedAngle } else photos
         PhotoViewerDialog(
-            photos = photos,
+            photos = shownPhotos,
             initialIndex = index,
             onDismiss = { fullScreenIndex = null },
         )
@@ -306,6 +326,7 @@ private fun PhotoItemCard(
     onRemove: () -> Unit,
     onEdit: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    readOnly: Boolean = false,
 ) {
     val context = LocalContext.current
     var failed by remember(tile.source) { mutableStateOf(false) }
@@ -406,8 +427,8 @@ private fun PhotoItemCard(
                 }
             }
 
-            // Badge e botão de foto principal (FR-021)
-            Row(
+            // Badge e botão de foto principal (FR-021) — ocultos na ficha somente leitura.
+            if (!readOnly) Row(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .background(

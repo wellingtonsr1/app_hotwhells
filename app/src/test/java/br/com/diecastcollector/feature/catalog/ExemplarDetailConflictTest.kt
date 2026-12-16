@@ -58,6 +58,7 @@ class ExemplarDetailConflictTest {
             saveRarity = SaveRarityClassification(rarities),
             removeRarity = RemoveRarityClassification(rarities),
             clock = clock,
+            variants = FakeVariantRepository(),
         )
     }
 
