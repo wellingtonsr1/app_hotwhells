@@ -79,7 +79,7 @@ Regra: nenhuma rota, destino ou aba existente muda; as cinco abas principais fic
 - **Período**: Últimos 7 dias; Últimos 30 dias (padrão, PD-09); Últimos 90 dias; Últimos 12 meses; Ano atual; Ano anterior; Personalizado (de/até, ponta aberta). Período ativo visível (FR-6060).
 - **Filtros**: fabricante, série, escala, variante, localização, condição, faixa de valores (custo total).
 - **Indicadores**: total gasto, compras, sem valor informado, comparação (total atual, anterior, diferença absoluta, percentual com 1 casa ou «sem base de comparação») (FR-6062, FR-6063, FR-6067).
-- **Visualização**: barras por mês (meses com R$ 0,00 só quando as duas pontas existem), barras horizontais por fabricante e por série (FR-6064, FR-6065). Sem «Gastos por categoria» (FR-6066).
+- **Visualização**: barras por mês (meses com R$ 0,00 só quando as duas pontas existem), barras horizontais por fabricante e por série (FR-6064, FR-6065), num único bloco por agrupamento: cada barra mostra rótulo e valor (alternativa textual da FR-6182) e é clicável para abrir o drill-down; não há cartões repetidos abaixo do gráfico. Sem «Gastos por categoria» (FR-6066).
 - **Drill-down**: mês/fabricante/série lista aquisições (código, modelo, fabricante, série, data, preço, frete, desconto, total); linha abre a ficha (FR-6070).
 - **«Sem valor informado»**: bloco separado com lista, fora do total (FR-6071).
 - **Período inválido**: mensagem atual de período invertido, mantém o período válido (FR-6072).

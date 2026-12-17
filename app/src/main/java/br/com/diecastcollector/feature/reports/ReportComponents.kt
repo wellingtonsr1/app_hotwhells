@@ -343,6 +343,8 @@ public data class ReportBar(
     val label: String,
     val value: Long,
     val valueText: String,
+    val onClick: (() -> Unit)? = null,
+    val testTag: String? = null,
 )
 
 /**
@@ -363,7 +365,22 @@ public fun HorizontalBarChart(
     ) {
         bars.forEach { bar ->
             val fraction = reportBarFraction(bar.value, max)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val barModifier = Modifier
+                .fillMaxWidth()
+                .then(if (bar.testTag != null) Modifier.testTag(bar.testTag) else Modifier)
+                .then(
+                    if (bar.onClick != null) {
+                        Modifier
+                            .heightIn(min = 48.dp)
+                            .clickable(onClick = bar.onClick)
+                    } else {
+                        Modifier
+                    },
+                )
+            Column(
+                modifier = barModifier,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(
                     text = bar.label,
                     style = MaterialTheme.typography.bodyMedium,

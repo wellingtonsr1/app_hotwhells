@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -84,9 +86,10 @@ public class SpendingReportUiTest {
 
         val groupKey = "mf1"
         scrollToTag(SpendingTags.group(SpendingDrillDownKind.MANUFACTURER, groupKey))
+        composeRule.onAllNodesWithText("Hot Wheels").assertCountEquals(1)
         composeRule.onNodeWithTag(
             SpendingTags.group(SpendingDrillDownKind.MANUFACTURER, groupKey),
-        ).performClick()
+        ).assertHasClickAction().performClick()
 
         scrollToTag(SpendingTags.acquisition("e1"))
         composeRule.onNodeWithTag(SpendingTags.acquisition("e1"))
@@ -99,6 +102,30 @@ public class SpendingReportUiTest {
         scrollToTag(SpendingTags.group(SpendingDrillDownKind.MANUFACTURER, groupKey))
         composeRule.onNodeWithTag(
             SpendingTags.group(SpendingDrillDownKind.MANUFACTURER, groupKey),
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    public fun barraDoMesAbreDrillDownDasAquisicoes() {
+        composeRule.setContent {
+            DiecastTheme { SpendingHost() }
+        }
+
+        val monthKey = "2026-03"
+        scrollToTag(SpendingTags.group(SpendingDrillDownKind.MONTH, monthKey))
+        composeRule.onNodeWithTag(
+            SpendingTags.group(SpendingDrillDownKind.MONTH, monthKey),
+        ).assertHasClickAction().performClick()
+
+        scrollToTag(SpendingTags.acquisition("e1"))
+        composeRule.onNodeWithTag(SpendingTags.acquisition("e1")).assertIsDisplayed()
+        composeRule.onNodeWithTag(SpendingTags.acquisition("e2")).assertDoesNotExist()
+
+        scrollToTag(SpendingTags.DRILLDOWN_BACK)
+        composeRule.onNodeWithTag(SpendingTags.DRILLDOWN_BACK).performClick()
+        scrollToTag(SpendingTags.group(SpendingDrillDownKind.MONTH, monthKey))
+        composeRule.onNodeWithTag(
+            SpendingTags.group(SpendingDrillDownKind.MONTH, monthKey),
         ).assertIsDisplayed()
     }
 

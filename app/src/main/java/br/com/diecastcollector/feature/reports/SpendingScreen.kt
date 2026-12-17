@@ -252,24 +252,14 @@ internal fun SpendingContent(
                                             label = formatYearMonthPtBr(month.yearMonth),
                                             value = month.totalCents,
                                             valueText = formatMoneyPtBr(month.totalCents),
+                                            onClick = {
+                                                onOpenGroup(SpendingDrillDownKind.MONTH, month.yearMonth)
+                                            },
+                                            testTag = SpendingTags.group(
+                                                SpendingDrillDownKind.MONTH,
+                                                month.yearMonth,
+                                            ),
                                         )
-                                    },
-                                )
-                            }
-                            items(state.report.byMonth, key = { "month:${it.yearMonth}" }) { month ->
-                                GroupCard(
-                                    tag = SpendingTags.group(
-                                        SpendingDrillDownKind.MONTH,
-                                        month.yearMonth,
-                                    ),
-                                    label = formatYearMonthPtBr(month.yearMonth),
-                                    valueText = stringResource(
-                                        R.string.report_spending_group_value,
-                                        formatMoneyPtBr(month.totalCents),
-                                        month.purchases,
-                                    ),
-                                    onClick = {
-                                        onOpenGroup(SpendingDrillDownKind.MONTH, month.yearMonth)
                                     },
                                 )
                             }
@@ -286,30 +276,21 @@ internal fun SpendingContent(
                                         ReportBar(
                                             label = group.label,
                                             value = group.totalCents,
-                                            valueText = formatMoneyPtBr(group.totalCents),
-                                        )
-                                    },
-                                )
-                            }
-                            items(
-                                state.report.byManufacturer,
-                                key = { "manufacturer:${it.key}" },
-                            ) { group ->
-                                GroupCard(
-                                    tag = SpendingTags.group(
-                                        SpendingDrillDownKind.MANUFACTURER,
-                                        group.key,
-                                    ),
-                                    label = group.label,
-                                    valueText = stringResource(
-                                        R.string.report_spending_group_value,
-                                        formatMoneyPtBr(group.totalCents),
-                                        group.purchases,
-                                    ),
-                                    onClick = {
-                                        onOpenGroup(
-                                            SpendingDrillDownKind.MANUFACTURER,
-                                            group.key,
+                                            valueText = stringResource(
+                                                R.string.report_spending_group_value,
+                                                formatMoneyPtBr(group.totalCents),
+                                                group.purchases,
+                                            ),
+                                            onClick = {
+                                                onOpenGroup(
+                                                    SpendingDrillDownKind.MANUFACTURER,
+                                                    group.key,
+                                                )
+                                            },
+                                            testTag = SpendingTags.group(
+                                                SpendingDrillDownKind.MANUFACTURER,
+                                                group.key,
+                                            ),
                                         )
                                     },
                                 )
@@ -327,25 +308,19 @@ internal fun SpendingContent(
                                         ReportBar(
                                             label = group.label,
                                             value = group.totalCents,
-                                            valueText = formatMoneyPtBr(group.totalCents),
+                                            valueText = stringResource(
+                                                R.string.report_spending_group_value,
+                                                formatMoneyPtBr(group.totalCents),
+                                                group.purchases,
+                                            ),
+                                            onClick = {
+                                                onOpenGroup(SpendingDrillDownKind.SERIES, group.key)
+                                            },
+                                            testTag = SpendingTags.group(
+                                                SpendingDrillDownKind.SERIES,
+                                                group.key,
+                                            ),
                                         )
-                                    },
-                                )
-                            }
-                            items(state.report.bySeries, key = { "series:${it.key}" }) { group ->
-                                GroupCard(
-                                    tag = SpendingTags.group(
-                                        SpendingDrillDownKind.SERIES,
-                                        group.key,
-                                    ),
-                                    label = group.label,
-                                    valueText = stringResource(
-                                        R.string.report_spending_group_value,
-                                        formatMoneyPtBr(group.totalCents),
-                                        group.purchases,
-                                    ),
-                                    onClick = {
-                                        onOpenGroup(SpendingDrillDownKind.SERIES, group.key)
                                     },
                                 )
                             }
@@ -702,30 +677,6 @@ private fun ComparisonSection(comparison: SpendingComparison) {
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
-        }
-    }
-}
-
-@Composable
-private fun GroupCard(
-    tag: String,
-    label: String,
-    valueText: String,
-    onClick: () -> Unit,
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
-            .testTag(tag),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(text = label, style = MaterialTheme.typography.titleMedium)
-            Text(text = valueText, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

@@ -5143,3 +5143,19 @@ densidade 480 = 360 dp, tema escuro, rota real Ajustes → Localizações → «
 **Verificação no emulador (`hw_test`, APK debug, modo noturno do sistema ativo e `font_scale = 1.3`):** RF01 Coleção por fabricante, série e escala e RF02 Miniaturas mais caras abertos pela app (Ajustes → Relatórios) com os dados registados anteriormente (camaro, 2 exemplares, coleção «Serie Exemplo»). Ambos mantiveram filtros recolhíveis com cabeçalho de 48 dp, «Limpar filtros» sempre visível, indicadores em `MetricCard` numa coluna (Modelos distintos/Exemplares/Grupos no RF01; Considerados/No ranking/Sem avaliação no RF02), título em até 2 linhas, gráfico/lista/ranking, origem e exportação no fim em largura total, sem cortes nem sobreposições. Nenhuma correção foi necessária.
 
 **Capturas:** `build-logs/t025-visual-rf01-dark-font-{a,b}.png` e `build-logs/t025-visual-rf02-dark-font-{a,b}.png`.
+
+
+## Spec 025 — RF03 a RF06 em modo escuro e fonte ampliada (2026-12-17)
+
+**Verificação no emulador (`hw_test`, APK debug, modo noturno do sistema ativo e `font_scale = 1.3`):** RF03 Gastos por período, RF04 Duplicatas disponíveis, RF05 Modelos mais valorizados e RF06 Coleção completa versus incompleta abertos pela app (Ajustes → Relatórios) com os dados já registados. Todos mantiveram filtros recolhíveis (e, no RF03, o seletor de Período em chips conforme decisão documentada), «Limpar filtros» sempre visível, indicadores em `MetricCard` numa coluna, título em até 2 linhas, gráficos/listas/ranking sem cortes nem sobreposições, origem e exportação no fim em largura total. Nenhuma correção foi necessária.
+
+**Capturas:** `build-logs/t025-visual-rf03-dark-font-{a,b,c}.png`, `build-logs/t025-visual-rf04-dark-font-{a,b}.png`, `build-logs/t025-visual-rf05-dark-font-{a,b,c}.png` e `build-logs/t025-visual-rf06-dark-font-{a,b}.png`.
+
+
+## Spec 025 — RF03: barras clicáveis num único bloco (2026-12-17)
+
+**Decisão:** no RF03, cada agrupamento (mês, fabricante e série) passou a ser um único bloco de barras. As barras são clicáveis e abrem o drill-down (`SpendingTags.group` em cada barra, alvo ≥ 48 dp); os cartões `GroupCard` repetidos abaixo do gráfico foram removidos. A alternativa textual da FR-6182 continua a ser o rótulo e o valor de cada barra; nos fabricantes e séries o valor mantém o formato «R$ · N compras», e nos meses mostra o total em R$.
+
+**Alterações:** `ReportComponents.kt` (`ReportBar` aceita `onClick` e `testTag` opcionais; `HorizontalBarChart` aplica `clickable` e altura mínima de 48 dp quando há ação); `SpendingScreen.kt` (barras de mês, fabricante e série com `onClick`/`testTag`, remoção de `GroupCard` e dos itens de lista duplicados); `SpendingReportUiTest.kt` (teste do drill-down pelo fabricante verifica barra clicável e ausência de duplicado; novo `barraDoMesAbreDrillDownDasAquisicoes`); `contracts/reports-ui.md` (RF03 atualizado).
+
+**Testes:** `SpendingReportUiTest` 5/5 no `hw_test` (log `build-logs/t025-rf03-bars-click-connected.log`); compilação em `build-logs/t025-rf03-bars-click-compile.log`; APKs debug (56.813.287 bytes) e release (21.582.299 bytes) em `build-logs/t025-rf03-bars-click-apks.log`.
