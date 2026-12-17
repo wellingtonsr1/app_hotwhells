@@ -5136,3 +5136,10 @@ densidade 480 = 360 dp, tema escuro, rota real Ajustes → Localizações → «
 **Verificação:** RF01 Coleção por fabricante, série e escala e RF02 Miniaturas mais caras abertos pela app (Ajustes → Relatórios) com os dados acima. Ambos mostraram filtros recolhíveis, «Limpar filtros» sempre visível, indicadores em `MetricCard`, origem e exportação no fim. Capturas: `build-logs/t025-visual-rf01-{a,b}.png` e `build-logs/t025-visual-rf02-{a,b}.png`.
 
 **Testes:** `CompositionReportUiTest` 12/12 e `PriceRankingReportUiTest` 8/8 no `hw_test` — 20/20, com os casos novos `indicadoresAntesDoAgrupamentoEOrigemEExportacaoNoFim` (RF01) e `indicadoresEmMetricCardSeguemABaseAtiva` (RF02). Compilação em `build-logs/t025-rf01-rf02-pattern-compile.log`; execução em `build-logs/t025-rf01-rf02-pattern-connected.log`.
+
+
+## Spec 025 — RF01 e RF02 em modo escuro e fonte ampliada (2026-12-17)
+
+**Verificação no emulador (`hw_test`, APK debug, modo noturno do sistema ativo e `font_scale = 1.3`):** RF01 Coleção por fabricante, série e escala e RF02 Miniaturas mais caras abertos pela app (Ajustes → Relatórios) com os dados registados anteriormente (camaro, 2 exemplares, coleção «Serie Exemplo»). Ambos mantiveram filtros recolhíveis com cabeçalho de 48 dp, «Limpar filtros» sempre visível, indicadores em `MetricCard` numa coluna (Modelos distintos/Exemplares/Grupos no RF01; Considerados/No ranking/Sem avaliação no RF02), título em até 2 linhas, gráfico/lista/ranking, origem e exportação no fim em largura total, sem cortes nem sobreposições. Nenhuma correção foi necessária.
+
+**Capturas:** `build-logs/t025-visual-rf01-dark-font-{a,b}.png` e `build-logs/t025-visual-rf02-dark-font-{a,b}.png`.
