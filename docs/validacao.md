@@ -5159,3 +5159,10 @@ densidade 480 = 360 dp, tema escuro, rota real Ajustes → Localizações → «
 **Alterações:** `ReportComponents.kt` (`ReportBar` aceita `onClick` e `testTag` opcionais; `HorizontalBarChart` aplica `clickable` e altura mínima de 48 dp quando há ação); `SpendingScreen.kt` (barras de mês, fabricante e série com `onClick`/`testTag`, remoção de `GroupCard` e dos itens de lista duplicados); `SpendingReportUiTest.kt` (teste do drill-down pelo fabricante verifica barra clicável e ausência de duplicado; novo `barraDoMesAbreDrillDownDasAquisicoes`); `contracts/reports-ui.md` (RF03 atualizado).
 
 **Testes:** `SpendingReportUiTest` 5/5 no `hw_test` (log `build-logs/t025-rf03-bars-click-connected.log`); compilação em `build-logs/t025-rf03-bars-click-compile.log`; APKs debug (56.813.287 bytes) e release (21.582.299 bytes) em `build-logs/t025-rf03-bars-click-apks.log`.
+
+
+## Spec 025 — Verificação visual no emulador: RF03 com barras clicáveis (2026-12-17)
+
+**Dados registados pela app (APK debug, `hw_test`, dados limpos, modo claro, fonte 100%):** Hot Wheels Camaro (1:64, variante Azul) com 2 exemplares; HW-000001 com aquisição de R$ 30,00; HW-000002 com preço de R$ 45,00 + frete de R$ 10,00 (total R$ 55,00).
+
+**Verificação:** RF03 Gastos por período aberto pela app (Ajustes → Relatórios). Cada agrupamento (mês, fabricante e série) mostra apenas o bloco de barras com rótulo e valor; os cartões repetidos já não aparecem. Tocar na barra «Hot Wheels» abriu «Aquisições do grupo · Hot Wheels» com HW-000001 (total R$ 30,00) e HW-000002 (total R$ 55,00); «Voltar aos grupos» regressou às barras. Tocar na barra «12/2026» abriu o mesmo drill-down do mês. Capturas: `build-logs/t025-visual-rf03-bars-{a,b,c,d}.png` (a: topo com filtros e Resumo; b: barras sem cartões; c: drill-down do fabricante; d: drill-down do mês).
