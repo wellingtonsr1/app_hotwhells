@@ -1,7 +1,12 @@
 package br.com.diecastcollector.data.repository
 
 import br.com.diecastcollector.data.db.AppDatabase
+import br.com.diecastcollector.data.db.dao.CompletionItemRow
 import br.com.diecastcollector.data.db.dao.ReportPopulationRow
+import br.com.diecastcollector.domain.model.CollectionItemStatus
+import br.com.diecastcollector.domain.model.CompletionCollectionSource
+import br.com.diecastcollector.domain.model.CompletionSeries
+import br.com.diecastcollector.domain.model.CompletionSource
 import br.com.diecastcollector.domain.model.ReportExemplar
 import br.com.diecastcollector.domain.model.ReportLocation
 import br.com.diecastcollector.domain.model.ReportPopulation
@@ -29,6 +34,43 @@ public class ReportRepositoryImpl @Inject constructor(
             locations = locations.map { ReportLocation(it.id, it.name, it.parentId) },
         )
     }
+
+    override fun observeCompletionSource(): Flow<CompletionSource> = combine(
+        database.collectionDao().observeActive(),
+        database.reportDao().observeCompletionItems(),
+        database.reportDao().observeActiveSeries(),
+    ) { collections, items, series ->
+        val byCollection = items.groupBy { it.collectionId }
+        CompletionSource(
+            collections = collections.map { entity ->
+                val rows = byCollection[entity.id].orEmpty()
+                CompletionCollectionSource(
+                    id = entity.id,
+                    name = entity.name,
+                    parentId = entity.parentId,
+                    items = rows.map { it.toStatus() },
+                    targetMissingItemIds = rows
+                        .filter { it.targetMissing != 0 }
+                        .map { it.id }
+                        .toSet(),
+                    seriesIds = rows.mapNotNull { it.seriesId }.toSet(),
+                )
+            },
+            series = series.map { CompletionSeries(it.id, it.name, it.manufacturerName) },
+        )
+    }
+
+    private fun CompletionItemRow.toStatus(): CollectionItemStatus = CollectionItemStatus(
+        itemId = id,
+        collectionId = collectionId,
+        variantId = variantId,
+        modelId = modelId,
+        label = label,
+        expected = expected,
+        nonCollectible = nonCollectible != 0,
+        ownedExemplars = owned,
+        photoPath = photoPath,
+    )
 
     private fun ReportPopulationRow.toDomain(): ReportExemplar = ReportExemplar(
         exemplarId = exemplarId,

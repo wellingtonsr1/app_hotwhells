@@ -93,7 +93,9 @@ import br.com.diecastcollector.feature.reports.PriceRankingScreen
 import br.com.diecastcollector.feature.reports.ReportKind
 import br.com.diecastcollector.feature.reports.SpendingScreen
 import br.com.diecastcollector.feature.reports.ReportPlaceholderScreen
+import br.com.diecastcollector.feature.reports.CompletionScreen
 import br.com.diecastcollector.feature.reports.ReportsScreen
+import br.com.diecastcollector.feature.reports.ValuationScreen
 import br.com.diecastcollector.feature.transfer.BackupScreen
 import br.com.diecastcollector.feature.transfer.ImportScreen
 import br.com.diecastcollector.feature.wishlist.WishlistFormScreen
@@ -1052,15 +1054,19 @@ public fun AppNavHost(
                     )
                 }
                 composable(Destination.ReportValuations.route) {
-                    ReportPlaceholderScreen(
-                        title = stringResource(R.string.report_valuations_title),
+                    ValuationScreen(
                         onBack = { navController.popBackStack() },
+                        onOpenExemplar = { exemplarId ->
+                            navController.navigate(Destination.ExemplarDetail.routeFor(exemplarId))
+                        },
                     )
                 }
                 composable(Destination.ReportCompletion.route) {
-                    ReportPlaceholderScreen(
-                        title = stringResource(R.string.report_completion_title),
+                    CompletionScreen(
                         onBack = { navController.popBackStack() },
+                        onOpenCollection = { collectionId ->
+                            navController.navigate(Destination.CollectionDetail.routeFor(collectionId))
+                        },
                     )
                 }
                 composable(Destination.Import.route) {

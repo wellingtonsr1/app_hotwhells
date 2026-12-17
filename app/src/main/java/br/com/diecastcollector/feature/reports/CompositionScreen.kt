@@ -79,6 +79,8 @@ internal fun CompositionContent(
     modifier: Modifier = Modifier,
     onRetry: () -> Unit = {},
 ) {
+    val exportSpec = compositionExportSpec(state, filterSummary(state))
+    val export = rememberReportExportController { exportSpec }
     ReportScreenScaffold(
         title = stringResource(R.string.report_composition_title),
         onBack = onBack,
@@ -129,10 +131,56 @@ internal fun CompositionContent(
                         onOpenGroup = onOpenGroup,
                     )
                 }
+                ReportExportPanel(
+                    controller = export,
+                    enabled = !state.filteredEmpty && !state.loading && state.error == null,
+                )
             }
         }
     }
 }
+
+@Composable
+private fun compositionExportSpec(
+    state: CompositionUiState,
+    filters: String,
+): ReportExportSpec = ReportExportSpec(
+    title = stringResource(R.string.report_composition_title),
+    slug = "colecao-composicao",
+    summaryLines = listOf(
+        stringResource(
+            R.string.report_composition_origin,
+            state.report.totalExemplars,
+            state.report.exitedCount,
+        ),
+        stringResource(R.string.report_export_meta_filters, filters),
+        stringResource(R.string.report_composition_grouping_title) + ": " +
+            stringResource(state.grouping.labelRes()),
+        stringResource(R.string.report_composition_total_models, state.report.totalModels),
+        stringResource(R.string.report_composition_total_exemplars, state.report.totalExemplars),
+        stringResource(R.string.report_composition_total_groups, state.report.groupCount),
+    ),
+    tables = listOf(
+        ExportTable(
+            name = stringResource(R.string.report_export_table_composition),
+            headers = listOf(
+                stringResource(R.string.report_export_col_group),
+                stringResource(R.string.report_export_col_models),
+                stringResource(R.string.report_export_col_exemplars),
+                stringResource(R.string.report_export_col_share),
+            ),
+            rows = state.report.groups.map { group ->
+                listOf(
+                    group.label,
+                    group.distinctModels.toString(),
+                    group.exemplars.toString(),
+                    group.percentTenths?.let { ReportMath.formatPercent(it) }
+                        ?: stringResource(R.string.report_no_data),
+                )
+            },
+        ),
+    ),
+)
 
 @Composable
 private fun GroupingSection(

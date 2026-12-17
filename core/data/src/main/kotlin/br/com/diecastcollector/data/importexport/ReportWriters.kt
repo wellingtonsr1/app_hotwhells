@@ -74,9 +74,9 @@ public object ReportWriters {
     /** CSV em UTF-8 com BOM, uma linha por registro. */
     public fun writeCsv(table: ReportTable): ByteArray {
         val builder = StringBuilder(BOM)
-        builder.append(table.headers.joinToString(",") { escapeCsv(it) }).append("\r\n")
+        builder.append(table.headers.joinToString(",") { escapeCsv(neutralizeFormula(it)) }).append("\r\n")
         table.rows.forEach { row ->
-            builder.append(row.joinToString(",") { escapeCsv(it) }).append("\r\n")
+            builder.append(row.joinToString(",") { escapeCsv(neutralizeFormula(it)) }).append("\r\n")
         }
         return builder.toString().toByteArray(Charsets.UTF_8)
     }
@@ -159,7 +159,7 @@ public object ReportWriters {
     private fun row(rowNumber: Int, values: List<String>): String {
         val cells = values.mapIndexed { index, value ->
             "<c r=\"${columnName(index)}$rowNumber\" t=\"inlineStr\"><is><t xml:space=\"preserve\">" +
-                "${escapeXml(value)}</t></is></c>"
+                "${escapeXml(neutralizeFormula(value))}</t></is></c>"
         }.joinToString("")
         return "<row r=\"$rowNumber\">$cells</row>"
     }
@@ -179,6 +179,20 @@ public object ReportWriters {
     private fun sanitizeSheetName(raw: String, fallbackNumber: Int): String {
         val cleaned = raw.replace(Regex("[\\[\\]:*?/\\\\]"), " ").trim().take(31)
         return cleaned.ifEmpty { "Relatório $fallbackNumber" }
+    }
+
+    /**
+     * Neutraliza texto que planilhas interpretariam como fórmula (spec 025, FR-6265):
+     * valores iniciados por `=`, `+`, `-` ou `@` recebem um apóstrofo à frente.
+     */
+    private fun neutralizeFormula(value: String): String {
+        if (value.isEmpty()) return value
+        val first = value[0]
+        return if (first == '=' || first == '+' || first == '-' || first == '@') {
+            "'$value"
+        } else {
+            value
+        }
     }
 
     private fun escapeCsv(value: String): String =

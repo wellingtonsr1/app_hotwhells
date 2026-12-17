@@ -151,6 +151,90 @@ public object PdfReportWriter {
         return PdfReportResult(bytes = bytes, pageCount = pageNumber, totalExemplares = rows.size)
     }
 
+    /**
+     * Documento de relatório genérico (spec 025, FR-6282/FR-6284): título, data/hora,
+     * linhas de resumo (período, filtros, indicadores, ressalvas) e uma seção de tabela
+     * por página. Não inclui a tabela de inventário.
+     */
+    public fun writeDocument(
+        title: String,
+        generatedAt: Date = Date(),
+        lines: List<String> = emptyList(),
+        sections: List<PdfReportSection> = emptyList(),
+    ): PdfReportResult {
+        val dateText = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(generatedAt)
+        val pages = ArrayList<String>()
+        var content = StringBuilder()
+        var pageNumber = 1
+        var top = drawDocumentHeader(content, title, dateText, pageNumber)
+        lines.forEach { line ->
+            if (top + 14f > PAGE_HEIGHT - MARGIN) {
+                pages.add(content.toString())
+                pageNumber++
+                content = StringBuilder()
+                top = drawDocumentHeader(content, title, dateText, pageNumber)
+            }
+            text(
+                content,
+                MARGIN,
+                top + 8f,
+                10,
+                bold = false,
+                value = ellipsize(line, PAGE_WIDTH - 2 * MARGIN),
+            )
+            top += 14f
+        }
+        pages.add(content.toString())
+
+        sections.forEach { section ->
+            content = StringBuilder()
+            pageNumber++
+            var sectionTop = drawDocumentHeader(content, section.title, dateText, pageNumber)
+            sectionTop = drawTableHeader(content, sectionTop, section.headers, section.widths)
+            section.rows.forEachIndexed { index, values ->
+                if (sectionTop + ROW_HEIGHT > PAGE_HEIGHT - MARGIN) {
+                    pages.add(content.toString())
+                    pageNumber++
+                    content = StringBuilder()
+                    sectionTop = drawDocumentHeader(content, section.title, dateText, pageNumber)
+                    sectionTop = drawTableHeader(content, sectionTop, section.headers, section.widths)
+                }
+                drawRow(content, sectionTop, values, section.widths, shaded = index % 2 == 0)
+                sectionTop += ROW_HEIGHT
+            }
+            section.footer?.let { footer ->
+                if (sectionTop + 32f > PAGE_HEIGHT - MARGIN) {
+                    pages.add(content.toString())
+                    pageNumber++
+                    content = StringBuilder()
+                    sectionTop = drawDocumentHeader(content, section.title, dateText, pageNumber)
+                }
+                drawNote(content, sectionTop + 18f, footer)
+            }
+            pages.add(content.toString())
+        }
+
+        return PdfReportResult(
+            bytes = assemblePdf(pages),
+            pageCount = pageNumber,
+            totalExemplares = 0,
+        )
+    }
+
+    private fun drawDocumentHeader(
+        content: StringBuilder,
+        title: String,
+        dateText: String,
+        pageNumber: Int,
+    ): Float {
+        text(content, MARGIN, TITLE_TOP, 18, bold = true, value = title)
+        text(content, MARGIN, SUBTITLE_TOP, 11, bold = false, value = "Gerado em: $dateText")
+        val pageLabel = "Página $pageNumber"
+        val approxWidth = pageLabel.length * 11 * 0.5f
+        text(content, PAGE_WIDTH - MARGIN - approxWidth, TITLE_TOP, 11, bold = false, value = pageLabel)
+        return SUBTITLE_TOP + 22f
+    }
+
     private fun drawPageHeader(
         content: StringBuilder,
         title: String,

@@ -98,6 +98,8 @@ internal fun PriceRankingContent(
     modifier: Modifier = Modifier,
     onRetry: () -> Unit = {},
 ) {
+    val exportSpec = priceRankingExportSpec(state, filterSummary(state))
+    val export = rememberReportExportController { exportSpec }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -206,10 +208,94 @@ internal fun PriceRankingContent(
                         )
                     }
                 }
+                item(key = "export") {
+                    ReportExportPanel(
+                        controller = export,
+                        enabled = !state.filteredEmpty && state.error == null,
+                    )
+                }
             }
         }
     }
 }
+
+@Composable
+private fun priceRankingExportSpec(
+    state: PriceRankingUiState,
+    filters: String,
+): ReportExportSpec = ReportExportSpec(
+    title = stringResource(R.string.report_priciest_title),
+    slug = "colecao-mais-caras",
+    summaryLines = listOf(
+        stringResource(
+            R.string.report_priciest_origin,
+            state.report.consideredCount,
+            state.report.items.size,
+            state.report.exitedCount,
+            filters,
+        ),
+        stringResource(R.string.report_priciest_active_base, baseLabelForExport(state.base)),
+        if (state.report.withoutBaseValueCount > 0) {
+            stringResource(
+                if (state.base == PriceBase.ESTIMATED) {
+                    R.string.report_without_valuation_count
+                } else {
+                    R.string.report_without_purchase_value
+                },
+                state.report.withoutBaseValueCount,
+            )
+        } else {
+            ""
+        },
+        if (state.base == PriceBase.ESTIMATED) {
+            stringResource(R.string.valuation_hint)
+        } else {
+            ""
+        },
+    ).filter { it.isNotBlank() },
+    tables = listOf(
+        ExportTable(
+            name = stringResource(R.string.report_export_table_priciest),
+            headers = listOf(
+                stringResource(R.string.report_export_col_code),
+                stringResource(R.string.report_export_col_model),
+                stringResource(R.string.report_export_col_manufacturer),
+                stringResource(R.string.report_export_col_series),
+                stringResource(R.string.report_export_col_variant),
+                stringResource(R.string.report_export_col_paid),
+                stringResource(R.string.report_export_col_estimated),
+                stringResource(R.string.report_export_col_difference),
+                stringResource(R.string.report_export_col_reference_date),
+                stringResource(R.string.report_export_col_source),
+            ),
+            rows = state.report.items.map { item ->
+                listOf(
+                    item.internalCode,
+                    item.modelName,
+                    item.manufacturerName,
+                    item.seriesName ?: stringResource(R.string.report_no_series),
+                    item.variantLabel ?: stringResource(R.string.report_no_data),
+                    item.paidCents?.let { formatMoneyPtBr(it) }
+                        ?: stringResource(R.string.report_no_purchase_value),
+                    item.estimatedCents?.let { formatMoneyPtBr(it) }
+                        ?: stringResource(R.string.report_no_valuation),
+                    item.differenceCents?.let { formatMoneyPtBr(it) }
+                        ?: stringResource(R.string.report_no_data),
+                    item.referenceDate?.formatPtBr() ?: stringResource(R.string.report_no_data),
+                    item.valuationSource.orEmpty(),
+                )
+            },
+        ),
+    ),
+)
+
+@Composable
+private fun baseLabelForExport(base: PriceBase): String = stringResource(
+    when (base) {
+        PriceBase.ESTIMATED -> R.string.report_priciest_base_estimated
+        PriceBase.PAID -> R.string.report_priciest_base_paid
+    },
+)
 
 @Composable
 private fun OriginSection(state: PriceRankingUiState) {

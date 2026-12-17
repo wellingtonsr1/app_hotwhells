@@ -1,0 +1,144 @@
+package br.com.diecastcollector.feature.reports
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import br.com.diecastcollector.domain.model.CollectionItemStatus
+import br.com.diecastcollector.domain.model.CollectionReportStatus
+import br.com.diecastcollector.domain.model.CompletionCollectionSource
+import br.com.diecastcollector.domain.model.CompletionReportCalculator
+import br.com.diecastcollector.domain.model.CompletionSeries
+import br.com.diecastcollector.domain.model.CompletionSortOrder
+import br.com.diecastcollector.domain.model.CompletionSource
+import br.com.diecastcollector.ui.theme.DiecastTheme
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** RF06 Coleção completa versus incompleta: filtro, vazio e abertura da coleção (T034). */
+@RunWith(AndroidJUnit4::class)
+public class CompletionReportUiTest {
+
+    @get:Rule
+    public val composeRule = createComposeRule()
+
+    @Test
+    public fun mostraStatusPercentualESeriesSemDefinicao() {
+        composeRule.setContent {
+            DiecastTheme { StatefulCompletion() }
+        }
+
+        composeRule.onNodeWithText("Completas: 1 · Incompletas: 1 · Sem definição: 0 · Dados insuficientes: 0")
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag(CompletionTags.collection("c1")).assertExists()
+        composeRule.onNodeWithText("Completa").assertExists()
+        composeRule.onNodeWithText("Incompleta").assertExists()
+        composeRule.onNodeWithText("Conclusão: 50%").assertExists()
+        composeRule.onNodeWithText("Evolução histórica não disponível: o app não registra histórico de completude. Lista de desejos não é item previsto de coleção.")
+            .assertExists()
+        composeRule.onNodeWithText("Matchbox · Premium").assertExists()
+    }
+
+    @Test
+    public fun filtroPorStatusEAberturaDaColecao() {
+        var opened: String? = null
+        composeRule.setContent {
+            DiecastTheme { StatefulCompletion(onOpenCollection = { opened = it }) }
+        }
+
+        composeRule.onNodeWithTag(CompletionTags.filter(CollectionReportStatus.INCOMPLETA))
+            .performClick()
+        composeRule.onNodeWithTag(CompletionTags.filter(CollectionReportStatus.INCOMPLETA))
+            .assertIsSelected()
+        composeRule.onNodeWithTag(CompletionTags.collection("c2")).assertExists()
+        composeRule.onNodeWithTag(CompletionTags.collection("c1")).assertDoesNotExist()
+
+        composeRule.onNodeWithTag(CompletionTags.filter(CollectionReportStatus.DADOS_INSUFICIENTES))
+            .performClick()
+        composeRule.onNodeWithText("Nenhum resultado para os filtros.").assertIsDisplayed()
+
+        composeRule.onNodeWithTag(CompletionTags.filter(null)).performClick()
+        composeRule.onNodeWithTag(CompletionTags.openCollection("c1")).performClick()
+        assertThat(opened).isEqualTo("c1")
+    }
+
+    @Composable
+    private fun StatefulCompletion(onOpenCollection: (String) -> Unit = {}) {
+        var status by remember { mutableStateOf<CollectionReportStatus?>(null) }
+        var order by remember { mutableStateOf(CompletionSortOrder.ALPHABETICAL) }
+        val source = remember { sampleSource() }
+        val report = remember(status, order) {
+            CompletionReportCalculator.build(
+                source = source,
+                statusFilter = status,
+                order = order,
+            )
+        }
+        CompletionContent(
+            state = CompletionUiState(
+                loading = false,
+                sourceIsEmpty = false,
+                statusFilter = status,
+                order = order,
+                report = report,
+            ),
+            onBack = {},
+            onSelectStatus = { status = it },
+            onClearFilters = { status = null },
+            onSelectOrder = { order = it },
+            onOpenCollection = onOpenCollection,
+        )
+    }
+
+    private fun sampleSource(): CompletionSource = CompletionSource(
+        collections = listOf(
+            CompletionCollectionSource(
+                id = "c1",
+                name = "Alfa",
+                items = listOf(
+                    item("i1", "c1", "v1", expected = 1, owned = 1),
+                    item("i2", "c1", "v2", expected = 1, owned = 1),
+                ),
+                seriesIds = setOf("s1"),
+            ),
+            CompletionCollectionSource(
+                id = "c2",
+                name = "Zeta",
+                items = listOf(
+                    item("i3", "c2", "v3", expected = 2, owned = 1),
+                ),
+            ),
+        ),
+        series = listOf(
+            CompletionSeries("s1", "Mainline", "Hot Wheels"),
+            CompletionSeries("s2", "Premium", "Matchbox"),
+        ),
+    )
+
+    private fun item(
+        id: String,
+        collectionId: String,
+        variantId: String,
+        expected: Int,
+        owned: Int,
+    ): CollectionItemStatus = CollectionItemStatus(
+        itemId = id,
+        collectionId = collectionId,
+        variantId = variantId,
+        label = "Modelo $id",
+        expected = expected,
+        ownedExemplars = owned,
+    )
+}

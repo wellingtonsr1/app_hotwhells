@@ -209,6 +209,74 @@ public class ReportRepositoryTest {
         assertThat(report.consideredCount).isEqualTo(5)
     }
 
+    @Test
+    public fun `completude real usa regra de posse owned e series sem colecao`(): Unit = runBlocking {
+        seed()
+        val db = database.openHelper.writableDatabase
+        db.execSQL(
+            "INSERT INTO series (id, manufacturer_id, name, parent_id, kind, year, archived_at, created_at, updated_at) " +
+                "VALUES ('s2', 'mf1', 'Premium', NULL, NULL, NULL, NULL, 0, 0)",
+        )
+        db.execSQL(
+            "INSERT INTO collection (id, name, description, parent_id, manufacturer_id, archived_at, created_at, updated_at) " +
+                "VALUES ('c1', 'Minha coleção', NULL, NULL, NULL, NULL, 0, 0)",
+        )
+        db.execSQL(
+            "INSERT INTO collection (id, name, description, parent_id, manufacturer_id, archived_at, created_at, updated_at) " +
+                "VALUES ('c2', 'Arquivada', NULL, NULL, NULL, 1, 0, 0)",
+        )
+        db.execSQL(
+            "INSERT INTO collection_item (id, collection_id, variant_id, model_id, expected, non_collectible, notes) " +
+                "VALUES ('i1', 'c1', 'v1', NULL, 2, 0, NULL)",
+        )
+        db.execSQL(
+            "INSERT INTO collection_item (id, collection_id, variant_id, model_id, expected, non_collectible, notes) " +
+                "VALUES ('i2', 'c1', 'v2', NULL, 1, 0, NULL)",
+        )
+        db.execSQL(
+            "INSERT INTO collection_item (id, collection_id, variant_id, model_id, expected, non_collectible, notes) " +
+                "VALUES ('i3', 'c2', 'v1', NULL, 1, 0, NULL)",
+        )
+
+        val source = repository.observeCompletionSource().first()
+        val report = br.com.diecastcollector.domain.model.CompletionReportCalculator.build(source)
+
+        assertThat(source.collections.map { it.id }).containsExactly("c1")
+        val collection = report.collections.single()
+        assertThat(collection.known).isEqualTo(3)
+        // e1 é OWNED (1 de 2); e2 é SOLD e e3 é TRADED: não contam como possuídos.
+        assertThat(collection.owned).isEqualTo(1)
+        assertThat(collection.status)
+            .isEqualTo(br.com.diecastcollector.domain.model.CollectionReportStatus.INCOMPLETA)
+        assertThat(collection.percent).isEqualTo(33)
+        assertThat(report.seriesWithoutDefinition.map { it.id }).containsExactly("s2")
+    }
+
+    @Test
+    public fun `relatorios conferem com financeiro e duplicados no subconjunto owned`(): Unit = runBlocking {
+        seed()
+
+        val population = repository.observePopulation().first()
+        val owned = population.exemplars.filter { it.status == "OWNED" }
+
+        val finance = database.financeDao().observeSummary().first()
+        assertThat(owned).hasSize(finance.ownedExemplars)
+        val composition = CompositionReportCalculator.build(owned, ReportGrouping.MANUFACTURER)
+        assertThat(composition.totalExemplars).isEqualTo(finance.ownedExemplars)
+        val paidRanking = PriceRankingReportCalculator.build(owned, PriceBase.PAID)
+        assertThat(paidRanking.items.sumOf { it.baseValueCents }).isEqualTo(finance.investedCents)
+
+        val duplicateDaoGroups = database.duplicateDao().observeDuplicates().first()
+            .map { it.exemplar.variantId }
+            .distinct()
+        val reportAll = DuplicatesReportCalculator.build(population.exemplars)
+        val reportOwned = DuplicatesReportCalculator.build(owned)
+        // PD-01: o relatório inclui todos os status; no subconjunto OWNED confere com Duplicados.
+        assertThat(reportAll.groups.map { it.variantId }).containsExactly("v1")
+        assertThat(reportAll.exitedCount).isEqualTo(3)
+        assertThat(reportOwned.groups.map { it.variantId }).isEqualTo(duplicateDaoGroups)
+    }
+
     private fun seed() {
         val db = database.openHelper.writableDatabase
         db.execSQL(

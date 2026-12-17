@@ -83,6 +83,8 @@ internal fun DuplicatesContent(
     modifier: Modifier = Modifier,
     onRetry: () -> Unit = {},
 ) {
+    val exportSpec = duplicatesExportSpec(state, filterSummary(state))
+    val export = rememberReportExportController { exportSpec }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -179,10 +181,72 @@ internal fun DuplicatesContent(
                         )
                     }
                 }
+                item(key = "export") {
+                    ReportExportPanel(
+                        controller = export,
+                        enabled = !state.filteredEmpty && state.error == null,
+                    )
+                }
             }
         }
     }
 }
+
+@Composable
+private fun duplicatesExportSpec(
+    state: DuplicatesUiState,
+    filters: String,
+): ReportExportSpec = ReportExportSpec(
+    title = stringResource(R.string.report_duplicates_title),
+    slug = "duplicatas-disponiveis",
+    summaryLines = listOf(
+        stringResource(
+            R.string.report_duplicates_origin,
+            state.report.consideredCount,
+            state.report.exitedCount,
+            filters,
+        ),
+        stringResource(
+            R.string.report_duplicates_summary,
+            state.report.groups.size,
+            state.report.availableGroupCount,
+        ),
+        stringResource(R.string.report_duplicates_note),
+    ),
+    tables = listOf(
+        ExportTable(
+            name = stringResource(R.string.report_export_table_duplicates),
+            headers = listOf(
+                stringResource(R.string.report_export_col_manufacturer),
+                stringResource(R.string.report_export_col_model),
+                stringResource(R.string.report_export_col_series),
+                stringResource(R.string.report_export_col_variant),
+                stringResource(R.string.report_export_col_code),
+                stringResource(R.string.report_export_col_condition),
+                stringResource(R.string.report_export_col_availability),
+                stringResource(R.string.report_export_col_negotiation),
+                stringResource(R.string.report_export_col_asking),
+            ),
+            rows = state.report.groups.flatMap { group ->
+                group.exemplars.map { exemplar ->
+                    listOf(
+                        group.manufacturerName,
+                        group.modelName,
+                        group.seriesName ?: stringResource(R.string.report_no_series),
+                        group.variantLabel ?: stringResource(R.string.report_no_data),
+                        exemplar.internalCode,
+                        exemplar.condition,
+                        availabilityLabel(exemplar.offerStatus),
+                        exemplar.negotiationType?.let { negotiationLabel(it) }
+                            ?: stringResource(R.string.report_no_data),
+                        exemplar.askingPriceCents?.let { formatMoneyPtBr(it) }
+                            ?: stringResource(R.string.report_no_data),
+                    )
+                }
+            },
+        ),
+    ),
+)
 
 @Composable
 private fun DuplicatesEmptyState() {

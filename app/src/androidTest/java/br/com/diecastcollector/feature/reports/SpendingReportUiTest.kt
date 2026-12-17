@@ -227,5 +227,8 @@ public class SpendingReportUiTest {
     ) : ReportRepository {
         override fun observePopulation(): Flow<ReportPopulation> =
             flowOf(ReportPopulation(exemplars = exemplars))
+
+        override fun observeCompletionSource(): Flow<br.com.diecastcollector.domain.model.CompletionSource> =
+            flowOf(br.com.diecastcollector.domain.model.CompletionSource())
     }
 }

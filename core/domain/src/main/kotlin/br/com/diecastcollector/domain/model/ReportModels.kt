@@ -84,7 +84,11 @@ public data class ValuationItem(
     val valuationDate: IsoDate? = null,
     val valuationSource: String? = null,
     val exclusion: ValuationExclusion? = null,
+    /** Status do exemplar (PD-01): saídas aparecem marcadas na linha. */
+    val status: String? = null,
 ) {
+    public val isExit: Boolean get() = status != null && status != "OWNED"
+
     /** Valor atual − custo de aquisição; nulo quando falta dado ou há data inconsistente. */
     public val absoluteDiffCents: Long?
         get() = if (exclusion == null && paidCents != null && currentCents != null) {
@@ -119,6 +123,7 @@ public data class ValuationItem(
             primaryPhotoPath: String? = null,
             acquisition: Acquisition?,
             valuation: Valuation?,
+            status: String? = null,
         ): ValuationItem {
             val paid = acquisition?.totalCost()?.cents
             val current = valuation?.value?.cents
@@ -143,6 +148,7 @@ public data class ValuationItem(
                 valuationDate = valuation?.date,
                 valuationSource = valuation?.source,
                 exclusion = exclusion,
+                status = status,
             )
         }
     }

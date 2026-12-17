@@ -122,6 +122,8 @@ internal fun SpendingContent(
     onRetry: () -> Unit = {},
     exportNotice: Boolean = false,
 ) {
+    val exportSpec = spendingExportSpec(state, filterSummary(state), periodLabel(state))
+    val export = rememberReportExportController { exportSpec }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -185,10 +187,10 @@ internal fun SpendingContent(
                     }
                 }
                 item(key = "export") {
-                    ExportSection(
-                        state = state,
-                        onExport = onExport,
-                        exportNotice = exportNotice,
+                    ReportExportPanel(
+                        controller = export,
+                        enabled = state.canExport,
+                        testTag = SpendingTags.EXPORT,
                     )
                 }
                 if (state.filteredEmpty) {
@@ -890,6 +892,117 @@ private fun filterSummary(state: SpendingUiState): String {
         parts.joinToString(" · ")
     }
 }
+
+@Composable
+private fun spendingExportSpec(
+    state: SpendingUiState,
+    filters: String,
+    period: String,
+): ReportExportSpec = ReportExportSpec(
+    title = stringResource(R.string.report_spending_title),
+    slug = "gastos-por-periodo",
+    summaryLines = listOfNotNull(
+        stringResource(R.string.report_spending_period_active, period),
+        stringResource(
+            R.string.report_spending_origin,
+            state.report.consideredCount,
+            state.report.exitedCount,
+            filters,
+        ),
+        stringResource(R.string.report_spending_total) + ": " +
+            formatMoneyPtBr(state.report.totalCents),
+        stringResource(R.string.report_spending_purchases, state.report.purchases),
+        stringResource(
+            R.string.report_spending_without_value_count,
+            state.report.withoutValue.size,
+        ),
+        state.report.comparison?.let { comparison ->
+            stringResource(
+                R.string.report_spending_previous_total,
+                formatMoneyPtBr(comparison.previousTotalCents),
+            ) + " · " + stringResource(
+                R.string.report_spending_difference,
+                formatMoneyPtBr(comparison.differenceCents),
+            ) + " · " + stringResource(
+                R.string.report_spending_variation,
+                comparison.percentTenths?.let { ReportMath.formatSignedPercent(it) }
+                    ?: stringResource(R.string.report_comparison_no_base),
+            )
+        },
+        stringResource(R.string.report_spending_no_other_expenses),
+    ),
+    tables = listOfNotNull(
+        state.report.byMonth.takeIf { it.isNotEmpty() }?.let { months ->
+            ExportTable(
+                name = stringResource(R.string.report_export_table_spending_month),
+                headers = listOf(
+                    stringResource(R.string.report_export_col_month),
+                    stringResource(R.string.report_export_col_total),
+                    stringResource(R.string.report_export_col_purchases),
+                ),
+                rows = months.map { month ->
+                    listOf(
+                        formatYearMonthPtBr(month.yearMonth),
+                        formatMoneyPtBr(month.totalCents),
+                        month.purchases.toString(),
+                    )
+                },
+            )
+        },
+        state.report.byManufacturer.takeIf { it.isNotEmpty() }?.let { groups ->
+            ExportTable(
+                name = stringResource(R.string.report_export_table_spending_manufacturer),
+                headers = listOf(
+                    stringResource(R.string.report_export_col_manufacturer),
+                    stringResource(R.string.report_export_col_total),
+                    stringResource(R.string.report_export_col_purchases),
+                ),
+                rows = groups.map { group ->
+                    listOf(
+                        group.label,
+                        formatMoneyPtBr(group.totalCents),
+                        group.purchases.toString(),
+                    )
+                },
+            )
+        },
+        state.report.bySeries.takeIf { it.isNotEmpty() }?.let { groups ->
+            ExportTable(
+                name = stringResource(R.string.report_export_table_spending_series),
+                headers = listOf(
+                    stringResource(R.string.report_export_col_series),
+                    stringResource(R.string.report_export_col_total),
+                    stringResource(R.string.report_export_col_purchases),
+                ),
+                rows = groups.map { group ->
+                    listOf(
+                        group.label,
+                        formatMoneyPtBr(group.totalCents),
+                        group.purchases.toString(),
+                    )
+                },
+            )
+        },
+        state.report.withoutValue.takeIf { it.isNotEmpty() }?.let { items ->
+            ExportTable(
+                name = stringResource(R.string.report_export_table_spending_without),
+                headers = listOf(
+                    stringResource(R.string.report_export_col_code),
+                    stringResource(R.string.report_export_col_model),
+                    stringResource(R.string.report_export_col_acquisition_date),
+                ),
+                rows = items.map { item ->
+                    listOf(
+                        item.internalCode,
+                        item.modelName,
+                        item.acquisitionDate?.formatPtBr()
+                            ?: stringResource(R.string.report_no_data),
+                    )
+                },
+            )
+        },
+    ),
+)
 
 @Composable
 private fun SpendingPeriodPreset.labelRes(): Int = when (this) {
