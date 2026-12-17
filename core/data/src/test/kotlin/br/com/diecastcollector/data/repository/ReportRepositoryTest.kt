@@ -277,6 +277,24 @@ public class ReportRepositoryTest {
         assertThat(reportOwned.groups.map { it.variantId }).isEqualTo(duplicateDaoGroups)
     }
 
+    @Test
+    public fun `alteracao cadastral atualiza a proxima emissao dos relatorios`(): Unit = runBlocking {
+        seed()
+        val before = repository.observePopulation().first()
+        assertThat(DuplicatesReportCalculator.build(before.exemplars).exitedCount).isEqualTo(3)
+
+        val db = database.openHelper.writableDatabase
+        db.execSQL("UPDATE exemplar SET status = 'OWNED', updated_at = 99 WHERE id = 'e2'")
+        db.execSQL("UPDATE acquisition SET price_cents = 20000, updated_at = 99 WHERE id = 'a1'")
+
+        val after = repository.observePopulation().first()
+        val duplicates = DuplicatesReportCalculator.build(after.exemplars)
+        assertThat(duplicates.exitedCount).isEqualTo(2)
+        val paid = PriceRankingReportCalculator.build(after.exemplars, PriceBase.PAID)
+        assertThat(paid.items.first { it.internalCode == "HW-1" }.baseValueCents)
+            .isEqualTo(20300L)
+    }
+
     private fun seed() {
         val db = database.openHelper.writableDatabase
         db.execSQL(

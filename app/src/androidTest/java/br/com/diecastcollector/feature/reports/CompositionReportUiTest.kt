@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import br.com.diecastcollector.testing.WindowSizeFrame
 import br.com.diecastcollector.domain.model.CompositionFilter
 import br.com.diecastcollector.domain.model.CompositionOptionsBuilder
 import br.com.diecastcollector.domain.model.CompositionReportCalculator
@@ -142,6 +144,33 @@ public class CompositionReportUiTest {
         composeRule.onNodeWithTag(CompositionReportTags.exemplar("e1"))
             .performScrollTo()
             .assertIsDisplayed()
+    }
+
+    @Test
+    public fun exportacaoVisivelCompactaComFonte200EExpandida() {
+        val width = mutableStateOf(360.dp)
+        val fontScale = mutableStateOf(2f)
+        composeRule.setContent {
+            DiecastTheme {
+                WindowSizeFrame(width = width.value, height = 600.dp, fontScale = fontScale.value) {
+                    StatefulComposition()
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("report-export").performScrollTo()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("report-export")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        width.value = 1000.dp
+        fontScale.value = 1f
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("report-export").performScrollTo()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("report-export").assertIsDisplayed()
     }
 
     @Composable

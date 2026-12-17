@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
@@ -12,8 +13,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import br.com.diecastcollector.testing.WindowSizeFrame
 import br.com.diecastcollector.domain.model.CollectionItemStatus
 import br.com.diecastcollector.domain.model.CollectionReportStatus
 import br.com.diecastcollector.domain.model.CompletionCollectionSource
@@ -43,8 +47,7 @@ public class CompletionReportUiTest {
         composeRule.onNodeWithText("Completas: 1 · Incompletas: 1 · Sem definição: 0 · Dados insuficientes: 0")
             .assertIsDisplayed()
         composeRule.onNodeWithTag(CompletionTags.collection("c1")).assertExists()
-        composeRule.onNodeWithText("Completa").assertExists()
-        composeRule.onNodeWithText("Incompleta").assertExists()
+        composeRule.onNodeWithText("Conclusão: 100%").assertExists()
         composeRule.onNodeWithText("Conclusão: 50%").assertExists()
         composeRule.onNodeWithText("Evolução histórica não disponível: o app não registra histórico de completude. Lista de desejos não é item previsto de coleção.")
             .assertExists()
@@ -70,8 +73,36 @@ public class CompletionReportUiTest {
         composeRule.onNodeWithText("Nenhum resultado para os filtros.").assertIsDisplayed()
 
         composeRule.onNodeWithTag(CompletionTags.filter(null)).performClick()
-        composeRule.onNodeWithTag(CompletionTags.openCollection("c1")).performClick()
+        composeRule.onNodeWithTag(CompletionTags.openCollection("c1"))
+            .performScrollTo()
+            .performClick()
         assertThat(opened).isEqualTo("c1")
+    }
+
+    @Test
+    public fun exportacaoVisivelCompactaComFonte200EExpandida() {
+        val width = mutableStateOf(360.dp)
+        val fontScale = mutableStateOf(2f)
+        composeRule.setContent {
+            DiecastTheme {
+                WindowSizeFrame(width = width.value, height = 600.dp, fontScale = fontScale.value) {
+                    StatefulCompletion()
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("report-export")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        width.value = 1000.dp
+        fontScale.value = 1f
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("report-export")
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Composable

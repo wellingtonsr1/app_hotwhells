@@ -5065,3 +5065,13 @@ densidade 480 = 360 dp, tema escuro, rota real Ajustes → Localizações → «
 - Regressão focada JVM: `ReportRoutesTest` 3/3; `ReportsHubModelTest` 4/4; `ReportHelpCoverageTest` 2/2; `HelpContextualCoverageTest` 5/5; `ManualCoverageTest` 3/3; `:app:compileDebugAndroidTestKotlin` OK.
 - Instrumentados no `hw_test` (API 36): `DuplicatesReportUiTest` 3/3 (estado vazio, grupo com 0 disponíveis, preço/negociação/ficha).
 - Logs: `build-logs/t025-f5-tests-red.log` (vermelho inicial: classes ausentes), `build-logs/t025-f5-tests.log` (verde JVM + compilação instrumentada), `build-logs/t025-f5-connected.log` (verde instrumentado).
+
+## Spec 025 — Fases 6–8: RF05, RF06, exportação, responsividade e consistência (T027–T039, 2026-12-17)
+
+**Código:** `ValuationReport.kt` e `CompletionReport.kt` no domínio; `ReportDao`/`ReportRepositoryImpl` com as consultas de completude; `ValuationScreen`/`CompletionScreen` e rotas `settings/reports/valuations` e `settings/reports/completion`; `PdfReportWriter.writeDocument`, `ReportWriters.neutralizeFormula` e `ReportExport.kt` (`buildReportExportBytes`, controlador SAF, painel de exportação) ligados nas seis telas; `SpendingReportUiTest` passou a aceitar dois textos de valor na tela (indicador e gráfico).
+
+**Testes JVM (JDK 17):** `ValuationReportTest` 7/7; `CompletionReportTest` 6/6; `ReportExportTest` 3/3 (PDF, CSV com neutralização de fórmula, XLSX com resumo e abas); `ReportRepositoryTest` 8/8 (inclui consistência com Financeiro/Duplicados/Coleções em `OWNED` e alteração cadastral refletida na nova emissão); `ReportFormatTest` 5/5; `ReportRoutesTest`, `ReportsHubModelTest`, `ReportHelpCoverageTest` verdes.
+
+**Instrumentados (`hw_test_26`, API 26, 2026-12-17):** 22/22 verdes em `CompositionReportUiTest` (4), `PriceRankingReportUiTest` (4), `SpendingReportUiTest` (4), `DuplicatesReportUiTest` (4), `ValuationReportUiTest` (3) e `CompletionReportUiTest` (3). Os seis cobrem RF01–RF06, filtros, drill-down e exportação; cada classe ganhou um teste em moldura 360 dp com fonte 200% e 1000 dp, verificando o botão de exportação visível e com altura ≥ 48 dp.
+
+**Benchmark T040 (`hw_test_26`, API 26, 2026-12-17):** `ReportBenchmarkTest` com 500 exemplares do `tools/benchmark_seed.py` (seed aplicado em `/data/local/tmp/t025-seed.sql`): abertura = 1427, 773, 365, 278, 354, 296 ms (Composição, Minhas mais caras, Gastos, Duplicatas, Valorizados, Completude; limite 2000 ms); filtro = 209 ms (limite 1000 ms); exportação PDF/CSV/XLSX = 95/8/17 ms (limite 5000 ms). 1/1 verde; log `build-logs/t025-t040-benchmark.log`.

@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
@@ -14,7 +15,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import br.com.diecastcollector.testing.WindowSizeFrame
 import br.com.diecastcollector.domain.model.CompositionOptionsBuilder
 import br.com.diecastcollector.domain.model.ReportExemplar
 import br.com.diecastcollector.domain.model.ValuationFilter
@@ -40,9 +43,9 @@ public class ValuationReportUiTest {
             DiecastTheme { StatefulValuations(onOpenExemplar = { opened = it }) }
         }
 
-        scrollToText("Com base completa: 3")
-        composeRule.onNodeWithText("Com base completa: 3").assertIsDisplayed()
-        scrollToText("Valorizados: 1")
+        scrollToText("Com base completa: 4")
+        composeRule.onNodeWithText("Com base completa: 4").assertIsDisplayed()
+        scrollToText("Valorizados: 2")
         scrollToText("Desvalorizados: 1")
         scrollToText("Estáveis: 1")
         scrollToText("Sem dados suficientes: 2")
@@ -53,6 +56,7 @@ public class ValuationReportUiTest {
             .assertIsDisplayed()
         composeRule.onNodeWithText("Variação percentual: -20,0% · desvalorização")
             .assertExists()
+        scrollToTag(ValuationTags.item("e1"))
         composeRule.onNodeWithTag(ValuationTags.item("e1")).performClick()
         assertThat(opened).isEqualTo("e1")
     }
@@ -68,12 +72,38 @@ public class ValuationReportUiTest {
             "Variação percentual: não calculável (aquisição igual a zero)",
         ).assertExists()
 
-        scrollToTag(ValuationTags.order(ValuationSortOrder.PERCENT))
-        composeRule.onNodeWithTag(ValuationTags.order(ValuationSortOrder.PERCENT))
-            .performClick()
         scrollToTag(ValuationTags.order(ValuationSortOrder.ABSOLUTE))
         composeRule.onNodeWithTag(ValuationTags.order(ValuationSortOrder.ABSOLUTE))
+            .performClick()
+        composeRule.onNodeWithTag(ValuationTags.order(ValuationSortOrder.ABSOLUTE))
             .assertIsSelected()
+    }
+
+    @Test
+    public fun exportacaoVisivelCompactaComFonte200EExpandida() {
+        val width = mutableStateOf(360.dp)
+        val fontScale = mutableStateOf(2f)
+        composeRule.setContent {
+            DiecastTheme {
+                WindowSizeFrame(width = width.value, height = 600.dp, fontScale = fontScale.value) {
+                    StatefulValuations()
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(ValuationTags.LIST)
+            .performScrollToNode(hasTestTag("report-export"))
+        composeRule.onNodeWithTag("report-export")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        width.value = 1000.dp
+        fontScale.value = 1f
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(ValuationTags.LIST)
+            .performScrollToNode(hasTestTag("report-export"))
+        composeRule.onNodeWithTag("report-export").assertIsDisplayed()
     }
 
     private fun scrollToTag(tag: String) {

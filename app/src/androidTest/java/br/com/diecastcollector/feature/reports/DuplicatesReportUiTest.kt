@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -13,7 +14,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import br.com.diecastcollector.testing.WindowSizeFrame
 import br.com.diecastcollector.domain.model.CompositionOptionsBuilder
 import br.com.diecastcollector.domain.model.DuplicatesFilter
 import br.com.diecastcollector.domain.model.DuplicatesReportCalculator
@@ -98,6 +101,37 @@ public class DuplicatesReportUiTest {
         composeRule.onNodeWithTag(DuplicatesTags.exemplar("e1")).performClick()
 
         assertThat(opened).isEqualTo("e1")
+    }
+
+    @Test
+    public fun exportacaoVisivelCompactaComFonte200EExpandida() {
+        val width = mutableStateOf(360.dp)
+        val fontScale = mutableStateOf(2f)
+        val exemplars = listOf(
+            exemplar("e1", "HW-1", "v1", offerAvailability = "SALE"),
+            exemplar("e2", "HW-2", "v1", offerAvailability = null),
+        )
+        composeRule.setContent {
+            DiecastTheme {
+                WindowSizeFrame(width = width.value, height = 600.dp, fontScale = fontScale.value) {
+                    StatefulDuplicates(exemplars = exemplars)
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(DuplicatesTags.LIST)
+            .performScrollToNode(hasTestTag("report-export"))
+        composeRule.onNodeWithTag("report-export")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        width.value = 1000.dp
+        fontScale.value = 1f
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(DuplicatesTags.LIST)
+            .performScrollToNode(hasTestTag("report-export"))
+        composeRule.onNodeWithTag("report-export").assertIsDisplayed()
     }
 
     private fun scrollToTag(tag: String) {

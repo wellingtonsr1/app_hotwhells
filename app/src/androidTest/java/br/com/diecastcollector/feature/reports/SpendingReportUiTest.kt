@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -12,11 +13,14 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -25,6 +29,7 @@ import br.com.diecastcollector.domain.model.ReportPopulation
 import br.com.diecastcollector.domain.model.SpendingDrillDownKind
 import br.com.diecastcollector.domain.model.SpendingPeriodPreset
 import br.com.diecastcollector.domain.repository.ReportRepository
+import br.com.diecastcollector.testing.WindowSizeFrame
 import br.com.diecastcollector.ui.theme.DiecastTheme
 import com.google.common.truth.Truth.assertThat
 import java.time.Clock
@@ -65,7 +70,7 @@ public class SpendingReportUiTest {
         composeRule.onNodeWithText("A data inicial não pode ser posterior à data final.")
             .assertIsDisplayed()
         scrollToText("R$ 100,00")
-        composeRule.onNodeWithText("R$ 100,00").assertIsDisplayed()
+        composeRule.onAllNodesWithText("R$ 100,00").onFirst().assertIsDisplayed()
         composeRule.onNodeWithTag(SpendingTags.period(SpendingPeriodPreset.CUSTOM))
             .assertIsSelected()
     }
@@ -115,6 +120,33 @@ public class SpendingReportUiTest {
             .assertIsDisplayed()
         scrollToTag(SpendingTags.EXPORT)
         composeRule.onNodeWithTag(SpendingTags.EXPORT).assertIsNotEnabled()
+    }
+
+    @Test
+    public fun exportacaoVisivelCompactaComFonte200EExpandida() {
+        val width = androidx.compose.runtime.mutableStateOf(360.dp)
+        val fontScale = androidx.compose.runtime.mutableStateOf(2f)
+        composeRule.setContent {
+            DiecastTheme {
+                WindowSizeFrame(width = width.value, height = 600.dp, fontScale = fontScale.value) {
+                    SpendingHost()
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(SpendingTags.LIST)
+            .performScrollToNode(hasTestTag(SpendingTags.EXPORT))
+        composeRule.onNodeWithTag(SpendingTags.EXPORT)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+
+        width.value = 1000.dp
+        fontScale.value = 1f
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(SpendingTags.LIST)
+            .performScrollToNode(hasTestTag(SpendingTags.EXPORT))
+        composeRule.onNodeWithTag(SpendingTags.EXPORT).assertIsDisplayed()
     }
 
     private fun scrollToTag(tag: String) {
