@@ -2,8 +2,17 @@ package br.com.diecastcollector.feature.reports
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -12,7 +21,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -23,17 +36,28 @@ import br.com.diecastcollector.domain.model.CollectionReportStatus
 import br.com.diecastcollector.domain.model.CompletionCollection
 import br.com.diecastcollector.domain.model.CompletionSortOrder
 import br.com.diecastcollector.ui.components.FlowChipGroup
+import br.com.diecastcollector.ui.components.HelpTopBarAction
+import br.com.diecastcollector.ui.components.MetricCard
+import br.com.diecastcollector.ui.components.SubscreenTopBar
 
 /** Marcas de teste do RF06 (T034). */
 internal object CompletionTags {
+    const val LIST = "report-completion-list"
+    const val EXPORT = "report-completion-export"
+
     fun filter(status: CollectionReportStatus?): String =
         "report-completion-filter-${status?.name ?: "ALL"}"
+
+    fun filterHeader(dimension: String): String =
+        "report-completion-filter-header-$dimension"
 
     fun order(order: CompletionSortOrder): String = "report-completion-order-${order.name}"
 
     fun collection(id: String): String = "report-completion-collection-$id"
 
     fun openCollection(id: String): String = "report-completion-open-$id"
+
+    fun metric(key: String): String = "report-completion-metric-$key"
 }
 
 @Composable
@@ -69,50 +93,83 @@ internal fun CompletionContent(
 ) {
     val exportSpec = completionExportSpec(state, filterSummary(state))
     val export = rememberReportExportController { exportSpec }
-    ReportScreenScaffold(
-        title = stringResource(R.string.report_completion_title),
-        onBack = onBack,
-        modifier = modifier,
+    var expandedFilters by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val clearAll: () -> Unit = {
+        expandedFilters = emptyList()
+        onClearFilters()
+    }
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
+        SubscreenTopBar(
+            title = stringResource(R.string.report_completion_title),
+            onBack = onBack,
+            backContentDescription = stringResource(R.string.report_back),
+            titleMaxLines = 2,
+        ) {
+            HelpTopBarAction()
+        }
         when {
-            state.loading -> ReportStateMessage(state = ReportScreenState.Loading)
-            state.error != null -> ReportStateMessage(
-                state = ReportScreenState.Error(state.error),
-                onRetry = onRetry,
-            )
-            state.sourceIsEmpty -> ReportStateMessage(state = ReportScreenState.Empty)
-            else -> {
-                ReportOriginNote(
-                    text = stringResource(
-                        R.string.report_completion_origin,
-                        state.report.totalCount,
-                        state.report.seriesWithoutDefinition.size,
-                        filterSummary(state),
-                    ),
+            state.loading -> Column(modifier = Modifier.padding(16.dp)) {
+                ReportStateMessage(state = ReportScreenState.Loading)
+            }
+            state.error != null -> Column(modifier = Modifier.padding(16.dp)) {
+                ReportStateMessage(
+                    state = ReportScreenState.Error(state.error),
+                    onRetry = onRetry,
                 )
-                CompletionFilterSection(state = state, onSelectStatus = onSelectStatus)
-                CompletionOrderSection(state = state, onSelectOrder = onSelectOrder)
-                if (state.filterActive) {
-                    TextButton(onClick = onClearFilters) {
-                        Text(stringResource(R.string.report_clear_filters))
-                    }
+            }
+            state.sourceIsEmpty -> Column(modifier = Modifier.padding(16.dp)) {
+                ReportStateMessage(state = ReportScreenState.Empty)
+            }
+            else -> LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .testTag(CompletionTags.LIST),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item(key = "filters") {
+                    CompletionFilterSection(
+                        state = state,
+                        expanded = "status" in expandedFilters,
+                        onToggle = {
+                            expandedFilters = if ("status" in expandedFilters) {
+                                expandedFilters - "status"
+                            } else {
+                                expandedFilters + "status"
+                            }
+                        },
+                        onSelectStatus = onSelectStatus,
+                        onClearFilters = clearAll,
+                    )
                 }
-                CompletionIndicators(state = state)
+                item(key = "order") {
+                    CompletionOrderSection(state = state, onSelectOrder = onSelectOrder)
+                }
+                item(key = "indicators") {
+                    CompletionIndicators(state = state)
+                }
                 if (state.filteredEmpty) {
-                    if (state.filterActive) {
-                        ReportStateMessage(
-                            state = ReportScreenState.EmptyByFilter,
-                            onClearFilters = onClearFilters,
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(R.string.report_completion_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    item(key = "empty") {
+                        if (state.filterActive) {
+                            ReportStateMessage(
+                                state = ReportScreenState.EmptyByFilter,
+                                onClearFilters = onClearFilters,
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(R.string.report_completion_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 } else {
-                    state.report.collections.forEach { collection ->
+                    items(state.report.collections, key = { it.collectionId }) { collection ->
                         CompletionCollectionCard(
                             collection = collection,
                             onOpenCollection = onOpenCollection,
@@ -120,8 +177,13 @@ internal fun CompletionContent(
                     }
                 }
                 if (state.report.seriesWithoutDefinition.isNotEmpty()) {
-                    ReportSectionTitle(stringResource(R.string.report_completion_series_title))
-                    state.report.seriesWithoutDefinition.forEach { series ->
+                    item(key = "series-title") {
+                        ReportSectionTitle(stringResource(R.string.report_completion_series_title))
+                    }
+                    items(
+                        state.report.seriesWithoutDefinition,
+                        key = { "${it.manufacturerName}-${it.id}" },
+                    ) { series ->
                         Text(
                             text = stringResource(
                                 R.string.report_completion_series_line,
@@ -132,13 +194,33 @@ internal fun CompletionContent(
                         )
                     }
                 }
-                ReportOriginNote(text = stringResource(R.string.report_completion_history_note))
-                ReportExportPanel(
-                    controller = export,
-                    enabled = !state.filteredEmpty && state.error == null,
-                )
+                item(key = "origin") {
+                    OriginSection(state = state)
+                }
+                item(key = "export") {
+                    ReportExportPanel(
+                        controller = export,
+                        enabled = !state.filteredEmpty && state.error == null,
+                        testTag = CompletionTags.EXPORT,
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun OriginSection(state: CompletionUiState) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        ReportOriginNote(
+            text = stringResource(
+                R.string.report_completion_origin,
+                state.report.totalCount,
+                state.report.seriesWithoutDefinition.size,
+                filterSummary(state),
+            ),
+        )
+        ReportOriginNote(text = stringResource(R.string.report_completion_history_note))
     }
 }
 
@@ -207,26 +289,45 @@ private fun completionExportSpec(
 @Composable
 private fun CompletionFilterSection(
     state: CompletionUiState,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     onSelectStatus: (CollectionReportStatus?) -> Unit,
+    onClearFilters: () -> Unit,
 ) {
-    Text(
-        text = stringResource(R.string.report_completion_filter_title),
-        style = MaterialTheme.typography.labelLarge,
-    )
-    FlowChipGroup {
-        FilterChip(
-            selected = state.statusFilter == null,
-            onClick = { onSelectStatus(null) },
-            label = { Text(stringResource(R.string.report_completion_filter_all)) },
-            modifier = Modifier.testTag(CompletionTags.filter(null)),
+    ReportFilterBar(
+        active = state.filterActive,
+        onClear = onClearFilters,
+        showClearAlways = true,
+    ) {
+        Text(
+            text = stringResource(R.string.report_filter_title),
+            style = MaterialTheme.typography.titleSmall,
         )
-        CollectionReportStatus.entries.forEach { status ->
-            FilterChip(
-                selected = state.statusFilter == status,
-                onClick = { onSelectStatus(status) },
-                label = { Text(statusLabel(status)) },
-                modifier = Modifier.testTag(CompletionTags.filter(status)),
-            )
+        ReportCollapsibleFilterHeader(
+            title = stringResource(R.string.report_completion_filter_title),
+            selectedLabel = state.statusFilter?.let { statusLabel(it) },
+            selectedCount = if (state.statusFilter != null) 1 else 0,
+            expanded = expanded,
+            onToggle = onToggle,
+            modifier = Modifier.testTag(CompletionTags.filterHeader("status")),
+        )
+        if (expanded) {
+            FlowChipGroup {
+                FilterChip(
+                    selected = state.statusFilter == null,
+                    onClick = { onSelectStatus(null) },
+                    label = { Text(stringResource(R.string.report_completion_filter_all)) },
+                    modifier = Modifier.testTag(CompletionTags.filter(null)),
+                )
+                CollectionReportStatus.entries.forEach { status ->
+                    FilterChip(
+                        selected = state.statusFilter == status,
+                        onClick = { onSelectStatus(status) },
+                        label = { Text(statusLabel(status)) },
+                        modifier = Modifier.testTag(CompletionTags.filter(status)),
+                    )
+                }
+            }
         }
     }
 }
@@ -264,21 +365,47 @@ private fun CompletionOrderSection(
 @Composable
 private fun CompletionIndicators(state: CompletionUiState) {
     ReportSectionTitle(stringResource(R.string.report_completion_indicators_title))
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = stringResource(
-                    R.string.report_completion_indicators_line,
-                    state.report.completeCount,
-                    state.report.incompleteCount,
-                    state.report.undefinedCount,
-                    state.report.insufficientCount,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-            )
+    val fontScale = LocalConfiguration.current.fontScale
+    val columns = if (fontScale >= 1.3f) 1 else 2
+    val items = listOf(
+        Triple(
+            "complete",
+            stringResource(R.string.report_completion_metric_complete),
+            state.report.completeCount.toString(),
+        ),
+        Triple(
+            "incomplete",
+            stringResource(R.string.report_completion_metric_incomplete),
+            state.report.incompleteCount.toString(),
+        ),
+        Triple(
+            "undefined",
+            stringResource(R.string.report_completion_metric_undefined),
+            state.report.undefinedCount.toString(),
+        ),
+        Triple(
+            "insufficient",
+            stringResource(R.string.report_completion_metric_insufficient),
+            state.report.insufficientCount.toString(),
+        ),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(columns).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                row.forEach { (key, label, value) ->
+                    MetricCard(
+                        label = label,
+                        value = value,
+                        valueFirst = true,
+                        tag = CompletionTags.metric(key),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }

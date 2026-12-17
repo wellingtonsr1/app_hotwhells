@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,8 +23,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,12 +46,14 @@ import br.com.diecastcollector.feature.catalog.labelRes
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.ItemThumbnail
+import br.com.diecastcollector.ui.components.MetricCard
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.format.formatMoneyPtBr
 
 /** Marcas de teste do RF05 (T030). */
 internal object ValuationTags {
     const val LIST = "report-valuations-list"
+    const val EXPORT = "report-valuations-export"
 
     fun order(order: ValuationSortOrder): String = "report-valuations-order-${order.name}"
 
@@ -54,6 +61,14 @@ internal object ValuationTags {
 
     fun filterOption(dimension: String, value: String): String =
         "report-valuations-filter-$dimension-$value"
+
+    fun filterHeader(dimension: String): String =
+        "report-valuations-filter-header-$dimension"
+
+    fun filterShowMore(dimension: String): String =
+        "report-valuations-filter-more-$dimension"
+
+    fun metric(key: String): String = "report-valuations-metric-$key"
 }
 
 @Composable
@@ -97,6 +112,11 @@ internal fun ValuationContent(
 ) {
     val exportSpec = valuationExportSpec(state, filterSummary(state))
     val export = rememberReportExportController { exportSpec }
+    var expandedFilters by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val clearAll: () -> Unit = {
+        expandedFilters = emptyList()
+        onClearFilters()
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -106,6 +126,7 @@ internal fun ValuationContent(
             title = stringResource(R.string.report_valuations_title),
             onBack = onBack,
             backContentDescription = stringResource(R.string.report_back),
+            titleMaxLines = 2,
         ) {
             HelpTopBarAction()
         }
@@ -130,24 +151,19 @@ internal fun ValuationContent(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item(key = "origin") {
-                    Text(
-                        text = stringResource(
-                            R.string.report_valuations_origin,
-                            state.report.consideredCount,
-                            state.report.items.size,
-                            state.report.exitedCount,
-                            filterSummary(state),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 item(key = "filters") {
                     ValuationFilterSection(
                         state = state,
+                        expandedSections = expandedFilters,
+                        onToggleSection = { key ->
+                            expandedFilters = if (key in expandedFilters) {
+                                expandedFilters - key
+                            } else {
+                                expandedFilters + key
+                            }
+                        },
                         onFilterChange = onFilterChange,
-                        onClearFilters = onClearFilters,
+                        onClearFilters = clearAll,
                         onFromDateChange = onFromDateChange,
                         onToDateChange = onToDateChange,
                         onMinValueChange = onMinValueChange,
@@ -168,13 +184,6 @@ internal fun ValuationContent(
                 }
                 item(key = "order") {
                     ValuationOrderSection(state = state, onSelectOrder = onSelectOrder)
-                }
-                item(key = "note") {
-                    Text(
-                        text = stringResource(R.string.report_valuations_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
                 if (state.filteredEmpty) {
                     item(key = "empty") {
@@ -205,10 +214,14 @@ internal fun ValuationContent(
                         }
                     }
                 }
+                item(key = "origin") {
+                    OriginSection(state = state)
+                }
                 item(key = "export") {
                     ReportExportPanel(
                         controller = export,
                         enabled = !state.filteredEmpty && state.error == null,
+                        testTag = ValuationTags.EXPORT,
                     )
                 }
             }
@@ -321,43 +334,75 @@ private fun valuationExportSpec(
 )
 
 @Composable
+private fun OriginSection(state: ValuationUiState) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        ReportOriginNote(
+            text = stringResource(
+                R.string.report_valuations_origin,
+                state.report.consideredCount,
+                state.report.items.size,
+                state.report.exitedCount,
+                filterSummary(state),
+            ),
+        )
+        ReportOriginNote(text = stringResource(R.string.report_valuations_note))
+    }
+}
+
+@Composable
 private fun ValuationIndicators(report: br.com.diecastcollector.domain.model.ValuationReport) {
     ReportSectionTitle(stringResource(R.string.report_valuations_indicators_title))
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.report_valuations_complete, report.completeBaseCount),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                text = stringResource(R.string.report_valuations_appreciated, report.appreciatedCount),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                text = stringResource(R.string.report_valuations_depreciated, report.depreciatedCount),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                text = stringResource(R.string.report_valuations_stable, report.stableCount),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                text = stringResource(
-                    R.string.report_valuations_insufficient,
-                    report.insufficientDataCount,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                text = stringResource(
-                    R.string.report_valuations_inconsistent,
-                    report.inconsistentDatesCount,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-            )
+    val fontScale = LocalConfiguration.current.fontScale
+    val columns = if (fontScale >= 1.3f) 1 else 2
+    val items = listOf(
+        Triple(
+            "complete",
+            stringResource(R.string.report_valuations_metric_complete),
+            report.completeBaseCount.toString(),
+        ),
+        Triple(
+            "appreciated",
+            stringResource(R.string.report_valuations_metric_appreciated),
+            report.appreciatedCount.toString(),
+        ),
+        Triple(
+            "depreciated",
+            stringResource(R.string.report_valuations_metric_depreciated),
+            report.depreciatedCount.toString(),
+        ),
+        Triple(
+            "stable",
+            stringResource(R.string.report_valuations_metric_stable),
+            report.stableCount.toString(),
+        ),
+        Triple(
+            "insufficient",
+            stringResource(R.string.report_valuations_metric_insufficient),
+            report.insufficientDataCount.toString(),
+        ),
+        Triple(
+            "inconsistent",
+            stringResource(R.string.report_valuations_metric_inconsistent),
+            report.inconsistentDatesCount.toString(),
+        ),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(columns).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                row.forEach { (key, label, value) ->
+                    MetricCard(
+                        label = label,
+                        value = value,
+                        valueFirst = true,
+                        tag = ValuationTags.metric(key),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }
@@ -395,6 +440,8 @@ private fun ValuationOrderSection(
 @Composable
 private fun ValuationFilterSection(
     state: ValuationUiState,
+    expandedSections: List<String>,
+    onToggleSection: (String) -> Unit,
     onFilterChange: (ValuationFilter) -> Unit,
     onClearFilters: () -> Unit,
     onFromDateChange: (String) -> Unit,
@@ -405,6 +452,7 @@ private fun ValuationFilterSection(
     ReportFilterBar(
         active = state.filter.isActive,
         onClear = onClearFilters,
+        showClearAlways = true,
     ) {
         Text(
             text = stringResource(R.string.report_filter_title),
@@ -415,6 +463,8 @@ private fun ValuationFilterSection(
             options = state.options.manufacturers,
             selected = state.filter.manufacturerId,
             dimension = "manufacturer",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(
@@ -428,6 +478,8 @@ private fun ValuationFilterSection(
             options = state.options.series,
             selected = state.filter.seriesId,
             dimension = "series",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(seriesId = if (state.filter.seriesId == value) null else value),
@@ -439,6 +491,8 @@ private fun ValuationFilterSection(
             options = state.options.scales,
             selected = state.filter.scale,
             dimension = "scale",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(scale = if (state.filter.scale == value) null else value),
@@ -450,6 +504,8 @@ private fun ValuationFilterSection(
             options = state.options.variants,
             selected = state.filter.variantId,
             dimension = "variant",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(
@@ -463,6 +519,8 @@ private fun ValuationFilterSection(
             options = state.options.locations,
             selected = state.filter.locationId,
             dimension = "location",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(
@@ -471,69 +529,94 @@ private fun ValuationFilterSection(
                 )
             },
         )
-        if (state.options.conditions.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.report_filter_condition),
-                style = MaterialTheme.typography.labelLarge,
-            )
-            FlowChipGroup {
-                state.options.conditions.forEach { value ->
-                    val label = Condition.entries.firstOrNull { it.name == value }
-                        ?.let { stringResource(it.labelRes()) }
-                        ?: value
-                    FilterChip(
-                        selected = state.filter.condition == value,
-                        onClick = {
-                            onFilterChange(
-                                state.filter.copy(
-                                    condition = if (state.filter.condition == value) null else value,
-                                ),
-                            )
-                        },
-                        label = { Text(label) },
-                        modifier = Modifier.testTag(
-                            ValuationTags.filterOption("condition", value),
-                        ),
-                    )
-                }
-            }
+        DimensionChips(
+            title = stringResource(R.string.report_filter_condition),
+            options = state.options.conditions.map { value ->
+                val label = Condition.entries.firstOrNull { it.name == value }
+                    ?.let { stringResource(it.labelRes()) }
+                    ?: value
+                CompositionOption(value, label)
+            },
+            selected = state.filter.condition,
+            dimension = "condition",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
+            onSelect = { value ->
+                onFilterChange(
+                    state.filter.copy(
+                        condition = if (state.filter.condition == value) null else value,
+                    ),
+                )
+            },
+        )
+        val periodActive = state.filter.fromDate != null || state.filter.toDate != null
+        val periodLabel = if (periodActive) {
+            val from = state.filter.fromDate?.formatPtBr()
+                ?: stringResource(R.string.report_filter_min_unbounded)
+            val to = state.filter.toDate?.formatPtBr()
+                ?: stringResource(R.string.report_filter_max_unbounded)
+            "$from a $to"
+        } else {
+            null
         }
-        Text(
-            text = stringResource(R.string.report_valuations_period_title),
-            style = MaterialTheme.typography.labelLarge,
+        ReportCollapsibleFilterHeader(
+            title = stringResource(R.string.report_valuations_period_title),
+            selectedLabel = periodLabel,
+            selectedCount = if (periodActive) 1 else 0,
+            expanded = "period" in expandedSections,
+            onToggle = { onToggleSection("period") },
+            modifier = Modifier.testTag(ValuationTags.filterHeader("period")),
         )
-        OutlinedTextField(
-            value = state.fromDateText,
-            onValueChange = onFromDateChange,
-            label = { Text(stringResource(R.string.report_priciest_from_date)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+        if ("period" in expandedSections) {
+            OutlinedTextField(
+                value = state.fromDateText,
+                onValueChange = onFromDateChange,
+                label = { Text(stringResource(R.string.report_priciest_from_date)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = state.toDateText,
+                onValueChange = onToDateChange,
+                label = { Text(stringResource(R.string.report_priciest_to_date)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        val valueActive = state.filter.minValueCents != null || state.filter.maxValueCents != null
+        val valueLabel = if (valueActive) {
+            val min = state.filter.minValueCents?.let { formatMoneyPtBr(it) }
+                ?: stringResource(R.string.report_filter_min_unbounded)
+            val max = state.filter.maxValueCents?.let { formatMoneyPtBr(it) }
+                ?: stringResource(R.string.report_filter_max_unbounded)
+            stringResource(R.string.report_filter_value_range_summary, min, max)
+        } else {
+            null
+        }
+        ReportCollapsibleFilterHeader(
+            title = stringResource(R.string.report_valuations_value_range_title),
+            selectedLabel = valueLabel,
+            selectedCount = if (valueActive) 1 else 0,
+            expanded = "value" in expandedSections,
+            onToggle = { onToggleSection("value") },
+            modifier = Modifier.testTag(ValuationTags.filterHeader("value")),
         )
-        OutlinedTextField(
-            value = state.toDateText,
-            onValueChange = onToDateChange,
-            label = { Text(stringResource(R.string.report_priciest_to_date)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            text = stringResource(R.string.report_valuations_value_range_title),
-            style = MaterialTheme.typography.labelLarge,
-        )
-        OutlinedTextField(
-            value = state.minValueText,
-            onValueChange = onMinValueChange,
-            label = { Text(stringResource(R.string.report_priciest_min_value)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = state.maxValueText,
-            onValueChange = onMaxValueChange,
-            label = { Text(stringResource(R.string.report_priciest_max_value)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if ("value" in expandedSections) {
+            OutlinedTextField(
+                value = state.minValueText,
+                onValueChange = onMinValueChange,
+                label = { Text(stringResource(R.string.report_priciest_min_value)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = state.maxValueText,
+                onValueChange = onMaxValueChange,
+                label = { Text(stringResource(R.string.report_priciest_max_value)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
@@ -543,25 +626,21 @@ private fun DimensionChips(
     options: List<CompositionOption>,
     selected: String?,
     dimension: String,
+    expandedSections: List<String>,
+    onToggleSection: (String) -> Unit,
     onSelect: (String) -> Unit,
 ) {
-    if (options.isEmpty()) return
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
+    ReportCollapsibleFilterGroup(
+        title = title,
+        options = options,
+        selectedValue = selected,
+        expanded = dimension in expandedSections,
+        onToggle = { onToggleSection(dimension) },
+        onSelect = onSelect,
+        headerTag = ValuationTags.filterHeader(dimension),
+        optionTag = { value -> ValuationTags.filterOption(dimension, value) },
+        showMoreTag = ValuationTags.filterShowMore(dimension),
     )
-    FlowChipGroup {
-        options.forEach { option ->
-            FilterChip(
-                selected = selected == option.value,
-                onClick = { onSelect(option.value) },
-                label = { Text(option.label) },
-                modifier = Modifier.testTag(
-                    ValuationTags.filterOption(dimension, option.value),
-                ),
-            )
-        }
-    }
 }
 
 @Composable

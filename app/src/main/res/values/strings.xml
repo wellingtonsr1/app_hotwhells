@@ -1411,6 +1411,12 @@
     <string name="report_valuations_stable">Estáveis: %1$d</string>
     <string name="report_valuations_insufficient">Sem dados suficientes: %1$d</string>
     <string name="report_valuations_inconsistent">Datas inconsistentes: %1$d</string>
+    <string name="report_valuations_metric_complete">Com base completa</string>
+    <string name="report_valuations_metric_appreciated">Valorizados</string>
+    <string name="report_valuations_metric_depreciated">Desvalorizados</string>
+    <string name="report_valuations_metric_stable">Estáveis</string>
+    <string name="report_valuations_metric_insufficient">Sem dados suficientes</string>
+    <string name="report_valuations_metric_inconsistent">Datas inconsistentes</string>
     <string name="report_valuations_order_label">Ordenar por</string>
     <string name="report_valuations_order_percent">Variação percentual</string>
     <string name="report_valuations_order_absolute">Variação absoluta</string>
@@ -1445,6 +1451,10 @@
     <string name="report_completion_order_percent">Por percentual</string>
     <string name="report_completion_indicators_title">Resumo</string>
     <string name="report_completion_indicators_line">Completas: %1$d · Incompletas: %2$d · Sem definição: %3$d · Dados insuficientes: %4$d</string>
+    <string name="report_completion_metric_complete">Completas</string>
+    <string name="report_completion_metric_incomplete">Incompletas</string>
+    <string name="report_completion_metric_undefined">Sem definição</string>
+    <string name="report_completion_metric_insufficient">Dados insuficientes</string>
     <string name="report_completion_status_completa">Completa</string>
     <string name="report_completion_status_incompleta">Incompleta</string>
     <string name="report_completion_status_sem_definicao">Sem definição de itens esperados</string>

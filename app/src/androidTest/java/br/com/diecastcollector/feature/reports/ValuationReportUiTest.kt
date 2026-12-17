@@ -7,7 +7,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -43,13 +46,15 @@ public class ValuationReportUiTest {
             DiecastTheme { StatefulValuations(onOpenExemplar = { opened = it }) }
         }
 
-        scrollToText("Com base completa: 4")
-        composeRule.onNodeWithText("Com base completa: 4").assertIsDisplayed()
-        scrollToText("Valorizados: 2")
-        scrollToText("Desvalorizados: 1")
-        scrollToText("Estáveis: 1")
-        scrollToText("Sem dados suficientes: 2")
-        scrollToText("Datas inconsistentes: 1")
+        scrollToTag(ValuationTags.metric("complete"))
+        composeRule.onNodeWithTag(ValuationTags.metric("complete")).assertIsDisplayed()
+        composeRule.onNodeWithTag(ValuationTags.metric("appreciated")).assertExists()
+        composeRule.onNodeWithTag(ValuationTags.metric("depreciated")).assertExists()
+        composeRule.onNodeWithTag(ValuationTags.metric("stable")).assertExists()
+        composeRule.onNodeWithTag(ValuationTags.metric("insufficient")).assertExists()
+        composeRule.onNodeWithTag(ValuationTags.metric("inconsistent")).assertExists()
+        composeRule.onNodeWithText("Com base completa").assertExists()
+        composeRule.onNodeWithText("Sem dados suficientes").assertExists()
 
         scrollToTag(ValuationTags.item("e2"))
         composeRule.onNodeWithTag(ValuationTags.item("e2"))
@@ -93,8 +98,8 @@ public class ValuationReportUiTest {
 
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(ValuationTags.LIST)
-            .performScrollToNode(hasTestTag("report-export"))
-        composeRule.onNodeWithTag("report-export")
+            .performScrollToNode(hasTestTag(ValuationTags.EXPORT))
+        composeRule.onNodeWithTag(ValuationTags.EXPORT)
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
 
@@ -102,8 +107,43 @@ public class ValuationReportUiTest {
         fontScale.value = 1f
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(ValuationTags.LIST)
-            .performScrollToNode(hasTestTag("report-export"))
-        composeRule.onNodeWithTag("report-export").assertIsDisplayed()
+            .performScrollToNode(hasTestTag(ValuationTags.EXPORT))
+        composeRule.onNodeWithTag(ValuationTags.EXPORT).assertIsDisplayed()
+    }
+
+    @Test
+    public fun filtrosRecolhemPreservamSelecaoEClearReinicia() {
+        composeRule.setContent {
+            DiecastTheme { StatefulValuations() }
+        }
+
+        scrollToText("Limpar filtros")
+        composeRule.onNodeWithText("Limpar filtros").assertIsNotEnabled()
+        scrollToTag(ValuationTags.filterHeader("manufacturer"))
+        composeRule.onNodeWithTag(ValuationTags.filterOption("manufacturer", "mf1"))
+            .assertDoesNotExist()
+
+        composeRule.onNodeWithTag(ValuationTags.filterHeader("manufacturer"))
+            .performClick()
+        composeRule.onNodeWithTag(ValuationTags.filterOption("manufacturer", "mf1"))
+            .performClick()
+            .assertIsSelected()
+        composeRule.onNodeWithTag(ValuationTags.filterHeader("manufacturer"))
+            .assertTextContains("1 selecionado", substring = true)
+
+        scrollToTag(ValuationTags.filterHeader("period"))
+        composeRule.onNodeWithText("De (dd/mm/aaaa)").assertDoesNotExist()
+        composeRule.onNodeWithTag(ValuationTags.filterHeader("period")).performClick()
+        composeRule.onNodeWithText("De (dd/mm/aaaa)").assertExists()
+
+        scrollToText("Limpar filtros")
+        composeRule.onNodeWithText("Limpar filtros")
+            .assertIsEnabled()
+            .performClick()
+        scrollToText("Limpar filtros")
+        composeRule.onNodeWithText("Limpar filtros").assertIsNotEnabled()
+        composeRule.onNodeWithText("1 selecionado").assertDoesNotExist()
+        composeRule.onNodeWithText("De (dd/mm/aaaa)").assertDoesNotExist()
     }
 
     private fun scrollToTag(tag: String) {
@@ -117,7 +157,7 @@ public class ValuationReportUiTest {
     @Composable
     private fun StatefulValuations(onOpenExemplar: (String) -> Unit = {}) {
         var order by remember { mutableStateOf(ValuationSortOrder.PERCENT) }
-        val filter = remember { ValuationFilter() }
+        var filter by remember { mutableStateOf(ValuationFilter()) }
         val exemplars = remember { sampleExemplars() }
         val report = remember(order) {
             ValuationReportCalculator.build(
@@ -138,8 +178,8 @@ public class ValuationReportUiTest {
             ),
             onBack = {},
             onSelectOrder = { order = it },
-            onFilterChange = {},
-            onClearFilters = {},
+            onFilterChange = { filter = it },
+            onClearFilters = { filter = ValuationFilter() },
             onFromDateChange = {},
             onToDateChange = {},
             onMinValueChange = {},

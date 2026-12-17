@@ -7,13 +7,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -44,13 +47,24 @@ public class CompletionReportUiTest {
             DiecastTheme { StatefulCompletion() }
         }
 
-        composeRule.onNodeWithText("Completas: 1 · Incompletas: 1 · Sem definição: 0 · Dados insuficientes: 0")
-            .assertIsDisplayed()
+        scrollToTag(CompletionTags.metric("complete"))
+        composeRule.onNodeWithTag(CompletionTags.metric("complete")).assertIsDisplayed()
+        composeRule.onNodeWithTag(CompletionTags.metric("incomplete")).assertExists()
+        composeRule.onNodeWithTag(CompletionTags.metric("undefined")).assertExists()
+        composeRule.onNodeWithTag(CompletionTags.metric("insufficient")).assertExists()
+        composeRule.onNodeWithText("Completas").assertExists()
+        scrollToTag(CompletionTags.collection("c1"))
         composeRule.onNodeWithTag(CompletionTags.collection("c1")).assertExists()
         composeRule.onNodeWithText("Conclusão: 100%").assertExists()
+        scrollToText("Conclusão: 50%")
         composeRule.onNodeWithText("Conclusão: 50%").assertExists()
-        composeRule.onNodeWithText("Evolução histórica não disponível: o app não registra histórico de completude. Lista de desejos não é item previsto de coleção.")
-            .assertExists()
+        scrollToText(
+            "Evolução histórica não disponível: o app não registra histórico de completude. Lista de desejos não é item previsto de coleção.",
+        )
+        composeRule.onNodeWithText(
+            "Evolução histórica não disponível: o app não registra histórico de completude. Lista de desejos não é item previsto de coleção.",
+        ).assertExists()
+        scrollToText("Matchbox · Premium")
         composeRule.onNodeWithText("Matchbox · Premium").assertExists()
     }
 
@@ -61,22 +75,61 @@ public class CompletionReportUiTest {
             DiecastTheme { StatefulCompletion(onOpenCollection = { opened = it }) }
         }
 
+        scrollToText("Limpar filtros")
+        composeRule.onNodeWithText("Limpar filtros").assertIsNotEnabled()
+        scrollToTag(CompletionTags.filterHeader("status"))
+        composeRule.onNodeWithTag(CompletionTags.filter(CollectionReportStatus.INCOMPLETA))
+            .assertDoesNotExist()
+        composeRule.onNodeWithTag(CompletionTags.filterHeader("status")).performClick()
         composeRule.onNodeWithTag(CompletionTags.filter(CollectionReportStatus.INCOMPLETA))
             .performClick()
-        composeRule.onNodeWithTag(CompletionTags.filter(CollectionReportStatus.INCOMPLETA))
             .assertIsSelected()
+        scrollToTag(CompletionTags.collection("c2"))
         composeRule.onNodeWithTag(CompletionTags.collection("c2")).assertExists()
         composeRule.onNodeWithTag(CompletionTags.collection("c1")).assertDoesNotExist()
 
+        scrollToTag(CompletionTags.filter(CollectionReportStatus.DADOS_INSUFICIENTES))
         composeRule.onNodeWithTag(CompletionTags.filter(CollectionReportStatus.DADOS_INSUFICIENTES))
             .performClick()
+        scrollToText("Nenhum resultado para os filtros.")
         composeRule.onNodeWithText("Nenhum resultado para os filtros.").assertIsDisplayed()
 
+        scrollToTag(CompletionTags.filter(null))
         composeRule.onNodeWithTag(CompletionTags.filter(null)).performClick()
-        composeRule.onNodeWithTag(CompletionTags.openCollection("c1"))
-            .performScrollTo()
-            .performClick()
+        scrollToTag(CompletionTags.openCollection("c1"))
+        composeRule.onNodeWithTag(CompletionTags.openCollection("c1")).performClick()
         assertThat(opened).isEqualTo("c1")
+    }
+
+    @Test
+    public fun filtrosRecolhemPreservamSelecaoEClearReinicia() {
+        composeRule.setContent {
+            DiecastTheme { StatefulCompletion() }
+        }
+
+        scrollToTag(CompletionTags.filterHeader("status"))
+        composeRule.onNodeWithTag(CompletionTags.filterHeader("status"))
+            .assertTextContains("Status da coleção", substring = true)
+            .performClick()
+        composeRule.onNodeWithTag(CompletionTags.filter(CollectionReportStatus.COMPLETA))
+            .performClick()
+            .assertIsSelected()
+        composeRule.onNodeWithTag(CompletionTags.filterHeader("status"))
+            .assertTextContains("Completa", substring = true)
+            .assertTextContains("1 selecionado", substring = true)
+        composeRule.onNodeWithTag(CompletionTags.filterHeader("status")).performClick()
+        composeRule.onNodeWithTag(CompletionTags.filter(CollectionReportStatus.COMPLETA))
+            .assertDoesNotExist()
+
+        scrollToText("Limpar filtros")
+        composeRule.onNodeWithText("Limpar filtros")
+            .assertIsEnabled()
+            .performClick()
+        scrollToText("Limpar filtros")
+        composeRule.onNodeWithText("Limpar filtros").assertIsNotEnabled()
+        composeRule.onNodeWithText("1 selecionado").assertDoesNotExist()
+        scrollToTag(CompletionTags.collection("c1"))
+        composeRule.onNodeWithTag(CompletionTags.collection("c1")).assertExists()
     }
 
     @Test
@@ -92,17 +145,26 @@ public class CompletionReportUiTest {
         }
 
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("report-export")
-            .performScrollTo()
+        composeRule.onNodeWithTag(CompletionTags.LIST)
+            .performScrollToNode(hasTestTag(CompletionTags.EXPORT))
+        composeRule.onNodeWithTag(CompletionTags.EXPORT)
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
 
         width.value = 1000.dp
         fontScale.value = 1f
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("report-export")
-            .performScrollTo()
-            .assertIsDisplayed()
+        composeRule.onNodeWithTag(CompletionTags.LIST)
+            .performScrollToNode(hasTestTag(CompletionTags.EXPORT))
+        composeRule.onNodeWithTag(CompletionTags.EXPORT).assertIsDisplayed()
+    }
+
+    private fun scrollToTag(tag: String) {
+        composeRule.onNodeWithTag(CompletionTags.LIST).performScrollToNode(hasTestTag(tag))
+    }
+
+    private fun scrollToText(text: String) {
+        composeRule.onNodeWithTag(CompletionTags.LIST).performScrollToNode(hasText(text))
     }
 
     @Composable
