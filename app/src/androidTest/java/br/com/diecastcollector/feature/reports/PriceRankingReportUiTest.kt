@@ -7,6 +7,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
@@ -26,6 +29,7 @@ import br.com.diecastcollector.domain.model.PriceRankingReportCalculator
 import br.com.diecastcollector.domain.model.PriceSortOrder
 import br.com.diecastcollector.domain.model.ReportExemplar
 import br.com.diecastcollector.ui.theme.DiecastTheme
+import br.com.diecastcollector.ui.theme.ThemeMode
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -55,8 +59,8 @@ public class PriceRankingReportUiTest {
             .assertIsDisplayed()
         composeRule.onNodeWithText("Diferença: R$ 27,00").assertExists()
         composeRule.onNodeWithTag(PriceRankingTags.item("e2")).assertDoesNotExist()
-        scrollToText("1 exemplares sem avaliação")
-        composeRule.onNodeWithText("1 exemplares sem avaliação")
+        scrollToText("1 exemplar sem avaliação")
+        composeRule.onNodeWithText("1 exemplar sem avaliação")
             .assertIsDisplayed()
 
         scrollToTag(PriceRankingTags.base(PriceBase.PAID))
@@ -69,8 +73,8 @@ public class PriceRankingReportUiTest {
         composeRule.onNodeWithTag(PriceRankingTags.item("e2"))
             .assertIsDisplayed()
         composeRule.onNodeWithTag(PriceRankingTags.item("e3")).assertDoesNotExist()
-        scrollToText("1 exemplares sem valor de aquisição")
-        composeRule.onNodeWithText("1 exemplares sem valor de aquisição")
+        scrollToText("1 exemplar sem valor de aquisição")
+        composeRule.onNodeWithText("1 exemplar sem valor de aquisição")
             .assertIsDisplayed()
         composeRule.onNodeWithText("Estimativa do colecionador — não é preço de mercado.")
             .assertDoesNotExist()
@@ -107,11 +111,110 @@ public class PriceRankingReportUiTest {
     }
 
     @Test
+    public fun filtrosRecolhemPreservamSelecaoEClearReinicia() {
+        composeRule.setContent {
+            DiecastTheme { StatefulRanking() }
+        }
+
+        scrollToText("Limpar filtros")
+        composeRule.onNodeWithText("Limpar filtros")
+            .assertIsNotEnabled()
+        scrollToTag(PriceRankingTags.filterHeader("manufacturer"))
+        composeRule.onNodeWithTag(PriceRankingTags.filterOption("manufacturer", "mf1"))
+            .assertDoesNotExist()
+
+        expandFilter("manufacturer")
+        composeRule.onNodeWithTag(PriceRankingTags.filterOption("manufacturer", "mf2"))
+            .performClick()
+            .assertIsSelected()
+        composeRule.onNodeWithTag(PriceRankingTags.filterHeader("manufacturer"))
+            .assertTextContains("Matchbox", substring = true)
+            .assertTextContains("1 selecionado", substring = true)
+        composeRule.onNodeWithTag(PriceRankingTags.item("e1")).assertDoesNotExist()
+        scrollToTag(PriceRankingTags.item("e3"))
+        composeRule.onNodeWithTag(PriceRankingTags.item("e3")).assertIsDisplayed()
+
+        scrollToTag(PriceRankingTags.filterHeader("manufacturer"))
+        composeRule.onNodeWithTag(PriceRankingTags.filterHeader("manufacturer")).performClick()
+        composeRule.onNodeWithTag(PriceRankingTags.filterOption("manufacturer", "mf2"))
+            .assertDoesNotExist()
+        scrollToTag(PriceRankingTags.filterHeader("manufacturer"))
+        composeRule.onNodeWithTag(PriceRankingTags.filterHeader("manufacturer"))
+            .assertTextContains("Matchbox", substring = true)
+            .performClick()
+        composeRule.onNodeWithTag(PriceRankingTags.filterOption("manufacturer", "mf2"))
+            .assertIsSelected()
+
+        scrollToTag(PriceRankingTags.filterHeader("period"))
+        composeRule.onNodeWithText("De (dd/mm/aaaa)").assertDoesNotExist()
+        composeRule.onNodeWithTag(PriceRankingTags.filterHeader("period")).performClick()
+        composeRule.onNodeWithText("De (dd/mm/aaaa)").assertExists()
+
+        scrollToText("Limpar filtros")
+        composeRule.onNodeWithText("Limpar filtros")
+            .assertIsEnabled()
+            .performClick()
+        scrollToText("Limpar filtros")
+        composeRule.onNodeWithText("Limpar filtros").assertIsNotEnabled()
+        composeRule.onNodeWithText("1 selecionado").assertDoesNotExist()
+        composeRule.onNodeWithText("De (dd/mm/aaaa)").assertDoesNotExist()
+        composeRule.onNodeWithTag(PriceRankingTags.filterHeader("manufacturer"))
+            .assertExists()
+        scrollToTag(PriceRankingTags.item("e1"))
+        composeRule.onNodeWithTag(PriceRankingTags.item("e1")).assertIsDisplayed()
+    }
+
+    @Test
+    public fun dimensoesComMaisDe20OpcoesMostramMaisEPreservamSelecao() {
+        val base = sampleExemplars()[0]
+        val many = (1..25).map { index ->
+            val suffix = index.toString().padStart(2, '0')
+            base.copy(
+                exemplarId = "manual-$suffix",
+                internalCode = "HW-M$suffix",
+                modelId = "cm-$suffix",
+                modelName = "Modelo $suffix",
+                manufacturerId = "mf-$suffix",
+                manufacturerName = "Marca $suffix",
+                variantId = "v-$suffix",
+            )
+        }
+        composeRule.setContent {
+            DiecastTheme { StatefulRanking(exemplars = many) }
+        }
+
+        expandFilter("manufacturer")
+        composeRule.onNodeWithTag(PriceRankingTags.filterOption("manufacturer", "mf-25"))
+            .assertDoesNotExist()
+        scrollToTag(PriceRankingTags.filterShowMore("manufacturer"))
+        composeRule.onNodeWithTag(PriceRankingTags.filterShowMore("manufacturer")).performClick()
+        composeRule.onNodeWithTag(PriceRankingTags.filterOption("manufacturer", "mf-25"))
+            .assertExists()
+    }
+
+    @Test
+    public fun origemFicaNoFimEUsaSingular() {
+        composeRule.setContent {
+            DiecastTheme { StatefulRanking(exemplars = listOf(sampleExemplars()[0])) }
+        }
+
+        scrollToTag(PriceRankingTags.ORIGIN)
+        composeRule.onNodeWithTag(PriceRankingTags.ORIGIN).assertIsDisplayed()
+        composeRule.onNodeWithText("Base: 1 exemplar considerado", substring = true)
+            .assertExists()
+        composeRule.onNodeWithText("1 no ranking", substring = true)
+            .assertExists()
+        scrollToTag("report-export")
+        composeRule.onNodeWithTag("report-export").assertIsDisplayed()
+    }
+
+    @Test
     public fun exportacaoVisivelCompactaComFonte200EExpandida() {
         val width = mutableStateOf(360.dp)
         val fontScale = mutableStateOf(2f)
+        val theme = mutableStateOf(ThemeMode.DARK)
         composeRule.setContent {
-            DiecastTheme {
+            DiecastTheme(mode = theme.value) {
                 WindowSizeFrame(width = width.value, height = 600.dp, fontScale = fontScale.value) {
                     StatefulRanking()
                 }
@@ -125,6 +228,7 @@ public class PriceRankingReportUiTest {
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
 
+        theme.value = ThemeMode.LIGHT
         width.value = 1000.dp
         fontScale.value = 1f
         composeRule.waitForIdle()
@@ -137,17 +241,24 @@ public class PriceRankingReportUiTest {
         composeRule.onNodeWithTag(PriceRankingTags.LIST).performScrollToNode(hasTestTag(tag))
     }
 
+    private fun expandFilter(dimension: String) {
+        scrollToTag(PriceRankingTags.filterHeader(dimension))
+        composeRule.onNodeWithTag(PriceRankingTags.filterHeader(dimension)).performClick()
+    }
+
     private fun scrollToText(text: String) {
         composeRule.onNodeWithTag(PriceRankingTags.LIST).performScrollToNode(hasText(text))
     }
 
     @Composable
-    private fun StatefulRanking(onOpenExemplar: (String) -> Unit = {}) {
+    private fun StatefulRanking(
+        exemplars: List<ReportExemplar> = sampleExemplars(),
+        onOpenExemplar: (String) -> Unit = {},
+    ) {
         var base by remember { mutableStateOf(PriceBase.ESTIMATED) }
         var order by remember { mutableStateOf(PriceSortOrder.DESC) }
-        val filter = remember { PriceRankingFilter() }
-        val exemplars = remember { sampleExemplars() }
-        val report = remember(base, order) {
+        var filter by remember { mutableStateOf(PriceRankingFilter()) }
+        val report = remember(base, order, filter, exemplars) {
             PriceRankingReportCalculator.build(
                 exemplars = exemplars,
                 base = base,
@@ -155,7 +266,7 @@ public class PriceRankingReportUiTest {
                 filter = filter,
             )
         }
-        val options = remember { CompositionOptionsBuilder.from(exemplars, emptyList()) }
+        val options = remember(exemplars) { CompositionOptionsBuilder.from(exemplars, emptyList()) }
         PriceRankingContent(
             state = PriceRankingUiState(
                 loading = false,
@@ -172,8 +283,8 @@ public class PriceRankingReportUiTest {
             onToggleOrder = {
                 order = if (order == PriceSortOrder.DESC) PriceSortOrder.ASC else PriceSortOrder.DESC
             },
-            onFilterChange = {},
-            onClearFilters = {},
+            onFilterChange = { filter = it },
+            onClearFilters = { filter = PriceRankingFilter() },
             onFromDateChange = {},
             onToDateChange = {},
             onMinValueChange = {},

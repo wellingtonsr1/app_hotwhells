@@ -3,19 +3,26 @@ package br.com.diecastcollector.feature.reports
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -27,7 +34,9 @@ import br.com.diecastcollector.domain.model.ReportExemplar
 import br.com.diecastcollector.domain.model.ReportGrouping
 import br.com.diecastcollector.domain.model.ReportMath
 import br.com.diecastcollector.feature.catalog.labelRes
+import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.FlowChipGroup
+import br.com.diecastcollector.ui.components.MetricCard
 
 /** Marcas de teste do RF01 (T013). */
 internal object CompositionReportTags {
@@ -42,6 +51,14 @@ internal object CompositionReportTags {
 
     fun filterOption(dimension: String, value: String): String =
         "report-composition-filter-$dimension-$value"
+
+    fun filterHeader(dimension: String): String =
+        "report-composition-filter-header-$dimension"
+
+    fun filterShowMore(dimension: String): String =
+        "report-composition-filter-more-$dimension"
+
+    fun metric(key: String): String = "report-composition-metric-$key"
 }
 
 @Composable
@@ -81,9 +98,11 @@ internal fun CompositionContent(
 ) {
     val exportSpec = compositionExportSpec(state, filterSummary(state))
     val export = rememberReportExportController { exportSpec }
+    var expandedFilters by rememberSaveable { mutableStateOf(listOf<String>()) }
     ReportScreenScaffold(
         title = stringResource(R.string.report_composition_title),
         onBack = onBack,
+        titleMaxLines = 2,
         modifier = modifier,
     ) {
         when {
@@ -94,23 +113,23 @@ internal fun CompositionContent(
             )
             state.baseIsEmpty -> ReportStateMessage(state = ReportScreenState.Empty)
             else -> {
-                ReportOriginNote(
-                    text = stringResource(
-                        R.string.report_composition_origin,
-                        state.report.totalExemplars,
-                        state.report.exitedCount,
-                    ) + " · " + stringResource(
-                        R.string.report_origin_filters,
-                        filterSummary(state),
-                    ),
-                )
-
-                GroupingSection(state = state, onSelectGrouping = onSelectGrouping)
                 FilterSection(
                     state = state,
+                    expandedSections = expandedFilters,
+                    onToggleSection = { key ->
+                        expandedFilters = if (key in expandedFilters) {
+                            expandedFilters - key
+                        } else {
+                            expandedFilters + key
+                        }
+                    },
                     onFilterChange = onFilterChange,
-                    onClearFilters = onClearFilters,
+                    onClearFilters = {
+                        onClearFilters()
+                        expandedFilters = emptyList()
+                    },
                 )
+                GroupingSection(state = state, onSelectGrouping = onSelectGrouping)
 
                 if (state.filteredEmpty) {
                     ReportStateMessage(
@@ -131,6 +150,12 @@ internal fun CompositionContent(
                         onOpenGroup = onOpenGroup,
                     )
                 }
+                ReportOriginNote(
+                    text = compositionOriginBase(state) + " · " + stringResource(
+                        R.string.report_origin_filters,
+                        filterSummary(state),
+                    ),
+                )
                 ReportExportPanel(
                     controller = export,
                     enabled = !state.filteredEmpty && !state.loading && state.error == null,
@@ -148,11 +173,7 @@ private fun compositionExportSpec(
     title = stringResource(R.string.report_composition_title),
     slug = "colecao-composicao",
     summaryLines = listOf(
-        stringResource(
-            R.string.report_composition_origin,
-            state.report.totalExemplars,
-            state.report.exitedCount,
-        ),
+        compositionOriginBase(state),
         stringResource(R.string.report_export_meta_filters, filters),
         stringResource(R.string.report_composition_grouping_title) + ": " +
             stringResource(state.grouping.labelRes()),
@@ -188,14 +209,26 @@ private fun GroupingSection(
     onSelectGrouping: (ReportGrouping) -> Unit,
 ) {
     ReportSectionTitle(stringResource(R.string.report_composition_grouping_title))
-    FlowChipGroup {
-        ReportGrouping.entries.forEach { grouping ->
-            FilterChip(
-                selected = state.grouping == grouping,
-                onClick = { onSelectGrouping(grouping) },
-                label = { Text(stringResource(grouping.labelRes())) },
-                modifier = Modifier.testTag(CompositionReportTags.grouping(grouping)),
-            )
+    val columns = if (LocalConfiguration.current.fontScale >= 1.5f) 1 else 2
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ReportGrouping.entries.chunked(columns).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                row.forEach { grouping ->
+                    FilterChip(
+                        selected = state.grouping == grouping,
+                        onClick = { onSelectGrouping(grouping) },
+                        label = { Text(stringResource(grouping.labelRes())) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag(CompositionReportTags.grouping(grouping)),
+                    )
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }
@@ -203,22 +236,27 @@ private fun GroupingSection(
 @Composable
 private fun FilterSection(
     state: CompositionUiState,
+    expandedSections: List<String>,
+    onToggleSection: (String) -> Unit,
     onFilterChange: (br.com.diecastcollector.domain.model.CompositionFilter) -> Unit,
     onClearFilters: () -> Unit,
 ) {
     ReportFilterBar(
         active = state.filter.isActive,
         onClear = onClearFilters,
+        showClearAlways = true,
     ) {
         Text(
             text = stringResource(R.string.report_filter_title),
             style = MaterialTheme.typography.titleSmall,
         )
-        FilterChipGroup(
+        CollapsibleFilterGroup(
             title = stringResource(R.string.report_filter_manufacturer),
             options = state.options.manufacturers,
             selectedValue = state.filter.manufacturerId,
             dimension = "manufacturer",
+            expanded = "manufacturer" in expandedSections,
+            onToggle = { onToggleSection("manufacturer") },
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(
@@ -227,11 +265,13 @@ private fun FilterSection(
                 )
             },
         )
-        FilterChipGroup(
+        CollapsibleFilterGroup(
             title = stringResource(R.string.report_filter_series),
             options = state.options.series,
             selectedValue = state.filter.seriesId,
             dimension = "series",
+            expanded = "series" in expandedSections,
+            onToggle = { onToggleSection("series") },
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(
@@ -240,22 +280,26 @@ private fun FilterSection(
                 )
             },
         )
-        FilterChipGroup(
+        CollapsibleFilterGroup(
             title = stringResource(R.string.report_filter_scale),
             options = state.options.scales,
             selectedValue = state.filter.scale,
             dimension = "scale",
+            expanded = "scale" in expandedSections,
+            onToggle = { onToggleSection("scale") },
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(scale = if (state.filter.scale == value) null else value),
                 )
             },
         )
-        FilterChipGroup(
+        CollapsibleFilterGroup(
             title = stringResource(R.string.report_filter_variant),
             options = state.options.variants,
             selectedValue = state.filter.variantId,
             dimension = "variant",
+            expanded = "variant" in expandedSections,
+            onToggle = { onToggleSection("variant") },
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(
@@ -264,11 +308,13 @@ private fun FilterSection(
                 )
             },
         )
-        FilterChipGroup(
+        CollapsibleFilterGroup(
             title = stringResource(R.string.report_filter_location),
             options = state.options.locations,
             selectedValue = state.filter.locationId,
             dimension = "location",
+            expanded = "location" in expandedSections,
+            onToggle = { onToggleSection("location") },
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(
@@ -277,9 +323,15 @@ private fun FilterSection(
                 )
             },
         )
-        ConditionFilterGroup(
-            conditions = state.options.conditions,
-            selected = state.filter.condition,
+        CollapsibleFilterGroup(
+            title = stringResource(R.string.report_filter_condition),
+            options = state.options.conditions.map { value ->
+                CompositionOption(value, conditionLabel(value))
+            },
+            selectedValue = state.filter.condition,
+            dimension = "condition",
+            expanded = "condition" in expandedSections,
+            onToggle = { onToggleSection("condition") },
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(
@@ -292,71 +344,73 @@ private fun FilterSection(
 }
 
 @Composable
-private fun FilterChipGroup(
+private fun CollapsibleFilterGroup(
     title: String,
     options: List<CompositionOption>,
     selectedValue: String?,
     dimension: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     onSelect: (String) -> Unit,
 ) {
-    if (options.isEmpty()) return
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
+    ReportCollapsibleFilterGroup(
+        title = title,
+        options = options,
+        selectedValue = selectedValue,
+        expanded = expanded,
+        onToggle = onToggle,
+        onSelect = onSelect,
+        headerTag = CompositionReportTags.filterHeader(dimension),
+        optionTag = { value -> CompositionReportTags.filterOption(dimension, value) },
+        showMoreTag = CompositionReportTags.filterShowMore(dimension),
     )
-    FlowChipGroup {
-        options.forEach { option ->
-            FilterChip(
-                selected = selectedValue == option.value,
-                onClick = { onSelect(option.value) },
-                label = { Text(option.label) },
-                modifier = Modifier.testTag(
-                    CompositionReportTags.filterOption(dimension, option.value),
-                ),
-            )
-        }
-    }
 }
 
 @Composable
-private fun ConditionFilterGroup(
-    conditions: List<String>,
-    selected: String?,
-    onSelect: (String) -> Unit,
-) {
-    if (conditions.isEmpty()) return
-    Text(
-        text = stringResource(R.string.report_filter_condition),
-        style = MaterialTheme.typography.labelLarge,
-    )
-    FlowChipGroup {
-        conditions.forEach { value ->
-            val label = Condition.entries.firstOrNull { it.name == value }
-                ?.let { stringResource(it.labelRes()) }
-                ?: value
-            FilterChip(
-                selected = selected == value,
-                onClick = { onSelect(value) },
-                label = { Text(label) },
-                modifier = Modifier.testTag(
-                    CompositionReportTags.filterOption("condition", value),
-                ),
-            )
-        }
-    }
-}
+private fun conditionLabel(value: String): String =
+    Condition.entries.firstOrNull { it.name == value }
+        ?.let { stringResource(it.labelRes()) }
+        ?: value
 
 @Composable
 private fun Indicators(state: CompositionUiState) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            ReportSectionTitle(stringResource(R.string.report_composition_indicators_title))
-            Text(stringResource(R.string.report_composition_total_models, state.report.totalModels))
-            Text(stringResource(R.string.report_composition_total_exemplars, state.report.totalExemplars))
-            Text(stringResource(R.string.report_composition_total_groups, state.report.groupCount))
+    ReportSectionTitle(stringResource(R.string.report_composition_indicators_title))
+    val fontScale = LocalConfiguration.current.fontScale
+    val columns = if (fontScale >= 1.3f) 1 else 3
+    val items = listOf(
+        Triple(
+            "models",
+            stringResource(R.string.report_composition_metric_models),
+            state.report.totalModels.toString(),
+        ),
+        Triple(
+            "exemplars",
+            stringResource(R.string.report_composition_metric_exemplars),
+            state.report.totalExemplars.toString(),
+        ),
+        Triple(
+            "groups",
+            stringResource(R.string.report_composition_metric_groups),
+            state.report.groupCount.toString(),
+        ),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(columns).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                row.forEach { (key, label, value) ->
+                    MetricCard(
+                        label = label,
+                        value = value,
+                        valueFirst = true,
+                        tag = CompositionReportTags.metric(key),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }
@@ -373,13 +427,23 @@ private fun ChartSection(state: CompositionUiState) {
     val bars = state.report.groups.map { group ->
         val percent = group.percentTenths?.let { ReportMath.formatPercent(it) }
             ?: stringResource(R.string.report_no_data)
+        val exemplars = pluralStringResource(
+            R.plurals.report_composition_exemplar_count,
+            group.exemplars,
+            group.exemplars,
+        )
+        val models = pluralStringResource(
+            R.plurals.report_composition_model_count,
+            group.distinctModels,
+            group.distinctModels,
+        )
         ReportBar(
             label = group.label,
             value = group.exemplars.toLong(),
             valueText = stringResource(
                 R.string.report_composition_bar_value,
-                group.exemplars,
-                group.distinctModels,
+                exemplars,
+                models,
                 percent,
             ),
         )
@@ -424,11 +488,23 @@ private fun GroupRow(
             Text(
                 text = stringResource(
                     R.string.report_composition_group_metrics,
-                    group.distinctModels,
-                    group.exemplars,
-                    percent,
+                    pluralStringResource(
+                        R.plurals.report_composition_model_count,
+                        group.distinctModels,
+                        group.distinctModels,
+                    ),
+                    pluralStringResource(
+                        R.plurals.report_composition_exemplar_count,
+                        group.exemplars,
+                        group.exemplars,
+                    ),
                 ),
                 style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                text = stringResource(R.string.report_composition_group_share, percent),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
             )
         }
     }
@@ -503,6 +579,18 @@ private fun ExemplarRow(
         }
     }
 }
+
+@Composable
+private fun compositionOriginBase(state: CompositionUiState): String =
+    pluralStringResource(
+        R.plurals.report_composition_origin_considered,
+        state.report.totalExemplars,
+        state.report.totalExemplars,
+    ) + " · " + pluralStringResource(
+        R.plurals.report_composition_origin_exits,
+        state.report.exitedCount,
+        state.report.exitedCount,
+    )
 
 @Composable
 private fun filterSummary(state: CompositionUiState): String {

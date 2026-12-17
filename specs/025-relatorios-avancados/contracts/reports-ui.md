@@ -40,6 +40,7 @@ Regra: nenhuma rota, destino ou aba existente muda; as cinco abas principais fic
 
 **Filtros (FR-6160–FR-6168)**
 - `FlowChipGroup`; seleção única por dimensão (exceto faixa mínimo/máximo); combinação por E; estado local por relatório (PD-07); preservar em rotação/recriação e no retorno do detalhe.
+- No RF01 e no RF02, cada dimensão fica em uma seção recolhível (inicialmente recolhida) com cabeçalho de toque ≥ 48 dp, rótulo da opção ativa e contagem «1 selecionado»; recolher/expandir preserva a seleção. Listas com mais de 20 opções mostram 20 chips e «Mostrar mais/Mostrar menos», mantendo visível a opção selecionada. «Limpar filtros» fica visível na área de filtros e desabilitado sem filtro ativo. No RF02, período e faixa de valor também são recolhíveis.
 - Valores inválidos: mensagem, mantém o último estado válido.
 - «Limpar filtros» restaura os padrões do relatório.
 

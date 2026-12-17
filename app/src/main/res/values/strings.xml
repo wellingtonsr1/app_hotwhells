@@ -835,6 +835,12 @@
     <string name="report_completion_title">Coleção completa versus incompleta</string>
     <string name="report_completion_desc">Unidades previstas, adquiridas e faltantes em cada coleção.</string>
     <string name="report_clear_filters">Limpar filtros</string>
+    <string name="report_filter_show_more">Mostrar mais (%1$d)</string>
+    <string name="report_filter_show_less">Mostrar menos</string>
+    <plurals name="report_filter_selected_count">
+        <item quantity="one">%1$d selecionado</item>
+        <item quantity="other">%1$d selecionados</item>
+    </plurals>
     <string name="report_state_loading">Carregando…</string>
     <string name="report_state_empty">Sem dados para mostrar.</string>
     <string name="report_state_empty_filter">Nenhum resultado para os filtros.</string>
@@ -850,7 +856,10 @@
     <string name="report_no_value">Sem valor informado</string>
     <string name="report_no_valuation">Sem avaliação</string>
     <string name="report_no_purchase_value">Sem valor de aquisição</string>
-    <string name="report_without_purchase_value">%1$d exemplares sem valor de aquisição</string>
+    <plurals name="report_without_purchase_value">
+        <item quantity="one">%1$d exemplar sem valor de aquisição</item>
+        <item quantity="other">%1$d exemplares sem valor de aquisição</item>
+    </plurals>
     <string name="report_value_paid">Pago</string>
     <string name="report_value_estimated">Estimado</string>
     <string name="report_value_difference">Diferença</string>
@@ -874,12 +883,30 @@
     <string name="report_duplicates_negotiations_count">%1$d com negociação ativa</string>
     <string name="report_duplicates_photo_desc">Foto de %1$s</string>
     <string name="report_without_value_count">%1$d exemplares sem valor informado</string>
-    <string name="report_without_valuation_count">%1$d exemplares sem avaliação</string>
+    <plurals name="report_without_valuation_count">
+        <item quantity="one">%1$d exemplar sem avaliação</item>
+        <item quantity="other">%1$d exemplares sem avaliação</item>
+    </plurals>
     <string name="report_origin_base">Base: %1$s</string>
     <string name="report_origin_filters">Filtros: %1$s</string>
     <string name="report_origin_no_filters">nenhum filtro</string>
     <string name="report_origin_period">Período: %1$s</string>
-    <string name="report_composition_origin">Base: %1$d exemplares considerados · %2$d saídas (vendidos, trocados ou arquivados)</string>
+    <plurals name="report_composition_origin_considered">
+        <item quantity="one">Base: %1$d exemplar considerado</item>
+        <item quantity="other">Base: %1$d exemplares considerados</item>
+    </plurals>
+    <plurals name="report_composition_origin_exits">
+        <item quantity="one">%1$d saída (vendidos, trocados ou arquivados)</item>
+        <item quantity="other">%1$d saídas (vendidos, trocados ou arquivados)</item>
+    </plurals>
+    <plurals name="report_composition_model_count">
+        <item quantity="one">%1$d modelo</item>
+        <item quantity="other">%1$d modelos</item>
+    </plurals>
+    <plurals name="report_composition_exemplar_count">
+        <item quantity="one">%1$d exemplar</item>
+        <item quantity="other">%1$d exemplares</item>
+    </plurals>
     <string name="report_composition_grouping_title">Agrupar por</string>
     <string name="report_grouping_manufacturer">Fabricante</string>
     <string name="report_grouping_series">Série</string>
@@ -895,14 +922,18 @@
     <string name="report_filter_location">Localização</string>
     <string name="report_filter_condition">Condição</string>
     <string name="report_composition_indicators_title">Resumo</string>
+    <string name="report_composition_metric_models">Modelos distintos</string>
+    <string name="report_composition_metric_exemplars">Exemplares</string>
+    <string name="report_composition_metric_groups">Grupos</string>
     <string name="report_composition_total_models">Modelos distintos: %1$d</string>
     <string name="report_composition_total_exemplars">Exemplares: %1$d</string>
     <string name="report_composition_total_groups">Grupos: %1$d</string>
     <string name="report_composition_chart_title">Exemplares por grupo</string>
     <string name="report_composition_chart_unit">Unidade: exemplares</string>
-    <string name="report_composition_bar_value">%1$d exemplares · %2$d modelos · %3$s</string>
+    <string name="report_composition_bar_value">%1$s · %2$s · %3$s</string>
     <string name="report_composition_list_title">Lista por agrupamento</string>
-    <string name="report_composition_group_metrics">Modelos: %1$d · Exemplares: %2$d · Participação: %3$s</string>
+    <string name="report_composition_group_metrics">%1$s · %2$s</string>
+    <string name="report_composition_group_share">Participação: %1$s</string>
     <string name="report_composition_drilldown_title">Exemplares do grupo</string>
     <string name="report_composition_drilldown_back">Voltar aos grupos</string>
     <string name="report_exemplar_variant">Variante: %1$s</string>
@@ -912,7 +943,15 @@
     <string name="report_exemplar_no_location">Sem localização</string>
     <string name="report_exemplar_exit">Saída</string>
     <string name="report_priciest_active_base">Base ativa: %1$s</string>
-    <string name="report_priciest_origin">Base: %1$d exemplares considerados · %2$d no ranking · %3$d saídas · Filtros: %4$s</string>
+    <plurals name="report_priciest_origin_considered">
+        <item quantity="one">Base: %1$d exemplar considerado</item>
+        <item quantity="other">Base: %1$d exemplares considerados</item>
+    </plurals>
+    <string name="report_priciest_origin_ranking">%1$d no ranking</string>
+    <plurals name="report_priciest_origin_exits">
+        <item quantity="one">%1$d saída</item>
+        <item quantity="other">%1$d saídas</item>
+    </plurals>
     <string name="report_priciest_base_selector">Base de valor</string>
     <string name="report_priciest_base_estimated">Valor estimado</string>
     <string name="report_priciest_base_paid">Valor pago</string>
@@ -980,7 +1019,7 @@
     <string name="report_spending_without_value_show">Ver aquisições sem valor</string>
     <string name="report_spending_without_value_hide">Ocultar aquisições sem valor</string>
     <string name="report_not_informed">Não informado</string>
-    <string name="report_export">Exportar</string>
+    <string name="report_export">Exportar relatório</string>
     <string name="report_export_disabled">Exportação indisponível sem dados.</string>
     <string name="report_export_pending">A exportação em PDF, CSV e XLSX será adicionada na etapa de exportação.</string>
     <string name="import_open">Importar planilha</string>

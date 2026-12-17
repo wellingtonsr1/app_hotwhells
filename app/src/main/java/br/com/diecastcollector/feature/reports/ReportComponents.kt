@@ -1,6 +1,7 @@
 package br.com.diecastcollector.feature.reports
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -14,26 +15,40 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import br.com.diecastcollector.R
+import br.com.diecastcollector.domain.model.CompositionOption
+import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.FormColumn
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.ProgressBar
 import br.com.diecastcollector.ui.components.SubscreenTopBar
+import br.com.diecastcollector.ui.theme.LocalSelectionColors
 
 /** Fração da barra normalizada pelo maior valor; zero não vira divisão por zero. */
 public fun reportBarFraction(value: Long, max: Long): Float {
@@ -56,6 +71,7 @@ public fun ReportScreenScaffold(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    titleMaxLines: Int = Int.MAX_VALUE,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -67,6 +83,7 @@ public fun ReportScreenScaffold(
             title = title,
             onBack = onBack,
             backContentDescription = stringResource(R.string.report_back),
+            titleMaxLines = titleMaxLines,
         ) {
             HelpTopBarAction()
         }
@@ -98,6 +115,7 @@ public fun ReportFilterBar(
     active: Boolean,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
+    showClearAlways: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -105,12 +123,138 @@ public fun ReportFilterBar(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         content()
-        if (active) {
+        if (active || showClearAlways) {
             TextButton(
                 onClick = onClear,
+                enabled = active,
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text(stringResource(R.string.report_clear_filters))
+            }
+        }
+    }
+}
+
+internal const val REPORT_FILTER_INITIAL_VISIBLE = 20
+
+/** Cabeçalho recolhível de filtro: alvo ≥ 48 dp, opção ativa e contagem (FR-6160–FR-6168). */
+@Composable
+internal fun ReportCollapsibleFilterHeader(
+    title: String,
+    selectedLabel: String?,
+    selectedCount: Int,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onToggle)
+            .semantics {
+                stateDescription = if (expanded) "Expandido" else "Recolhido"
+            }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(text = title, style = MaterialTheme.typography.labelLarge)
+            if (selectedLabel != null) {
+                Text(
+                    text = selectedLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalSelectionColors.current.container,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (selectedCount > 0) {
+            Text(
+                text = pluralStringResource(
+                    R.plurals.report_filter_selected_count,
+                    selectedCount,
+                    selectedCount,
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 8.dp),
+            )
+        }
+        Icon(
+            imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+            contentDescription = stringResource(
+                if (expanded) R.string.help_collapse else R.string.help_expand,
+            ),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Seção recolhível de filtro por chips, com 20 opções iniciais e «Mostrar mais» (RF01/RF02). */
+@Composable
+internal fun ReportCollapsibleFilterGroup(
+    title: String,
+    options: List<CompositionOption>,
+    selectedValue: String?,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onSelect: (String) -> Unit,
+    headerTag: String,
+    optionTag: (String) -> String,
+    showMoreTag: String,
+) {
+    if (options.isEmpty()) return
+    val selectedLabel = selectedValue?.let { value ->
+        options.firstOrNull { it.value == value }?.label ?: value
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ReportCollapsibleFilterHeader(
+            title = title,
+            selectedLabel = selectedLabel,
+            selectedCount = if (selectedValue != null) 1 else 0,
+            expanded = expanded,
+            onToggle = onToggle,
+            modifier = Modifier.testTag(headerTag),
+        )
+        if (expanded) {
+            var showAll by rememberSaveable(title) { mutableStateOf(false) }
+            val visibleOptions = if (showAll || options.size <= REPORT_FILTER_INITIAL_VISIBLE) {
+                options
+            } else {
+                options.filterIndexed { index, option ->
+                    index < REPORT_FILTER_INITIAL_VISIBLE || option.value == selectedValue
+                }
+            }
+            FlowChipGroup {
+                visibleOptions.forEach { option ->
+                    FilterChip(
+                        selected = selectedValue == option.value,
+                        onClick = { onSelect(option.value) },
+                        label = { Text(option.label) },
+                        modifier = Modifier.testTag(optionTag(option.value)),
+                    )
+                }
+            }
+            if (options.size > REPORT_FILTER_INITIAL_VISIBLE) {
+                TextButton(
+                    onClick = { showAll = !showAll },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag(showMoreTag),
+                ) {
+                    Text(
+                        if (showAll) {
+                            stringResource(R.string.report_filter_show_less)
+                        } else {
+                            stringResource(
+                                R.string.report_filter_show_more,
+                                options.size - visibleOptions.size,
+                            )
+                        },
+                    )
+                }
             }
         }
     }
@@ -220,23 +364,15 @@ public fun HorizontalBarChart(
         bars.forEach { bar ->
             val fraction = reportBarFraction(bar.value, max)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = bar.label,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = bar.valueText,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+                Text(
+                    text = bar.label,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = bar.valueText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 val track = MaterialTheme.colorScheme.surfaceVariant
                 val fill = MaterialTheme.colorScheme.primary
                 Canvas(

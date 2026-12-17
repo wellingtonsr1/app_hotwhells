@@ -46,6 +46,7 @@ public class DuplicatesReportUiTest {
 
         scrollToText("Nenhum duplicado")
         composeRule.onNodeWithText("Nenhum duplicado").assertIsDisplayed()
+        scrollToText("Quando você tiver mais de um exemplar da mesma variante, os repetidos aparecem aqui.")
         composeRule.onNodeWithText(
             "Quando você tiver mais de um exemplar da mesma variante, os repetidos aparecem aqui.",
         ).assertIsDisplayed()

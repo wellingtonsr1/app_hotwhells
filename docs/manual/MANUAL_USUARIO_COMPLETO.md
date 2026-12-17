@@ -3821,6 +3821,23 @@ disponíveis; modelos mais valorizados; e coleção completa versus incompleta.
 **Ajustes** → **Relatórios** → toque no cartão do relatório desejado. A seta **Voltar** e o
 voltar do sistema retornam ao hub de Relatórios.
 
+### Interface da composição
+
+Na tela **Coleção por fabricante, série e escala**, os filtros ficam em seções recolhíveis
+(Fabricante, Série, Escala, Variante, Localização e Condição). O cabeçalho de cada seção mostra
+a opção ativa e «1 selecionado»; toque no cabeçalho para expandir ou recolher sem perder a
+seleção. Listas longas, como Variante, mostram 20 opções e o botão **Mostrar mais** revela o
+restante. **Limpar filtros** fica sempre na área de filtros e só está ativo quando há filtro.
+A nota de origem aparece depois da lista e antes de **Exportar relatório**.
+
+### Interface das miniaturas mais caras
+
+Na tela **Miniaturas mais caras**, os filtros também ficam em seções recolhíveis (inclusive
+período e faixa de valor), com a opção ativa e «1 selecionado» no cabeçalho. Listas extensas
+mostram 20 opções e **Mostrar mais**. **Base de valor** fica depois dos filtros e **Ordem**
+depois da base; a nota de origem aparece depois do ranking e antes de **Exportar relatório**.
+Valores ausentes aparecem com o motivo, sem virar R$ 0,00.
+
 ### Critérios de cálculo
 
 - **População**: todos os exemplares entram nos relatórios, inclusive vendidos, trocados e
@@ -3851,6 +3868,11 @@ voltar do sistema retornam ao hub de Relatórios.
 
 Não há evolução histórica da completude: o relatório mostra o estado atual e informa «Evolução
 histórica não disponível». Desejos e raridades não são base de valor nem de completude.
+
+Fabricantes com nomes diferentes só em maiúsculas/minúsculas (por exemplo, «Hot Wheels» e
+«hotweels») continuam como registros separados: o banco identifica cada fabricante por
+`id` e o nome único diferencia maiúsculas de minúsculas. O relatório não funde registros
+automaticamente.
 
 ## Apêndice A — Registro de evidências
 
