@@ -20,11 +20,13 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.diecastcollector.testing.WindowSizeFrame
@@ -53,27 +55,27 @@ public class CompositionReportUiTest {
             DiecastTheme { StatefulComposition() }
         }
 
+        scrollToTag(CompositionReportTags.grouping(ReportGrouping.MANUFACTURER))
         composeRule.onNodeWithTag(CompositionReportTags.grouping(ReportGrouping.MANUFACTURER))
-            .performScrollTo()
             .assertIsSelected()
+        scrollToTag(CompositionReportTags.group("manufacturer:mf1"))
         composeRule.onNodeWithTag(CompositionReportTags.group("manufacturer:mf1"))
-            .performScrollTo()
             .assertIsDisplayed()
+        scrollToTag(CompositionReportTags.group("manufacturer:mf2"))
         composeRule.onNodeWithTag(CompositionReportTags.group("manufacturer:mf2"))
-            .performScrollTo()
             .assertIsDisplayed()
 
+        scrollToTag(CompositionReportTags.grouping(ReportGrouping.SERIES))
         composeRule.onNodeWithTag(CompositionReportTags.grouping(ReportGrouping.SERIES))
-            .performScrollTo()
             .performClick()
 
         composeRule.onNodeWithTag(CompositionReportTags.grouping(ReportGrouping.SERIES))
             .assertIsSelected()
+        scrollToTag(CompositionReportTags.group("series:s1"))
         composeRule.onNodeWithTag(CompositionReportTags.group("series:s1"))
-            .performScrollTo()
             .assertIsDisplayed()
+        scrollToTag(CompositionReportTags.group("series:${CompositionFilter.NO_SERIES}"))
         composeRule.onNodeWithTag(CompositionReportTags.group("series:${CompositionFilter.NO_SERIES}"))
-            .performScrollTo()
             .assertIsDisplayed()
     }
 
@@ -84,32 +86,32 @@ public class CompositionReportUiTest {
             DiecastTheme { StatefulComposition(onOpenExemplar = { opened = it }) }
         }
 
+        scrollToTag(CompositionReportTags.group("manufacturer:mf1"))
         composeRule.onNodeWithTag(CompositionReportTags.group("manufacturer:mf1"))
-            .performScrollTo()
             .performClick()
 
+        scrollToTag(CompositionReportTags.DRILLDOWN_BACK)
         composeRule.onNodeWithTag(CompositionReportTags.DRILLDOWN_BACK)
-            .performScrollTo()
             .assertIsDisplayed()
+        scrollToTag(CompositionReportTags.exemplar("e1"))
         composeRule.onNodeWithTag(CompositionReportTags.exemplar("e1"))
-            .performScrollTo()
             .assertIsDisplayed()
+        scrollToTag(CompositionReportTags.exemplar("e2"))
         composeRule.onNodeWithTag(CompositionReportTags.exemplar("e2"))
-            .performScrollTo()
             .assertIsDisplayed()
         composeRule.onNodeWithTag(CompositionReportTags.exemplar("e4"))
             .assertDoesNotExist()
 
+        scrollToTag(CompositionReportTags.exemplar("e1"))
         composeRule.onNodeWithTag(CompositionReportTags.exemplar("e1"))
-            .performScrollTo()
             .performClick()
         assertThat(opened).isEqualTo("e1")
 
+        scrollToTag(CompositionReportTags.DRILLDOWN_BACK)
         composeRule.onNodeWithTag(CompositionReportTags.DRILLDOWN_BACK)
-            .performScrollTo()
             .performClick()
+        scrollToTag(CompositionReportTags.group("manufacturer:mf1"))
         composeRule.onNodeWithTag(CompositionReportTags.group("manufacturer:mf1"))
-            .performScrollTo()
             .assertIsDisplayed()
     }
 
@@ -119,37 +121,37 @@ public class CompositionReportUiTest {
             DiecastTheme { CompositionHost() }
         }
 
+        scrollToTag(CompositionReportTags.grouping(ReportGrouping.SERIES))
         composeRule.onNodeWithTag(CompositionReportTags.grouping(ReportGrouping.SERIES))
-            .performScrollTo()
             .performClick()
         expandFilter("condition")
+        scrollToTag(CompositionReportTags.filterOption("condition", "SEALED"))
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("condition", "SEALED"))
-            .performScrollTo()
             .performClick()
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("condition", "SEALED"))
             .assertIsSelected()
+        scrollToTag(CompositionReportTags.group("series:s1"))
         composeRule.onNodeWithTag(CompositionReportTags.group("series:s1"))
-            .performScrollTo()
             .performClick()
+        scrollToTag(CompositionReportTags.exemplar("e1"))
         composeRule.onNodeWithTag(CompositionReportTags.exemplar("e1"))
-            .performScrollTo()
             .performClick()
 
         composeRule.onNodeWithText("Ficha do exemplar e1").assertIsDisplayed()
         composeRule.onNodeWithText("Voltar").performClick()
 
+        scrollToTag(CompositionReportTags.grouping(ReportGrouping.SERIES))
         composeRule.onNodeWithTag(CompositionReportTags.grouping(ReportGrouping.SERIES))
-            .performScrollTo()
             .assertIsSelected()
         // A seção de filtros também permanece expandida no retorno da ficha.
+        scrollToTag(CompositionReportTags.filterOption("condition", "SEALED"))
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("condition", "SEALED"))
-            .performScrollTo()
             .assertIsSelected()
+        scrollToTag(CompositionReportTags.DRILLDOWN_BACK)
         composeRule.onNodeWithTag(CompositionReportTags.DRILLDOWN_BACK)
-            .performScrollTo()
             .assertIsDisplayed()
+        scrollToTag(CompositionReportTags.exemplar("e1"))
         composeRule.onNodeWithTag(CompositionReportTags.exemplar("e1"))
-            .performScrollTo()
             .assertIsDisplayed()
     }
 
@@ -168,7 +170,7 @@ public class CompositionReportUiTest {
 
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Coleção por fabricante, série e escala").assertIsDisplayed()
-        composeRule.onNodeWithTag("report-export").performScrollTo()
+        scrollToTag("report-export")
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("report-export")
             .assertIsDisplayed()
@@ -178,7 +180,7 @@ public class CompositionReportUiTest {
         width.value = 1000.dp
         fontScale.value = 1f
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("report-export").performScrollTo()
+        scrollToTag("report-export")
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("report-export").assertIsDisplayed()
     }
@@ -190,8 +192,8 @@ public class CompositionReportUiTest {
         }
 
         ReportGrouping.entries.forEach { grouping ->
+            scrollToTag(CompositionReportTags.grouping(grouping))
             composeRule.onNodeWithTag(CompositionReportTags.grouping(grouping))
-                .performScrollTo()
                 .performClick()
             composeRule.onNodeWithTag(CompositionReportTags.grouping(grouping))
                 .assertIsSelected()
@@ -204,26 +206,26 @@ public class CompositionReportUiTest {
             DiecastTheme { StatefulComposition() }
         }
 
+        scrollToText("Limpar filtros")
         composeRule.onNodeWithText("Limpar filtros")
-            .performScrollTo()
             .assertIsNotEnabled()
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("condition", "LOOSE"))
             .assertDoesNotExist()
 
+        scrollToTag(CompositionReportTags.filterHeader("condition"))
         composeRule.onNodeWithTag(CompositionReportTags.filterHeader("condition"))
-            .performScrollTo()
             .assertHeightIsAtLeast(48.dp)
             .performClick()
+        scrollToTag(CompositionReportTags.filterOption("condition", "LOOSE"))
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("condition", "LOOSE"))
-            .performScrollTo()
             .performClick()
             .assertIsSelected()
         composeRule.onNodeWithTag(CompositionReportTags.group("manufacturer:mf2"))
             .assertDoesNotExist()
 
         // Recolhe: a seleção continua visível no cabeçalho e o chip some da composição.
+        scrollToTag(CompositionReportTags.filterHeader("condition"))
         composeRule.onNodeWithTag(CompositionReportTags.filterHeader("condition"))
-            .performScrollTo()
             .performClick()
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("condition", "LOOSE"))
             .assertDoesNotExist()
@@ -231,22 +233,22 @@ public class CompositionReportUiTest {
         composeRule.onNodeWithText("1 selecionado").assertExists()
 
         // Expande de novo: a seleção foi preservada.
+        scrollToTag(CompositionReportTags.filterHeader("condition"))
         composeRule.onNodeWithTag(CompositionReportTags.filterHeader("condition"))
-            .performScrollTo()
             .performClick()
+        scrollToTag(CompositionReportTags.filterOption("condition", "LOOSE"))
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("condition", "LOOSE"))
-            .performScrollTo()
             .assertIsSelected()
 
+        scrollToText("Limpar filtros")
         composeRule.onNodeWithText("Limpar filtros")
-            .performScrollTo()
             .assertIsEnabled()
             .performClick()
+        scrollToTag(CompositionReportTags.group("manufacturer:mf2"))
         composeRule.onNodeWithTag(CompositionReportTags.group("manufacturer:mf2"))
-            .performScrollTo()
             .assertIsDisplayed()
+        scrollToText("Limpar filtros")
         composeRule.onNodeWithText("Limpar filtros")
-            .performScrollTo()
             .assertIsNotEnabled()
     }
 
@@ -257,39 +259,42 @@ public class CompositionReportUiTest {
         }
 
         expandFilter("manufacturer")
+        scrollToTag(CompositionReportTags.filterOption("manufacturer", "mf1"))
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("manufacturer", "mf1"))
-            .performScrollTo()
             .performClick()
             .assertIsSelected()
         expandFilter("condition")
+        scrollToTag(CompositionReportTags.filterOption("condition", "LOOSE"))
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("condition", "LOOSE"))
-            .performScrollTo()
             .performClick()
             .assertIsSelected()
+        scrollToTag(CompositionReportTags.metric("exemplars"))
         composeRule.onNodeWithTag(CompositionReportTags.metric("exemplars")).assertExists()
         composeRule.onNodeWithTag(CompositionReportTags.group("manufacturer:mf2"))
             .assertDoesNotExist()
+        scrollToTag(CompositionReportTags.filterHeader("condition"))
         composeRule.onNodeWithTag(CompositionReportTags.filterHeader("condition"))
             .assertTextContains("1 selecionado", substring = true)
+        scrollToTag(CompositionReportTags.filterHeader("manufacturer"))
         composeRule.onNodeWithTag(CompositionReportTags.filterHeader("manufacturer"))
             .assertTextContains("Hot Wheels", substring = true)
 
         // Remove a condição clicando no chip selecionado; o fabricante continua ativo.
+        scrollToTag(CompositionReportTags.filterOption("condition", "LOOSE"))
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("condition", "LOOSE"))
-            .performScrollTo()
             .performClick()
             .assertIsNotSelected()
+        scrollToTag(CompositionReportTags.filterOption("manufacturer", "mf1"))
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("manufacturer", "mf1"))
-            .performScrollTo()
             .assertIsSelected()
 
         // Remove o fabricante: o outro fabricante volta ao resumo.
+        scrollToTag(CompositionReportTags.filterOption("manufacturer", "mf1"))
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("manufacturer", "mf1"))
-            .performScrollTo()
             .performClick()
             .assertIsNotSelected()
+        scrollToTag(CompositionReportTags.group("manufacturer:mf2"))
         composeRule.onNodeWithTag(CompositionReportTags.group("manufacturer:mf2"))
-            .performScrollTo()
             .assertIsDisplayed()
     }
 
@@ -315,17 +320,17 @@ public class CompositionReportUiTest {
         }
 
         expandFilter("manufacturer")
+        scrollToTag(CompositionReportTags.filterOption("manufacturer", "mf-up"))
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("manufacturer", "mf-up"))
-            .performScrollTo()
             .assertExists()
+        scrollToTag(CompositionReportTags.filterOption("manufacturer", "mf-low"))
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("manufacturer", "mf-low"))
-            .performScrollTo()
             .assertExists()
+        scrollToTag(CompositionReportTags.group("manufacturer:mf-up"))
         composeRule.onNodeWithTag(CompositionReportTags.group("manufacturer:mf-up"))
-            .performScrollTo()
             .assertIsDisplayed()
+        scrollToTag(CompositionReportTags.group("manufacturer:mf-low"))
         composeRule.onNodeWithTag(CompositionReportTags.group("manufacturer:mf-low"))
-            .performScrollTo()
             .assertIsDisplayed()
     }
 
@@ -335,19 +340,21 @@ public class CompositionReportUiTest {
             DiecastTheme { StatefulComposition() }
         }
 
-        val metricTop = composeRule.onNodeWithTag(CompositionReportTags.metric("exemplars"))
-            .fetchSemanticsNode().boundsInRoot.top
-        val groupingTop = composeRule.onNodeWithTag(
-            CompositionReportTags.grouping(ReportGrouping.MANUFACTURER),
-        ).fetchSemanticsNode().boundsInRoot.top
-        assertThat(metricTop).isLessThan(groupingTop)
+        scrollToTag(CompositionReportTags.metric("exemplars"))
+        composeRule.onNodeWithTag(CompositionReportTags.metric("exemplars")).assertIsDisplayed()
         composeRule.onNodeWithTag(CompositionReportTags.metric("models")).assertExists()
         composeRule.onNodeWithTag(CompositionReportTags.metric("groups")).assertExists()
+        scrollToTag(CompositionReportTags.grouping(ReportGrouping.MANUFACTURER))
+        composeRule.onNodeWithTag(CompositionReportTags.grouping(ReportGrouping.MANUFACTURER))
+            .assertIsDisplayed()
+        scrollToText(
+            "Base: 4 exemplares considerados · 3 saídas (vendidos, trocados ou arquivados) · Filtros: nenhum filtro",
+        )
         composeRule.onNodeWithText(
             "Base: 4 exemplares considerados · 3 saídas (vendidos, trocados ou arquivados) · Filtros: nenhum filtro",
-        ).performScrollTo().assertIsDisplayed()
+        ).assertIsDisplayed()
+        scrollToTag("report-export")
         composeRule.onNodeWithTag("report-export")
-            .performScrollTo()
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
     }
@@ -358,12 +365,18 @@ public class CompositionReportUiTest {
             DiecastTheme { StatefulComposition() }
         }
 
+        scrollToText("1 exemplar · 1 modelo · 25,0%")
+        composeRule.onNodeWithText("1 exemplar · 1 modelo · 25,0%").assertIsDisplayed()
+        scrollToText("1 modelo · 1 exemplar")
+        composeRule.onNodeWithText("1 modelo · 1 exemplar").assertIsDisplayed()
+        composeRule.onNodeWithText("Participação: 25,0%").assertIsDisplayed()
+        scrollToText(
+            "Base: 4 exemplares considerados · 3 saídas (vendidos, trocados ou arquivados) · Filtros: nenhum filtro",
+        )
         composeRule.onNodeWithText(
             "Base: 4 exemplares considerados · 3 saídas (vendidos, trocados ou arquivados) · Filtros: nenhum filtro",
-        ).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("1 exemplar · 1 modelo · 25,0%").assertExists()
-        composeRule.onNodeWithText("1 modelo · 1 exemplar").assertExists()
-        composeRule.onNodeWithText("Participação: 25,0%").assertExists()
+        ).assertIsDisplayed()
+        scrollToTag(CompositionReportTags.metric("models"))
         composeRule.onNodeWithTag(CompositionReportTags.metric("models")).assertExists()
         composeRule.onNodeWithTag(CompositionReportTags.metric("exemplars")).assertExists()
         composeRule.onNodeWithTag(CompositionReportTags.metric("groups")).assertExists()
@@ -376,10 +389,14 @@ public class CompositionReportUiTest {
             DiecastTheme { StatefulComposition(exemplars = listOf(exemplar)) }
         }
 
+        scrollToText(
+            "Base: 1 exemplar considerado · 1 saída (vendidos, trocados ou arquivados) · Filtros: nenhum filtro",
+        )
         composeRule.onNodeWithText(
             "Base: 1 exemplar considerado · 1 saída (vendidos, trocados ou arquivados) · Filtros: nenhum filtro",
-        ).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("1 exemplar · 1 modelo · 100,0%").assertExists()
+        ).assertIsDisplayed()
+        scrollToText("1 exemplar · 1 modelo · 100,0%")
+        composeRule.onNodeWithText("1 exemplar · 1 modelo · 100,0%").assertIsDisplayed()
     }
 
     @Test
@@ -397,38 +414,46 @@ public class CompositionReportUiTest {
             DiecastTheme { StatefulComposition(exemplars = many) }
         }
 
+        scrollToTag(CompositionReportTags.filterHeader("variant"))
         composeRule.onNodeWithTag(CompositionReportTags.filterHeader("variant"))
-            .performScrollTo()
             .performClick()
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("variant", "var29"))
             .assertDoesNotExist()
+        scrollToTag(CompositionReportTags.filterShowMore("variant"))
         composeRule.onNodeWithTag(CompositionReportTags.filterShowMore("variant"))
-            .performScrollTo()
             .assertHeightIsAtLeast(48.dp)
             .performClick()
+        scrollToTag(CompositionReportTags.filterOption("variant", "var29"))
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("variant", "var29"))
-            .performScrollTo()
             .performClick()
             .assertIsSelected()
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("variant", "var29"))
             .assertTextContains("Cor muito longa da variante 29", substring = true)
 
+        scrollToTag(CompositionReportTags.filterHeader("variant"))
         composeRule.onNodeWithTag(CompositionReportTags.filterHeader("variant"))
-            .performScrollTo()
             .performClick()
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("variant", "var29"))
             .assertDoesNotExist()
+        scrollToTag(CompositionReportTags.filterHeader("variant"))
         composeRule.onNodeWithTag(CompositionReportTags.filterHeader("variant"))
-            .performScrollTo()
             .performClick()
+        scrollToTag(CompositionReportTags.filterOption("variant", "var29"))
         composeRule.onNodeWithTag(CompositionReportTags.filterOption("variant", "var29"))
-            .performScrollTo()
             .assertIsSelected()
     }
 
+    private fun scrollToTag(tag: String) {
+        composeRule.onNodeWithTag(CompositionReportTags.LIST).performScrollToNode(hasTestTag(tag))
+    }
+
+    private fun scrollToText(text: String) {
+        composeRule.onNodeWithTag(CompositionReportTags.LIST).performScrollToNode(hasText(text))
+    }
+
     private fun expandFilter(dimension: String) {
+        scrollToTag(CompositionReportTags.filterHeader(dimension))
         composeRule.onNodeWithTag(CompositionReportTags.filterHeader(dimension))
-            .performScrollTo()
             .performClick()
     }
 

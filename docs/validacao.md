@@ -5166,3 +5166,12 @@ densidade 480 = 360 dp, tema escuro, rota real Ajustes → Localizações → «
 **Dados registados pela app (APK debug, `hw_test`, dados limpos, modo claro, fonte 100%):** Hot Wheels Camaro (1:64, variante Azul) com 2 exemplares; HW-000001 com aquisição de R$ 30,00; HW-000002 com preço de R$ 45,00 + frete de R$ 10,00 (total R$ 55,00).
 
 **Verificação:** RF03 Gastos por período aberto pela app (Ajustes → Relatórios). Cada agrupamento (mês, fabricante e série) mostra apenas o bloco de barras com rótulo e valor; os cartões repetidos já não aparecem. Tocar na barra «Hot Wheels» abriu «Aquisições do grupo · Hot Wheels» com HW-000001 (total R$ 30,00) e HW-000002 (total R$ 55,00); «Voltar aos grupos» regressou às barras. Tocar na barra «12/2026» abriu o mesmo drill-down do mês. Capturas: `build-logs/t025-visual-rf03-bars-{a,b,c,d}.png` (a: topo com filtros e Resumo; b: barras sem cartões; c: drill-down do fabricante; d: drill-down do mês).
+
+
+## Spec 025 — RF01 em LazyColumn (2026-12-17)
+
+**Alterações (`CompositionScreen.kt`):** `CompositionContent` deixou de usar `ReportScreenScaffold` (coluna rolável) e passou a `SubscreenTopBar` + `LazyColumn` com marca `CompositionReportTags.LIST` (`report-composition-list`), como RF02–RF06. Filtros, indicadores, agrupamento, estado vazio, drill-down (cabeçalho + exemplares), gráfico, título/lista de grupos, origem e exportação são itens da lista; `GroupList` foi removido e `DrillDownSection` ficou só com o cabeçalho. A ordem (filtros → indicadores → agrupamento → gráfico/lista ou drill-down → origem → exportação) mantém-se.
+
+**Testes (`CompositionReportUiTest.kt`):** os 12 testes passaram a rolar com `performScrollToNode` sobre `CompositionReportTags.LIST` (`scrollToTag`/`scrollToText`), como em RF02–RF06; os casos de plural e de origem verificam os itens depois de os trazer à vista.
+
+**Testes:** `CompositionReportUiTest` 12/12 no `hw_test` (log `build-logs/t025-rf01-lazy-connected.log`); compilação em `build-logs/t025-rf01-lazy-compile.log`.

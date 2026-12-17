@@ -3,11 +3,18 @@ package br.com.diecastcollector.feature.reports
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,10 +43,13 @@ import br.com.diecastcollector.domain.model.ReportMath
 import br.com.diecastcollector.feature.catalog.labelRes
 import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.FlowChipGroup
+import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.MetricCard
+import br.com.diecastcollector.ui.components.SubscreenTopBar
 
 /** Marcas de teste do RF01 (T013). */
 internal object CompositionReportTags {
+    const val LIST = "report-composition-list"
     const val DRILLDOWN_BACK = "report-composition-drilldown-back"
 
     fun grouping(grouping: ReportGrouping): String =
@@ -99,67 +109,112 @@ internal fun CompositionContent(
     val exportSpec = compositionExportSpec(state, filterSummary(state))
     val export = rememberReportExportController { exportSpec }
     var expandedFilters by rememberSaveable { mutableStateOf(listOf<String>()) }
-    ReportScreenScaffold(
-        title = stringResource(R.string.report_composition_title),
-        onBack = onBack,
-        titleMaxLines = 2,
-        modifier = modifier,
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
+        SubscreenTopBar(
+            title = stringResource(R.string.report_composition_title),
+            onBack = onBack,
+            backContentDescription = stringResource(R.string.report_back),
+            titleMaxLines = 2,
+        ) {
+            HelpTopBarAction()
+        }
         when {
-            state.loading -> ReportStateMessage(state = ReportScreenState.Loading)
-            state.error != null -> ReportStateMessage(
-                state = ReportScreenState.Error(state.error),
-                onRetry = onRetry,
-            )
-            state.baseIsEmpty -> ReportStateMessage(state = ReportScreenState.Empty)
-            else -> {
-                FilterSection(
-                    state = state,
-                    expandedSections = expandedFilters,
-                    onToggleSection = { key ->
-                        expandedFilters = if (key in expandedFilters) {
-                            expandedFilters - key
-                        } else {
-                            expandedFilters + key
-                        }
-                    },
-                    onFilterChange = onFilterChange,
-                    onClearFilters = {
-                        onClearFilters()
-                        expandedFilters = emptyList()
-                    },
+            state.loading -> Column(modifier = Modifier.padding(16.dp)) {
+                ReportStateMessage(state = ReportScreenState.Loading)
+            }
+            state.error != null -> Column(modifier = Modifier.padding(16.dp)) {
+                ReportStateMessage(
+                    state = ReportScreenState.Error(state.error),
+                    onRetry = onRetry,
                 )
-                Indicators(state = state)
-                GroupingSection(state = state, onSelectGrouping = onSelectGrouping)
-
-                if (state.filteredEmpty) {
-                    ReportStateMessage(
-                        state = ReportScreenState.EmptyByFilter,
-                        onClearFilters = onClearFilters,
-                    )
-                } else if (state.selectedGroup != null) {
-                    DrillDownSection(
+            }
+            state.baseIsEmpty -> Column(modifier = Modifier.padding(16.dp)) {
+                ReportStateMessage(state = ReportScreenState.Empty)
+            }
+            else -> LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .testTag(CompositionReportTags.LIST),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item(key = "filters") {
+                    FilterSection(
                         state = state,
-                        onCloseGroup = onCloseGroup,
-                        onOpenExemplar = onOpenExemplar,
-                    )
-                } else {
-                    ChartSection(state = state)
-                    GroupList(
-                        state = state,
-                        onOpenGroup = onOpenGroup,
+                        expandedSections = expandedFilters,
+                        onToggleSection = { key ->
+                            expandedFilters = if (key in expandedFilters) {
+                                expandedFilters - key
+                            } else {
+                                expandedFilters + key
+                            }
+                        },
+                        onFilterChange = onFilterChange,
+                        onClearFilters = {
+                            onClearFilters()
+                            expandedFilters = emptyList()
+                        },
                     )
                 }
-                ReportOriginNote(
-                    text = compositionOriginBase(state) + " · " + stringResource(
-                        R.string.report_origin_filters,
-                        filterSummary(state),
-                    ),
-                )
-                ReportExportPanel(
-                    controller = export,
-                    enabled = !state.filteredEmpty && !state.loading && state.error == null,
-                )
+                item(key = "indicators") {
+                    Indicators(state = state)
+                }
+                item(key = "grouping") {
+                    GroupingSection(state = state, onSelectGrouping = onSelectGrouping)
+                }
+                if (state.filteredEmpty) {
+                    item(key = "empty") {
+                        ReportStateMessage(
+                            state = ReportScreenState.EmptyByFilter,
+                            onClearFilters = onClearFilters,
+                        )
+                    }
+                } else if (state.selectedGroup != null) {
+                    item(key = "drilldown") {
+                        DrillDownSection(
+                            state = state,
+                            onCloseGroup = onCloseGroup,
+                        )
+                    }
+                    items(
+                        state.selectedMembers,
+                        key = { exemplar -> "drill:${exemplar.exemplarId}" },
+                    ) { exemplar ->
+                        ExemplarRow(
+                            exemplar = exemplar,
+                            onClick = { onOpenExemplar(exemplar.exemplarId) },
+                        )
+                    }
+                } else if (state.report.groups.isNotEmpty()) {
+                    item(key = "chart") {
+                        ChartSection(state = state)
+                    }
+                    item(key = "list-title") {
+                        ReportSectionTitle(stringResource(R.string.report_composition_list_title))
+                    }
+                    items(state.report.groups, key = { group -> "group:${group.key}" }) { group ->
+                        GroupRow(group = group, onClick = { onOpenGroup(group.key) })
+                    }
+                }
+                item(key = "origin") {
+                    ReportOriginNote(
+                        text = compositionOriginBase(state) + " · " + stringResource(
+                            R.string.report_origin_filters,
+                            filterSummary(state),
+                        ),
+                    )
+                }
+                item(key = "export") {
+                    ReportExportPanel(
+                        controller = export,
+                        enabled = !state.filteredEmpty && !state.loading && state.error == null,
+                    )
+                }
             }
         }
     }
@@ -452,18 +507,6 @@ private fun ChartSection(state: CompositionUiState) {
 }
 
 @Composable
-private fun GroupList(
-    state: CompositionUiState,
-    onOpenGroup: (String) -> Unit,
-) {
-    if (state.report.groups.isEmpty()) return
-    ReportSectionTitle(stringResource(R.string.report_composition_list_title))
-    state.report.groups.forEach { group ->
-        GroupRow(group = group, onClick = { onOpenGroup(group.key) })
-    }
-}
-
-@Composable
 private fun GroupRow(
     group: CompositionGroup,
     onClick: () -> Unit,
@@ -514,7 +557,6 @@ private fun GroupRow(
 private fun DrillDownSection(
     state: CompositionUiState,
     onCloseGroup: () -> Unit,
-    onOpenExemplar: (String) -> Unit,
 ) {
     val group = state.selectedGroup ?: return
     ReportSectionTitle(stringResource(R.string.report_composition_drilldown_title))
@@ -529,9 +571,6 @@ private fun DrillDownSection(
             .testTag(CompositionReportTags.DRILLDOWN_BACK),
     ) {
         Text(stringResource(R.string.report_composition_drilldown_back))
-    }
-    state.selectedMembers.forEach { exemplar ->
-        ExemplarRow(exemplar = exemplar, onClick = { onOpenExemplar(exemplar.exemplarId) })
     }
 }
 
