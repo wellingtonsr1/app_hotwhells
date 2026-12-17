@@ -111,6 +111,9 @@ public class SpendingReportUiTest {
         scrollToTag(SpendingTags.EXPORT)
         composeRule.onNodeWithTag(SpendingTags.EXPORT).assertIsEnabled()
 
+        scrollToTag(SpendingTags.filterHeader("condition"))
+        composeRule.onNodeWithTag(SpendingTags.filterHeader("condition"))
+            .performClick()
         scrollToTag(SpendingTags.filterOption("condition", "DAMAGED"))
         composeRule.onNodeWithTag(SpendingTags.filterOption("condition", "DAMAGED"))
             .performClick()
@@ -183,7 +186,6 @@ public class SpendingReportUiTest {
             onCloseGroup = viewModel::closeGroup,
             onToggleWithoutValue = viewModel::toggleWithoutValue,
             onOpenExemplar = onOpenExemplar,
-            onExport = {},
             onRetry = viewModel::retry,
         )
     }

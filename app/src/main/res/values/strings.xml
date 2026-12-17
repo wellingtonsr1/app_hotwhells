@@ -874,6 +874,9 @@
     <string name="report_duplicates_note">Disponível = oferta para troca ou venda. Negociação ativa é exibida à parte e não muda a disponibilidade.</string>
     <string name="report_duplicates_summary">%1$d grupos · %2$d com exemplar disponível</string>
     <string name="report_duplicates_exemplars_count">%1$d exemplares em grupos duplicados</string>
+    <string name="report_duplicates_metric_groups">Grupos</string>
+    <string name="report_duplicates_metric_available">Com exemplar disponível</string>
+    <string name="report_duplicates_metric_exemplars">Exemplares em grupos</string>
     <string name="report_duplicates_group_counts">%1$d exemplares · %2$d disponíveis</string>
     <string name="report_duplicates_variant">Variante: %1$s</string>
     <string name="report_duplicates_asking_price">Preço pedido na oferta: %1$s</string>
@@ -998,6 +1001,7 @@
     <string name="report_spending_no_other_expenses">Só aquisições entram como gasto; vendas e trocas não entram e não há outros tipos de despesa no app.</string>
     <string name="report_spending_indicators_title">Resumo</string>
     <string name="report_spending_total">Total gasto</string>
+    <string name="report_spending_metric_purchases">Compras</string>
     <string name="report_spending_purchases">Compras: %1$d</string>
     <string name="report_spending_without_value_count">%1$d sem valor informado</string>
     <string name="report_spending_comparison_title">Comparação com o período anterior</string>

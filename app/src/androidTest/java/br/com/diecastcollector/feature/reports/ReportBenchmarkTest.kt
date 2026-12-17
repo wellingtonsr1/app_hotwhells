@@ -209,7 +209,6 @@ public class ReportBenchmarkTest {
                             onCloseGroup = {},
                             onToggleWithoutValue = {},
                             onOpenExemplar = {},
-                            onExport = {},
                         )
                         3 -> DuplicatesContent(
                             state = duplicatesState.value,

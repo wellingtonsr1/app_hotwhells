@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,14 +16,17 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -36,15 +40,17 @@ import br.com.diecastcollector.domain.model.DuplicatesFilter
 import br.com.diecastcollector.domain.model.DuplicatesReportGroup
 import br.com.diecastcollector.domain.model.ReportAvailability
 import br.com.diecastcollector.feature.catalog.labelRes
-import br.com.diecastcollector.ui.components.FlowChipGroup
+import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.ItemThumbnail
+import br.com.diecastcollector.ui.components.MetricCard
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.format.formatMoneyPtBr
 
 /** Marcas de teste do RF04 (T026). */
 internal object DuplicatesTags {
     const val LIST = "report-duplicates-list"
+    const val EXPORT = "report-duplicates-export"
 
     fun group(variantId: String): String = "report-duplicates-group-$variantId"
 
@@ -52,6 +58,14 @@ internal object DuplicatesTags {
 
     fun filterOption(dimension: String, value: String): String =
         "report-duplicates-filter-$dimension-$value"
+
+    fun filterHeader(dimension: String): String =
+        "report-duplicates-filter-header-$dimension"
+
+    fun filterShowMore(dimension: String): String =
+        "report-duplicates-filter-more-$dimension"
+
+    fun metric(key: String): String = "report-duplicates-metric-$key"
 }
 
 @Composable
@@ -85,6 +99,11 @@ internal fun DuplicatesContent(
 ) {
     val exportSpec = duplicatesExportSpec(state, filterSummary(state))
     val export = rememberReportExportController { exportSpec }
+    var expandedFilters by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val clearAll: () -> Unit = {
+        expandedFilters = emptyList()
+        onClearFilters()
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -94,6 +113,7 @@ internal fun DuplicatesContent(
             title = stringResource(R.string.report_duplicates_title),
             onBack = onBack,
             backContentDescription = stringResource(R.string.report_back),
+            titleMaxLines = 2,
         ) {
             HelpTopBarAction()
         }
@@ -118,24 +138,19 @@ internal fun DuplicatesContent(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item(key = "origin") {
-                    Text(
-                        text = stringResource(
-                            R.string.report_duplicates_origin,
-                            state.report.consideredCount,
-                            state.report.exitedCount,
-                            filterSummary(state),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    ReportOriginNote(text = stringResource(R.string.report_duplicates_note))
-                }
                 item(key = "filters") {
                     FilterSection(
                         state = state,
+                        expandedSections = expandedFilters,
+                        onToggleSection = { key ->
+                            expandedFilters = if (key in expandedFilters) {
+                                expandedFilters - key
+                            } else {
+                                expandedFilters + key
+                            }
+                        },
                         onFilterChange = onFilterChange,
-                        onClearFilters = onClearFilters,
+                        onClearFilters = clearAll,
                     )
                 }
                 if (state.filteredEmpty) {
@@ -150,29 +165,8 @@ internal fun DuplicatesContent(
                         }
                     }
                 } else {
-                    item(key = "summary") {
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(
-                                        R.string.report_duplicates_summary,
-                                        state.report.groups.size,
-                                        state.report.availableGroupCount,
-                                    ),
-                                    style = MaterialTheme.typography.titleSmall,
-                                )
-                                Text(
-                                    text = stringResource(
-                                        R.string.report_duplicates_exemplars_count,
-                                        state.report.duplicateExemplars,
-                                    ),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        }
+                    item(key = "indicators") {
+                        Indicators(state = state)
                     }
                     items(state.report.groups, key = { it.variantId }) { group ->
                         DuplicatesGroupCard(
@@ -181,10 +175,14 @@ internal fun DuplicatesContent(
                         )
                     }
                 }
+                item(key = "origin") {
+                    OriginSection(state = state)
+                }
                 item(key = "export") {
                     ReportExportPanel(
                         controller = export,
                         enabled = !state.filteredEmpty && state.error == null,
+                        testTag = DuplicatesTags.EXPORT,
                     )
                 }
             }
@@ -249,6 +247,64 @@ private fun duplicatesExportSpec(
 )
 
 @Composable
+private fun OriginSection(state: DuplicatesUiState) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        ReportOriginNote(
+            text = stringResource(
+                R.string.report_duplicates_origin,
+                state.report.consideredCount,
+                state.report.exitedCount,
+                filterSummary(state),
+            ),
+        )
+        ReportOriginNote(text = stringResource(R.string.report_duplicates_note))
+    }
+}
+
+@Composable
+private fun Indicators(state: DuplicatesUiState) {
+    ReportSectionTitle(stringResource(R.string.report_spending_indicators_title))
+    val fontScale = LocalConfiguration.current.fontScale
+    val columns = if (fontScale >= 1.3f) 1 else 2
+    val items = listOf(
+        Triple(
+            "groups",
+            stringResource(R.string.report_duplicates_metric_groups),
+            state.report.groups.size.toString(),
+        ),
+        Triple(
+            "available",
+            stringResource(R.string.report_duplicates_metric_available),
+            state.report.availableGroupCount.toString(),
+        ),
+        Triple(
+            "exemplars",
+            stringResource(R.string.report_duplicates_metric_exemplars),
+            state.report.duplicateExemplars.toString(),
+        ),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(columns).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                row.forEach { (key, label, value) ->
+                    MetricCard(
+                        label = label,
+                        value = value,
+                        valueFirst = true,
+                        tag = DuplicatesTags.metric(key),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
 private fun DuplicatesEmptyState() {
     Text(
         text = stringResource(R.string.duplicates_empty_title),
@@ -264,12 +320,15 @@ private fun DuplicatesEmptyState() {
 @Composable
 private fun FilterSection(
     state: DuplicatesUiState,
+    expandedSections: List<String>,
+    onToggleSection: (String) -> Unit,
     onFilterChange: (DuplicatesFilter) -> Unit,
     onClearFilters: () -> Unit,
 ) {
     ReportFilterBar(
         active = state.filter.isActive,
         onClear = onClearFilters,
+        showClearAlways = true,
     ) {
         Text(
             text = stringResource(R.string.report_filter_title),
@@ -280,6 +339,8 @@ private fun FilterSection(
             options = state.options.manufacturers,
             selected = state.filter.manufacturerId,
             dimension = "manufacturer",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(
@@ -293,6 +354,8 @@ private fun FilterSection(
             options = state.options.series,
             selected = state.filter.seriesId,
             dimension = "series",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(seriesId = if (state.filter.seriesId == value) null else value),
@@ -304,6 +367,8 @@ private fun FilterSection(
             options = state.options.scales,
             selected = state.filter.scale,
             dimension = "scale",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(scale = if (state.filter.scale == value) null else value),
@@ -315,6 +380,8 @@ private fun FilterSection(
             options = state.options.variants,
             selected = state.filter.variantId,
             dimension = "variant",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(
@@ -328,6 +395,8 @@ private fun FilterSection(
             options = state.options.locations,
             selected = state.filter.locationId,
             dimension = "location",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(
@@ -336,35 +405,31 @@ private fun FilterSection(
                 )
             },
         )
-        if (state.options.conditions.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.report_filter_condition),
-                style = MaterialTheme.typography.labelLarge,
-            )
-            FlowChipGroup {
-                state.options.conditions.forEach { value ->
-                    val label = Condition.entries.firstOrNull { it.name == value }
-                        ?.let { stringResource(it.labelRes()) }
-                        ?: value
-                    FilterChip(
-                        selected = state.filter.condition == value,
-                        onClick = {
-                            onFilterChange(
-                                state.filter.copy(
-                                    condition = if (state.filter.condition == value) null else value,
-                                ),
-                            )
-                        },
-                        label = { Text(label) },
-                        modifier = Modifier.testTag(
-                            DuplicatesTags.filterOption("condition", value),
-                        ),
-                    )
-                }
-            }
-        }
+        DimensionChips(
+            title = stringResource(R.string.report_filter_condition),
+            options = state.options.conditions.map { value ->
+                CompositionOption(value, conditionLabel(value))
+            },
+            selected = state.filter.condition,
+            dimension = "condition",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
+            onSelect = { value ->
+                onFilterChange(
+                    state.filter.copy(
+                        condition = if (state.filter.condition == value) null else value,
+                    ),
+                )
+            },
+        )
     }
 }
+
+@Composable
+private fun conditionLabel(value: String): String =
+    Condition.entries.firstOrNull { it.name == value }
+        ?.let { stringResource(it.labelRes()) }
+        ?: value
 
 @Composable
 private fun DimensionChips(
@@ -372,25 +437,21 @@ private fun DimensionChips(
     options: List<CompositionOption>,
     selected: String?,
     dimension: String,
+    expandedSections: List<String>,
+    onToggleSection: (String) -> Unit,
     onSelect: (String) -> Unit,
 ) {
-    if (options.isEmpty()) return
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
+    ReportCollapsibleFilterGroup(
+        title = title,
+        options = options,
+        selectedValue = selected,
+        expanded = dimension in expandedSections,
+        onToggle = { onToggleSection(dimension) },
+        onSelect = onSelect,
+        headerTag = DuplicatesTags.filterHeader(dimension),
+        optionTag = { value -> DuplicatesTags.filterOption(dimension, value) },
+        showMoreTag = DuplicatesTags.filterShowMore(dimension),
     )
-    FlowChipGroup {
-        options.forEach { option ->
-            FilterChip(
-                selected = selected == option.value,
-                onClick = { onSelect(option.value) },
-                label = { Text(option.label) },
-                modifier = Modifier.testTag(
-                    DuplicatesTags.filterOption(dimension, option.value),
-                ),
-            )
-        }
-    }
 }
 
 @Composable

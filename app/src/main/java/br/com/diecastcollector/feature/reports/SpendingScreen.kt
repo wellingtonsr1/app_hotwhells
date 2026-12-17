@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,9 +15,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -24,9 +24,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -43,8 +44,9 @@ import br.com.diecastcollector.domain.model.SpendingFilter
 import br.com.diecastcollector.domain.model.SpendingPeriod
 import br.com.diecastcollector.domain.model.SpendingPeriodPreset
 import br.com.diecastcollector.feature.catalog.labelRes
-import br.com.diecastcollector.ui.components.FlowChipGroup
+import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.HelpTopBarAction
+import br.com.diecastcollector.ui.components.MetricCard
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.format.formatMoneyPtBr
 import br.com.diecastcollector.ui.format.formatYearMonthPtBr
@@ -70,6 +72,14 @@ internal object SpendingTags {
 
     fun filterOption(dimension: String, value: String): String =
         "report-spending-filter-$dimension-$value"
+
+    fun filterHeader(dimension: String): String =
+        "report-spending-filter-header-$dimension"
+
+    fun filterShowMore(dimension: String): String =
+        "report-spending-filter-more-$dimension"
+
+    fun metric(key: String): String = "report-spending-metric-$key"
 }
 
 @Composable
@@ -80,7 +90,6 @@ public fun SpendingScreen(
     viewModel: SpendingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-    var exportNotice by remember { mutableStateOf(false) }
     SpendingContent(
         state = state,
         onBack = onBack,
@@ -95,9 +104,7 @@ public fun SpendingScreen(
         onCloseGroup = viewModel::closeGroup,
         onToggleWithoutValue = viewModel::toggleWithoutValue,
         onOpenExemplar = onOpenExemplar,
-        onExport = { exportNotice = true },
         onRetry = viewModel::retry,
-        exportNotice = exportNotice,
         modifier = modifier,
     )
 }
@@ -117,13 +124,20 @@ internal fun SpendingContent(
     onCloseGroup: () -> Unit,
     onToggleWithoutValue: () -> Unit,
     onOpenExemplar: (String) -> Unit,
-    onExport: () -> Unit,
     modifier: Modifier = Modifier,
     onRetry: () -> Unit = {},
-    exportNotice: Boolean = false,
 ) {
     val exportSpec = spendingExportSpec(state, filterSummary(state), periodLabel(state))
     val export = rememberReportExportController { exportSpec }
+    var expandedFilters by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val filtersActive = state.filter.isActive ||
+        state.period.preset != SpendingPeriodPreset.LAST_30_DAYS ||
+        state.period.from != null ||
+        state.period.to != null
+    val clearAll: () -> Unit = {
+        expandedFilters = emptyList()
+        onClearFilters()
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -133,6 +147,7 @@ internal fun SpendingContent(
             title = stringResource(R.string.report_spending_title),
             onBack = onBack,
             backContentDescription = stringResource(R.string.report_back),
+            titleMaxLines = 2,
         ) {
             HelpTopBarAction()
         }
@@ -157,8 +172,23 @@ internal fun SpendingContent(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item(key = "origin") {
-                    OriginSection(state = state)
+                item(key = "filters") {
+                    FilterSection(
+                        state = state,
+                        active = filtersActive,
+                        expandedSections = expandedFilters,
+                        onToggleSection = { key ->
+                            expandedFilters = if (key in expandedFilters) {
+                                expandedFilters - key
+                            } else {
+                                expandedFilters + key
+                            }
+                        },
+                        onFilterChange = onFilterChange,
+                        onClearFilters = clearAll,
+                        onMinValueChange = onMinValueChange,
+                        onMaxValueChange = onMaxValueChange,
+                    )
                 }
                 item(key = "period") {
                     PeriodSection(
@@ -166,15 +196,6 @@ internal fun SpendingContent(
                         onSelectPreset = onSelectPreset,
                         onCustomFromChange = onCustomFromChange,
                         onCustomToChange = onCustomToChange,
-                    )
-                }
-                item(key = "filters") {
-                    FilterSection(
-                        state = state,
-                        onFilterChange = onFilterChange,
-                        onClearFilters = onClearFilters,
-                        onMinValueChange = onMinValueChange,
-                        onMaxValueChange = onMaxValueChange,
                     )
                 }
                 state.filterErrorRes?.let { errorRes ->
@@ -186,13 +207,6 @@ internal fun SpendingContent(
                         )
                     }
                 }
-                item(key = "export") {
-                    ReportExportPanel(
-                        controller = export,
-                        enabled = state.canExport,
-                        testTag = SpendingTags.EXPORT,
-                    )
-                }
                 if (state.filteredEmpty) {
                     item(key = "empty") {
                         ReportStateMessage(
@@ -201,7 +215,7 @@ internal fun SpendingContent(
                             } else {
                                 ReportScreenState.Empty
                             },
-                            onClearFilters = onClearFilters,
+                            onClearFilters = clearAll,
                         )
                     }
                 } else {
@@ -358,6 +372,16 @@ internal fun SpendingContent(
                         }
                     }
                 }
+                item(key = "origin") {
+                    OriginSection(state = state)
+                }
+                item(key = "export") {
+                    ReportExportPanel(
+                        controller = export,
+                        enabled = state.canExport,
+                        testTag = SpendingTags.EXPORT,
+                    )
+                }
             }
         }
     }
@@ -365,20 +389,20 @@ internal fun SpendingContent(
 
 @Composable
 private fun OriginSection(state: SpendingUiState) {
-    Text(
-        text = stringResource(R.string.report_spending_period_active, periodLabel(state)),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    ReportOriginNote(
-        text = stringResource(
-            R.string.report_spending_origin,
-            state.report.consideredCount,
-            state.report.exitedCount,
-            filterSummary(state),
-        ),
-    )
-    ReportOriginNote(text = stringResource(R.string.report_spending_no_other_expenses))
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        ReportOriginNote(
+            text = stringResource(R.string.report_spending_period_active, periodLabel(state)),
+        )
+        ReportOriginNote(
+            text = stringResource(
+                R.string.report_spending_origin,
+                state.report.consideredCount,
+                state.report.exitedCount,
+                filterSummary(state),
+            ),
+        )
+        ReportOriginNote(text = stringResource(R.string.report_spending_no_other_expenses))
+    }
 }
 
 @Composable
@@ -389,14 +413,26 @@ private fun PeriodSection(
     onCustomToChange: (String) -> Unit,
 ) {
     ReportSectionTitle(stringResource(R.string.report_spending_period_selector))
-    FlowChipGroup {
-        SpendingPeriodPreset.entries.forEach { preset ->
-            FilterChip(
-                selected = state.period.preset == preset,
-                onClick = { onSelectPreset(preset) },
-                label = { Text(stringResource(preset.labelRes())) },
-                modifier = Modifier.testTag(SpendingTags.period(preset)),
-            )
+    val columns = if (LocalConfiguration.current.fontScale >= 1.5f) 1 else 2
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SpendingPeriodPreset.entries.chunked(columns).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                rowItems.forEach { preset ->
+                    FilterChip(
+                        selected = state.period.preset == preset,
+                        onClick = { onSelectPreset(preset) },
+                        label = { Text(stringResource(preset.labelRes())) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag(SpendingTags.period(preset)),
+                    )
+                }
+                repeat(columns - rowItems.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
     if (state.period.preset == SpendingPeriodPreset.CUSTOM) {
@@ -424,16 +460,15 @@ private fun PeriodSection(
 @Composable
 private fun FilterSection(
     state: SpendingUiState,
+    active: Boolean,
+    expandedSections: List<String>,
+    onToggleSection: (String) -> Unit,
     onFilterChange: (SpendingFilter) -> Unit,
     onClearFilters: () -> Unit,
     onMinValueChange: (String) -> Unit,
     onMaxValueChange: (String) -> Unit,
 ) {
-    val active = state.filter.isActive ||
-        state.period.preset != SpendingPeriodPreset.LAST_30_DAYS ||
-        state.period.from != null ||
-        state.period.to != null
-    ReportFilterBar(active = active, onClear = onClearFilters) {
+    ReportFilterBar(active = active, onClear = onClearFilters, showClearAlways = true) {
         Text(
             text = stringResource(R.string.report_filter_title),
             style = MaterialTheme.typography.titleSmall,
@@ -443,6 +478,8 @@ private fun FilterSection(
             options = state.options.manufacturers,
             selected = state.filter.manufacturerId,
             dimension = "manufacturer",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(
@@ -456,6 +493,8 @@ private fun FilterSection(
             options = state.options.series,
             selected = state.filter.seriesId,
             dimension = "series",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(seriesId = if (state.filter.seriesId == value) null else value),
@@ -467,6 +506,8 @@ private fun FilterSection(
             options = state.options.scales,
             selected = state.filter.scale,
             dimension = "scale",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(scale = if (state.filter.scale == value) null else value),
@@ -478,6 +519,8 @@ private fun FilterSection(
             options = state.options.variants,
             selected = state.filter.variantId,
             dimension = "variant",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(
@@ -491,6 +534,8 @@ private fun FilterSection(
             options = state.options.locations,
             selected = state.filter.locationId,
             dimension = "location",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
             onSelect = { value ->
                 onFilterChange(
                     state.filter.copy(
@@ -499,53 +544,65 @@ private fun FilterSection(
                 )
             },
         )
-        if (state.options.conditions.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.report_filter_condition),
-                style = MaterialTheme.typography.labelLarge,
-            )
-            FlowChipGroup {
-                state.options.conditions.forEach { value ->
-                    val label = Condition.entries.firstOrNull { it.name == value }
-                        ?.let { stringResource(it.labelRes()) }
-                        ?: value
-                    FilterChip(
-                        selected = state.filter.condition == value,
-                        onClick = {
-                            onFilterChange(
-                                state.filter.copy(
-                                    condition = if (state.filter.condition == value) null else value,
-                                ),
-                            )
-                        },
-                        label = { Text(label) },
-                        modifier = Modifier.testTag(
-                            SpendingTags.filterOption("condition", value),
-                        ),
-                    )
-                }
-            }
+        DimensionChips(
+            title = stringResource(R.string.report_filter_condition),
+            options = state.options.conditions.map { value ->
+                CompositionOption(value, conditionLabel(value))
+            },
+            selected = state.filter.condition,
+            dimension = "condition",
+            expandedSections = expandedSections,
+            onToggleSection = onToggleSection,
+            onSelect = { value ->
+                onFilterChange(
+                    state.filter.copy(
+                        condition = if (state.filter.condition == value) null else value,
+                    ),
+                )
+            },
+        )
+        val valueActive = state.filter.minValueCents != null || state.filter.maxValueCents != null
+        val valueLabel = if (valueActive) {
+            val min = state.filter.minValueCents?.let { formatMoneyPtBr(it) }
+                ?: stringResource(R.string.report_filter_min_unbounded)
+            val max = state.filter.maxValueCents?.let { formatMoneyPtBr(it) }
+                ?: stringResource(R.string.report_filter_max_unbounded)
+            stringResource(R.string.report_filter_value_range_summary, min, max)
+        } else {
+            null
         }
-        Text(
-            text = stringResource(R.string.report_priciest_value_range_title),
-            style = MaterialTheme.typography.labelLarge,
+        ReportCollapsibleFilterHeader(
+            title = stringResource(R.string.report_priciest_value_range_title),
+            selectedLabel = valueLabel,
+            selectedCount = if (valueActive) 1 else 0,
+            expanded = "value" in expandedSections,
+            onToggle = { onToggleSection("value") },
+            modifier = Modifier.testTag(SpendingTags.filterHeader("value")),
         )
-        OutlinedTextField(
-            value = state.minValueText,
-            onValueChange = onMinValueChange,
-            label = { Text(stringResource(R.string.report_priciest_min_value)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = state.maxValueText,
-            onValueChange = onMaxValueChange,
-            label = { Text(stringResource(R.string.report_priciest_max_value)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if ("value" in expandedSections) {
+            OutlinedTextField(
+                value = state.minValueText,
+                onValueChange = onMinValueChange,
+                label = { Text(stringResource(R.string.report_priciest_min_value)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = state.maxValueText,
+                onValueChange = onMaxValueChange,
+                label = { Text(stringResource(R.string.report_priciest_max_value)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
+
+@Composable
+private fun conditionLabel(value: String): String =
+    Condition.entries.firstOrNull { it.name == value }
+        ?.let { stringResource(it.labelRes()) }
+        ?: value
 
 @Composable
 private fun DimensionChips(
@@ -553,83 +610,62 @@ private fun DimensionChips(
     options: List<CompositionOption>,
     selected: String?,
     dimension: String,
+    expandedSections: List<String>,
+    onToggleSection: (String) -> Unit,
     onSelect: (String) -> Unit,
 ) {
-    if (options.isEmpty()) return
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
+    ReportCollapsibleFilterGroup(
+        title = title,
+        options = options,
+        selectedValue = selected,
+        expanded = dimension in expandedSections,
+        onToggle = { onToggleSection(dimension) },
+        onSelect = onSelect,
+        headerTag = SpendingTags.filterHeader(dimension),
+        optionTag = { value -> SpendingTags.filterOption(dimension, value) },
+        showMoreTag = SpendingTags.filterShowMore(dimension),
     )
-    FlowChipGroup {
-        options.forEach { option ->
-            FilterChip(
-                selected = selected == option.value,
-                onClick = { onSelect(option.value) },
-                label = { Text(option.label) },
-                modifier = Modifier.testTag(
-                    SpendingTags.filterOption(dimension, option.value),
-                ),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ExportSection(
-    state: SpendingUiState,
-    onExport: () -> Unit,
-    exportNotice: Boolean,
-) {
-    Button(
-        onClick = onExport,
-        enabled = state.canExport,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .testTag(SpendingTags.EXPORT),
-    ) {
-        Text(stringResource(R.string.report_export))
-    }
-    if (!state.canExport) {
-        Text(
-            text = stringResource(R.string.report_export_disabled),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-    if (exportNotice) {
-        Text(
-            text = stringResource(R.string.report_export_pending),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
 }
 
 @Composable
 private fun Indicators(state: SpendingUiState) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            ReportSectionTitle(stringResource(R.string.report_spending_indicators_title))
-            Text(
-                text = stringResource(R.string.report_spending_total),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = formatMoneyPtBr(state.report.totalCents),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            Text(stringResource(R.string.report_spending_purchases, state.report.purchases))
-            Text(
-                stringResource(
-                    R.string.report_spending_without_value_count,
-                    state.report.withoutValue.size,
-                ),
-            )
+    ReportSectionTitle(stringResource(R.string.report_spending_indicators_title))
+    val fontScale = LocalConfiguration.current.fontScale
+    val columns = if (fontScale >= 1.3f) 1 else 2
+    val items = listOf(
+        Triple(
+            "total",
+            stringResource(R.string.report_spending_total),
+            formatMoneyPtBr(state.report.totalCents),
+        ),
+        Triple(
+            "purchases",
+            stringResource(R.string.report_spending_metric_purchases),
+            state.report.purchases.toString(),
+        ),
+        Triple(
+            "without",
+            stringResource(R.string.report_spending_without_value_title),
+            state.report.withoutValue.size.toString(),
+        ),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(columns).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                row.forEach { (key, label, value) ->
+                    MetricCard(
+                        label = label,
+                        value = value,
+                        valueFirst = true,
+                        tag = SpendingTags.metric(key),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }
@@ -641,22 +677,31 @@ private fun ComparisonSection(comparison: SpendingComparison) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            ReportSectionTitle(stringResource(R.string.report_spending_comparison_title))
+            Text(
+                text = stringResource(R.string.report_spending_comparison_title),
+                style = MaterialTheme.typography.titleSmall,
+            )
             Text(
                 stringResource(
                     R.string.report_spending_previous_total,
                     formatMoneyPtBr(comparison.previousTotalCents),
                 ),
+                style = MaterialTheme.typography.bodyMedium,
             )
             Text(
                 stringResource(
                     R.string.report_spending_difference,
                     formatMoneyPtBr(comparison.differenceCents),
                 ),
+                style = MaterialTheme.typography.bodyMedium,
             )
             val variation = comparison.percentTenths?.let { ReportMath.formatSignedPercent(it) }
                 ?: stringResource(R.string.report_comparison_no_base)
-            Text(stringResource(R.string.report_spending_variation, variation))
+            Text(
+                stringResource(R.string.report_spending_variation, variation),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }
@@ -677,7 +722,7 @@ private fun GroupCard(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(text = label, style = MaterialTheme.typography.titleMedium)
             Text(text = valueText, style = MaterialTheme.typography.bodyMedium)
@@ -874,10 +919,7 @@ private fun filterSummary(state: SpendingUiState): String {
         parts += "${stringResource(R.string.report_filter_location)}: $label"
     }
     state.filter.condition?.let { value ->
-        val label = Condition.entries.firstOrNull { it.name == value }
-            ?.let { stringResource(it.labelRes()) }
-            ?: value
-        parts += "${stringResource(R.string.report_filter_condition)}: $label"
+        parts += "${stringResource(R.string.report_filter_condition)}: ${conditionLabel(value)}"
     }
     if (state.filter.minValueCents != null || state.filter.maxValueCents != null) {
         val min = state.filter.minValueCents?.let { formatMoneyPtBr(it) }

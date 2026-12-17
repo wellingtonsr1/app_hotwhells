@@ -50,7 +50,7 @@ public class DuplicatesReportUiTest {
         composeRule.onNodeWithText(
             "Quando você tiver mais de um exemplar da mesma variante, os repetidos aparecem aqui.",
         ).assertIsDisplayed()
-        composeRule.onNodeWithText("1 grupos · 1 com exemplar disponível").assertDoesNotExist()
+        composeRule.onNodeWithTag(DuplicatesTags.metric("groups")).assertDoesNotExist()
         composeRule.onNodeWithTag(DuplicatesTags.group("v1")).assertDoesNotExist()
     }
 
@@ -66,7 +66,9 @@ public class DuplicatesReportUiTest {
 
         scrollToTag(DuplicatesTags.group("v1"))
         composeRule.onNodeWithTag(DuplicatesTags.group("v1")).assertIsDisplayed()
-        composeRule.onNodeWithText("1 grupos · 0 com exemplar disponível").assertIsDisplayed()
+        composeRule.onNodeWithTag(DuplicatesTags.metric("groups")).assertIsDisplayed()
+        composeRule.onNodeWithTag(DuplicatesTags.metric("available")).assertIsDisplayed()
+        composeRule.onNodeWithText("Com exemplar disponível").assertExists()
         composeRule.onNodeWithText("Nenhum exemplar disponível").assertIsDisplayed()
         composeRule.onNodeWithText("Troca/Venda: Não disponível").assertExists()
         composeRule.onNodeWithText("Troca/Venda: Sem oferta").assertExists()
@@ -95,7 +97,7 @@ public class DuplicatesReportUiTest {
         }
 
         scrollToTag(DuplicatesTags.group("v1"))
-        composeRule.onNodeWithText("1 grupos · 1 com exemplar disponível").assertIsDisplayed()
+        composeRule.onNodeWithTag(DuplicatesTags.metric("groups")).assertIsDisplayed()
         composeRule.onNodeWithText("Preço pedido na oferta: R$ 70,00").assertExists()
         composeRule.onNodeWithText("Negociação ativa: Venda").assertExists()
         scrollToTag(DuplicatesTags.exemplar("e1"))
@@ -122,8 +124,8 @@ public class DuplicatesReportUiTest {
 
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(DuplicatesTags.LIST)
-            .performScrollToNode(hasTestTag("report-export"))
-        composeRule.onNodeWithTag("report-export")
+            .performScrollToNode(hasTestTag(DuplicatesTags.EXPORT))
+        composeRule.onNodeWithTag(DuplicatesTags.EXPORT)
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
 
@@ -131,8 +133,8 @@ public class DuplicatesReportUiTest {
         fontScale.value = 1f
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(DuplicatesTags.LIST)
-            .performScrollToNode(hasTestTag("report-export"))
-        composeRule.onNodeWithTag("report-export").assertIsDisplayed()
+            .performScrollToNode(hasTestTag(DuplicatesTags.EXPORT))
+        composeRule.onNodeWithTag(DuplicatesTags.EXPORT).assertIsDisplayed()
     }
 
     private fun scrollToTag(tag: String) {
