@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -147,11 +148,11 @@ internal fun CompletionContent(
                         onClearFilters = clearAll,
                     )
                 }
-                item(key = "order") {
-                    CompletionOrderSection(state = state, onSelectOrder = onSelectOrder)
-                }
                 item(key = "indicators") {
                     CompletionIndicators(state = state)
+                }
+                item(key = "order") {
+                    CompletionOrderSection(state = state, onSelectOrder = onSelectOrder)
                 }
                 if (state.filteredEmpty) {
                     item(key = "empty") {
@@ -213,11 +214,10 @@ internal fun CompletionContent(
 private fun OriginSection(state: CompletionUiState) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         ReportOriginNote(
-            text = stringResource(
-                R.string.report_completion_origin,
-                state.report.totalCount,
-                state.report.seriesWithoutDefinition.size,
-                filterSummary(state),
+            text = completionOriginSummary(
+                totalCount = state.report.totalCount,
+                seriesCount = state.report.seriesWithoutDefinition.size,
+                filters = filterSummary(state),
             ),
         )
         ReportOriginNote(text = stringResource(R.string.report_completion_history_note))
@@ -232,11 +232,10 @@ private fun completionExportSpec(
     title = stringResource(R.string.report_completion_title),
     slug = "colecao-completude",
     summaryLines = listOf(
-        stringResource(
-            R.string.report_completion_origin,
-            state.report.totalCount,
-            state.report.seriesWithoutDefinition.size,
-            filters,
+        completionOriginSummary(
+            totalCount = state.report.totalCount,
+            seriesCount = state.report.seriesWithoutDefinition.size,
+            filters = filters,
         ),
         stringResource(
             R.string.report_completion_indicators_line,
@@ -512,6 +511,18 @@ private fun statusLabel(status: CollectionReportStatus): String = stringResource
         CollectionReportStatus.DADOS_INSUFICIENTES ->
             R.string.report_completion_status_dados_insuficientes
     },
+)
+
+@Composable
+private fun completionOriginSummary(
+    totalCount: Int,
+    seriesCount: Int,
+    filters: String,
+): String = stringResource(
+    R.string.report_completion_origin,
+    pluralStringResource(R.plurals.report_completion_origin_collections, totalCount, totalCount),
+    pluralStringResource(R.plurals.report_completion_origin_series, seriesCount, seriesCount),
+    filters,
 )
 
 @Composable

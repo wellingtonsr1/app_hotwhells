@@ -1439,7 +1439,15 @@
     <string name="report_valuations_photo_desc">Foto principal de %1$s</string>
     <string name="report_valuations_note">Base: exemplares com custo de aquisição e avaliação atual. O valor estimado é estimativa do colecionador, não preço de mercado. Aquisição igual a zero tem variação absoluta, mas não percentual.</string>
     <!-- Spec 025: RF06 Coleção completa versus incompleta. -->
-    <string name="report_completion_origin">Base: %1$d coleções ativas · %2$d séries do catálogo · Filtro: %3$s</string>
+    <plurals name="report_completion_origin_collections">
+        <item quantity="one">Base: %1$d coleção ativa</item>
+        <item quantity="other">Base: %1$d coleções ativas</item>
+    </plurals>
+    <plurals name="report_completion_origin_series">
+        <item quantity="one">%1$d série do catálogo</item>
+        <item quantity="other">%1$d séries do catálogo</item>
+    </plurals>
+    <string name="report_completion_origin">%1$s · %2$s · Filtros: %3$s</string>
     <string name="report_completion_filter_title">Status da coleção</string>
     <string name="report_completion_filter_all">Todas</string>
     <string name="report_completion_filter_complete">Completas</string>
