@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +37,7 @@ import br.com.diecastcollector.data.importexport.PdfReportWriter
 import br.com.diecastcollector.data.importexport.ReportFormat
 import br.com.diecastcollector.data.importexport.ReportTable
 import br.com.diecastcollector.data.importexport.ReportWriters
+import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import java.time.Instant
 import java.util.Date
@@ -206,24 +206,50 @@ internal fun ReportExportPanel(
     enabled: Boolean,
     modifier: Modifier = Modifier,
     testTag: String = "report-export",
+    compactFormatLabel: String? = null,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ReportSectionTitle(stringResource(R.string.report_export_title))
-        Text(
-            text = stringResource(R.string.reports_format_label),
-            style = MaterialTheme.typography.labelLarge,
-        )
-        FlowChipGroup {
-            ReportFormat.entries.forEach { option ->
-                FilterChip(
-                    selected = controller.format == option,
-                    onClick = { controller.onSelectFormat(option) },
-                    label = { Text(formatLabel(option)) },
-                    enabled = !controller.busy,
+        if (compactFormatLabel == null) {
+            ReportSectionTitle(stringResource(R.string.report_export_title))
+            Text(
+                text = stringResource(R.string.reports_format_label),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            FlowChipGroup {
+                ReportFormat.entries.forEach { option ->
+                    FilterChip(
+                        selected = controller.format == option,
+                        onClick = { controller.onSelectFormat(option) },
+                        label = { Text(formatLabel(option)) },
+                        enabled = !controller.busy,
+                    )
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = compactFormatLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ReportFormat.entries.forEach { option ->
+                        FilterChip(
+                            selected = controller.format == option,
+                            onClick = { controller.onSelectFormat(option) },
+                            label = { Text(formatLabel(option)) },
+                            enabled = !controller.busy,
+                        )
+                    }
+                }
             }
         }
         Button(

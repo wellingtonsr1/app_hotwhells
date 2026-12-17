@@ -1014,7 +1014,49 @@
     <string name="report_spending_month_title">Gastos por mês</string>
     <string name="report_spending_manufacturer_title">Gastos por fabricante</string>
     <string name="report_spending_series_title">Gastos por série</string>
-    <string name="report_spending_group_value">%1$s · %2$d compras</string>
+    <plurals name="report_spending_group_value">
+        <item quantity="one">%1$s · 1 compra</item>
+        <item quantity="other">%1$s · %2$d compras</item>
+    </plurals>
+    <plurals name="report_spending_purchases_short">
+        <item quantity="one">1 compra</item>
+        <item quantity="other">%1$d compras</item>
+    </plurals>
+    <plurals name="report_spending_considered">
+        <item quantity="one">%1$d considerada</item>
+        <item quantity="other">%1$d consideradas</item>
+    </plurals>
+    <plurals name="report_spending_exited">
+        <item quantity="one">%1$d saída</item>
+        <item quantity="other">%1$d saídas</item>
+    </plurals>
+    <string name="report_spending_base_footer">Base: aquisições · %1$s · %2$s · %3$s</string>
+    <string name="report_spending_filters_open">Filtrar</string>
+    <string name="report_spending_filters_close">Concluir</string>
+    <string name="report_spending_help_title">Como calculamos os gastos</string>
+    <string name="report_spending_help_total">• Total: soma do custo das aquisições no período (preço + frete − desconto).</string>
+    <string name="report_spending_help_without">• Sem valor informado: aquisições sem preço ficam fora da soma e são contadas à parte.</string>
+    <string name="report_spending_help_comparison">• Comparação: período imediatamente anterior, de mesma duração. Sem total anterior, não há percentual.</string>
+    <string name="report_spending_help_excluded">• Vendas e trocas não entram como gasto; não há outros tipos de despesa no app.</string>
+    <string name="report_spending_help_names">• Nomes de fabricantes e séries equivalentes são unificados (ex.: «Hot Wheels» e «hotwheels»).</string>
+    <string name="report_spending_help_close">Fechar</string>
+    <string name="report_spending_help_manual">Abrir no manual</string>
+    <string name="report_spending_tab_month">Por mês</string>
+    <string name="report_spending_tab_manufacturer">Por fabricante</string>
+    <string name="report_spending_tab_series">Por série</string>
+    <string name="report_spending_scale_proportional">Proporcional</string>
+    <string name="report_spending_scale_legible">Legível</string>
+    <string name="report_spending_normalized_note">Nomes normalizados (ex: Hot Wheels)</string>
+    <string name="report_spending_unified_badge">unificado</string>
+    <string name="report_spending_see_all">Ver todos (%1$d)</string>
+    <string name="report_spending_see_less">Ver menos</string>
+    <string name="report_spending_ticket_average">Ticket médio: %1$s</string>
+    <string name="report_spending_view_acquisitions">Ver aquisições</string>
+    <string name="report_spending_comparison_previous">Período anterior</string>
+    <string name="report_spending_comparison_difference">Diferença</string>
+    <string name="report_spending_variation_label">Variação</string>
+    <string name="report_spending_no_base_note">Sem base de comparação (primeiro período registrado)</string>
+    <string name="report_spending_export_format">Exportar formato</string>
     <string name="report_spending_drilldown_title">Aquisições do grupo</string>
     <string name="report_spending_drilldown_back">Voltar aos grupos</string>
     <string name="report_spending_acquisition_date">Data: %1$s</string>

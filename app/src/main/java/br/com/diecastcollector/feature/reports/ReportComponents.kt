@@ -50,10 +50,17 @@ import br.com.diecastcollector.ui.components.ProgressBar
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.theme.LocalSelectionColors
 
-/** Fração da barra normalizada pelo maior valor; zero não vira divisão por zero. */
-public fun reportBarFraction(value: Long, max: Long): Float {
+/**
+ * Fração da barra normalizada pelo maior valor; zero não vira divisão por zero.
+ *
+ * Em modo [legible] (escala «Legível») usa a raiz quadrada da fração proporcional para que
+ * valores baixos continuem visíveis frente ao maior item da lista.
+ */
+public fun reportBarFraction(value: Long, max: Long, legible: Boolean = false): Float {
     if (max <= 0L) return 0f
-    return (value.toFloat() / max.toFloat()).coerceIn(0f, 1f)
+    val fraction = (value.toFloat() / max.toFloat()).coerceIn(0f, 1f)
+    if (!legible) return fraction
+    return kotlin.math.sqrt(fraction).coerceIn(0f, 1f)
 }
 
 /** Estado comum das telas de relatório (FR-6006). */

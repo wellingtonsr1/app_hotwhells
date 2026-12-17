@@ -175,14 +175,48 @@ public data class SpendingGroup(
     val totalCents: Long,
     val purchases: Int,
     val members: List<SpendingAcquisitionItem> = emptyList(),
-)
+    /** `true` quando o grupo uniu nomes equivalentes (caixa, espaços ou prefixo «HW»). */
+    val normalized: Boolean = false,
+) {
+    /** Ticket médio em centavos, arredondado para o centavo (sem `Double` para dinheiro). */
+    public val averageTicketCents: Long
+        get() = if (purchases > 0) (totalCents + purchases / 2L) / purchases else 0L
+}
 
 public data class SpendingMonth(
     val yearMonth: String,
     val totalCents: Long,
     val purchases: Int,
     val members: List<SpendingAcquisitionItem> = emptyList(),
-)
+) {
+    /** Ticket médio em centavos, arredondado para o centavo (sem `Double` para dinheiro). */
+    public val averageTicketCents: Long
+        get() = if (purchases > 0) (totalCents + purchases / 2L) / purchases else 0L
+}
+
+/**
+ * Normalização de nomes para agrupar fabricantes e séries equivalentes.
+ *
+ * Fabricante: remove acentos, caixa, espaços e pontuação («Hot Wheels» = «hotwheels»).
+ * Série: além disso, remove o prefixo «HW » («HW Race Day» = «Race Day»).
+ */
+public object SpendingNameNormalizer {
+
+    private val HW_PREFIX = Regex("^\\s*hw\\s+", RegexOption.IGNORE_CASE)
+    private val MARKS = Regex("\\p{M}+")
+    private val NON_ALNUM = Regex("[^a-z0-9]")
+
+    public fun stripSeriesPrefix(raw: String): String = raw.replace(HW_PREFIX, "").trim()
+
+    public fun manufacturerKey(raw: String): String = normalizeText(raw)
+
+    public fun seriesKey(raw: String): String = normalizeText(stripSeriesPrefix(raw))
+
+    private fun normalizeText(raw: String): String {
+        val decomposed = java.text.Normalizer.normalize(raw, java.text.Normalizer.Form.NFD)
+        return decomposed.replace(MARKS, "").lowercase(Locale.ROOT).replace(NON_ALNUM, "")
+    }
+}
 
 public data class SpendingComparison(
     val previousTotalCents: Long,
@@ -265,13 +299,17 @@ public object SpendingReportCalculator {
         val byMonth = buildMonths(purchased, window)
         val byManufacturer = buildGroups(
             items = purchased,
-            keyOf = { it.manufacturerId },
-            labelOf = { it.manufacturerName },
+            rawNameOf = { it.manufacturerName },
+            transform = { raw -> raw },
+            fallbackKey = null,
+            fallbackLabel = null,
         )
         val bySeries = buildGroups(
             items = purchased,
-            keyOf = { it.seriesId?.takeIf { id -> id.isNotBlank() } ?: CompositionFilter.NO_SERIES },
-            labelOf = { it.seriesName?.takeIf { name -> name.isNotBlank() } ?: noSeriesLabel },
+            rawNameOf = { it.seriesName?.takeIf { name -> name.isNotBlank() } },
+            transform = SpendingNameNormalizer::stripSeriesPrefix,
+            fallbackKey = CompositionFilter.NO_SERIES,
+            fallbackLabel = noSeriesLabel,
         )
 
         val comparison = if (window.comparable && window.previousFrom != null && window.previousTo != null) {
@@ -379,27 +417,64 @@ public object SpendingReportCalculator {
 
     private fun buildGroups(
         items: List<SpendingAcquisitionItem>,
-        keyOf: (SpendingAcquisitionItem) -> String,
-        labelOf: (SpendingAcquisitionItem) -> String,
-    ): List<SpendingGroup> = items
-        .groupBy(keyOf)
-        .map { (key, members) ->
+        rawNameOf: (SpendingAcquisitionItem) -> String?,
+        transform: (String) -> String,
+        fallbackKey: String?,
+        fallbackLabel: String?,
+    ): List<SpendingGroup> {
+        if (items.isEmpty()) return emptyList()
+        val buckets = items.groupBy { item ->
+            val raw = rawNameOf(item)?.takeIf { it.isNotBlank() }
+            when {
+                raw == null -> fallbackKey ?: SpendingNameNormalizer.manufacturerKey(item.manufacturerId)
+                fallbackKey != null -> SpendingNameNormalizer.seriesKey(raw)
+                else -> SpendingNameNormalizer.manufacturerKey(raw)
+            }
+        }
+        return buckets.map { (key, members) ->
+            val labels = members.mapNotNull { item ->
+                rawNameOf(item)?.takeIf { it.isNotBlank() }?.let(transform)
+            }
+            val label = if (labels.isEmpty()) {
+                fallbackLabel.orEmpty()
+            } else {
+                canonicalLabel(labels)
+            }
+            val normalized = labels
+                .map { it.trim().lowercase(Locale.ROOT) }
+                .distinct()
+                .size > 1
             val sorted = members.sortedWith(
                 compareBy<SpendingAcquisitionItem> { it.acquisitionDate?.value?.toString().orEmpty() }
                     .thenBy { it.internalCode.lowercase(Locale.ROOT) },
             )
             SpendingGroup(
                 key = key,
-                label = labelOf(sorted.first()),
+                label = label,
                 totalCents = sorted.sumOf { it.totalCents ?: 0L },
                 purchases = sorted.size,
                 members = sorted,
+                normalized = normalized,
             )
-        }
-        .sortedWith(
+        }.sortedWith(
             compareByDescending<SpendingGroup> { it.totalCents }
                 .thenBy { it.label.lowercase(Locale.ROOT) },
         )
+    }
+
+    /** Rótulo canônico: o mais frequente; empate prefere maiúsculas e espaços. */
+    private fun canonicalLabel(labels: List<String>): String {
+        val counts = labels.groupingBy { it.trim() }.eachCount()
+        return counts.entries
+            .sortedWith(
+                compareByDescending<Map.Entry<String, Int>> { it.value }
+                    .thenByDescending { entry -> entry.key.count { it.isUpperCase() } }
+                    .thenByDescending { entry -> if (' ' in entry.key) 1 else 0 }
+                    .thenBy { it.key.lowercase(Locale.ROOT) },
+            )
+            .first()
+            .key
+    }
 
     private fun filterDimensions(
         exemplars: List<ReportExemplar>,
