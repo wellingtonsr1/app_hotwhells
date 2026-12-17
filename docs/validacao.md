@@ -5174,4 +5174,4 @@ densidade 480 = 360 dp, tema escuro, rota real Ajustes → Localizações → «
 
 **Testes (`CompositionReportUiTest.kt`):** os 12 testes passaram a rolar com `performScrollToNode` sobre `CompositionReportTags.LIST` (`scrollToTag`/`scrollToText`), como em RF02–RF06; os casos de plural e de origem verificam os itens depois de os trazer à vista.
 
-**Testes:** `CompositionReportUiTest` 12/12 no `hw_test` (log `build-logs/t025-rf01-lazy-connected.log`); compilação em `build-logs/t025-rf01-lazy-compile.log`.
+**Testes:** `CompositionReportUiTest` 12/12 no `hw_test` (log `build-logs/t025-rf01-lazy-connected.log`); compilação em `build-logs/t025-rf01-lazy-compile.log`; APKs debug (56.813.287 bytes) e release (21.582.299 bytes) em `build-logs/t025-rf01-lazy-apks.log`.
