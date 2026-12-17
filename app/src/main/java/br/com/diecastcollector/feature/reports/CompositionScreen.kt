@@ -129,6 +129,7 @@ internal fun CompositionContent(
                         expandedFilters = emptyList()
                     },
                 )
+                Indicators(state = state)
                 GroupingSection(state = state, onSelectGrouping = onSelectGrouping)
 
                 if (state.filteredEmpty) {
@@ -143,7 +144,6 @@ internal fun CompositionContent(
                         onOpenExemplar = onOpenExemplar,
                     )
                 } else {
-                    Indicators(state = state)
                     ChartSection(state = state)
                     GroupList(
                         state = state,
@@ -376,7 +376,7 @@ private fun conditionLabel(value: String): String =
 private fun Indicators(state: CompositionUiState) {
     ReportSectionTitle(stringResource(R.string.report_composition_indicators_title))
     val fontScale = LocalConfiguration.current.fontScale
-    val columns = if (fontScale >= 1.3f) 1 else 3
+    val columns = if (fontScale >= 1.3f) 1 else 2
     val items = listOf(
         Triple(
             "models",

@@ -47,6 +47,7 @@ import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.ItemThumbnail
+import br.com.diecastcollector.ui.components.MetricCard
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.format.formatMoneyPtBr
 
@@ -68,6 +69,8 @@ internal object PriceRankingTags {
 
     fun filterShowMore(dimension: String): String =
         "report-priciest-filter-show-more-$dimension"
+
+    fun metric(key: String): String = "report-priciest-metric-$key"
 }
 
 @Composable
@@ -170,6 +173,9 @@ internal fun PriceRankingContent(
                         onMinValueChange = onMinValueChange,
                         onMaxValueChange = onMaxValueChange,
                     )
+                }
+                item(key = "indicators") {
+                    Indicators(state = state)
                 }
                 item(key = "base") {
                     BaseSection(state = state, onSelectBase = onSelectBase)
@@ -351,6 +357,56 @@ private fun OriginSection(state: PriceRankingUiState) {
     ) {
         ReportOriginNote(text = priceRankingOriginSummary(state, filterSummary(state)))
         ReportOriginNote(text = stringResource(R.string.report_priciest_active_base, baseLabel(state.base)))
+    }
+}
+
+@Composable
+private fun Indicators(state: PriceRankingUiState) {
+    ReportSectionTitle(stringResource(R.string.report_priciest_indicators_title))
+    val fontScale = LocalConfiguration.current.fontScale
+    val columns = if (fontScale >= 1.3f) 1 else 2
+    val missingLabel = stringResource(
+        if (state.base == PriceBase.ESTIMATED) {
+            R.string.report_no_valuation
+        } else {
+            R.string.report_no_purchase_value
+        },
+    )
+    val items = listOf(
+        Triple(
+            "considered",
+            stringResource(R.string.report_priciest_metric_considered),
+            state.report.consideredCount.toString(),
+        ),
+        Triple(
+            "ranked",
+            stringResource(R.string.report_priciest_metric_ranked),
+            state.report.items.size.toString(),
+        ),
+        Triple(
+            "missing",
+            missingLabel,
+            state.report.withoutBaseValueCount.toString(),
+        ),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(columns).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                row.forEach { (key, label, value) ->
+                    MetricCard(
+                        label = label,
+                        value = value,
+                        valueFirst = true,
+                        tag = PriceRankingTags.metric(key),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 

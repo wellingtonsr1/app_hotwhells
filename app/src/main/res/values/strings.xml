@@ -945,6 +945,9 @@
     <string name="report_exemplar_location">Localização: %1$s</string>
     <string name="report_exemplar_no_location">Sem localização</string>
     <string name="report_exemplar_exit">Saída</string>
+    <string name="report_priciest_indicators_title">Resumo</string>
+    <string name="report_priciest_metric_considered">Considerados</string>
+    <string name="report_priciest_metric_ranked">No ranking</string>
     <string name="report_priciest_active_base">Base ativa: %1$s</string>
     <plurals name="report_priciest_origin_considered">
         <item quantity="one">Base: %1$d exemplar considerado</item>

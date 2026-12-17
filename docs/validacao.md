@@ -5123,3 +5123,16 @@ densidade 480 = 360 dp, tema escuro, rota real Ajustes → Localizações → «
 **Correções (RF06, `CompletionScreen.kt`, `strings.xml`):** ordenação movida para depois do Resumo (igual ao RF05); origem passou a pluralizar («1 coleção ativa», «1 série do catálogo») com `plurals report_completion_origin_collections` e `report_completion_origin_series`, e «Filtros:» em vez de «Filtro:». Reconferido no emulador em `build-logs/t025-visual-rf06-fix-a.png`.
 
 **Testes:** `CompletionReportUiTest` 4/4 no `hw_test` (log `build-logs/t025-rf06-visible-fix-tests.log`); build debug em `build-logs/t025-rf06-visible-fix-build.log`.
+
+
+## Spec 025 — Verificação visual no emulador: RF01 e RF02 (2026-12-17)
+
+**Dados registados pela app (APK debug, `hw_test`, dados limpos):** Hot Wheels Camaro (escala 1:64, variante Azul) com 2 exemplares; HW-000001 com aquisição de R$ 30,00 e avaliação de R$ 80,00; HW-000002 com preço de R$ 45,00 + frete de R$ 10,00 e sem avaliação; coleção «Serie Exemplo» com 1 item (variante Camaro, 100%).
+
+**Desvios encontrados e corrigidos:**
+- RF01 (`CompositionScreen.kt`): o Resumo usava 3 colunas de `MetricCard`; passou a 2 colunas (1 coluna com fonte ≥ 130%), como nos restantes relatórios. O Resumo também estava depois de «Agrupar por»; passou para logo depois dos filtros, conforme a FR-6203.
+- RF02 (`PriceRankingScreen.kt`, `strings.xml`): não tinha indicadores; ganhou o bloco «Resumo» em `MetricCard` (Considerados, No ranking, Sem avaliação ou Sem valor de aquisição conforme a base ativa; 2 colunas, 1 coluna com fonte ≥ 130%) logo depois dos filtros, com as strings `report_priciest_indicators_title`, `report_priciest_metric_considered` e `report_priciest_metric_ranked` e as marcas `report-priciest-metric-*`.
+
+**Verificação:** RF01 Coleção por fabricante, série e escala e RF02 Miniaturas mais caras abertos pela app (Ajustes → Relatórios) com os dados acima. Ambos mostraram filtros recolhíveis, «Limpar filtros» sempre visível, indicadores em `MetricCard`, origem e exportação no fim. Capturas: `build-logs/t025-visual-rf01-{a,b}.png` e `build-logs/t025-visual-rf02-{a,b}.png`.
+
+**Testes:** `CompositionReportUiTest` 12/12 e `PriceRankingReportUiTest` 8/8 no `hw_test` — 20/20, com os casos novos `indicadoresAntesDoAgrupamentoEOrigemEExportacaoNoFim` (RF01) e `indicadoresEmMetricCardSeguemABaseAtiva` (RF02). Compilação em `build-logs/t025-rf01-rf02-pattern-compile.log`; execução em `build-logs/t025-rf01-rf02-pattern-connected.log`.

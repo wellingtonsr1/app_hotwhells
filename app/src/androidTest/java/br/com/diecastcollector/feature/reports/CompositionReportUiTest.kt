@@ -330,6 +330,29 @@ public class CompositionReportUiTest {
     }
 
     @Test
+    public fun indicadoresAntesDoAgrupamentoEOrigemEExportacaoNoFim() {
+        composeRule.setContent {
+            DiecastTheme { StatefulComposition() }
+        }
+
+        val metricTop = composeRule.onNodeWithTag(CompositionReportTags.metric("exemplars"))
+            .fetchSemanticsNode().boundsInRoot.top
+        val groupingTop = composeRule.onNodeWithTag(
+            CompositionReportTags.grouping(ReportGrouping.MANUFACTURER),
+        ).fetchSemanticsNode().boundsInRoot.top
+        assertThat(metricTop).isLessThan(groupingTop)
+        composeRule.onNodeWithTag(CompositionReportTags.metric("models")).assertExists()
+        composeRule.onNodeWithTag(CompositionReportTags.metric("groups")).assertExists()
+        composeRule.onNodeWithText(
+            "Base: 4 exemplares considerados · 3 saídas (vendidos, trocados ou arquivados) · Filtros: nenhum filtro",
+        ).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("report-export")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
     public fun pluraisEsingularNaOrigemNosGraficosECartoes() {
         composeRule.setContent {
             DiecastTheme { StatefulComposition() }

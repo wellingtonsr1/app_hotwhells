@@ -81,6 +81,26 @@ public class PriceRankingReportUiTest {
     }
 
     @Test
+    public fun indicadoresEmMetricCardSeguemABaseAtiva() {
+        composeRule.setContent {
+            DiecastTheme { StatefulRanking() }
+        }
+
+        scrollToTag(PriceRankingTags.metric("considered"))
+        composeRule.onNodeWithTag(PriceRankingTags.metric("considered")).assertIsDisplayed()
+        composeRule.onNodeWithTag(PriceRankingTags.metric("ranked")).assertExists()
+        composeRule.onNodeWithTag(PriceRankingTags.metric("missing")).assertExists()
+        composeRule.onNodeWithText("Considerados").assertExists()
+        composeRule.onNodeWithText("No ranking").assertExists()
+        composeRule.onNodeWithText("Sem avaliação").assertExists()
+
+        scrollToTag(PriceRankingTags.base(PriceBase.PAID))
+        composeRule.onNodeWithTag(PriceRankingTags.base(PriceBase.PAID)).performClick()
+        scrollToTag(PriceRankingTags.metric("missing"))
+        composeRule.onNodeWithText("Sem valor de aquisição").assertExists()
+    }
+
+    @Test
     public fun alternaOrdemEntreMaiorEMenor() {
         composeRule.setContent {
             DiecastTheme { StatefulRanking() }
