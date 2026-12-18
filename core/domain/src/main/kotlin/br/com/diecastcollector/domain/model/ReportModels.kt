@@ -21,6 +21,8 @@ public data class CompositionGroup(
     val exemplars: Int,
     /** Percentual em décimos de ponto (333 = 33,3%). `null` quando o total é zero. */
     val percentTenths: Long?,
+    /** `true` quando o grupo reúne mais de uma grafia do mesmo nome (só exibição). */
+    val normalized: Boolean = false,
 )
 
 /** Base de valor do RF02 (FR-6040, PD-09). */

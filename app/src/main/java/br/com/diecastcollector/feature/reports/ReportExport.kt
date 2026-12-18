@@ -3,18 +3,34 @@ package br.com.diecastcollector.feature.reports
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.GridOn
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -27,9 +43,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import br.com.diecastcollector.R
 import br.com.diecastcollector.data.importexport.PdfReportSection
@@ -228,6 +247,23 @@ internal fun ReportExportPanel(
                     )
                 }
             }
+        } else if (LocalConfiguration.current.fontScale >= 1.3f) {
+            // Fonte grande: rótulo em linha própria para não espremer o texto nem estourar a barra.
+            Text(
+                text = compactFormatLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowChipGroup {
+                ReportFormat.entries.forEach { option ->
+                    FilterChip(
+                        selected = controller.format == option,
+                        onClick = { controller.onSelectFormat(option) },
+                        label = { Text(formatLabel(option)) },
+                        enabled = !controller.busy,
+                    )
+                }
+            }
         } else {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -322,6 +358,256 @@ internal fun ReportExportPanel(
         }
     }
 }
+
+/**
+ * Barra inferior compacta de exportação: só o botão «Exportar relatório». Ao tocar, abre um
+ * `ModalBottomSheet` com os formatos PDF/CSV/XLSX e «Continuar exportação».
+ */
+@Composable
+internal fun ReportExportBottomBar(
+    controller: ReportExportController,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    testTag: String = "report-export",
+    sheetTestTag: String = "report-export-sheet",
+    closeTag: String = "report-export-sheet-close",
+    optionTag: (ReportFormat) -> String = { "report-export-format-${it.name}" },
+    confirmTag: String = "report-export-confirm",
+) {
+    var sheetOpen by remember { mutableStateOf(false) }
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Button(
+            onClick = { sheetOpen = true },
+            enabled = enabled && !controller.busy,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .testTag(testTag),
+        ) {
+            Text(stringResource(R.string.report_export))
+        }
+        ExportFeedback(controller = controller, enabled = enabled)
+    }
+    if (sheetOpen) {
+        ExportFormatSheet(
+            controller = controller,
+            enabled = enabled,
+            sheetTestTag = sheetTestTag,
+            closeTag = closeTag,
+            optionTag = optionTag,
+            confirmTag = confirmTag,
+            onDismiss = { sheetOpen = false },
+            onConfirm = {
+                sheetOpen = false
+                controller.onLaunch()
+            },
+        )
+    }
+}
+
+@Composable
+private fun ExportFeedback(
+    controller: ReportExportController,
+    enabled: Boolean,
+) {
+    if (!enabled) {
+        Text(
+            text = stringResource(R.string.report_export_disabled),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (controller.busy) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CircularProgressIndicator(modifier = Modifier.padding(4.dp))
+            Text(stringResource(R.string.reports_busy))
+        }
+    }
+    controller.createdFile?.let { file ->
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.reports_created_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(stringResource(R.string.reports_created_file, file))
+                TextButton(onClick = controller.onDismiss) {
+                    Text(stringResource(R.string.reports_dismiss))
+                }
+            }
+        }
+    }
+    controller.failure?.let { detail ->
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.reports_error_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                if (detail.isNotBlank()) {
+                    Text(
+                        text = detail,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(onClick = controller.onDismiss) {
+                    Text(stringResource(R.string.reports_dismiss))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ExportFormatSheet(
+    controller: ReportExportController,
+    enabled: Boolean,
+    sheetTestTag: String,
+    closeTag: String,
+    optionTag: (ReportFormat) -> String,
+    confirmTag: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp)
+                .testTag(sheetTestTag),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.report_export),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.testTag(closeTag),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.report_export_close),
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.report_export_sheet_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ReportFormat.entries.forEach { option ->
+                val selected = controller.format == option
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .selectable(
+                            selected = selected,
+                            enabled = !controller.busy,
+                            role = Role.RadioButton,
+                            onClick = { controller.onSelectFormat(option) },
+                        )
+                        .testTag(optionTag(option)),
+                    border = BorderStroke(
+                        width = if (selected) 2.dp else 1.dp,
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant
+                        },
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = formatIcon(option),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = formatLabel(option),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = formatDescription(option),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        RadioButton(
+                            selected = selected,
+                            onClick = null,
+                            enabled = !controller.busy,
+                        )
+                    }
+                }
+            }
+            Button(
+                onClick = onConfirm,
+                enabled = enabled && !controller.busy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag(confirmTag),
+            ) {
+                Text(stringResource(R.string.report_export_continue))
+            }
+        }
+    }
+}
+
+private fun formatIcon(format: ReportFormat): ImageVector = when (format) {
+    ReportFormat.PDF -> Icons.Outlined.PictureAsPdf
+    ReportFormat.CSV -> Icons.Outlined.TableChart
+    ReportFormat.XLSX -> Icons.Outlined.GridOn
+}
+
+@Composable
+private fun formatDescription(format: ReportFormat): String = stringResource(
+    when (format) {
+        ReportFormat.PDF -> R.string.report_export_format_pdf_desc
+        ReportFormat.CSV -> R.string.report_export_format_csv_desc
+        ReportFormat.XLSX -> R.string.report_export_format_xlsx_desc
+    },
+)
 
 @Composable
 private fun formatLabel(format: ReportFormat): String = stringResource(

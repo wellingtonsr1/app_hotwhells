@@ -86,30 +86,41 @@ public object CompositionReportCalculator {
             return CompositionReport(grouping, 0, 0, emptyList(), emptyMap(), emptyList())
         }
 
-        class Bucket(val key: String, val label: String) {
+        class Bucket(val key: String) {
             val modelIds: MutableSet<String> = linkedSetOf()
             val members: MutableList<ReportExemplar> = mutableListOf()
+            val displayByDimension: MutableMap<String, MutableList<String>> = linkedMapOf()
         }
 
         val buckets = linkedMapOf<String, Bucket>()
         considered.forEach { exemplar ->
-            val key = groupKey(exemplar, grouping)
-            val label = groupLabel(exemplar, grouping, noSeriesLabel)
-            val bucket = buckets.getOrPut(key) { Bucket(key, label) }
+            val parts = groupParts(exemplar, grouping, noSeriesLabel)
+            val key = parts.joinToString("|") { part -> "${part.dimension}:${part.key}" }
+            val bucket = buckets.getOrPut(key) { Bucket(key) }
             bucket.modelIds += exemplar.modelId
             bucket.members += exemplar
+            parts.forEach { part ->
+                bucket.displayByDimension.getOrPut(part.dimension) { mutableListOf() } += part.display
+            }
         }
 
         val sorted = buckets.values
             .map { bucket ->
+                val label = bucket.displayByDimension.values.joinToString(" · ") { names ->
+                    canonicalLabel(names)
+                }
+                val normalized = bucket.displayByDimension.values.any { names ->
+                    names.map { it.trim().lowercase(Locale.ROOT) }.distinct().size > 1
+                }
                 Triple(
                     bucket,
                     CompositionGroup(
                         key = bucket.key,
-                        label = bucket.label,
+                        label = label,
                         distinctModels = bucket.modelIds.size,
                         exemplars = bucket.members.size,
                         percentTenths = ReportMath.percentTenths(bucket.members.size.toLong(), total.toLong()),
+                        normalized = normalized,
                     ),
                     bucket.members.sortedWith(
                         compareBy<ReportExemplar> { it.modelName.lowercase(Locale.ROOT) }
@@ -175,42 +186,60 @@ public object CompositionReportCalculator {
         return scope
     }
 
-    private fun seriesValue(exemplar: ReportExemplar): String =
-        exemplar.seriesId?.takeIf { it.isNotBlank() } ?: CompositionFilter.NO_SERIES
+    /** Parte de exibição de um grupo: chave normalizada e texto exibido (nunca gravado). */
+    private data class GroupPart(
+        val dimension: String,
+        val key: String,
+        val display: String,
+    )
 
-    private fun seriesLabel(exemplar: ReportExemplar, noSeriesLabel: String): String =
-        if (exemplar.seriesId.isNullOrBlank()) {
-            noSeriesLabel
-        } else {
-            exemplar.seriesName?.takeIf { it.isNotBlank() } ?: noSeriesLabel
-        }
-
-    private fun groupKey(exemplar: ReportExemplar, grouping: ReportGrouping): String = when (grouping) {
-        ReportGrouping.MANUFACTURER -> "manufacturer:${exemplar.manufacturerId}"
-        ReportGrouping.SERIES -> "series:${seriesValue(exemplar)}"
-        ReportGrouping.SCALE -> "scale:${exemplar.scale}"
-        ReportGrouping.MANUFACTURER_SERIES ->
-            "manufacturer:${exemplar.manufacturerId}|series:${seriesValue(exemplar)}"
-        ReportGrouping.MANUFACTURER_SCALE ->
-            "manufacturer:${exemplar.manufacturerId}|scale:${exemplar.scale}"
-        ReportGrouping.SERIES_SCALE ->
-            "series:${seriesValue(exemplar)}|scale:${exemplar.scale}"
+    private fun manufacturerPart(exemplar: ReportExemplar): GroupPart {
+        val raw = exemplar.manufacturerName.takeIf { it.isNotBlank() } ?: exemplar.manufacturerId
+        return GroupPart("manufacturer", SpendingNameNormalizer.manufacturerKey(raw), raw)
     }
 
-    private fun groupLabel(
+    private fun seriesPart(exemplar: ReportExemplar, noSeriesLabel: String): GroupPart {
+        if (exemplar.seriesId.isNullOrBlank()) {
+            return GroupPart("series", CompositionFilter.NO_SERIES, noSeriesLabel)
+        }
+        val raw = exemplar.seriesName?.takeIf { it.isNotBlank() } ?: exemplar.seriesId
+        val display = SpendingNameNormalizer.stripSeriesPrefix(raw).ifBlank { raw }
+        return GroupPart("series", SpendingNameNormalizer.seriesKey(raw), display)
+    }
+
+    private fun scalePart(exemplar: ReportExemplar): GroupPart =
+        GroupPart("scale", exemplar.scale, exemplar.scale)
+
+    private fun groupParts(
         exemplar: ReportExemplar,
         grouping: ReportGrouping,
         noSeriesLabel: String,
-    ): String {
-        val series = seriesLabel(exemplar, noSeriesLabel)
+    ): List<GroupPart> {
+        val manufacturer = manufacturerPart(exemplar)
+        val series = seriesPart(exemplar, noSeriesLabel)
+        val scale = scalePart(exemplar)
         return when (grouping) {
-            ReportGrouping.MANUFACTURER -> exemplar.manufacturerName
-            ReportGrouping.SERIES -> series
-            ReportGrouping.SCALE -> exemplar.scale
-            ReportGrouping.MANUFACTURER_SERIES -> "${exemplar.manufacturerName} · $series"
-            ReportGrouping.MANUFACTURER_SCALE -> "${exemplar.manufacturerName} · ${exemplar.scale}"
-            ReportGrouping.SERIES_SCALE -> "$series · ${exemplar.scale}"
+            ReportGrouping.MANUFACTURER -> listOf(manufacturer)
+            ReportGrouping.SERIES -> listOf(series)
+            ReportGrouping.SCALE -> listOf(scale)
+            ReportGrouping.MANUFACTURER_SERIES -> listOf(manufacturer, series)
+            ReportGrouping.MANUFACTURER_SCALE -> listOf(manufacturer, scale)
+            ReportGrouping.SERIES_SCALE -> listOf(series, scale)
         }
+    }
+
+    /** Rótulo canônico: o mais frequente; empate prefere maiúsculas e espaços (igual à 026). */
+    private fun canonicalLabel(labels: List<String>): String {
+        val counts = labels.groupingBy { it.trim() }.eachCount()
+        return counts.entries
+            .sortedWith(
+                compareByDescending<Map.Entry<String, Int>> { it.value }
+                    .thenByDescending { entry -> entry.key.count { it.isUpperCase() } }
+                    .thenByDescending { entry -> if (' ' in entry.key) 1 else 0 }
+                    .thenBy { it.key.lowercase(Locale.ROOT) },
+            )
+            .first()
+            .key
     }
 }
 

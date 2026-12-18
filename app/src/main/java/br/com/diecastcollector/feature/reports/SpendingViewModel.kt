@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
 /** Estado da tela RF03 (FR-6011/FR-6072: período e filtros sobrevivem à recriação). */
 public data class SpendingUiState(
@@ -53,7 +54,25 @@ public data class SpendingUiState(
     val drillDownKind: SpendingDrillDownKind? = null,
     val drillDownKey: String? = null,
     val showWithoutValue: Boolean = false,
+    val activeTab: SpendingTab = SpendingTab.MONTH,
+    val barScaleMode: BarScaleMode = BarScaleMode.PROPORTIONAL,
+    val expandedTabs: Set<SpendingTab> = emptySet(),
+    val selectedDetailKey: String? = null,
+    val isFilterSheetOpen: Boolean = false,
 ) {
+    /** Quantidade de filtros ativos (dimensões + faixa de valor), para o badge do ícone. */
+    public val activeFilterCount: Int
+        get() = listOf(
+            filter.manufacturerId,
+            filter.seriesId,
+            filter.scale,
+            filter.variantId,
+            filter.locationId,
+            filter.condition,
+            filter.minValueCents,
+            filter.maxValueCents,
+        ).count { it != null }
+
     public val drillDownLabel: String?
         get() = drillDownKind?.let { kind ->
             drillDownKey?.let { key -> report.labelFor(kind, key) }
@@ -106,6 +125,15 @@ public class SpendingViewModel @Inject constructor(
     private val input = MutableStateFlow(readInput())
     private val drill = MutableStateFlow(readDrill())
     private val retry = MutableStateFlow(0)
+    private val presentation = MutableStateFlow(PresentationState())
+
+    private data class PresentationState(
+        val activeTab: SpendingTab = SpendingTab.MONTH,
+        val barScaleMode: BarScaleMode = BarScaleMode.PROPORTIONAL,
+        val expandedTabs: Set<SpendingTab> = emptySet(),
+        val selectedDetailKey: String? = null,
+        val isFilterSheetOpen: Boolean = false,
+    )
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val data: Flow<DataState> = retry.flatMapLatest {
@@ -173,11 +201,49 @@ public class SpendingViewModel @Inject constructor(
                 )
             }
         }
+    }.combine(presentation) { ui, p ->
+        ui.copy(
+            activeTab = p.activeTab,
+            barScaleMode = p.barScaleMode,
+            expandedTabs = p.expandedTabs,
+            selectedDetailKey = p.selectedDetailKey,
+            isFilterSheetOpen = p.isFilterSheetOpen,
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = SpendingUiState(),
     )
+
+    public fun selectTab(tab: SpendingTab) {
+        presentation.update { it.copy(activeTab = tab) }
+    }
+
+    public fun selectBarScale(mode: BarScaleMode) {
+        presentation.update { it.copy(barScaleMode = mode) }
+    }
+
+    public fun toggleExpanded(tab: SpendingTab) {
+        presentation.update { state ->
+            val next = if (tab in state.expandedTabs) {
+                state.expandedTabs - tab
+            } else {
+                state.expandedTabs + tab
+            }
+            state.copy(expandedTabs = next)
+        }
+    }
+
+    public fun toggleDetail(kind: SpendingDrillDownKind, key: String) {
+        val target = "${kind.name}:$key"
+        presentation.update { state ->
+            state.copy(selectedDetailKey = if (state.selectedDetailKey == target) null else target)
+        }
+    }
+
+    public fun setFilterSheetOpen(open: Boolean) {
+        presentation.update { it.copy(isFilterSheetOpen = open) }
+    }
 
     public fun selectPreset(preset: SpendingPeriodPreset) {
         if (preset == SpendingPeriodPreset.CUSTOM) {

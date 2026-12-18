@@ -209,6 +209,77 @@ public class CompositionReportTest {
             .containsExactly("Mainline · 1:64", "Sem série · 1:18").inOrder()
     }
 
+    @Test
+    public fun `normaliza fabricante so na exibicao e preserva os dados originais`() {
+        val exemplars = listOf(
+            exemplar("e1", model = "cm1", manufacturer = "m1", manufacturerName = "Hot Wheels"),
+            exemplar("e2", model = "cm2", manufacturer = "m2", manufacturerName = "hotwheels"),
+        )
+
+        val report = CompositionReportCalculator.build(exemplars, ReportGrouping.MANUFACTURER)
+
+        assertThat(report.groups).hasSize(1)
+        val group = report.groups.single()
+        assertThat(group.key).isEqualTo("manufacturer:hotwheels")
+        assertThat(group.label).isEqualTo("Hot Wheels")
+        assertThat(group.exemplars).isEqualTo(2)
+        assertThat(group.distinctModels).isEqualTo(2)
+        assertThat(group.normalized).isTrue()
+        assertThat(report.totalExemplars).isEqualTo(2)
+        assertThat(report.groups.sumOf { it.exemplars }).isEqualTo(report.totalExemplars)
+        assertThat(group.percentTenths).isEqualTo(1000L)
+
+        val options = CompositionOptionsBuilder.from(exemplars, emptyList())
+        assertThat(options.manufacturers.map { it.value }).containsExactly("m1", "m2")
+        assertThat(options.manufacturers.map { it.label })
+            .containsExactly("Hot Wheels", "hotwheels")
+        assertThat(exemplars.map { it.manufacturerName })
+            .containsExactly("Hot Wheels", "hotwheels").inOrder()
+    }
+
+    @Test
+    public fun `normaliza serie ignorando o prefixo hw so na exibicao`() {
+        val exemplars = listOf(
+            exemplar("e1", seriesId = "s1", seriesName = "HW Race Day"),
+            exemplar("e2", model = "cm2", seriesId = "s2", seriesName = "Race Day"),
+        )
+
+        val report = CompositionReportCalculator.build(exemplars, ReportGrouping.SERIES)
+
+        val group = report.groups.single()
+        assertThat(group.key).isEqualTo("series:raceday")
+        assertThat(group.label).isEqualTo("Race Day")
+        assertThat(group.exemplars).isEqualTo(2)
+        assertThat(report.totalModels).isEqualTo(2)
+        assertThat(exemplars.map { it.seriesName })
+            .containsExactly("HW Race Day", "Race Day").inOrder()
+    }
+
+    @Test
+    public fun `normaliza nos agrupamentos combinados sem juntar nomes parecidos`() {
+        val exemplars = listOf(
+            exemplar("e1", manufacturer = "m1", manufacturerName = "Hot Wheels", seriesId = "s1", seriesName = "HW Race Day"),
+            exemplar("e2", model = "cm2", manufacturer = "m2", manufacturerName = "hotwheels", seriesId = "s2", seriesName = "Race Day"),
+            exemplar("e3", model = "cm3", manufacturer = "m3", manufacturerName = "hotweels", seriesId = "s3", seriesName = "Race Day"),
+        )
+
+        val combined = CompositionReportCalculator.build(exemplars, ReportGrouping.MANUFACTURER_SERIES)
+        val together = combined.groups.first { it.key == "manufacturer:hotwheels|series:raceday" }
+        assertThat(together.exemplars).isEqualTo(2)
+        assertThat(together.normalized).isTrue()
+        assertThat(together.label).isEqualTo("Hot Wheels · Race Day")
+
+        val apart = combined.groups.single { it.label.startsWith("hotweels") }
+        assertThat(apart.exemplars).isEqualTo(1)
+        assertThat(apart.normalized).isFalse()
+
+        val byManufacturer = CompositionReportCalculator.build(exemplars, ReportGrouping.MANUFACTURER)
+        assertThat(byManufacturer.groups.map { it.label })
+            .containsExactly("Hot Wheels", "hotweels").inOrder()
+        assertThat(byManufacturer.totalModels).isEqualTo(3)
+        assertThat(byManufacturer.groups.sumOf { it.exemplars }).isEqualTo(3)
+    }
+
     private fun exemplar(
         id: String,
         model: String = "cm1",

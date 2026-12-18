@@ -295,6 +295,29 @@ public class SpendingReportTest {
         assertThat(report.byMonth.last().totalCents).isEqualTo(0L)
     }
 
+    @Test
+    public fun `normalizacao e so de exibicao e ticket medio fecha com o total`() {
+        val exemplars = listOf(
+            exemplar("a", "HW-A", date = "2026-03-10", price = 3000, manufacturerName = "Hot Wheels"),
+            exemplar("b", "HW-B", date = "2026-03-11", price = 2000, manufacturerName = "hotwheels", seriesName = "HW Race Day"),
+        )
+        val report = SpendingReportCalculator.build(
+            exemplars = exemplars,
+            period = SpendingPeriod(SpendingPeriodPreset.CURRENT_YEAR),
+            today = today,
+        )
+
+        val group = report.byManufacturer.single()
+        assertThat(group.normalized).isTrue()
+        assertThat(group.members.map { it.manufacturerName })
+            .containsExactly("Hot Wheels", "hotwheels").inOrder()
+        assertThat(group.averageTicketCents).isEqualTo(2500L)
+        assertThat(report.byMonth.sumOf { it.totalCents }).isEqualTo(report.totalCents)
+        assertThat(report.bySeries.sumOf { it.totalCents }).isEqualTo(report.totalCents)
+        val shareTenths = ReportMath.percentTenths(group.totalCents, report.totalCents)
+        assertThat(shareTenths).isEqualTo(1000L)
+    }
+
     private fun exemplar(
         id: String,
         code: String,

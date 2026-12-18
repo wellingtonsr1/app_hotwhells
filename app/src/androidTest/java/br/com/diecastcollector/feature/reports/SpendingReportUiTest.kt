@@ -20,12 +20,14 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import br.com.diecastcollector.data.importexport.ReportFormat
 import br.com.diecastcollector.domain.model.ReportExemplar
 import br.com.diecastcollector.domain.model.ReportPopulation
 import br.com.diecastcollector.domain.model.SpendingDrillDownKind
@@ -43,7 +45,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** RF03 Gastos por período: período inválido, drill-down e exportação (T022). */
+/** Spec 026 — tela «Gastos por período»: cabeçalho, chips, resumo, comparação, abas, sheet, barra fixa. */
 @RunWith(AndroidJUnit4::class)
 public class SpendingReportUiTest {
 
@@ -56,8 +58,8 @@ public class SpendingReportUiTest {
             DiecastTheme { SpendingHost() }
         }
 
-        scrollToTag(SpendingTags.period(SpendingPeriodPreset.CUSTOM))
         composeRule.onNodeWithTag(SpendingTags.period(SpendingPeriodPreset.CUSTOM))
+            .performScrollTo()
             .performClick()
         scrollToTag(SpendingTags.CUSTOM_FROM)
         composeRule.onNodeWithTag(SpendingTags.CUSTOM_FROM)
@@ -74,6 +76,7 @@ public class SpendingReportUiTest {
         scrollToText("R$ 100,00")
         composeRule.onAllNodesWithText("R$ 100,00").onFirst().assertIsDisplayed()
         composeRule.onNodeWithTag(SpendingTags.period(SpendingPeriodPreset.CUSTOM))
+            .performScrollTo()
             .assertIsSelected()
     }
 
@@ -84,12 +87,18 @@ public class SpendingReportUiTest {
             DiecastTheme { SpendingHost(onOpenExemplar = { opened = it }) }
         }
 
-        val groupKey = "mf1"
-        scrollToTag(SpendingTags.group(SpendingDrillDownKind.MANUFACTURER, groupKey))
+        val groupKey = "hotwheels"
+        scrollToTag(SpendingTags.tab(SpendingTab.MANUFACTURER))
+        composeRule.onNodeWithTag(SpendingTags.tab(SpendingTab.MANUFACTURER)).performClick()
         composeRule.onAllNodesWithText("Hot Wheels").assertCountEquals(1)
-        composeRule.onNodeWithTag(
-            SpendingTags.group(SpendingDrillDownKind.MANUFACTURER, groupKey),
-        ).assertHasClickAction().performClick()
+
+        val cardTag = SpendingTags.card(SpendingDrillDownKind.MANUFACTURER, groupKey)
+        scrollToTag(cardTag)
+        composeRule.onNodeWithTag(cardTag).assertHasClickAction().performClick()
+
+        val groupTag = SpendingTags.group(SpendingDrillDownKind.MANUFACTURER, groupKey)
+        scrollToTag(groupTag)
+        composeRule.onNodeWithTag(groupTag).assertHasClickAction().performClick()
 
         scrollToTag(SpendingTags.acquisition("e1"))
         composeRule.onNodeWithTag(SpendingTags.acquisition("e1"))
@@ -99,10 +108,8 @@ public class SpendingReportUiTest {
 
         scrollToTag(SpendingTags.DRILLDOWN_BACK)
         composeRule.onNodeWithTag(SpendingTags.DRILLDOWN_BACK).performClick()
-        scrollToTag(SpendingTags.group(SpendingDrillDownKind.MANUFACTURER, groupKey))
-        composeRule.onNodeWithTag(
-            SpendingTags.group(SpendingDrillDownKind.MANUFACTURER, groupKey),
-        ).assertIsDisplayed()
+        scrollToTag(cardTag)
+        composeRule.onNodeWithTag(cardTag).assertIsDisplayed()
     }
 
     @Test
@@ -112,10 +119,13 @@ public class SpendingReportUiTest {
         }
 
         val monthKey = "2026-03"
-        scrollToTag(SpendingTags.group(SpendingDrillDownKind.MONTH, monthKey))
-        composeRule.onNodeWithTag(
-            SpendingTags.group(SpendingDrillDownKind.MONTH, monthKey),
-        ).assertHasClickAction().performClick()
+        val cardTag = SpendingTags.card(SpendingDrillDownKind.MONTH, monthKey)
+        scrollToTag(cardTag)
+        composeRule.onNodeWithTag(cardTag).performClick()
+
+        val groupTag = SpendingTags.group(SpendingDrillDownKind.MONTH, monthKey)
+        scrollToTag(groupTag)
+        composeRule.onNodeWithTag(groupTag).performClick()
 
         scrollToTag(SpendingTags.acquisition("e1"))
         composeRule.onNodeWithTag(SpendingTags.acquisition("e1")).assertIsDisplayed()
@@ -123,10 +133,8 @@ public class SpendingReportUiTest {
 
         scrollToTag(SpendingTags.DRILLDOWN_BACK)
         composeRule.onNodeWithTag(SpendingTags.DRILLDOWN_BACK).performClick()
-        scrollToTag(SpendingTags.group(SpendingDrillDownKind.MONTH, monthKey))
-        composeRule.onNodeWithTag(
-            SpendingTags.group(SpendingDrillDownKind.MONTH, monthKey),
-        ).assertIsDisplayed()
+        scrollToTag(cardTag)
+        composeRule.onNodeWithTag(cardTag).assertIsDisplayed()
     }
 
     @Test
@@ -135,20 +143,22 @@ public class SpendingReportUiTest {
             DiecastTheme { SpendingHost() }
         }
 
-        scrollToTag(SpendingTags.EXPORT)
         composeRule.onNodeWithTag(SpendingTags.EXPORT).assertIsEnabled()
 
-        scrollToTag(SpendingTags.filterHeader("condition"))
+        composeRule.onNodeWithTag(SpendingTags.FILTERS_BUTTON).performClick()
         composeRule.onNodeWithTag(SpendingTags.filterHeader("condition"))
+            .performScrollTo()
             .performClick()
-        scrollToTag(SpendingTags.filterOption("condition", "DAMAGED"))
         composeRule.onNodeWithTag(SpendingTags.filterOption("condition", "DAMAGED"))
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithTag(SpendingTags.FILTERS_DONE)
+            .performScrollTo()
             .performClick()
 
         scrollToText("Nenhum resultado para os filtros.")
         composeRule.onNodeWithText("Nenhum resultado para os filtros.")
             .assertIsDisplayed()
-        scrollToTag(SpendingTags.EXPORT)
         composeRule.onNodeWithTag(SpendingTags.EXPORT).assertIsNotEnabled()
     }
 
@@ -165,18 +175,141 @@ public class SpendingReportUiTest {
         }
 
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(SpendingTags.LIST)
-            .performScrollToNode(hasTestTag(SpendingTags.EXPORT))
         composeRule.onNodeWithTag(SpendingTags.EXPORT)
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
+        scrollToTag(SpendingTags.ORIGIN)
+        composeRule.onNodeWithTag(SpendingTags.ORIGIN).assertIsDisplayed()
+        composeRule.onNodeWithTag(SpendingTags.EXPORT).assertIsDisplayed()
 
         width.value = 1000.dp
         fontScale.value = 1f
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(SpendingTags.LIST)
-            .performScrollToNode(hasTestTag(SpendingTags.EXPORT))
         composeRule.onNodeWithTag(SpendingTags.EXPORT).assertIsDisplayed()
+    }
+
+    @Test
+    public fun exportacaoAbreSheetComFormatosEConservaSelecao() {
+        composeRule.setContent {
+            DiecastTheme { SpendingHost() }
+        }
+
+        composeRule.onNodeWithTag(SpendingTags.EXPORT).performClick()
+        composeRule.onNodeWithTag(SpendingTags.EXPORT_SHEET).assertIsDisplayed()
+        composeRule.onNodeWithText("Escolha o formato do arquivo:").assertIsDisplayed()
+        composeRule.onNodeWithTag(SpendingTags.exportFormat(ReportFormat.PDF)).assertIsSelected()
+        composeRule.onNodeWithTag(SpendingTags.exportFormat(ReportFormat.CSV)).assertIsDisplayed()
+        composeRule.onNodeWithTag(SpendingTags.exportFormat(ReportFormat.XLSX)).assertIsDisplayed()
+
+        composeRule.onNodeWithTag(SpendingTags.exportFormat(ReportFormat.XLSX)).performClick()
+        composeRule.onNodeWithTag(SpendingTags.exportFormat(ReportFormat.XLSX)).assertIsSelected()
+        composeRule.onNodeWithTag(SpendingTags.EXPORT_CONFIRM).assertIsDisplayed()
+
+        composeRule.onNodeWithTag(SpendingTags.EXPORT_CLOSE).performClick()
+        composeRule.onNodeWithTag(SpendingTags.EXPORT_SHEET).assertDoesNotExist()
+        composeRule.onNodeWithTag(SpendingTags.EXPORT).assertIsDisplayed()
+
+        composeRule.onNodeWithTag(SpendingTags.EXPORT).performClick()
+        composeRule.onNodeWithTag(SpendingTags.exportFormat(ReportFormat.XLSX)).assertIsSelected()
+    }
+
+    @Test
+    public fun chipsResumoEComparacaoSemBase() {
+        composeRule.setContent {
+            DiecastTheme { SpendingHost() }
+        }
+
+        composeRule.onNodeWithTag(SpendingTags.period(SpendingPeriodPreset.LAST_30_DAYS))
+            .assertIsSelected()
+        scrollToTag(SpendingTags.metric("total"))
+        composeRule.onNodeWithTag(SpendingTags.metric("total")).assertIsDisplayed()
+        composeRule.onAllNodesWithText("R$ 150,00").onFirst().assertIsDisplayed()
+        composeRule.onNodeWithTag(SpendingTags.metric("purchases")).assertIsDisplayed()
+        composeRule.onNodeWithText("0 sem valor informado").assertIsDisplayed()
+
+        scrollToTag(SpendingTags.COMPARISON)
+        composeRule.onNodeWithText("Sem base de comparação (primeiro período registrado)")
+            .assertIsDisplayed()
+        composeRule.onAllNodesWithText("0,0%", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    public fun filtrosEmSheetMostramBadgeEClearLimpa() {
+        composeRule.setContent {
+            DiecastTheme { SpendingHost() }
+        }
+
+        composeRule.onNodeWithTag(SpendingTags.FILTERS_BUTTON).performClick()
+        composeRule.onNodeWithTag(SpendingTags.FILTER_SHEET).assertIsDisplayed()
+        composeRule.onNodeWithTag(SpendingTags.filterHeader("manufacturer"))
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithTag(SpendingTags.filterOption("manufacturer", "mf1"))
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithTag(SpendingTags.FILTERS_DONE)
+            .performScrollTo()
+            .performClick()
+
+        composeRule.onNodeWithTag(SpendingTags.FILTERS_BADGE).assertIsDisplayed()
+        composeRule.onNodeWithTag(SpendingTags.FILTERS_BUTTON).performClick()
+        composeRule.onNodeWithText("Limpar filtros")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithTag(SpendingTags.FILTERS_DONE)
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithTag(SpendingTags.FILTERS_BADGE).assertDoesNotExist()
+    }
+
+    @Test
+    public fun abasTop5EscalaELegivelDetalhes() {
+        composeRule.setContent {
+            DiecastTheme { SpendingHost(exemplars = sevenManufacturers()) }
+        }
+
+        scrollToTag(SpendingTags.tab(SpendingTab.MANUFACTURER))
+        composeRule.onNodeWithTag(SpendingTags.tab(SpendingTab.MANUFACTURER)).performClick()
+        composeRule.onNodeWithTag(SpendingTags.scale(BarScaleMode.PROPORTIONAL)).assertIsSelected()
+
+        val seeAllTag = SpendingTags.seeAll(SpendingTab.MANUFACTURER)
+        scrollToTag(seeAllTag)
+        composeRule.onNodeWithText("Ver todos (7)").assertIsDisplayed().performClick()
+
+        val firstCard = SpendingTags.card(SpendingDrillDownKind.MANUFACTURER, "marca7")
+        scrollToTag(firstCard)
+        composeRule.onNodeWithTag(firstCard).performClick()
+        val detailTag = SpendingTags.detail(SpendingDrillDownKind.MANUFACTURER, "marca7")
+        scrollToTag(detailTag)
+        composeRule.onNodeWithTag(detailTag).assertIsDisplayed()
+        composeRule.onAllNodesWithText("Ticket médio", substring = true).onFirst()
+            .assertIsDisplayed()
+
+        val lastCard = SpendingTags.card(SpendingDrillDownKind.MANUFACTURER, "marca1")
+        scrollToTag(lastCard)
+        composeRule.onNodeWithTag(lastCard).assertIsDisplayed()
+
+        scrollToTag(SpendingTags.scale(BarScaleMode.READABLE))
+        composeRule.onNodeWithTag(SpendingTags.scale(BarScaleMode.READABLE)).performClick()
+        composeRule.onNodeWithTag(SpendingTags.scale(BarScaleMode.READABLE)).assertIsSelected()
+    }
+
+    @Test
+    public fun concordanciaComUmaCompra() {
+        composeRule.setContent {
+            DiecastTheme { SpendingHost() }
+        }
+
+        composeRule.onNodeWithTag(SpendingTags.period(SpendingPeriodPreset.CUSTOM))
+            .performScrollTo()
+            .performClick()
+        scrollToTag(SpendingTags.CUSTOM_FROM)
+        composeRule.onNodeWithTag(SpendingTags.CUSTOM_FROM)
+            .performTextReplacement("10/03/2026")
+
+        scrollToText("1 compra")
+        composeRule.onAllNodesWithText("1 compra").onFirst().assertIsDisplayed()
+        composeRule.onAllNodesWithText("1 compras").assertCountEquals(0)
     }
 
     private fun scrollToTag(tag: String) {
@@ -188,11 +321,14 @@ public class SpendingReportUiTest {
     }
 
     @Composable
-    private fun SpendingHost(onOpenExemplar: (String) -> Unit = {}) {
+    private fun SpendingHost(
+        onOpenExemplar: (String) -> Unit = {},
+        exemplars: List<ReportExemplar> = sampleExemplars(),
+    ) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val viewModel = remember {
             SpendingViewModel(
-                reportRepository = FakeReportRepository(sampleExemplars()),
+                reportRepository = FakeReportRepository(exemplars),
                 savedStateHandle = SavedStateHandle(),
                 context = context,
                 clock = fixedClock(),
@@ -214,11 +350,40 @@ public class SpendingReportUiTest {
             onToggleWithoutValue = viewModel::toggleWithoutValue,
             onOpenExemplar = onOpenExemplar,
             onRetry = viewModel::retry,
+            onSelectTab = viewModel::selectTab,
+            onSelectScale = viewModel::selectBarScale,
+            onToggleExpanded = viewModel::toggleExpanded,
+            onSelectDetail = viewModel::toggleDetail,
+            onFilterSheetOpenChange = viewModel::setFilterSheetOpen,
         )
     }
 
     private fun fixedClock(): Clock =
         Clock.fixed(Instant.parse("2026-03-15T12:00:00Z"), ZoneOffset.UTC)
+
+    private fun sevenManufacturers(): List<ReportExemplar> =
+        (1..7).map { index ->
+            ReportExemplar(
+                exemplarId = "m$index",
+                internalCode = "MK-$index",
+                modelId = "cmk$index",
+                modelName = "Modelo $index",
+                manufacturerId = "marca$index",
+                manufacturerName = "Marca $index",
+                seriesId = null,
+                seriesName = null,
+                scale = "1:64",
+                variantId = "vk$index",
+                colorName = "Cor $index",
+                releaseYear = 2024,
+                condition = "SEALED",
+                status = "OWNED",
+                locationId = null,
+                locationName = null,
+                acquisitionDate = "2026-03-${index.toString().padStart(2, '0')}",
+                acquisitionPriceCents = index * 1000L,
+            )
+        }
 
     private fun sampleExemplars(): List<ReportExemplar> = listOf(
         ReportExemplar(
