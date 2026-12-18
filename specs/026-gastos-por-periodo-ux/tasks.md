@@ -46,12 +46,12 @@
 
 ### Tests
 
-- [x] T005 [US1] Adicionar em `app/src/androidTest/java/br/com/diecastcollector/feature/reports/SpendingReportUiTest.kt` testes de UI: chips de período visíveis e selecionáveis (incluindo o personalizado com campos `De`/`Até`), resumo com Total/Compras/Sem valor informado e comparação sem base em estado neutro (sem cor de erro e sem «0%»). Incluir concordância no resumo e na base: `1 compra`/`N compras` e `1 saída`/`N saídas`.
+- [x] T005 [US1] Adicionar em `app/src/androidTest/java/br/com/diecastcollector/feature/reports/SpendingReportUiTest.kt` testes de UI: chips de período visíveis e selecionáveis (incluindo o personalizado com campos `De`/`Até`), resumo com Total/Compras/Sem valor informado e comparação sem base em estado neutro (sem cor de erro e sem «0%»). Incluir concordância no resumo e na base: `1 compra`/`N compras` e `1 saída`/`N saídas`. **Atualizado em 2026-12-18 para o botão «Período» + sheet «De»/«Até».**
 
 ### Implementation
 
 - [x] T006 [US1] Refatorar o cabeçalho em `app/src/main/java/br/com/diecastcollector/feature/reports/SpendingScreen.kt`: usar `SubscreenTopBar` com voltar, título «Gastos por período», ícone de filtro com badge numérico (`activeFilterCount > 0`) e `HelpTopBarAction` preservado.
-- [x] T007 [US1] Substituir `PeriodSection` em `app/src/main/java/br/com/diecastcollector/feature/reports/SpendingScreen.kt` por `LazyRow` de chips horizontais roláveis com os 7 presets, destaque em `colorScheme.primary` (coral) e campos `CUSTOM_FROM`/`CUSTOM_TO` preservados quando `CUSTOM`.
+- [x] T007 [US1] Substituir `PeriodSection` em `app/src/main/java/br/com/diecastcollector/feature/reports/SpendingScreen.kt` por `LazyRow` de chips horizontais roláveis com os 7 presets, destaque em `colorScheme.primary` (coral) e campos `CUSTOM_FROM`/`CUSTOM_TO` preservados quando `CUSTOM`. **Superado em 2026-12-18 por T024 (botão «Período» + sheet «De»/«Até»).**
 - [x] T008 [US1] Refatorar `Indicators` em `app/src/main/java/br/com/diecastcollector/feature/reports/SpendingScreen.kt` para o bloco «Resumo» da referência: pílula «N sem valor informado» e cartões compactos com `MetricCard` (valor em destaque acima do rótulo), lado a lado e em 1 coluna quando `fontScale >= 1.3`.
 - [x] T009 [US1] Refatorar `ComparisonSection` em `app/src/main/java/br/com/diecastcollector/feature/reports/SpendingScreen.kt` para cartão próprio com duas colunas («Período anterior» e «Diferença»), variação percentual e pílula de aviso informativa (âmbar do tema + ícone) «Sem base de comparação (primeiro período registrado)» quando `comparison == null` ou `percentTenths == null`, nunca com `colorScheme.error`.
 
@@ -195,6 +195,16 @@
 5. US4 → validar base e barra de exportação.
 6. US5 → confirmar preservação de regras e dados.
 7. Polish → responsividade, temas, benchmark, matriz em `docs/validacao.md`.
+
+---
+
+## Alteração aprovada 2026-12-18 — Opção B: botão «Período» + sheet «De»/«Até»
+
+**Objetivo**: substituir a linha de chips de período por um botão «Período» que mostra o intervalo ativo e abre um `ModalBottomSheet` só com `De`, `Até` e «Aplicar».
+
+- [x] T024 [US1] Atualizar `SpendingViewModel.kt` (`isPeriodSheetOpen`, `openPeriodSheet` preenche «De»/«Até» com o intervalo ativo, `updateCustomFrom/To` só editam, `applyCustomPeriod` valida e aplica, `clearFilters` fecha o sheet) e `SpendingScreen.kt` (`PeriodButton`, `PeriodBottomSheet`, tags `PERIOD_BUTTON`/`PERIOD_SHEET`/`PERIOD_CLOSE`/`PERIOD_APPLY`, período e origem mostram o intervalo resolvido); strings `report_spending_period_hint/apply/required`; `spending-ui.md`, `spec.md` e `data-model.md` atualizados.
+- [x] T025 [US1] Atualizar `SpendingReportUiTest.kt` para o botão/sheet (erro mantém período anterior, sheet preenchido e aplicação de novo intervalo, resumo sem base, concordância) e validar em `hw_test` (evidência em `docs/validacao.md` e `build-logs/t026-period-sheet-connected.log`).
+- [x] T026 [US1] Confirmar que o domínio (`SpendingPeriodPreset`, `SpendingPeriodCalculator`) e os testes `SpendingReportTest` ficam inalterados; primeira abertura continua em «Últimos 30 dias».
 
 ## Notes
 

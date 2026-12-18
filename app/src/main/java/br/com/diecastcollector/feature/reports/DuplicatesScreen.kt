@@ -179,7 +179,7 @@ internal fun DuplicatesContent(
                     OriginSection(state = state)
                 }
                 item(key = "export") {
-                    ReportExportPanel(
+                    ReportExportBottomBar(
                         controller = export,
                         enabled = !state.filteredEmpty && state.error == null,
                         testTag = DuplicatesTags.EXPORT,

@@ -59,6 +59,7 @@ public data class SpendingUiState(
     val expandedTabs: Set<SpendingTab> = emptySet(),
     val selectedDetailKey: String? = null,
     val isFilterSheetOpen: Boolean = false,
+    val isPeriodSheetOpen: Boolean = false,
 ) {
     /** Quantidade de filtros ativos (dimensões + faixa de valor), para o badge do ícone. */
     public val activeFilterCount: Int
@@ -133,6 +134,7 @@ public class SpendingViewModel @Inject constructor(
         val expandedTabs: Set<SpendingTab> = emptySet(),
         val selectedDetailKey: String? = null,
         val isFilterSheetOpen: Boolean = false,
+        val isPeriodSheetOpen: Boolean = false,
     )
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -208,6 +210,7 @@ public class SpendingViewModel @Inject constructor(
             expandedTabs = p.expandedTabs,
             selectedDetailKey = p.selectedDetailKey,
             isFilterSheetOpen = p.isFilterSheetOpen,
+            isPeriodSheetOpen = p.isPeriodSheetOpen,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -273,16 +276,40 @@ public class SpendingViewModel @Inject constructor(
         clearDrill()
     }
 
+    public fun setPeriodSheetOpen(open: Boolean) {
+        presentation.update { it.copy(isPeriodSheetOpen = open) }
+    }
+
+    /** Abre o sheet «Período» já preenchido com o intervalo ativo (RF-02, opção aprovada). */
+    public fun openPeriodSheet() {
+        val window = SpendingPeriodCalculator.resolve(period.value, IsoDate.today(clock))
+        val from = window.from?.formatPtBr().orEmpty()
+        val to = window.to?.formatPtBr().orEmpty()
+        input.value = input.value.copy(
+            customFromText = from,
+            customToText = to,
+            errorRes = null,
+        )
+        savedStateHandle[KEY_FROM_TEXT] = from
+        savedStateHandle[KEY_TO_TEXT] = to
+        setPeriodSheetOpen(true)
+    }
+
     public fun updateCustomFrom(raw: String) {
-        input.value = input.value.copy(customFromText = raw)
+        input.value = input.value.copy(customFromText = raw, errorRes = null)
         savedStateHandle[KEY_FROM_TEXT] = raw
-        applyCustomDates()
     }
 
     public fun updateCustomTo(raw: String) {
-        input.value = input.value.copy(customToText = raw)
+        input.value = input.value.copy(customToText = raw, errorRes = null)
         savedStateHandle[KEY_TO_TEXT] = raw
-        applyCustomDates()
+    }
+
+    /** Valida «De»/«Até» e aplica o período; em erro mantém o período anterior. */
+    public fun applyCustomPeriod() {
+        if (applyCustomDates()) {
+            setPeriodSheetOpen(false)
+        }
     }
 
     public fun applyFilter(value: SpendingFilter) {
@@ -305,6 +332,7 @@ public class SpendingViewModel @Inject constructor(
         savedStateHandle[KEY_TO_TEXT] = ""
         savedStateHandle[KEY_MIN_TEXT] = ""
         savedStateHandle[KEY_MAX_TEXT] = ""
+        presentation.update { it.copy(isPeriodSheetOpen = false) }
         clearDrill()
     }
 
@@ -348,20 +376,24 @@ public class SpendingViewModel @Inject constructor(
         retry.value = retry.value + 1
     }
 
-    private fun applyCustomDates() {
+    private fun applyCustomDates(): Boolean {
         val currentInput = input.value
+        if (currentInput.customFromText.isBlank() || currentInput.customToText.isBlank()) {
+            setInputError(R.string.report_spending_period_required)
+            return false
+        }
         if (!dateFieldValid(currentInput.customFromText) ||
             !dateFieldValid(currentInput.customToText)
         ) {
             setInputError(R.string.report_filter_invalid_date)
-            return
+            return false
         }
         val from = parseDateOrNull(currentInput.customFromText)
         val to = parseDateOrNull(currentInput.customToText)
         val candidate = SpendingPeriod(SpendingPeriodPreset.CUSTOM, from, to)
         if (!SpendingPeriodCalculator.isValid(candidate)) {
             setInputError(R.string.report_filter_inverted_period)
-            return
+            return false
         }
         setInputError(null)
         period.value = candidate
@@ -369,6 +401,7 @@ public class SpendingViewModel @Inject constructor(
         savedStateHandle[KEY_FROM_DATE] = from?.toIsoString()
         savedStateHandle[KEY_TO_DATE] = to?.toIsoString()
         clearDrill()
+        return true
     }
 
     private fun applyValueTexts() {

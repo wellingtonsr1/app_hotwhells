@@ -5211,3 +5211,15 @@ densidade 480 = 360 dp, tema escuro, rota real Ajustes → Localizações → «
 **Matriz de preservação (025 → 027):** filtros (fabricante, série + «Sem série», escala, variante, localização, condição) + «Limpar filtros»: preservados no sheet; 6 agrupamentos: preservados em linha rolável; indicadores (modelos distintos, exemplares, grupos): preservados; gráfico de barras + percentuais: preservados + escala Proporcional/Legível; lista por agrupamento: preservada em cartões com Top 5 visual; drill-down e ficha: preservados; normalização: só exibição; base e resumo de filtros: preservados; exportação PDF/CSV/XLSX com todos os grupos: preservada em barra fixa; ajuda contextual: preservada; estados carregamento/erro/vazio/filtro vazio: preservados; persistência de filtros/agrupamento/grupo aberto: preservada.
 
 **Pendentes:** nenhuma.
+
+---
+
+### 2026-12-18 — Spec 026, RF-02: botão «Período» + sheet «De»/«Até» (alteração aprovada)
+
+**Alteração de requisito:** aprovada pelo utilizador (opção B): a linha de chips de período foi substituída por um botão «Período» que mostra o intervalo ativo e abre um `ModalBottomSheet` só com `De` e `Até` e «Aplicar». O domínio (`SpendingPeriodPreset`, `SpendingPeriodCalculator`) e o padrão inicial «Últimos 30 dias» foram preservados.
+
+**Ficheiros:** `specs/026-gastos-por-periodo-ux/spec.md` (Clarifications 2026-12-18, RF-02, critério 1, 4.3.2), `contracts/spending-ui.md`, `data-model.md`, `tasks.md` (T024–T026); `SpendingViewModel.kt` (`isPeriodSheetOpen`, `openPeriodSheet`, `applyCustomPeriod`, `updateCustomFrom/To` só editam, `clearFilters` fecha o sheet), `SpendingScreen.kt` (`PeriodButton`, `PeriodBottomSheet`, tags `PERIOD_BUTTON`/`PERIOD_SHEET`/`PERIOD_CLOSE`/`PERIOD_APPLY`, período e origem com o intervalo resolvido), `strings.xml` (`report_spending_period_hint`, `_apply`, `_required`), `SpendingReportUiTest.kt` (11 testes, inclui sheet preenchido e aplicação de novo intervalo).
+
+**Testes:** `:app:compileDebugKotlin :app:compileDebugAndroidTestKotlin` — OK; `SpendingReportUiTest` em `hw_test` — 11/11 verdes (`tests="11" failures="0" errors="0"`, log `build-logs/t026-period-sheet-connected.log`). `SpendingReportTest` do domínio não foi alterado.
+
+**Pendentes:** nada.

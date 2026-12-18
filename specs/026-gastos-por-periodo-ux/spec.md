@@ -22,6 +22,10 @@ Refatorar a tela **Gastos por período** (`SpendingScreen.kt` / `SpendingViewMod
 - Q: O botão de ajuda da tela deve abrir um modal ou manter a ajuda contextual existente? → A: Manter a ajuda contextual existente (`HelpTopBarAction`); não criar modal novo. O botão de filtros é um ícone de funil.
 - Q: Qual texto usar no botão de expandir/recolher o ranking? → A: «Ver todos (N)» e «Recolher».
 
+### Session 2026-12-18
+
+- Q: O seletor de período mantém os 7 chips ou passa a um só controlo? → A: Opção B aprovada: um botão «Período» no topo que mostra o intervalo ativo e abre um `ModalBottomSheet` só com «De» e «Até» e «Aplicar». Os atalhos pré-definidos deixam de aparecer na tela; o domínio (`SpendingPeriodPreset`) e o padrão de 30 dias na primeira abertura são preservados.
+
 ---
 
 ## 2. Requisitos Funcionais (RF)
@@ -31,10 +35,11 @@ Refatorar a tela **Gastos por período** (`SpendingScreen.kt` / `SpendingViewMod
 - O botão de ajuda (`?`) mantém a ajuda contextual já existente (`HelpTopBarAction`), que abre a ajuda do relatório com as regras de cálculo (aquisições incluídas, exclusão de vendas/trocas, tratamento de itens sem valor informado). Não criar modal novo nesta refatoração. (ver Clarifications)
 - O botão de filtros (ícone de funil) exibe um *badge* numérico quando houver filtros ativos (`activeFilterCount > 0`). (ver Clarifications)
 
-### RF-02: Seletor de Período em Chips Horizontais
-- Substituir a grade vertical de períodos por uma linha de chips horizontais roláveis:
-  - `Últimos 7 dias`, `Últimos 30 dias`, `Últimos 90 dias`, `Últimos 12 meses`, `Ano atual`, `Ano anterior`, `Personalizado`.
-- Destacar o chip selecionado exclusivamente com a cor coral (`#ff6b6b`), removendo o azul ciano usado anteriormente.
+### RF-02: Botão «Período» com Sheet «De»/«Até» (alterado em 2026-12-18; ver Clarifications)
+- Substituir a linha de chips por um botão «Período» de largura total, com ícone de calendário, o rótulo «Período» e o intervalo ativo em destaque (ex.: `14/02/2026 a 15/03/2026`).
+- Tocar no botão abre um `ModalBottomSheet` «Período» com dois campos, `De (dd/mm/aaaa)` e `Até (dd/mm/aaaa)`, preenchidos com o intervalo ativo, e o botão coral «Aplicar».
+- «Aplicar» valida as datas (campos obrigatórios, formato válido e `De` não posterior a `Até`); em erro mostra a mensagem no sheet e mantém o período anterior. Em sucesso, aplica o intervalo, fecha o sheet e limpa o drill-down; os filtros são mantidos.
+- Na primeira abertura, o período é «Últimos 30 dias» (intervalo resolvido a partir de hoje).
 
 ### RF-03: Resumo e Comparação com o Período Anterior
 - Exibir dois cartões principais lado a lado:
@@ -71,7 +76,7 @@ Refatorar a tela **Gastos por período** (`SpendingScreen.kt` / `SpendingViewMod
 
 ## 3. Critérios de Aceite
 
-1. O usuário alterna entre períodos via chips horizontais roláveis com destaque em coral (`#ff6b6b`).
+1. O usuário escolhe o período pelo botão «Período» e pelo sheet com «De» e «Até» (botão «Aplicar» em coral `#ff6b6b`).
 2. O usuário abre e aplica/limpa filtros via *bottom sheet* sem ocupar espaço vertical permanente na tela.
 3. O usuário navega entre as abas **Por mês**, **Por fabricante** e **Por série**, alterna escala (**Proporcional** / **Legível**), expande/recolhe além do Top 5 e toca em itens para ver detalhes.
 4. Nenhum contador exibe `1 compras` ou `1 saídas`.
@@ -134,21 +139,13 @@ Preservar todas as funcionalidades atuais de navegação e ajuda.
 
 #### 4.3.2. Seletor de período
 
-Apresentar os períodos em uma linha horizontal de chips roláveis.
+Decisão de 2026-12-18 (ver Clarifications): um botão «Período» com o intervalo ativo abre um `ModalBottomSheet` só com «De» e «Até».
 
-Manter todas as opções já existentes e as previstas na SPEC 026:
-
-- Últimos 7 dias.
-- Últimos 30 dias.
-- Últimos 90 dias.
-- Últimos 12 meses.
-- Ano atual.
-- Ano anterior.
-- Personalizado.
-
-A seleção deverá ser destacada em coral.
-
-A rolagem horizontal deverá permitir acessar todas as opções sem comprimir os controles.
+- O botão ocupa a largura disponível, tem alvo ≥ 48 dp, ícone de calendário, rótulo «Período» e o intervalo ativo.
+- O sheet tem título «Período», os campos `De (dd/mm/aaaa)` e `Até (dd/mm/aaaa)` preenchidos com o intervalo ativo e o botão «Aplicar» em coral.
+- Validação: campos obrigatórios, formato `dd/mm/aaaa` e `De <= Até`; erro no sheet mantém o período anterior.
+- Aplicar fecha o sheet, atualiza o relatório e limpa o drill-down; os filtros são mantidos.
+- O padrão da primeira abertura continua «Últimos 30 dias».
 
 #### 4.3.3. Resumo
 

@@ -934,7 +934,7 @@
     <string name="report_composition_chart_title">Exemplares por grupo</string>
     <string name="report_composition_chart_unit">Unidade: exemplares</string>
     <string name="report_composition_bar_value">%1$s · %2$s · %3$s</string>
-    <string name="report_composition_list_title">Lista por agrupamento</string>
+    <string name="report_composition_list_title">Por grupo</string>
     <string name="report_composition_group_metrics">%1$s · %2$s</string>
     <string name="report_composition_group_share">Participação: %1$s</string>
     <string name="report_composition_filter_icon">Filtros</string>
@@ -945,6 +945,8 @@
     <string name="report_composition_scale_proportional">Proporcional</string>
     <string name="report_composition_scale_legible">Legível</string>
     <string name="report_composition_normalized_badge">unificado</string>
+    <string name="report_composition_details">Detalhes</string>
+    <string name="report_composition_view_exemplars">Ver exemplares</string>
     <string name="report_composition_export_format">Exportar formato</string>
     <string name="report_composition_drilldown_title">Exemplares do grupo</string>
     <string name="report_composition_drilldown_back">Voltar aos grupos</string>
@@ -1005,6 +1007,9 @@
     <string name="report_spending_period_custom">Personalizado</string>
     <string name="report_spending_custom_from">De (dd/mm/aaaa)</string>
     <string name="report_spending_custom_to">Até (dd/mm/aaaa)</string>
+    <string name="report_spending_period_hint">Escolha a data inicial e a data final.</string>
+    <string name="report_spending_period_apply">Aplicar</string>
+    <string name="report_spending_period_required">Informe a data inicial e a data final.</string>
     <string name="report_spending_window_all">todo o período</string>
     <string name="report_spending_window_from">desde %1$s</string>
     <string name="report_spending_window_to">até %1$s</string>

@@ -40,6 +40,7 @@ public data class CompositionUiState(
     val options: CompositionOptions = CompositionOptions(),
     val report: CompositionReport = CompositionReport.empty(ReportGrouping.MANUFACTURER),
     val selectedGroupKey: String? = null,
+    val selectedDetailKey: String? = null,
     val isFilterSheetOpen: Boolean = false,
     val barScaleMode: BarScaleMode = BarScaleMode.PROPORTIONAL,
     val expanded: Boolean = false,
@@ -83,6 +84,7 @@ public class CompositionViewModel @Inject constructor(
         val isFilterSheetOpen: Boolean = false,
         val barScaleMode: BarScaleMode = BarScaleMode.PROPORTIONAL,
         val expanded: Boolean = false,
+        val selectedDetailKey: String? = null,
     )
 
     private val grouping = MutableStateFlow(readGrouping())
@@ -114,6 +116,7 @@ public class CompositionViewModel @Inject constructor(
                 isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
                 barScaleMode = currentPresentation.barScaleMode,
                 expanded = currentPresentation.expanded,
+                selectedDetailKey = currentPresentation.selectedDetailKey,
             )
             is DataState.Error -> CompositionUiState(
                 loading = false,
@@ -123,6 +126,7 @@ public class CompositionViewModel @Inject constructor(
                 isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
                 barScaleMode = currentPresentation.barScaleMode,
                 expanded = currentPresentation.expanded,
+                selectedDetailKey = currentPresentation.selectedDetailKey,
             )
             is DataState.Ready -> {
                 val population = dataState.population
@@ -150,6 +154,9 @@ public class CompositionViewModel @Inject constructor(
                     selectedGroupKey = currentGroupKey?.takeIf { key ->
                         report.groups.any { it.key == key }
                     },
+                    selectedDetailKey = currentPresentation.selectedDetailKey?.takeIf { key ->
+                        report.groups.any { it.key == key }
+                    },
                     isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
                     barScaleMode = currentPresentation.barScaleMode,
                     expanded = currentPresentation.expanded,
@@ -167,7 +174,7 @@ public class CompositionViewModel @Inject constructor(
         grouping.value = value
         savedStateHandle[KEY_GROUPING] = value.name
         clearSelectedGroup()
-        presentation.value = presentation.value.copy(expanded = false)
+        presentation.value = presentation.value.copy(expanded = false, selectedDetailKey = null)
     }
 
     public fun applyFilter(value: CompositionFilter) {
@@ -179,7 +186,7 @@ public class CompositionViewModel @Inject constructor(
         savedStateHandle[KEY_LOCATION] = value.locationId
         savedStateHandle[KEY_CONDITION] = value.condition
         clearSelectedGroup()
-        presentation.value = presentation.value.copy(expanded = false)
+        presentation.value = presentation.value.copy(expanded = false, selectedDetailKey = null)
     }
 
     public fun clearFilters() {
@@ -196,6 +203,14 @@ public class CompositionViewModel @Inject constructor(
 
     public fun setExpanded(expanded: Boolean) {
         presentation.value = presentation.value.copy(expanded = expanded)
+    }
+
+    public fun toggleDetail(key: String) {
+        presentation.value = presentation.value.let { current ->
+            current.copy(
+                selectedDetailKey = if (current.selectedDetailKey == key) null else key,
+            )
+        }
     }
 
     public fun openGroup(key: String) {

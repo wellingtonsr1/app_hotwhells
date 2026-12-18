@@ -45,7 +45,7 @@ Regra: nenhuma rota, destino ou aba existente muda; as cinco abas principais fic
 - «Limpar filtros» restaura os padrões do relatório.
 
 **Exportação (FR-6280–FR-6288)**
-- Seletor de formato (PDF/CSV/XLSX) + botão «Exportar relatório» + cartão de resultado/erro com botão Fechar.
+- Barra compacta: botão «Exportar relatório» com ícone de documento (RF01–RF03 em barra inferior fixa; RF04–RF06 no fim da lista). Ao tocar, abre `ModalBottomSheet` com os formatos PDF/CSV/XLSX, descrição, rádio de seleção e «Continuar exportação»; o resultado/erro aparece junto ao botão.
 - Desabilitada sem dados; nome via `ReportWriters.fileName`; geração fora da thread principal.
 - Conteúdo: título, data/hora, período, filtros, resumo, tabelas, unidades, ressalvas.
 
@@ -61,7 +61,7 @@ Regra: nenhuma rota, destino ou aba existente muda; as cinco abas principais fic
 - **Filtros**: fabricante, série (inclui «Sem série»), escala, variante, localização (com sublocalizações), condição. Sem período, faixa de valores.
 - **Seletor de agrupamento**: fabricante; série; escala; fabricante e série; fabricante e escala; série e escala (FR-6020).
 - **Indicadores**: total de modelos, total de exemplares, nº de grupos.
-- **Visualização/lista**: barras horizontais + linhas com rótulo do grupo, «Modelos» (distintos), «Exemplares» e percentual (1 casa; «Sem dados» se total zero) — FR-6021–FR-6024. Ordenação: exemplares desc, modelos desc, rótulo asc.
+- **Visualização/lista**: um bloco único «Por grupo» (sem gráfico repetido): linhas com barra, rótulo do grupo, «Modelos» (distintos), «Exemplares» e percentual (1 casa; «Sem dados» se total zero), com alternância de escala Proporcional/Legível; cartão de grupo com seta expande/recolhe os detalhes no próprio cartão (mesmo padrão de toque do RF03) e «Ver exemplares» abre o drill-down e Top 5 + «Ver todos» — FR-6021–FR-6024. Ordenação: exemplares desc, modelos desc, rótulo asc.
 - **Drill-down**: tocar num grupo lista exemplares (código, modelo, variante, condição, localização); linha abre a ficha (FR-6025).
 - Sem valores monetários (FR-6028).
 

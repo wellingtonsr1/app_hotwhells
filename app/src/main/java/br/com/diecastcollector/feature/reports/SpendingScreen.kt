@@ -2,7 +2,6 @@ package br.com.diecastcollector.feature.reports
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,10 +24,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -66,6 +68,7 @@ import br.com.diecastcollector.data.importexport.ReportFormat
 import br.com.diecastcollector.domain.model.CompositionFilter
 import br.com.diecastcollector.domain.model.CompositionOption
 import br.com.diecastcollector.domain.model.Condition
+import br.com.diecastcollector.domain.model.IsoDate
 import br.com.diecastcollector.domain.model.ReportMath
 import br.com.diecastcollector.domain.model.SpendingAcquisitionItem
 import br.com.diecastcollector.domain.model.SpendingComparison
@@ -108,6 +111,10 @@ internal object SpendingTags {
 
     fun exportFormat(format: ReportFormat): String =
         "report-spending-export-format-${format.name}"
+    const val PERIOD_BUTTON = "report-spending-period-button"
+    const val PERIOD_SHEET = "report-spending-period-sheet"
+    const val PERIOD_CLOSE = "report-spending-period-close"
+    const val PERIOD_APPLY = "report-spending-period-apply"
     const val CUSTOM_FROM = "report-spending-custom-from"
     const val CUSTOM_TO = "report-spending-custom-to"
     const val DRILLDOWN_BACK = "report-spending-drilldown-back"
@@ -118,9 +125,6 @@ internal object SpendingTags {
     const val FILTERS_DONE = "report-spending-filters-done"
     const val COMPARISON = "report-spending-comparison-card"
     const val ORIGIN = "report-spending-origin"
-
-    fun period(preset: SpendingPeriodPreset): String =
-        "report-spending-period-${preset.name}"
 
     fun group(kind: SpendingDrillDownKind, key: String): String =
         "report-spending-group-${kind.name}-$key"
@@ -181,6 +185,9 @@ public fun SpendingScreen(
         onToggleExpanded = viewModel::toggleExpanded,
         onSelectDetail = viewModel::toggleDetail,
         onFilterSheetOpenChange = viewModel::setFilterSheetOpen,
+        onOpenPeriodSheet = viewModel::openPeriodSheet,
+        onApplyPeriod = viewModel::applyCustomPeriod,
+        onPeriodSheetOpenChange = viewModel::setPeriodSheetOpen,
         modifier = modifier,
     )
 }
@@ -207,6 +214,9 @@ internal fun SpendingContent(
     onToggleExpanded: (SpendingTab) -> Unit = {},
     onSelectDetail: (SpendingDrillDownKind, String) -> Unit = { _, _ -> },
     onFilterSheetOpenChange: (Boolean) -> Unit = {},
+    onOpenPeriodSheet: () -> Unit = {},
+    onApplyPeriod: () -> Unit = {},
+    onPeriodSheetOpenChange: (Boolean) -> Unit = {},
 ) {
     val exportSpec = spendingExportSpec(state, filterSummary(state), periodLabel(state))
     val export = rememberReportExportController { exportSpec }
@@ -293,12 +303,7 @@ internal fun SpendingContent(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item(key = "period") {
-                            PeriodSection(
-                                state = state,
-                                onSelectPreset = onSelectPreset,
-                                onCustomFromChange = onCustomFromChange,
-                                onCustomToChange = onCustomToChange,
-                            )
+                            PeriodButton(state = state, onClick = onOpenPeriodSheet)
                         }
                         state.filterErrorRes?.let { errorRes ->
                             item(key = "filter-error") {
@@ -432,6 +437,15 @@ internal fun SpendingContent(
                 }
             }
         }
+    }
+    if (state.isPeriodSheetOpen) {
+        PeriodBottomSheet(
+            state = state,
+            onCustomFromChange = onCustomFromChange,
+            onCustomToChange = onCustomToChange,
+            onApply = onApplyPeriod,
+            onDismiss = { onPeriodSheetOpenChange(false) },
+        )
     }
     if (state.isFilterSheetOpen) {
         FilterBottomSheet(
@@ -872,35 +886,97 @@ private fun OriginSection(state: SpendingUiState) {
     }
 }
 
+/** RF-02 (alterado em 2026-12-18): botão «Período» que abre o sheet de «De»/«Até». */
 @Composable
-private fun PeriodSection(
+private fun PeriodButton(
     state: SpendingUiState,
-    onSelectPreset: (SpendingPeriodPreset) -> Unit,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .testTag(SpendingTags.PERIOD_BUTTON),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.DateRange,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.size(10.dp))
+        Column(
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.Start,
+        ) {
+            Text(
+                text = stringResource(R.string.report_spending_period_selector),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = windowText(state.report.from, state.report.to),
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            imageVector = Icons.Outlined.ExpandMore,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PeriodBottomSheet(
+    state: SpendingUiState,
     onCustomFromChange: (String) -> Unit,
     onCustomToChange: (String) -> Unit,
+    onApply: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp)
+                .testTag(SpendingTags.PERIOD_SHEET),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SpendingPeriodPreset.entries.forEach { preset ->
-                FilterChip(
-                    selected = state.period.preset == preset,
-                    onClick = { onSelectPreset(preset) },
-                    label = {
-                        Text(
-                            text = stringResource(preset.labelRes()),
-                            maxLines = 1,
-                        )
-                    },
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag(SpendingTags.period(preset)),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.report_spending_period_selector),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f),
                 )
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.testTag(SpendingTags.PERIOD_CLOSE),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.report_back),
+                    )
+                }
             }
-        }
-        if (state.period.preset == SpendingPeriodPreset.CUSTOM) {
+            Text(
+                text = stringResource(R.string.report_spending_period_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             OutlinedTextField(
                 value = state.customFromText,
                 onValueChange = onCustomFromChange,
@@ -919,6 +995,22 @@ private fun PeriodSection(
                     .fillMaxWidth()
                     .testTag(SpendingTags.CUSTOM_TO),
             )
+            state.filterErrorRes?.let { errorRes ->
+                Text(
+                    text = stringResource(errorRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Button(
+                onClick = onApply,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag(SpendingTags.PERIOD_APPLY),
+            ) {
+                Text(stringResource(R.string.report_spending_period_apply))
+            }
         }
     }
 }
@@ -1405,16 +1497,13 @@ private fun WithoutValueRow(
 }
 
 @Composable
-private fun periodLabel(state: SpendingUiState): String {
-    val presetLabel = stringResource(state.period.preset.labelRes())
-    if (state.period.preset != SpendingPeriodPreset.CUSTOM) return presetLabel
-    return "$presetLabel: ${windowText(state.period)}"
-}
+private fun periodLabel(state: SpendingUiState): String =
+    windowText(state.report.from, state.report.to)
 
 @Composable
-private fun windowText(period: SpendingPeriod): String {
-    val from = period.from?.formatPtBr()
-    val to = period.to?.formatPtBr()
+private fun windowText(fromDate: IsoDate?, toDate: IsoDate?): String {
+    val from = fromDate?.formatPtBr()
+    val to = toDate?.formatPtBr()
     return when {
         from == null && to == null -> stringResource(R.string.report_spending_window_all)
         from == null -> stringResource(R.string.report_spending_window_to, to.orEmpty())
@@ -1577,13 +1666,3 @@ private fun spendingExportSpec(
     ),
 )
 
-@Composable
-private fun SpendingPeriodPreset.labelRes(): Int = when (this) {
-    SpendingPeriodPreset.LAST_7_DAYS -> R.string.report_spending_period_last_7
-    SpendingPeriodPreset.LAST_30_DAYS -> R.string.report_spending_period_last_30
-    SpendingPeriodPreset.LAST_90_DAYS -> R.string.report_spending_period_last_90
-    SpendingPeriodPreset.LAST_12_MONTHS -> R.string.report_spending_period_last_12
-    SpendingPeriodPreset.CURRENT_YEAR -> R.string.report_spending_period_current_year
-    SpendingPeriodPreset.PREVIOUS_YEAR -> R.string.report_spending_period_previous_year
-    SpendingPeriodPreset.CUSTOM -> R.string.report_spending_period_custom
-}

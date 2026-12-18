@@ -56,3 +56,4 @@ Campos existentes preservados: `period`, `filter`, `options`, `report`, `customF
 2. Filtros ativos: `activeFilterCount` = número de campos não nulos em `SpendingFilter` (0..8). O período fora do padrão não entra no badge, continua destacado nos chips.
 3. Participação percentual e ticket médio são calculados só para exibição; não alteram os valores financeiros.
 4. Nomes originais nunca são substituídos nos dados; `label` canônico só no cartão do ranking.
+5. Seletor de período (alterado em 2026-12-18): a UI usa só o intervalo «De»/«Até» do sheet, aplicado como `SpendingPeriodPreset.CUSTOM`. O enum e o cálculo dos presets permanecem no domínio; primeira abertura continua em `LAST_30_DAYS`. `isPeriodSheetOpen` não é persistido; os textos `De`/`Até` ficam em `customFromText`/`customToText`.

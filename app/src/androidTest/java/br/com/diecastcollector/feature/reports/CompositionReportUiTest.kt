@@ -25,6 +25,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -91,6 +92,12 @@ public class CompositionReportUiTest {
         scrollToTag(CompositionReportTags.group("manufacturer:hotwheels"))
         composeRule.onNodeWithTag(CompositionReportTags.group("manufacturer:hotwheels"))
             .performClick()
+        scrollToTag(CompositionReportTags.detail("manufacturer:hotwheels"))
+        composeRule.onNodeWithTag(CompositionReportTags.detail("manufacturer:hotwheels"))
+            .assertIsDisplayed()
+        scrollToTag(CompositionReportTags.detailOpen("manufacturer:hotwheels"))
+        composeRule.onNodeWithTag(CompositionReportTags.detailOpen("manufacturer:hotwheels"))
+            .performClick()
 
         scrollToTag(CompositionReportTags.DRILLDOWN_BACK)
         composeRule.onNodeWithTag(CompositionReportTags.DRILLDOWN_BACK)
@@ -118,6 +125,32 @@ public class CompositionReportUiTest {
     }
 
     @Test
+    public fun cartaoExpandeERecolheDetalhesNoProprioCartao() {
+        composeRule.setContent {
+            DiecastTheme { StatefulComposition() }
+        }
+
+        scrollToTag(CompositionReportTags.group("manufacturer:hotwheels"))
+        composeRule.onNodeWithTag(CompositionReportTags.group("manufacturer:hotwheels"))
+            .performClick()
+        scrollToTag(CompositionReportTags.detail("manufacturer:hotwheels"))
+        composeRule.onNodeWithTag(CompositionReportTags.detail("manufacturer:hotwheels"))
+            .assertIsDisplayed()
+        scrollToTag(CompositionReportTags.detailOpen("manufacturer:hotwheels"))
+        composeRule.onNodeWithTag(CompositionReportTags.detailOpen("manufacturer:hotwheels"))
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag(CompositionReportTags.DRILLDOWN_BACK).assertDoesNotExist()
+
+        scrollToTag(CompositionReportTags.group("manufacturer:hotwheels"))
+        composeRule.onNodeWithTag(CompositionReportTags.group("manufacturer:hotwheels"))
+            .performClick()
+        composeRule.onNodeWithTag(CompositionReportTags.detail("manufacturer:hotwheels"))
+            .assertDoesNotExist()
+        composeRule.onNodeWithTag(CompositionReportTags.detailOpen("manufacturer:hotwheels"))
+            .assertDoesNotExist()
+    }
+
+    @Test
     public fun retornoDaFichaPreservaAgrupamentoFiltroEDrillDown() {
         composeRule.setContent {
             DiecastTheme { CompositionHost() }
@@ -138,6 +171,9 @@ public class CompositionReportUiTest {
 
         scrollToTag(CompositionReportTags.group("series:mainline"))
         composeRule.onNodeWithTag(CompositionReportTags.group("series:mainline"))
+            .performClick()
+        scrollToTag(CompositionReportTags.detailOpen("series:mainline"))
+        composeRule.onNodeWithTag(CompositionReportTags.detailOpen("series:mainline"))
             .performClick()
         scrollToTag(CompositionReportTags.exemplar("e1"))
         composeRule.onNodeWithTag(CompositionReportTags.exemplar("e1"))
@@ -438,15 +474,20 @@ public class CompositionReportUiTest {
             DiecastTheme { StatefulComposition(exemplars = many) }
         }
 
-        // Escala: Proporcional é o padrão; trocar para Legível não muda os textos.
+        // Escala: Proporcional é o padrão; trocar para Legível não muda os textos do bloco único.
         scrollToTag(CompositionReportTags.SCALE_PROPORTIONAL)
         composeRule.onNodeWithTag(CompositionReportTags.SCALE_PROPORTIONAL).assertIsSelected()
-                scrollToTag(CompositionReportTags.scale(BarScaleMode.READABLE))
-        composeRule.onAllNodesWithText("1 exemplar · 1 modelo · 14,3%").assertCountEquals(7)
+        scrollToTag(CompositionReportTags.scale(BarScaleMode.READABLE))
+        scrollToTag(CompositionReportTags.group("manufacturer:fabricante0"))
+        composeRule.onAllNodesWithText("1 modelo · 1 exemplar").onFirst().assertIsDisplayed()
+        composeRule.onAllNodesWithText("14,3%").onFirst().assertIsDisplayed()
+        scrollToTag(CompositionReportTags.scale(BarScaleMode.READABLE))
         composeRule.onNodeWithTag(CompositionReportTags.scale(BarScaleMode.READABLE))
             .performClick()
             .assertIsSelected()
-        composeRule.onAllNodesWithText("1 exemplar · 1 modelo · 14,3%").assertCountEquals(7)
+        scrollToTag(CompositionReportTags.group("manufacturer:fabricante0"))
+        composeRule.onAllNodesWithText("1 modelo · 1 exemplar").onFirst().assertIsDisplayed()
+        composeRule.onAllNodesWithText("14,3%").onFirst().assertIsDisplayed()
 
         // Top 5: o 6.º grupo fica oculto até «Ver todos (7)».
         scrollToTag(CompositionReportTags.group("manufacturer:fabricante4"))
@@ -495,6 +536,9 @@ public class CompositionReportUiTest {
         scrollToTag(CompositionReportTags.group("manufacturer:fabricante6"))
         composeRule.onNodeWithTag(CompositionReportTags.group("manufacturer:fabricante6"))
             .performClick()
+        scrollToTag(CompositionReportTags.detailOpen("manufacturer:fabricante6"))
+        composeRule.onNodeWithTag(CompositionReportTags.detailOpen("manufacturer:fabricante6"))
+            .performClick()
 
         // Recolhe a lista não está disponível no drill-down; o grupo aberto continua visível.
         scrollToTag(CompositionReportTags.exemplar("m6"))
@@ -515,8 +559,6 @@ public class CompositionReportUiTest {
             DiecastTheme { StatefulComposition() }
         }
 
-        scrollToText("1 exemplar · 1 modelo · 25,0%")
-        composeRule.onNodeWithText("1 exemplar · 1 modelo · 25,0%").assertIsDisplayed()
         scrollToText("1 modelo · 1 exemplar")
         composeRule.onNodeWithText("1 modelo · 1 exemplar").assertIsDisplayed()
         scrollToText("25,0%")
@@ -546,8 +588,11 @@ public class CompositionReportUiTest {
         composeRule.onNodeWithText(
             "Base: 1 exemplar considerado · 1 saída (vendidos, trocados ou arquivados) · Filtros: nenhum filtro",
         ).assertIsDisplayed()
-        scrollToText("1 exemplar · 1 modelo · 100,0%")
-        composeRule.onNodeWithText("1 exemplar · 1 modelo · 100,0%").assertIsDisplayed()
+        scrollToTag(CompositionReportTags.group("manufacturer:hotwheels"))
+        composeRule.onNodeWithTag(CompositionReportTags.group("manufacturer:hotwheels"))
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("1 modelo · 1 exemplar").assertIsDisplayed()
+        composeRule.onNodeWithText("100,0%").assertIsDisplayed()
     }
 
     @Test
@@ -654,6 +699,7 @@ public class CompositionReportUiTest {
         )
         var filter by rememberSaveable(stateSaver = filterSaver) { mutableStateOf(CompositionFilter()) }
         var selectedGroup by rememberSaveable { mutableStateOf<String?>(null) }
+        var selectedDetail by rememberSaveable { mutableStateOf<String?>(null) }
         var sheetOpen by rememberSaveable { mutableStateOf(false) }
         var expanded by rememberSaveable { mutableStateOf(false) }
         var scaleName by rememberSaveable { mutableStateOf(BarScaleMode.PROPORTIONAL.name) }
@@ -677,6 +723,7 @@ public class CompositionReportUiTest {
                 options = options,
                 report = report,
                 selectedGroupKey = selectedGroup,
+                selectedDetailKey = selectedDetail,
                 isFilterSheetOpen = sheetOpen,
                 barScaleMode = BarScaleMode.valueOf(scaleName),
                 expanded = expanded,
@@ -685,20 +732,26 @@ public class CompositionReportUiTest {
             onSelectGrouping = {
                 groupingName = it.name
                 selectedGroup = null
+                selectedDetail = null
                 expanded = false
             },
             onFilterChange = {
                 filter = it
                 selectedGroup = null
+                selectedDetail = null
                 expanded = false
             },
             onClearFilters = {
                 filter = CompositionFilter()
                 selectedGroup = null
+                selectedDetail = null
                 expanded = false
             },
             onOpenGroup = { selectedGroup = it },
             onCloseGroup = { selectedGroup = null },
+            onToggleDetail = { key ->
+                selectedDetail = if (selectedDetail == key) null else key
+            },
             onOpenExemplar = onOpenExemplar,
             onSelectScale = { scaleName = it.name },
             onExpandedChange = { expanded = it },

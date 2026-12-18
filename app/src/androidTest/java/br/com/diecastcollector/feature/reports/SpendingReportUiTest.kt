@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -31,7 +32,6 @@ import br.com.diecastcollector.data.importexport.ReportFormat
 import br.com.diecastcollector.domain.model.ReportExemplar
 import br.com.diecastcollector.domain.model.ReportPopulation
 import br.com.diecastcollector.domain.model.SpendingDrillDownKind
-import br.com.diecastcollector.domain.model.SpendingPeriodPreset
 import br.com.diecastcollector.domain.repository.ReportRepository
 import br.com.diecastcollector.testing.WindowSizeFrame
 import br.com.diecastcollector.ui.theme.DiecastTheme
@@ -58,26 +58,46 @@ public class SpendingReportUiTest {
             DiecastTheme { SpendingHost() }
         }
 
-        composeRule.onNodeWithTag(SpendingTags.period(SpendingPeriodPreset.CUSTOM))
-            .performScrollTo()
-            .performClick()
-        scrollToTag(SpendingTags.CUSTOM_FROM)
+        composeRule.onNodeWithTag(SpendingTags.PERIOD_BUTTON).performClick()
+        composeRule.onNodeWithTag(SpendingTags.PERIOD_SHEET).assertIsDisplayed()
         composeRule.onNodeWithTag(SpendingTags.CUSTOM_FROM)
             .performTextReplacement("10/03/2026")
-        scrollToText("R$ 100,00")
-
-        scrollToTag(SpendingTags.CUSTOM_TO)
         composeRule.onNodeWithTag(SpendingTags.CUSTOM_TO)
             .performTextReplacement("01/02/2026")
 
-        scrollToText("A data inicial não pode ser posterior à data final.")
-        composeRule.onNodeWithText("A data inicial não pode ser posterior à data final.")
+        composeRule.onNodeWithTag(SpendingTags.PERIOD_APPLY).performScrollTo().performClick()
+        composeRule.onAllNodesWithText("A data inicial não pode ser posterior à data final.")
+            .onFirst()
             .assertIsDisplayed()
+        composeRule.onNodeWithTag(SpendingTags.PERIOD_SHEET).assertIsDisplayed()
+
+        composeRule.onNodeWithTag(SpendingTags.PERIOD_CLOSE).performClick()
+        composeRule.onNodeWithTag(SpendingTags.PERIOD_SHEET).assertDoesNotExist()
+        scrollToText("R$ 150,00")
+        composeRule.onAllNodesWithText("R$ 150,00").onFirst().assertIsDisplayed()
+        scrollToTag(SpendingTags.PERIOD_BUTTON)
+        composeRule.onNodeWithTag(SpendingTags.PERIOD_BUTTON).assertIsDisplayed()
+    }
+
+    @Test
+    public fun periodoAbreSheetPreenchidoEAplicaNovoIntervalo() {
+        composeRule.setContent {
+            DiecastTheme { SpendingHost() }
+        }
+
+        composeRule.onNodeWithText("14/02/2026 a 15/03/2026").assertIsDisplayed()
+        composeRule.onNodeWithTag(SpendingTags.PERIOD_BUTTON).performClick()
+        composeRule.onNodeWithTag(SpendingTags.PERIOD_SHEET).assertIsDisplayed()
+        composeRule.onNodeWithTag(SpendingTags.CUSTOM_FROM).assertTextContains("14/02/2026")
+        composeRule.onNodeWithTag(SpendingTags.CUSTOM_TO).assertTextContains("15/03/2026")
+        composeRule.onNodeWithTag(SpendingTags.CUSTOM_FROM)
+            .performTextReplacement("01/03/2026")
+
+        composeRule.onNodeWithTag(SpendingTags.PERIOD_APPLY).performScrollTo().performClick()
+        composeRule.onNodeWithTag(SpendingTags.PERIOD_SHEET).assertDoesNotExist()
+        composeRule.onNodeWithText("01/03/2026 a 15/03/2026").assertIsDisplayed()
         scrollToText("R$ 100,00")
         composeRule.onAllNodesWithText("R$ 100,00").onFirst().assertIsDisplayed()
-        composeRule.onNodeWithTag(SpendingTags.period(SpendingPeriodPreset.CUSTOM))
-            .performScrollTo()
-            .assertIsSelected()
     }
 
     @Test
@@ -219,8 +239,8 @@ public class SpendingReportUiTest {
             DiecastTheme { SpendingHost() }
         }
 
-        composeRule.onNodeWithTag(SpendingTags.period(SpendingPeriodPreset.LAST_30_DAYS))
-            .assertIsSelected()
+        composeRule.onNodeWithTag(SpendingTags.PERIOD_BUTTON).assertIsDisplayed()
+        composeRule.onNodeWithText("14/02/2026 a 15/03/2026").assertIsDisplayed()
         scrollToTag(SpendingTags.metric("total"))
         composeRule.onNodeWithTag(SpendingTags.metric("total")).assertIsDisplayed()
         composeRule.onAllNodesWithText("R$ 150,00").onFirst().assertIsDisplayed()
@@ -300,12 +320,10 @@ public class SpendingReportUiTest {
             DiecastTheme { SpendingHost() }
         }
 
-        composeRule.onNodeWithTag(SpendingTags.period(SpendingPeriodPreset.CUSTOM))
-            .performScrollTo()
-            .performClick()
-        scrollToTag(SpendingTags.CUSTOM_FROM)
+        composeRule.onNodeWithTag(SpendingTags.PERIOD_BUTTON).performClick()
         composeRule.onNodeWithTag(SpendingTags.CUSTOM_FROM)
             .performTextReplacement("10/03/2026")
+        composeRule.onNodeWithTag(SpendingTags.PERIOD_APPLY).performScrollTo().performClick()
 
         scrollToText("1 compra")
         composeRule.onAllNodesWithText("1 compra").onFirst().assertIsDisplayed()
@@ -355,6 +373,9 @@ public class SpendingReportUiTest {
             onToggleExpanded = viewModel::toggleExpanded,
             onSelectDetail = viewModel::toggleDetail,
             onFilterSheetOpenChange = viewModel::setFilterSheetOpen,
+            onOpenPeriodSheet = viewModel::openPeriodSheet,
+            onApplyPeriod = viewModel::applyCustomPeriod,
+            onPeriodSheetOpenChange = viewModel::setPeriodSheetOpen,
         )
     }
 

@@ -23,11 +23,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -70,7 +74,6 @@ import br.com.diecastcollector.ui.components.ProgressBar
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.theme.LocalSelectionColors
 import br.com.diecastcollector.ui.theme.SelectionColors
-import kotlin.math.sqrt
 
 /** Rótulo do modo de escala das barras (enum `BarScaleMode` compartilhado com a 026). */
 private fun BarScaleMode.labelRes(): Int = when (this) {
@@ -82,6 +85,7 @@ private fun BarScaleMode.labelRes(): Int = when (this) {
 internal object CompositionReportTags {
     const val LIST = "report-composition-list"
     const val DRILLDOWN_BACK = "report-composition-drilldown-back"
+    const val DETAIL = "report-composition-detail"
     const val EXPORT = "report-composition-export"
     const val EXPORT_BAR = "report-composition-export-bar"
     const val FILTERS_BUTTON = "report-composition-filters-button"
@@ -97,6 +101,10 @@ internal object CompositionReportTags {
         "report-composition-grouping-${grouping.name}"
 
     fun group(key: String): String = "report-composition-group-$key"
+
+    fun detail(key: String): String = "report-composition-detail-$key"
+
+    fun detailOpen(key: String): String = "report-composition-detail-open-$key"
 
     fun exemplar(id: String): String = "report-composition-exemplar-$id"
 
@@ -137,6 +145,7 @@ public fun CompositionScreen(
         onClearFilters = viewModel::clearFilters,
         onOpenGroup = viewModel::openGroup,
         onCloseGroup = viewModel::closeGroup,
+        onToggleDetail = viewModel::toggleDetail,
         onOpenExemplar = onOpenExemplar,
         onRetry = viewModel::retry,
         onSelectScale = viewModel::selectBarScale,
@@ -156,6 +165,7 @@ internal fun CompositionContent(
     onOpenGroup: (String) -> Unit,
     onCloseGroup: () -> Unit,
     onOpenExemplar: (String) -> Unit,
+    onToggleDetail: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     onRetry: () -> Unit = {},
     onSelectScale: (BarScaleMode) -> Unit = {},
@@ -285,15 +295,10 @@ internal fun CompositionContent(
                                 )
                             }
                         } else if (state.report.groups.isNotEmpty()) {
-                            item(key = "chart") {
-                                ChartSection(
-                                    state = state,
+                            item(key = "list-header") {
+                                GroupListHeader(
+                                    scaleMode = state.barScaleMode,
                                     onSelectScale = onSelectScale,
-                                )
-                            }
-                            item(key = "list-title") {
-                                ReportSectionTitle(
-                                    stringResource(R.string.report_composition_list_title),
                                 )
                             }
                             val groups = visibleGroups(state)
@@ -304,7 +309,9 @@ internal fun CompositionContent(
                                         it.exemplars
                                     } ?: 0,
                                     scaleMode = state.barScaleMode,
-                                    onClick = { onOpenGroup(group.key) },
+                                    expanded = state.selectedDetailKey == group.key,
+                                    onToggleDetail = { onToggleDetail(group.key) },
+                                    onOpenGroup = { onOpenGroup(group.key) },
                                 )
                             }
                             if (state.report.groups.size > TOP_VISIBLE) {
@@ -692,65 +699,35 @@ private fun Indicators(state: CompositionUiState) {
 }
 
 @Composable
-private fun ChartSection(
-    state: CompositionUiState,
+private fun GroupListHeader(
+    scaleMode: BarScaleMode,
     onSelectScale: (BarScaleMode) -> Unit,
 ) {
-    if (state.report.groups.isEmpty()) return
-    ReportSectionTitle(stringResource(R.string.report_composition_chart_title))
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.report_composition_chart_unit),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        BarScaleMode.entries.forEach { mode ->
-            FilterChip(
-                selected = state.barScaleMode == mode,
-                onClick = { onSelectScale(mode) },
-                label = { Text(stringResource(mode.labelRes())) },
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .testTag(CompositionReportTags.scale(mode)),
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ReportSectionTitle(stringResource(R.string.report_composition_list_title))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.report_composition_chart_unit),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
             )
+            BarScaleMode.entries.forEach { mode ->
+                FilterChip(
+                    selected = mode == scaleMode,
+                    onClick = { onSelectScale(mode) },
+                    label = { Text(stringResource(mode.labelRes())) },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag(CompositionReportTags.scale(mode)),
+                )
+            }
         }
     }
-    val maxExemplars = state.report.groups.maxOfOrNull { it.exemplars } ?: 0
-    val bars = state.report.groups.map { group ->
-        val percent = group.percentTenths?.let { ReportMath.formatPercent(it) }
-            ?: stringResource(R.string.report_no_data)
-        val exemplars = pluralStringResource(
-            R.plurals.report_composition_exemplar_count,
-            group.exemplars,
-            group.exemplars,
-        )
-        val models = pluralStringResource(
-            R.plurals.report_composition_model_count,
-            group.distinctModels,
-            group.distinctModels,
-        )
-        val barValue = if (state.barScaleMode == BarScaleMode.READABLE && maxExemplars > 0) {
-            (sqrt(group.exemplars.toDouble() / maxExemplars) * 1000).toLong().coerceAtLeast(1)
-        } else {
-            group.exemplars.toLong()
-        }
-        ReportBar(
-            label = group.label,
-            value = barValue,
-            valueText = stringResource(
-                R.string.report_composition_bar_value,
-                exemplars,
-                models,
-                percent,
-            ),
-        )
-    }
-    HorizontalBarChart(bars = bars)
 }
 
 @Composable
@@ -758,7 +735,9 @@ private fun GroupRow(
     group: CompositionGroup,
     maxExemplars: Int,
     scaleMode: BarScaleMode,
-    onClick: () -> Unit,
+    expanded: Boolean,
+    onToggleDetail: () -> Unit,
+    onOpenGroup: () -> Unit,
 ) {
     val percent = group.percentTenths?.let { ReportMath.formatPercent(it) }
         ?: stringResource(R.string.report_no_data)
@@ -767,59 +746,124 @@ private fun GroupRow(
         max = maxExemplars.toLong(),
         legible = scaleMode == BarScaleMode.READABLE,
     )
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
-            .testTag(CompositionReportTags.group(group.key)),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(CompositionReportTags.group(group.key))
+                    .clickable(onClick = onToggleDetail)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = group.label,
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (group.normalized) {
+                            CompositionUnifiedBadge()
+                        }
+                    }
+                    Text(
+                        text = percent,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Icon(
+                        imageVector = if (expanded) {
+                            Icons.Outlined.ExpandLess
+                        } else {
+                            Icons.Outlined.ExpandMore
+                        },
+                        contentDescription = stringResource(R.string.report_composition_details),
+                    )
+                }
                 Text(
-                    text = group.label,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = percent,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Text(
-                text = stringResource(
-                    R.string.report_composition_group_metrics,
-                    pluralStringResource(
-                        R.plurals.report_composition_model_count,
-                        group.distinctModels,
-                        group.distinctModels,
+                    text = stringResource(
+                        R.string.report_composition_group_metrics,
+                        pluralStringResource(
+                            R.plurals.report_composition_model_count,
+                            group.distinctModels,
+                            group.distinctModels,
+                        ),
+                        pluralStringResource(
+                            R.plurals.report_composition_exemplar_count,
+                            group.exemplars,
+                            group.exemplars,
+                        ),
                     ),
-                    pluralStringResource(
-                        R.plurals.report_composition_exemplar_count,
-                        group.exemplars,
-                        group.exemplars,
-                    ),
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (group.normalized) {
-                Text(
-                    text = stringResource(R.string.report_composition_normalized_badge),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                ProgressBar(fraction = fraction, barHeight = 8.dp)
             }
-            ProgressBar(fraction = fraction, barHeight = 6.dp)
+            if (expanded) {
+                HorizontalDivider()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .testTag(CompositionReportTags.detail(group.key)),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.report_composition_total_models,
+                            group.distinctModels,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.report_composition_total_exemplars,
+                            group.exemplars,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.report_composition_group_share,
+                            percent,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    TextButton(
+                        onClick = onOpenGroup,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag(CompositionReportTags.detailOpen(group.key)),
+                    ) {
+                        Text(stringResource(R.string.report_composition_view_exemplars))
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun CompositionUnifiedBadge() {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(4.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.report_composition_normalized_badge),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+        )
     }
 }
 
@@ -903,11 +947,10 @@ private fun CompositionExportBar(
         tonalElevation = 3.dp,
     ) {
         Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            ReportExportPanel(
+            ReportExportBottomBar(
                 controller = controller,
                 enabled = enabled,
                 testTag = CompositionReportTags.EXPORT,
-                compactFormatLabel = stringResource(R.string.report_composition_export_format),
             )
         }
     }
