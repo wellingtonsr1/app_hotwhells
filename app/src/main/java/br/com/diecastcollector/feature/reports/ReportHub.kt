@@ -32,7 +32,7 @@ public data class ReportHubItem(
 public fun reportHubItems(): List<ReportHubItem> = listOf(
     ReportHubItem(
         kind = ReportKind.COMPOSITION,
-        titleRes = R.string.report_composition_title,
+        titleRes = R.string.report_composition_screen_title,
         descriptionRes = R.string.report_composition_desc,
         icon = Icons.Filled.BarChart,
     ),

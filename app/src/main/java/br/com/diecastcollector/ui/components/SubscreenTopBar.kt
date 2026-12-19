@@ -1,5 +1,6 @@
 package br.com.diecastcollector.ui.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -7,10 +8,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * Cabeçalho «← Texto» das telas empilhadas.
@@ -27,8 +35,24 @@ public fun SubscreenTopBar(
     backContentDescription: String,
     modifier: Modifier = Modifier,
     titleMaxLines: Int = Int.MAX_VALUE,
+    subtitle: String? = null,
+    fitTitle: Boolean = subtitle != null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    val baseTitleStyle = if (subtitle != null) {
+        MaterialTheme.typography.titleLarge
+    } else {
+        MaterialTheme.typography.headlineSmall
+    }
+    // Título ajustável: reduz o corpo em passos de 1 sp até caber nas linhas pedidas,
+    // para o texto completo continuar visível, sem "…", nas larguras compactas.
+    var fittedTitleSize by remember(subtitle, fitTitle) { mutableStateOf<TextUnit?>(null) }
+    val titleStyle: TextStyle = if (fitTitle) {
+        val size = fittedTitleSize ?: baseTitleStyle.fontSize
+        baseTitleStyle.copy(fontSize = size, lineHeight = size * 1.25f)
+    } else {
+        baseTitleStyle
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -39,15 +63,35 @@ public fun SubscreenTopBar(
             onClick = onBack,
             contentDescription = backContentDescription,
         )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            maxLines = titleMaxLines,
-            overflow = TextOverflow.Ellipsis,
+        Column(
             modifier = Modifier
                 .weight(1f)
                 .padding(start = 4.dp),
-        )
+        ) {
+            Text(
+                text = title,
+                style = titleStyle,
+                maxLines = titleMaxLines,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { layout ->
+                    if (fitTitle && layout.hasVisualOverflow) {
+                        val current = fittedTitleSize ?: baseTitleStyle.fontSize
+                        if (current > 16.sp) {
+                            fittedTitleSize = (current.value - 1f).sp
+                        }
+                    }
+                },
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         actions()
     }
 }

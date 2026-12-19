@@ -31,7 +31,7 @@
 
 ## Notes
 
-- A spec segue o formato e as decisões já aprovadas nas features 026/027 (coral, bottom sheet, Top 5 visual).
+- A spec segue o formato e as decisões aprovadas nas features 026/027, com a tela «Composição da coleção» (027) como base visual e estrutural (título curto com subtítulo opcional, chips na cor de seleção do tema, rolagem horizontal indicada por esmaecimento e seta, bottom sheet, Top 5 visual).
 - A exportação usa barra inferior compacta (só «Exportar relatório»), com formatos PDF/CSV/XLSX em `ModalBottomSheet`, sem sobrepor a lista e respeitando insets, em todos os relatórios avançados (RF-13).
 - Inventário e matriz de preservação da feature 025 incluídos na seção 4.3.
 - O critério financeiro (Valor estimado × Valor pago) é preservado e explicitado, sem mistura de naturezas.

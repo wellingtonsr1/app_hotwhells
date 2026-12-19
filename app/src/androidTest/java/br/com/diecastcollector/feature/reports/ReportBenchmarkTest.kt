@@ -186,7 +186,7 @@ public class ReportBenchmarkTest {
                             state = priceState.value,
                             onBack = {},
                             onSelectBase = {},
-                            onToggleOrder = {},
+                            onSelectOrder = {},
                             onFilterChange = {},
                             onClearFilters = {},
                             onFromDateChange = {},

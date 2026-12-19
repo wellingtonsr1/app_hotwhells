@@ -5223,3 +5223,19 @@ densidade 480 = 360 dp, tema escuro, rota real Ajustes → Localizações → «
 **Testes:** `:app:compileDebugKotlin :app:compileDebugAndroidTestKotlin` — OK; `SpendingReportUiTest` em `hw_test` — 11/11 verdes (`tests="11" failures="0" errors="0"`, log `build-logs/t026-period-sheet-connected.log`). `SpendingReportTest` do domínio não foi alterado.
 
 **Pendentes:** nada.
+
+## Spec 028 — Tela «Miniaturas mais caras» UX/UI (2026-12-18)
+
+**Escopo entregue:** padrão visual da 027 aplicado à tela de ranking sem alterar cálculos, ordenação, desempate, exportação nem dados persistidos; nenhuma capacidade da 025 removida. `HorizontalScrollHintBox` extraído para `core/ui` e reutilizado na 027 e na 028. `SubscreenTopBar` com `titleMaxLines`/`fitTitle`; topo com título curto sem subtítulo, funil com badge (0..8 via `PriceRankingFilter.activeDimensionCount`) e ajuda; indicadores em 3 `MetricCard` (1 coluna com fonte ≥ 130%); linhas próprias de chips «Base de valor» e «Ordem» com cor de seleção do tema e fade+seta; filtros em `ModalBottomSheet` (8 dimensões, validação, «Limpar filtros», «Concluir»); cartões com posição, todos os campos e Top 5 visual com «Ver todos (N)»/«Recolher»; origem no fim; barra fixa de exportação com `ReportExportBottomBar` (RF-13 já atendida nas demais telas).
+
+**Linha de base (T001):** registros anteriores em §«Spec 025 — Melhoria UX/UI do RF02» (`PriceRankingReportTest` 7/7; `PriceRankingReportUiTest` 8/8; suíte de relatórios 32/32).
+
+**Testes executados:**
+- JVM: `:core:domain:test --tests "*PriceRankingReportTest"` e `:app:testDebugUnitTest --tests "*PriceRankingFilterCountTest"` — verdes. Log `build-logs/028-unit.log`.
+- Instrumentados no `hw_test` (API 36), com seed de 500 exemplares e avaliações: suíte de relatórios + benchmark (`PriceRankingReportUiTest`, `CompositionReportUiTest`, `SpendingReportUiTest`, `DuplicatesReportUiTest`, `ValuationReportUiTest`, `CompletionReportUiTest`, `ReportBenchmarkTest`) — **50 testes, 0 falhas**. Log `build-logs/028-reports-ui.log`.
+- Cobertura nova de UI: topo/indicadores/chips de base e ordem, filtros no sheet com badge/limpar/concluir/estado preservado, 25 opções com «Ver mais», posição + Top 5 + «Ver todos (N)»/«Recolher», origem e barra fixa, fonte 200% em 360 dp e 1000 dp.
+- Lacuna conhecida: o sheet de formato e a confirmação de exportação (PDF/CSV/XLSX) são o componente reutilizado da 025 e **não** foram exercitados por teste novo nesta spec; a barra fixa, o botão e a altura ≥ 48 dp foram verificados.
+
+**Revisão visual no emulador (APK debug):** tela com título em 1 linha, funil, ajuda, 3 indicadores, chips ciano (escuro) e laranja (claro), cartões com posição e foto, barra fixa de exportação; sheet de filtros com 8 dimensões recolhíveis e ações. Capturas: `build-logs/028-ranking-dark.png`, `build-logs/028-ranking-sheet-dark.png`, `build-logs/028-ranking-light.png` (411 dp, fonte 1.0). Fonte 1.3/2.0 e largura maior foram cobertas pelos testes instrumentados (sem captura dedicada).
+
+**Pendências:** nenhuma de implementação. Regeneração de APKs release não executada nesta etapa.

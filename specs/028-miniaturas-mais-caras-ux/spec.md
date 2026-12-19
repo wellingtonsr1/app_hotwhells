@@ -3,13 +3,13 @@
 **Feature Branch**: `028-miniaturas-mais-caras-ux`
 **Data**: 2026-12-18
 **Status**: Especificado
-**Input**: Refatoração UX/UI da tela «Miniaturas mais caras» (RF02), seguindo o padrão visual e estrutural da feature `026-gastos-por-periodo-ux` e, como referência complementar, da feature `027-colecao-composicao-ux`.
+**Input**: Refatoração UX/UI da tela «Miniaturas mais caras» (RF02), tendo como base o padrão visual e estrutural da tela **«Composição da coleção»** (feature `027-colecao-composicao-ux`) e, como referência complementar, da feature `026-gastos-por-periodo-ux`.
 
 ---
 
 ## 1. Visão Geral e Objetivo
 
-Refatorar a tela **Miniaturas mais caras** (`PriceRankingScreen.kt` / `PriceRankingViewModel.kt`) para seguir o padrão visual e de organização já adotado em **Gastos por período** (feature 026) e **Coleção por fabricante, série e escala** (feature 027): cabeçalho compacto com ícone de filtro (funil) e ajuda, filtros em `ModalBottomSheet` com badge de filtros ativos, resumo em cartões compactos, critério de valor explícito em chips coral, alternância de ordem e seleção de base em linha, ranking em cartões com foto destacada e hierarquia clara, Top 5 apenas visual com «Ver todos (N)»/«Recolher», origem e exportação em barra inferior compacta (formatos escolhidos em `ModalBottomSheet`).
+Refatorar a tela **Miniaturas mais caras** (`PriceRankingScreen.kt` / `PriceRankingViewModel.kt`) para seguir o padrão visual e de organização da tela **Composição da coleção** (feature 027), com **Gastos por período** (feature 026) como referência complementar: cabeçalho compacto com título curto em 1 linha (sem subtítulo), ícone de filtro (funil) e ajuda, filtros em `ModalBottomSheet` com badge de filtros ativos, resumo em cartões compactos, critério de valor explícito em chips com a cor de seleção do tema (ciano no escuro, laranja no claro) e rolagem horizontal indicada por esmaecimento e seta, alternância de ordem e seleção de base em linha, ranking em cartões com foto destacada e hierarquia clara, Top 5 apenas visual com «Ver todos (N)»/«Recolher», origem e exportação em barra inferior compacta (formatos escolhidos em `ModalBottomSheet`).
 
 A mudança é de apresentação e experiência de uso. **Nenhuma funcionalidade, filtro, indicador, cálculo, classificação, ordenação, informação ou exportação da feature 025 será removida, simplificada ou descontinuada.**
 
@@ -24,15 +24,18 @@ O critério de valorização é o ponto mais sensível: a tela classifica por **
 - Q: No painel de filtros, a seleção deve ser aplicada na hora em que o usuário toca na opção, ou só quando tocar em «Concluir»? → A: Aplicação imediata: cada opção aplica o filtro na hora; «Concluir» apenas fecha o painel; «Limpar filtros» limpa na hora. Mesmo comportamento atual da tela e das features 026/027.
 - Q: O novo padrão da barra de exportação (botão compacto + sheet de formatos) deve valer só para esta tela ou já para todos os relatórios? → A: Em todos os relatórios: o padrão de barra inferior compacta com formatos em `ModalBottomSheet` é adotado em todos os relatórios avançados, sem remover nenhuma funcionalidade de exportação existente.
 - Q: Na lista do ranking, a tela deve mostrar no máximo 5 itens ao abrir, com «Ver todos (N)»/«Recolher», ou mostrar todos os itens de uma vez? → A: Top 5 visual: no máximo 5 itens ao abrir, com «Ver todos (N)»/«Recolher»; indicadores, ordenação e exportação sempre usam todos os itens.
-- Q: O seletor de critério (Valor estimado / Valor pago) e a ordem (Maior → menor / Menor → maior) devem ficar visíveis na tela principal ou dentro do painel de filtros? → A: Na tela principal, como chips em linha (coral no selecionado), logo abaixo do resumo; o critério de classificação fica sempre explícito.
+- Q: O seletor de critério (Valor estimado / Valor pago) e a ordem (Maior → menor / Menor → maior) devem ficar visíveis na tela principal ou dentro do painel de filtros? → A: Na tela principal, como chips em linha (cor de seleção do tema no selecionado, como na tela «Composição da coleção»), logo abaixo do resumo; o critério de classificação fica sempre explícito.
 - Q: No painel de exportação, qual formato deve vir selecionado ao abrir: PDF já marcado ou nenhum formato marcado até o usuário escolher? → A: PDF já marcado por padrão; o usuário pode trocar ou tocar direto em «Continuar exportação».
+- Q: Qual tela é a base visual e estrutural dos ajustes? → A: A tela **«Composição da coleção»** (feature 027, atualizada em 2026-12-18): título curto com subtítulo opcional, chips com a cor de seleção do tema, linha rolável com esmaecimento e seta quando há itens escondidos, resumo em `MetricCard`, Top 5 visual e barra de exportação compacta. «Gastos por período» (026) fica como referência complementar.
+- Q: A tela «Miniaturas mais caras» deve mostrar um subtítulo abaixo do título, como em «Composição da coleção»? → A: Sem subtítulo: só o título «Miniaturas mais caras» em 1 linha. O título é curto e cabe sem corte (com fonte do sistema ≥ 1.3 pode ocupar 2 linhas); o critério de valor já aparece nos chips e nos cartões.
+- Q: Como devem aparecer os controles de «Base de valor» e «Ordem» na tela? → A: Duas linhas de chips, cada uma com seu título: «Base de valor» (Valor estimado | Valor pago) e «Ordem» (Maior → menor | Menor → maior).
 
 ---
 
 ## 2. Requisitos Funcionais (RF)
 
 ### RF-01: Cabeçalho e Ações Principais
-- Manter seta de voltar, título «Miniaturas mais caras» (até 2 linhas), botão de ajuda (`?`) e adicionar ícone de filtro (funil) no cabeçalho.
+- Manter seta de voltar, título «Miniaturas mais caras» em 1 linha com o mesmo comportamento do topo de «Composição da coleção» (redução automática do corpo para caber sem «…»; com fonte do sistema ≥ 1.3 pode usar até 2 linhas para não cortar), **sem subtítulo**, botão de ajuda (`?`) e adicionar ícone de filtro (funil) no cabeçalho.
 - O ícone de filtro exibe badge numérico com a quantidade de filtros ativos (0..8 dimensões: fabricante, série, escala, variante, localização, condição, período e faixa de valor).
 - O botão de ajuda mantém a ajuda contextual existente (`HelpTopBarAction`), sem modal novo.
 - Não criar ações sem funcionalidade implementada.
@@ -55,7 +58,7 @@ O critério de valorização é o ponto mais sensível: a tela classifica por **
 - Não criar indicadores novos com cálculos arbitrários (ex.: maior/menor/média/total não existem hoje nesta tela). Ausência de valor nunca vira zero.
 
 ### RF-04: Critério de Valorização e Classificação (Base de Valor)
-- Manter o seletor **Base de valor** com as duas opções existentes: **Valor estimado** (padrão) e **Valor pago**. Apresentar em linha horizontal rolável de chips com o selecionado em coral (mesmo padrão dos agrupamentos da 027).
+- Manter o seletor **Base de valor** com as duas opções existentes: **Valor estimado** (padrão) e **Valor pago**. Apresentar em linha própria de chips, com o título «Base de valor» acima, o selecionado na cor de seleção do tema (mesmo padrão dos agrupamentos de «Composição da coleção»); quando houver itens escondidos, indicar com esmaecimento e seta na borda.
 - Deixar explícito na tela, no resumo e na exportação qual critério determina o ranking (rótulo da base ativa).
 - Preservar as regras de classificação existentes:
   - **Valor estimado** = última avaliação cadastrada do exemplar, pela ordem atual (`date DESC, created_at DESC`), com data de referência e fonte quando existirem; exibir o aviso «Estimativa do colecionador — não é preço de mercado.»
@@ -65,7 +68,7 @@ O critério de valorização é o ponto mais sensível: a tela classifica por **
 - A diferença (estimado − pago) só é exibida quando os dois valores existem.
 
 ### RF-05: Ordem, Empates e Ranking
-- Preservar a alternância de ordem existente: **Maior → menor** (padrão) / **Menor → maior**, como chip/controle de destaque em coral.
+- Preservar a alternância de ordem existente: **Maior → menor** (padrão) / **Menor → maior**, em linha própria de chips com o título «Ordem» acima, o selecionado na cor de seleção do tema (ciano no escuro, laranja no claro), com forma e peso diferentes do não selecionado.
 - Preservar o critério de ordenação e desempate atual: valor da base (decrescente ou crescente), depois nome do modelo (sem diferenciar caixa), depois código interno (sem diferenciar caixa). Não criar critérios de desempate que alterem silenciosamente o resultado original.
 - Reorganizar o ranking em cartões de resultado com hierarquia clara:
   1. Posição no ranking (`1º`, `2º`, …) e fotografia principal da miniatura (`ItemThumbnail`, proporção preservada, placeholder atual quando não houver foto, descrição acessível «Foto principal de {código}»).
@@ -103,7 +106,7 @@ O critério de valorização é o ponto mais sensível: a tela classifica por **
 - Não confundir ausência de informação com valor zero.
 
 ### RF-11: Responsividade, Tema e Acessibilidade
-- Manter Material Design 3, temas claro e escuro, coral `#ff6b6b` como destaque e tokens/componentes existentes do tema; não alterar o tema global.
+- Manter Material Design 3, temas claro e escuro e tokens/componentes existentes do tema; não alterar o tema global. Cores: coral para ações e barras (`primary`), cor de seleção do tema para chips selecionados (ciano no escuro, laranja no claro), como em «Composição da coleção».
 - Funcionar em smartphones e tablets, retrato e paisagem, com fonte ampliada (incluindo 200% no modo compacto), sem corte, sobreposição ou rolagem horizontal involuntária.
 - Manter áreas de toque ≥ 48 dp, descrições de imagens e ícones, hierarquia semântica e contraste; não comunicar informação apenas por cor (ex.: saída com texto, não só cor).
 
@@ -112,27 +115,27 @@ O critério de valorização é o ponto mais sensível: a tela classifica por **
 - Estado de apresentação (sheet aberto, seções expandidas, lista expandida) não é persistido.
 
 ### RF-13: Barra de Exportação Compacta em Todos os Relatórios
-- Adotar o padrão de barra inferior compacta com «Exportar relatório» e formatos (PDF/CSV/XLSX) em `ModalBottomSheet` em **todos os relatórios avançados** (Gastos por período, Coleção por fabricante, série e escala, Miniaturas mais caras, Duplicatas disponíveis, Modelos mais valorizados e Coleção completa versus incompleta).
+- Manter o padrão de barra inferior compacta com «Exportar relatório» e formatos (PDF/CSV/XLSX) em `ModalBottomSheet` já adotado em **todos os relatórios avançados** (Gastos por período, Composição da coleção, Miniaturas mais caras, Duplicatas disponíveis, Modelos mais valorizados e Coleção completa versus incompleta), e verificar que esta tela segue o mesmo padrão.
 - A mudança nos demais relatórios é restrita à barra de exportação e ao sheet de formatos: não alterar filtros, listas, indicadores, agrupamentos, navegação, cálculos ou dados desses relatórios.
 - Preservar, em cada relatório, os formatos disponíveis, o conteúdo exportado, a seção de origem/resumo, o fluxo de salvamento/compartilhamento e o feedback de conclusão.
 - Aplicar os mesmos cuidados técnicos em todos: barra no layout (sem sobreposição), insets e área de navegação respeitados, último cartão rolável até ficar inteiramente visível, barra compacta, formatos só no sheet, fechar sem perder estado e exportação com todos os resultados.
-- Requer teste de regressão de exportação em todos os relatórios.
+- Requer teste de regressão de exportação em todos os relatórios. Verificação em 2026-12-18: os demais relatórios já usam `ReportExportBottomBar`; resta só conferir na regressão.
 
 ---
 
 ## 3. Critérios de Aceite
 
-1. A tela segue o padrão visual de Gastos por período: cabeçalho compacto com funil (badge) e ajuda, filtros em `ModalBottomSheet`, resumo compacto, chips coral, cartões de resultado e barra inferior compacta de exportação com formatos em sheet.
+1. A tela segue o padrão visual de «Composição da coleção»: cabeçalho compacto com título curto em 1 linha (até 2 linhas em fonte ≥ 1.3, sempre sem «…»; sem subtítulo), funil (badge) e ajuda; filtros em `ModalBottomSheet`; resumo compacto; chips com a cor de seleção do tema e rolagem horizontal indicada; cartões de resultado; barra inferior compacta de exportação com formatos em sheet.
 2. Todos os filtros atuais continuam disponíveis e funcionando: fabricante, série + «Sem série», escala, variante, localização, condição, período pela data da base e faixa de valor da base, com «Limpar filtros» e «Concluir».
 3. O critério de valorização (Valor estimado / Valor pago) fica explícito na tela, no resumo e na exportação; valores de naturezas diferentes não se misturam; ausentes não viram zero.
 4. Indicadores (Considerados, No ranking, Sem avaliação/Sem valor de aquisição) continuam corretos e equilibrados.
 5. A ordenação, o desempate e o tratamento de valores ausentes permanecem iguais aos atuais.
 6. O Top 5 é só apresentação; «Ver todos (N)» mostra todos os itens e a exportação contém todos os itens. A barra inferior mostra só o botão «Exportar relatório»; os formatos aparecem em `ModalBottomSheet` ao tocar no botão, e o último cartão rola até ficar inteiramente visível sem sobreposição da barra.
 7. Todos os relatórios avançados usam a barra de exportação compacta com sheet de formatos, sem perder nenhum formato, conteúdo exportado ou fluxo de salvamento.
-7. Todos os dados atuais do cartão (foto, modelo, fabricante, série, variante, código, valor da base, data de referência, fonte, pago, estimado, diferença, saída) continuam visíveis; tocar no cartão abre a ficha do exemplar.
-8. Temas claro e escuro, smartphones e tablets, retrato e paisagem, fonte ampliada e áreas de toque ≥ 48 dp funcionam sem sobreposição nem corte.
-9. Testes existentes e novos de UI/domínio ficam verdes, sem regressões nos demais relatórios.
-10. Nenhum dado persistido ou regra de negócio é alterado.
+8. Todos os dados atuais do cartão (foto, modelo, fabricante, série, variante, código, valor da base, data de referência, fonte, pago, estimado, diferença, saída) continuam visíveis; tocar no cartão abre a ficha do exemplar.
+9. Temas claro e escuro, smartphones e tablets, retrato e paisagem, fonte ampliada e áreas de toque ≥ 48 dp funcionam sem sobreposição nem corte.
+10. Testes existentes e novos de UI/domínio ficam verdes, sem regressões nos demais relatórios.
+11. Nenhum dado persistido ou regra de negócio é alterado.
 
 ---
 
@@ -140,9 +143,16 @@ O critério de valorização é o ponto mais sensível: a tela classifica por **
 
 ### 4.1. Referência visual e objetivo
 
-Usar **Gastos por período** (feature 026) como referência principal de direção visual e **Coleção por fabricante, série e escala** (feature 027) como referência complementar de organização. Não copiar cegamente a estrutura funcional: reutilizar componentes e padrões quando couberem a este relatório.
+Usar **Composição da coleção** (feature 027) como referência principal (base) de direção visual e organização e **Gastos por período** (feature 026) como referência complementar. Não copiar cegamente a estrutura funcional: reutilizar componentes e padrões quando couberem a este relatório.
 
-Manter Material Design 3, identidade visual do Diecast Collector, coral como destaque, temas claro e escuro e tokens/componentes do tema.
+Padrões da base «Composição da coleção» a replicar nesta tela:
+- Topo com título curto em 1 linha (com redução automática para caber) e **sem subtítulo** nesta tela, mantendo funil com badge e ajuda.
+- Linhas horizontais roláveis de chips (base de valor, ordem) com o selecionado na cor de seleção do tema, forma e peso diferentes; quando houver itens escondidos, esmaecimento e seta na borda, que somem ao chegar ao fim daquele lado.
+- Resumo em `MetricCard` (3 em linha ou 1 coluna em fonte ≥ 130%).
+- Cartões de resultado compactos, Top 5 visual com «Ver todos (N)»/«Recolher» e nota de origem.
+- Barra inferior compacta com «Exportar relatório» e formatos em `ModalBottomSheet`.
+
+Manter Material Design 3, identidade visual do Diecast Collector, temas claro e escuro e tokens/componentes do tema: coral para ações e barras e cor de seleção do tema para chips selecionados (como em «Composição da coleção»).
 
 ### 4.2. REGRA FUNDAMENTAL — PRESERVAR INTEGRALMENTE A FEATURE 025
 
@@ -163,9 +173,9 @@ Extraído de `PriceRankingScreen.kt`, `PriceRankingViewModel.kt`, `PriceRankingR
 | «Limpar filtros» sempre visível | `ReportFilterBar` | Mantido no sheet e no estado filtrado vazio |
 | Persistência de base, ordem, filtros e textos | `SavedStateHandle` | Mantida, mesmas chaves |
 | Indicadores (Considerados, No ranking, Sem avaliação / Sem valor de aquisição) | `MetricCard` em 2 colunas | 3 em linha / 1 coluna por fonte |
-| Base de valor (Valor estimado padrão / Valor pago) | Grade de `FilterChip` 2 colunas | Linha horizontal rolável de chips, coral no selecionado |
+| Base de valor (Valor estimado padrão / Valor pago) | Grade de `FilterChip` 2 colunas | Linha própria rolável de chips sob o título «Base de valor», cor de seleção do tema no selecionado (esmaecimento + seta se houver itens escondidos) |
 | Nota de estimativa e contagem de sem valor | Textos na lista | Mantidos |
-| Ordem (Maior → menor / Menor → maior) | `TextButton` de alternância | Mantida, com padrão visual coral |
+| Ordem (Maior → menor / Menor → maior) | `TextButton` de alternância | Mantida, em linha própria de chips sob o título «Ordem», na cor de seleção do tema, com forma e peso diferentes |
 | Ranking (foto, modelo, fabricante, série, variante, código, valor da base, data de referência, fonte, pago, estimado, diferença, saída) | `Card` por item | Mantido em cartões reorganizados + posição no ranking |
 | Abertura da ficha do exemplar | Toque no cartão abre `ExemplarDetail` | Mantida |
 | Origem (considerados, no ranking, saídas, filtros, base ativa) | `ReportOriginNote` | Mantida |
@@ -176,10 +186,10 @@ Extraído de `PriceRankingScreen.kt`, `PriceRankingViewModel.kt`, `PriceRankingR
 ### 4.4. Organização visual desejada
 
 #### 4.4.1. Cabeçalho
-Seta de voltar, título, ícone de filtro (funil) com badge e ajuda. Ocupar o mínimo de altura, sem quebra desnecessária do título.
+Seta de voltar, título «Miniaturas mais caras» em 1 linha (até 2 linhas em fonte ≥ 1.3, sem «…»; sem subtítulo), ícone de filtro (funil) com badge e ajuda. Ocupar o mínimo de altura, sem quebra desnecessária do título.
 
 #### 4.4.2. Filtros em Bottom Sheet
-- Abrir por `ModalBottomSheet`; seções recolhíveis; opção selecionada em coral; contraste adequado nos dois temas.
+- Abrir por `ModalBottomSheet`; seções recolhíveis; opção selecionada na cor de seleção do tema (como em «Composição da coleção»); contraste adequado nos dois temas.
 - «Limpar filtros» sempre visível; ação «Concluir» para fechar.
 - Seleções e textos preservados ao navegar entre seções e reabrir o sheet.
 
@@ -187,7 +197,10 @@ Seta de voltar, título, ícone de filtro (funil) com badge e ajuda. Ocupar o m�
 Cartões compactos com valor em destaque e descrição; três em linha em fonte normal, uma coluna em fonte ≥ 130%; adaptação à largura e à fonte.
 
 #### 4.4.4. Base de valor e Ordem
-Chips em linha com o selecionado em coral: **Valor estimado** / **Valor pago** e **Maior → menor** / **Menor → maior**. O critério ativo fica sempre visível no cartão de cada item e no resumo/origem.
+Duas linhas próprias de chips, cada uma com o título acima e rolagem horizontal indicada (esmaecimento e seta na borda) quando houver itens escondidos:
+- «Base de valor»: **Valor estimado** / **Valor pago**.
+- «Ordem»: **Maior → menor** / **Menor → maior**.
+O chip selecionado usa a cor de seleção do tema, com forma e peso diferentes. O critério ativo fica sempre visível no cartão de cada item e no resumo/origem.
 
 #### 4.4.5. Ranking
 Cartões compactos com foto e posição à esquerda, nome em destaque, valor da base identificado em segundo nível, informações complementares organizadas abaixo; nenhuma informação atual removida. Top 5 só visual com «Ver todos (N)»/«Recolher».
@@ -205,12 +218,12 @@ Base e resumo de filtros visíveis; barra inferior compacta com o botão «Expor
 - Não limitar indicadores nem exportação ao Top 5.
 - Não remover filtros, informações, campos ou detalhes.
 - Não modificar outras telas, o tema global, dependências ou versões.
-- Preferir reutilizar componentes da 026/027/relatórios (`ModalBottomSheet`, `MetricCard`, `FilterChip`, `ReportStateMessage`, tags, padrões de coral) antes de criar novos.
+- Preferir reutilizar componentes da 026/027/relatórios (`ModalBottomSheet`, `MetricCard`, `FilterChip`, `SubscreenTopBar` com título em 1 linha, `ReportStateMessage`, tags, padrões de cor de seleção e de ação) antes de criar novos.
 - O `ReportExportPanel` compartilhado pode ser ajustado para o novo padrão de barra compacta com sheet, porque a adoção em todos os relatórios foi aprovada (RF-13). Ajustar com cuidado para preservar formato, conteúdo e fluxo de exportação de cada relatório.
 
 ### 4.6. Critérios de aceite adicionais
 
-1. A nova interface segue o padrão visual de Gastos por período sem descaracterizar o relatório.
+1. A nova interface segue o padrão visual de «Composição da coleção» sem descaracterizar o relatório.
 2. Todos os recursos da feature 025 continuam disponíveis.
 3. O Top 5 não limita indicadores, ordenação nem exportação.
 4. A barra inferior permanece compacta (só o botão), os formatos só aparecem no sheet ao tocar no botão, e a lista rola até o último cartão inteiramente visível sem sobreposição da barra.
@@ -223,7 +236,7 @@ Antes de implementar: inventário, diagnóstico da interface atual, comparação
 
 Após implementar: resumo, matriz antes/depois, arquivos modificados, testes e resultados, evidências visuais, pendências e riscos.
 
-**DIRETRIZ FINAL: Refatorar a tela Miniaturas mais caras seguindo o padrão de UX/UI de Gastos por período, preservando integralmente todas as funcionalidades da feature 025, sem retirar, reduzir ou descaracterizar qualquer recurso existente.**
+**DIRETRIZ FINAL: Refatorar a tela Miniaturas mais caras seguindo o padrão de UX/UI da tela «Composição da coleção» (feature 027), com «Gastos por período» (026) como referência complementar, preservando integralmente todas as funcionalidades da feature 025, sem retirar, reduzir ou descaracterizar qualquer recurso existente.**
 
 ---
 
@@ -261,7 +274,7 @@ Após implementar: resumo, matriz antes/depois, arquivos modificados, testes e r
 
 ## Assumptions
 
-- O padrão 026/027 (coral, `ModalBottomSheet` com «Concluir», badge no funil, Top 5 visual com «Ver todos (N)»/«Recolher») é a referência aprovada a reutilizar.
+- O padrão da tela «Composição da coleção» (027) — título curto em 1 linha, chips com cor de seleção do tema, linha rolável com esmaecimento e seta, `ModalBottomSheet` com «Concluir», badge no funil, Top 5 visual com «Ver todos (N)»/«Recolher» — é a base aprovada a reutilizar. Nesta tela não há subtítulo.
 - A barra de exportação segue o padrão recomendado em todos os relatórios avançados: barra inferior compacta com «Exportar relatório» e formatos em `ModalBottomSheet`, com PDF marcado por padrão (ver RF-13).
 - O painel de exportação usa `ModalBottomSheet`, coerente com o sheet de filtros já adotado nas features 026/027.
 - O Top 5 é adotado como apresentação inicial por ser o padrão das telas refatoradas; não limita dados nem exportação.
@@ -270,3 +283,4 @@ Após implementar: resumo, matriz antes/depois, arquivos modificados, testes e r
 - A tela mantém o mesmo ponto de entrada e a mesma rota; não há novos destinos de navegação.
 - Não há normalização de exibição nesta tela porque o ranking é por exemplar, não agrupado por fabricante/série.
 - Este documento segue o formato das features 026/027 e está pronto para `/speckit-clarify` e `/speckit-plan`.
+- Ajuste de base em 2026-12-18: a referência principal passou a ser a tela «Composição da coleção» (027), já com título curto + subtítulo, chips na cor de seleção do tema e indicador de rolagem horizontal; o cartão do hub também usa o nome curto «Composição da coleção».

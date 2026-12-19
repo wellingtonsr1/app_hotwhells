@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.diecastcollector.R
+import br.com.diecastcollector.domain.model.Acquisition
 import br.com.diecastcollector.domain.model.CompositionOptions
 import br.com.diecastcollector.domain.model.CompositionOptionsBuilder
 import br.com.diecastcollector.domain.model.IsoDate
@@ -16,10 +17,17 @@ import br.com.diecastcollector.domain.model.PriceRankingReport
 import br.com.diecastcollector.domain.model.PriceRankingReportCalculator
 import br.com.diecastcollector.domain.model.PriceSortOrder
 import br.com.diecastcollector.domain.model.ReportPopulation
+import br.com.diecastcollector.domain.model.Valuation
+import br.com.diecastcollector.domain.repository.AcquisitionRepository
 import br.com.diecastcollector.domain.repository.ReportRepository
+import br.com.diecastcollector.domain.repository.ValuationRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Clock
+import java.time.Instant
+import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +39,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /** Estado da tela RF02 (FR-6011: base, ordem e filtros sobrevivem à recriação). */
 public data class PriceRankingUiState(
@@ -48,6 +58,12 @@ public data class PriceRankingUiState(
     val minValueText: String = "",
     val maxValueText: String = "",
     @StringRes val filterErrorRes: Int? = null,
+    val activeFilterCount: Int = 0,
+    val isFilterSheetOpen: Boolean = false,
+    val expanded: Boolean = false,
+    val isPendingSheetOpen: Boolean = false,
+    val pendingError: String? = null,
+    val pendingSavingIds: Set<String> = emptySet(),
 ) {
     public val filteredEmpty: Boolean
         get() = !loading && error == null && !baseIsEmpty && report.items.isEmpty()
@@ -57,8 +73,11 @@ public data class PriceRankingUiState(
 @HiltViewModel
 public class PriceRankingViewModel @Inject constructor(
     reportRepository: ReportRepository,
+    private val acquisitionRepository: AcquisitionRepository,
+    private val valuationRepository: ValuationRepository,
     private val savedStateHandle: SavedStateHandle,
     @ApplicationContext private val context: Context,
+    private val clock: Clock,
 ) : ViewModel() {
 
     private sealed interface DataState {
@@ -75,10 +94,26 @@ public class PriceRankingViewModel @Inject constructor(
         @StringRes val errorRes: Int? = null,
     )
 
+    private data class Selection(
+        val dataState: DataState,
+        val base: PriceBase,
+        val order: PriceSortOrder,
+        val filter: PriceRankingFilter,
+    )
+
+    private data class Presentation(
+        val isFilterSheetOpen: Boolean = false,
+        val expanded: Boolean = false,
+        val isPendingSheetOpen: Boolean = false,
+        val pendingError: String? = null,
+        val pendingSavingIds: Set<String> = emptySet(),
+    )
+
     private val base = MutableStateFlow(readBase())
     private val order = MutableStateFlow(readOrder())
     private val filter = MutableStateFlow(readFilter())
     private val input = MutableStateFlow(readInput())
+    private val presentation = MutableStateFlow(Presentation())
     private val retry = MutableStateFlow(0)
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -89,15 +124,29 @@ public class PriceRankingViewModel @Inject constructor(
             .catch { error -> emit(DataState.Error(error.message.orEmpty())) }
     }
 
+    private val selection = combine(data, base, order, filter) {
+            dataState, currentBase, currentOrder, currentFilter ->
+        Selection(dataState, currentBase, currentOrder, currentFilter)
+    }
+
     public val state: StateFlow<PriceRankingUiState> = combine(
-        data,
-        base,
-        order,
-        filter,
+        selection,
         input,
-    ) { dataState, currentBase, currentOrder, currentFilter, currentInput ->
-        when (dataState) {
-            DataState.Loading -> PriceRankingUiState(loading = true)
+        presentation,
+    ) { current, currentInput, currentPresentation ->
+        val currentBase = current.base
+        val currentOrder = current.order
+        val currentFilter = current.filter
+        val activeFilterCount = currentFilter.activeDimensionCount
+        when (val dataState = current.dataState) {
+            DataState.Loading -> PriceRankingUiState(
+                loading = true,
+                isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
+                expanded = currentPresentation.expanded,
+                isPendingSheetOpen = currentPresentation.isPendingSheetOpen,
+                pendingError = currentPresentation.pendingError,
+                pendingSavingIds = currentPresentation.pendingSavingIds,
+            )
             is DataState.Error -> PriceRankingUiState(
                 loading = false,
                 error = dataState.message,
@@ -109,6 +158,12 @@ public class PriceRankingViewModel @Inject constructor(
                 minValueText = currentInput.minText,
                 maxValueText = currentInput.maxText,
                 filterErrorRes = currentInput.errorRes,
+                activeFilterCount = activeFilterCount,
+                isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
+                expanded = currentPresentation.expanded,
+                isPendingSheetOpen = currentPresentation.isPendingSheetOpen,
+                pendingError = currentPresentation.pendingError,
+                pendingSavingIds = currentPresentation.pendingSavingIds,
             )
             is DataState.Ready -> {
                 val population = dataState.population
@@ -139,6 +194,12 @@ public class PriceRankingViewModel @Inject constructor(
                     minValueText = currentInput.minText,
                     maxValueText = currentInput.maxText,
                     filterErrorRes = currentInput.errorRes,
+                    activeFilterCount = activeFilterCount,
+                    isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
+                    expanded = currentPresentation.expanded,
+                    isPendingSheetOpen = currentPresentation.isPendingSheetOpen,
+                    pendingError = currentPresentation.pendingError,
+                    pendingSavingIds = currentPresentation.pendingSavingIds,
                 )
             }
         }
@@ -149,25 +210,130 @@ public class PriceRankingViewModel @Inject constructor(
     )
 
     public fun selectBase(value: PriceBase) {
-        if (base.value == value) return
-        base.value = value
-        savedStateHandle[KEY_BASE] = value.name
+        if (base.value != value) {
+            base.value = value
+            savedStateHandle[KEY_BASE] = value.name
+        }
+        collapseList()
+    }
+
+    public fun selectOrder(value: PriceSortOrder) {
+        if (order.value != value) {
+            order.value = value
+            savedStateHandle[KEY_ORDER] = value.name
+        }
+        collapseList()
     }
 
     public fun toggleOrder() {
-        val next = if (order.value == PriceSortOrder.DESC) {
-            PriceSortOrder.ASC
-        } else {
-            PriceSortOrder.DESC
+        selectOrder(
+            if (order.value == PriceSortOrder.DESC) PriceSortOrder.ASC else PriceSortOrder.DESC,
+        )
+    }
+
+    public fun setFilterSheetOpen(open: Boolean) {
+        presentation.value = presentation.value.copy(isFilterSheetOpen = open)
+    }
+
+    public fun setExpanded(value: Boolean) {
+        presentation.value = presentation.value.copy(expanded = value)
+    }
+
+    public fun setPendingSheetOpen(open: Boolean) {
+        presentation.update { current ->
+            current.copy(
+                isPendingSheetOpen = open,
+                pendingError = if (open) current.pendingError else null,
+            )
         }
-        order.value = next
-        savedStateHandle[KEY_ORDER] = next.name
+    }
+
+    public fun savePendingValue(exemplarId: String, raw: String) {
+        val value = MoneyCents.parsePtBrOrNull(raw)
+        if (value == null) {
+            presentation.update {
+                it.copy(pendingError = context.getString(R.string.error_invalid_money))
+            }
+            return
+        }
+        persistPendingValue(exemplarId, value, courtesy = false)
+    }
+
+    public fun markPendingCourtesy(exemplarId: String) {
+        persistPendingValue(exemplarId, MoneyCents.ZERO, courtesy = true)
+    }
+
+    private fun persistPendingValue(
+        exemplarId: String,
+        value: MoneyCents,
+        courtesy: Boolean,
+    ) {
+        if (exemplarId in presentation.value.pendingSavingIds) return
+        presentation.update {
+            it.copy(
+                pendingSavingIds = it.pendingSavingIds + exemplarId,
+                pendingError = null,
+            )
+        }
+        val selectedBase = base.value
+        viewModelScope.launch {
+            val fallbackError = context.getString(R.string.report_priciest_pending_save_error)
+            val errorMessage = try {
+                val now = Instant.now(clock)
+                val result: Result<*> = if (selectedBase == PriceBase.PAID) {
+                    val existing = acquisitionRepository.findByExemplar(exemplarId)
+                    val acquisition = Acquisition(
+                        id = existing?.id ?: UUID.randomUUID().toString(),
+                        exemplarId = exemplarId,
+                        date = existing?.date ?: IsoDate.today(clock),
+                        currency = existing?.currency ?: "BRL",
+                        price = value,
+                        shipping = if (courtesy) null else existing?.shipping,
+                        discount = if (courtesy) null else existing?.discount,
+                        store = existing?.store,
+                        seller = existing?.seller,
+                        method = existing?.method,
+                        notes = existing?.notes,
+                        createdAt = existing?.createdAt ?: now,
+                        updatedAt = now,
+                    )
+                    acquisitionRepository.save(acquisition)
+                } else {
+                    valuationRepository.add(
+                        Valuation(
+                            id = UUID.randomUUID().toString(),
+                            exemplarId = exemplarId,
+                            date = IsoDate.today(clock),
+                            value = value,
+                            currency = "BRL",
+                            source = null,
+                            notes = null,
+                            createdAt = now,
+                        ),
+                    )
+                }
+                result.exceptionOrNull()?.let { error ->
+                    error.message?.takeIf { it.isNotBlank() } ?: fallbackError
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                error.message?.takeIf { it.isNotBlank() } ?: fallbackError
+            }
+            presentation.update {
+                it.copy(
+                    pendingSavingIds = it.pendingSavingIds - exemplarId,
+                    pendingError = errorMessage,
+                )
+            }
+        }
     }
 
     public fun applyFilter(value: PriceRankingFilter) {
         filter.value = value
         saveFilter(value)
         setInputError(null)
+        collapseList()
     }
 
     public fun clearFilters() {
@@ -179,6 +345,11 @@ public class PriceRankingViewModel @Inject constructor(
         savedStateHandle[KEY_TO_TEXT] = ""
         savedStateHandle[KEY_MIN_TEXT] = ""
         savedStateHandle[KEY_MAX_TEXT] = ""
+        collapseList()
+    }
+
+    private fun collapseList() {
+        presentation.value = presentation.value.copy(expanded = false)
     }
 
     public fun updateFromDate(raw: String) {

@@ -5,10 +5,10 @@ Contrato interno de UI (Compose). Complementa `specs/025-relatorios-avancados/co
 
 ## 1. Estrutura da tela
 
-1. **Topo**: seta voltar (`report_back`), título «Coleção por fabricante, série e escala» (até 2 linhas), **ícone de filtro** com badge `activeFilterCount` (visível só se > 0), botão de ajuda (`HelpTopBarAction`).
+1. **Topo**: seta voltar (`report_back`), título curto «Composição da coleção» (até 2 linhas) com subtítulo «Por fabricante, série e escala» (atualizado em 2026-12-18; o cartão do hub usa o mesmo título curto e o título da exportação mantém o nome completo), **ícone de filtro** com badge `activeFilterCount` (visível só se > 0), botão de ajuda (`HelpTopBarAction`).
 2. **Lista rolável** (`CompositionReportTags.LIST`), nesta ordem:
    - **Resumo**: título «Resumo» e 3 `MetricCard` (Modelos distintos, Exemplares, Grupos) em linha em fonte < 130% (altura igual, rótulo até 2 linhas) ou 1 coluna ≥ 130%. Tags `CompositionReportTags.metric("models"|"exemplars"|"groups")`.
-   - **Agrupar por**: `LazyRow` com os 6 modos (Fabricante, Série, Escala, Fabricante e série, Fabricante e escala, Série e escala), chip selecionado em coral. Tags `CompositionReportTags.grouping(grouping)`.
+   - **Agrupar por**: `LazyRow` com os 6 modos (Fabricante, Série, Escala, Fabricante e série, Fabricante e escala, Série e escala), chip selecionado com a cor de seleção do tema (ciano no escuro, laranja no claro — atualizado em 2026-12-18). A rolagem horizontal é indicada por esmaecimento e seta (`GROUPING_HINT_END`/`GROUPING_HINT_START`) que somem quando não há mais itens naquele lado. Tags `CompositionReportTags.grouping(grouping)`.
    - **Filtro vazio**: `ReportStateMessage(EmptyByFilter, onClearFilters)` como hoje.
    - **Drill-down** (quando `selectedGroup != null`): título, nome do grupo, botão voltar (`DRILLDOWN_BACK`), linhas de exemplar (`exemplar(id)`) tocáveis para abrir a ficha.
    - **Resultados** (quando não há drill-down e há grupos): título «Por grupo»; seletor «Proporcional» | «Legível»; gráfico `HorizontalBarChart` com todos os grupos; título «Grupos»; cartões dos grupos (até 5 sem `expanded`, todos com `expanded`); botão «Ver todos (N)»/«Recolher» quando `groups.size > 5`. Tag do botão: `CompositionReportTags.seeAll()`.
@@ -43,4 +43,4 @@ Contrato interno de UI (Compose). Complementa `specs/025-relatorios-avancados/co
 - Alvos de toque ≥ 48 dp; `heading()` nos títulos; rótulos semânticos nos ícones (funil, ajuda, voltar).
 - Fonte ≥ 1.3: indicadores em 1 coluna; cartões e chips crescem sem corte; `LazyRow` de agrupamentos rolável.
 - Compacto (360 dp), médio e expandido; retrato e paisagem; sem sobreposição da barra de exportação.
-- Temas claro e escuro via `MaterialTheme.colorScheme` (coral = `primary`/`onPrimary`), sem cores fixas.
+- Temas claro e escuro via `MaterialTheme.colorScheme` e `LocalSelectionColors`, sem cores fixas: ações/ barras usam `primary`; chips selecionados usam a cor de seleção do tema (ciano no escuro, laranja no claro).

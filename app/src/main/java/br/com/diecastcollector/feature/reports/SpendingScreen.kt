@@ -84,8 +84,6 @@ import br.com.diecastcollector.ui.components.ProgressBar
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.format.formatMoneyPtBr
 import br.com.diecastcollector.ui.format.formatYearMonthPtBr
-import br.com.diecastcollector.ui.theme.LocalSelectionColors
-import br.com.diecastcollector.ui.theme.SelectionColors
 
 /** Abas dos rankings (RF-06). */
 public enum class SpendingTab {
@@ -229,212 +227,205 @@ internal fun SpendingContent(
         expandedFilters = emptyList()
         onClearFilters()
     }
-    val selectionColors = SelectionColors(
-        container = MaterialTheme.colorScheme.primary,
-        content = MaterialTheme.colorScheme.onPrimary,
-        unselectedContent = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    CompositionLocalProvider(LocalSelectionColors provides selectionColors) {
-        Column(
-            modifier = modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
+        SubscreenTopBar(
+            title = stringResource(R.string.report_spending_title),
+            onBack = onBack,
+            backContentDescription = stringResource(R.string.report_back),
+            titleMaxLines = 2,
         ) {
-            SubscreenTopBar(
-                title = stringResource(R.string.report_spending_title),
-                onBack = onBack,
-                backContentDescription = stringResource(R.string.report_back),
-                titleMaxLines = 2,
-            ) {
-                Box {
-                    IconButton(
-                        onClick = { onFilterSheetOpenChange(true) },
-                        modifier = Modifier.testTag(SpendingTags.FILTERS_BUTTON),
+            Box {
+                IconButton(
+                    onClick = { onFilterSheetOpenChange(true) },
+                    modifier = Modifier.testTag(SpendingTags.FILTERS_BUTTON),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.FilterList,
+                        contentDescription = stringResource(R.string.report_spending_filter_icon),
+                    )
+                }
+                if (state.activeFilterCount > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(16.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary)
+                            .testTag(SpendingTags.FILTERS_BADGE),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.FilterList,
-                            contentDescription = stringResource(R.string.report_spending_filter_icon),
+                        Text(
+                            text = state.activeFilterCount.toString(),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            style = MaterialTheme.typography.labelSmall,
                         )
                     }
-                    if (state.activeFilterCount > 0) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .size(16.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .testTag(SpendingTags.FILTERS_BADGE),
-                            contentAlignment = Alignment.Center,
-                        ) {
+                }
+            }
+            HelpTopBarAction()
+        }
+        when {
+            state.loading -> Column(modifier = Modifier.padding(16.dp)) {
+                ReportStateMessage(state = ReportScreenState.Loading)
+            }
+            state.error != null -> Column(modifier = Modifier.padding(16.dp)) {
+                ReportStateMessage(
+                    state = ReportScreenState.Error(state.error),
+                    onRetry = onRetry,
+                )
+            }
+            state.baseIsEmpty -> Column(modifier = Modifier.padding(16.dp)) {
+                ReportStateMessage(state = ReportScreenState.Empty)
+            }
+            else -> Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .testTag(SpendingTags.LIST),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item(key = "period") {
+                        PeriodButton(state = state, onClick = onOpenPeriodSheet)
+                    }
+                    state.filterErrorRes?.let { errorRes ->
+                        item(key = "filter-error") {
                             Text(
-                                text = state.activeFilterCount.toString(),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                style = MaterialTheme.typography.labelSmall,
+                                text = stringResource(errorRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
                             )
                         }
                     }
-                }
-                HelpTopBarAction()
-            }
-            when {
-                state.loading -> Column(modifier = Modifier.padding(16.dp)) {
-                    ReportStateMessage(state = ReportScreenState.Loading)
-                }
-                state.error != null -> Column(modifier = Modifier.padding(16.dp)) {
-                    ReportStateMessage(
-                        state = ReportScreenState.Error(state.error),
-                        onRetry = onRetry,
-                    )
-                }
-                state.baseIsEmpty -> Column(modifier = Modifier.padding(16.dp)) {
-                    ReportStateMessage(state = ReportScreenState.Empty)
-                }
-                else -> Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                ) {
-                    LazyColumn(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .testTag(SpendingTags.LIST),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        item(key = "period") {
-                            PeriodButton(state = state, onClick = onOpenPeriodSheet)
+                    if (state.filteredEmpty) {
+                        item(key = "empty") {
+                            ReportStateMessage(
+                                state = if (state.filter.isActive) {
+                                    ReportScreenState.EmptyByFilter
+                                } else {
+                                    ReportScreenState.Empty
+                                },
+                                onClearFilters = clearAll,
+                            )
                         }
-                        state.filterErrorRes?.let { errorRes ->
-                            item(key = "filter-error") {
-                                Text(
-                                    text = stringResource(errorRes),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                )
+                    } else {
+                        item(key = "indicators") {
+                            Indicators(state = state)
+                        }
+                        item(key = "comparison") {
+                            ComparisonSection(comparison = state.report.comparison)
+                        }
+                        val drillKind = state.drillDownKind
+                        val drillKey = state.drillDownKey
+                        if (drillKind != null && drillKey != null) {
+                            item(key = "drill-header") {
+                                DrillDownHeader(state = state, onCloseGroup = onCloseGroup)
                             }
-                        }
-                        if (state.filteredEmpty) {
-                            item(key = "empty") {
-                                ReportStateMessage(
-                                    state = if (state.filter.isActive) {
-                                        ReportScreenState.EmptyByFilter
-                                    } else {
-                                        ReportScreenState.Empty
-                                    },
-                                    onClearFilters = clearAll,
+                            items(state.drillDownItems, key = { "drill:${it.exemplarId}" }) { item ->
+                                AcquisitionRow(
+                                    item = item,
+                                    tag = SpendingTags.acquisition(item.exemplarId),
+                                    onClick = { onOpenExemplar(item.exemplarId) },
                                 )
                             }
                         } else {
-                            item(key = "indicators") {
-                                Indicators(state = state)
+                            item(key = "tabs") {
+                                RankingTabs(
+                                    activeTab = state.activeTab,
+                                    onSelectTab = onSelectTab,
+                                )
                             }
-                            item(key = "comparison") {
-                                ComparisonSection(comparison = state.report.comparison)
+                            item(key = "ranking-scope") {
+                                RankingScopeRow(
+                                    showNormalizedNote = state.activeTab != SpendingTab.MONTH,
+                                    scaleMode = state.barScaleMode,
+                                    onSelectScale = onSelectScale,
+                                )
                             }
-                            val drillKind = state.drillDownKind
-                            val drillKey = state.drillDownKey
-                            if (drillKind != null && drillKey != null) {
-                                item(key = "drill-header") {
-                                    DrillDownHeader(state = state, onCloseGroup = onCloseGroup)
-                                }
-                                items(state.drillDownItems, key = { "drill:${it.exemplarId}" }) { item ->
-                                    AcquisitionRow(
-                                        item = item,
-                                        tag = SpendingTags.acquisition(item.exemplarId),
-                                        onClick = { onOpenExemplar(item.exemplarId) },
+                            val entries = rankingEntries(state, state.activeTab)
+                            if (entries.isNotEmpty()) {
+                                val expanded = state.activeTab in state.expandedTabs
+                                val visible = if (expanded) entries else entries.take(TOP_VISIBLE)
+                                val maxTotal = entries.maxOfOrNull { it.totalCents } ?: 0L
+                                itemsIndexed(
+                                    visible,
+                                    key = { _, entry -> "rank:${entry.kind.name}:${entry.key}" },
+                                ) { _, entry ->
+                                    RankingCard(
+                                        entry = entry,
+                                        maxTotal = maxTotal,
+                                        reportTotal = state.report.totalCents,
+                                        legible = state.barScaleMode == BarScaleMode.READABLE,
+                                        expanded = state.selectedDetailKey ==
+                                            detailKey(entry.kind, entry.key),
+                                        onToggleDetail = {
+                                            onSelectDetail(entry.kind, entry.key)
+                                        },
+                                        onOpenGroup = { onOpenGroup(entry.kind, entry.key) },
                                     )
                                 }
-                            } else {
-                                item(key = "tabs") {
-                                    RankingTabs(
-                                        activeTab = state.activeTab,
-                                        onSelectTab = onSelectTab,
-                                    )
-                                }
-                                item(key = "ranking-scope") {
-                                    RankingScopeRow(
-                                        showNormalizedNote = state.activeTab != SpendingTab.MONTH,
-                                        scaleMode = state.barScaleMode,
-                                        onSelectScale = onSelectScale,
-                                    )
-                                }
-                                val entries = rankingEntries(state, state.activeTab)
-                                if (entries.isNotEmpty()) {
-                                    val expanded = state.activeTab in state.expandedTabs
-                                    val visible = if (expanded) entries else entries.take(TOP_VISIBLE)
-                                    val maxTotal = entries.maxOfOrNull { it.totalCents } ?: 0L
-                                    itemsIndexed(
-                                        visible,
-                                        key = { _, entry -> "rank:${entry.kind.name}:${entry.key}" },
-                                    ) { _, entry ->
-                                        RankingCard(
-                                            entry = entry,
-                                            maxTotal = maxTotal,
-                                            reportTotal = state.report.totalCents,
-                                            legible = state.barScaleMode == BarScaleMode.READABLE,
-                                            expanded = state.selectedDetailKey ==
-                                                detailKey(entry.kind, entry.key),
-                                            onToggleDetail = {
-                                                onSelectDetail(entry.kind, entry.key)
-                                            },
-                                            onOpenGroup = { onOpenGroup(entry.kind, entry.key) },
-                                        )
-                                    }
-                                    if (entries.size > TOP_VISIBLE) {
-                                        item(key = "see-all") {
-                                            OutlinedButton(
-                                                onClick = { onToggleExpanded(state.activeTab) },
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .heightIn(min = 48.dp)
-                                                    .testTag(SpendingTags.seeAll(state.activeTab)),
-                                            ) {
-                                                Text(
-                                                    if (expanded) {
-                                                        stringResource(R.string.report_spending_see_less)
-                                                    } else {
-                                                        stringResource(
-                                                            R.string.report_spending_see_all,
-                                                            entries.size,
-                                                        )
-                                                    },
-                                                )
-                                            }
+                                if (entries.size > TOP_VISIBLE) {
+                                    item(key = "see-all") {
+                                        OutlinedButton(
+                                            onClick = { onToggleExpanded(state.activeTab) },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp)
+                                                .testTag(SpendingTags.seeAll(state.activeTab)),
+                                        ) {
+                                            Text(
+                                                if (expanded) {
+                                                    stringResource(R.string.report_spending_see_less)
+                                                } else {
+                                                    stringResource(
+                                                        R.string.report_spending_see_all,
+                                                        entries.size,
+                                                    )
+                                                },
+                                            )
                                         }
                                     }
                                 }
                             }
-                            if (state.report.withoutValue.isNotEmpty()) {
-                                item(key = "without-header") {
-                                    WithoutValueHeader(
-                                        state = state,
-                                        onToggleWithoutValue = onToggleWithoutValue,
+                        }
+                        if (state.report.withoutValue.isNotEmpty()) {
+                            item(key = "without-header") {
+                                WithoutValueHeader(
+                                    state = state,
+                                    onToggleWithoutValue = onToggleWithoutValue,
+                                )
+                            }
+                            if (state.showWithoutValue) {
+                                items(
+                                    state.report.withoutValue,
+                                    key = { "without:${it.exemplarId}" },
+                                ) { item ->
+                                    WithoutValueRow(
+                                        item = item,
+                                        tag = SpendingTags.withoutValueItem(item.exemplarId),
+                                        onClick = { onOpenExemplar(item.exemplarId) },
                                     )
-                                }
-                                if (state.showWithoutValue) {
-                                    items(
-                                        state.report.withoutValue,
-                                        key = { "without:${it.exemplarId}" },
-                                    ) { item ->
-                                        WithoutValueRow(
-                                            item = item,
-                                            tag = SpendingTags.withoutValueItem(item.exemplarId),
-                                            onClick = { onOpenExemplar(item.exemplarId) },
-                                        )
-                                    }
                                 }
                             }
                         }
-                        item(key = "origin") {
-                            OriginSection(state = state)
-                        }
                     }
-                    ExportBottomBar(
-                        controller = export,
-                        enabled = state.canExport,
-                    )
+                    item(key = "origin") {
+                        OriginSection(state = state)
+                    }
                 }
+                ExportBottomBar(
+                    controller = export,
+                    enabled = state.canExport,
+                )
             }
         }
     }

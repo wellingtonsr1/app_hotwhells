@@ -823,6 +823,8 @@
     <string name="reports_section_inventory">Inventário</string>
     <string name="report_back">Voltar</string>
     <string name="report_composition_title">Coleção por fabricante, série e escala</string>
+    <string name="report_composition_screen_title">Composição da coleção</string>
+    <string name="report_composition_screen_subtitle">Por fabricante, série e escala</string>
     <string name="report_composition_desc">Modelos distintos, exemplares e participação em cada agrupamento.</string>
     <string name="report_priciest_title">Miniaturas mais caras</string>
     <string name="report_priciest_desc">Ranking por valor estimado ou por valor pago.</string>
@@ -911,6 +913,8 @@
         <item quantity="other">%1$d exemplares</item>
     </plurals>
     <string name="report_composition_grouping_title">Agrupar por</string>
+    <string name="report_composition_grouping_more_end">Há mais opções à direita</string>
+    <string name="report_composition_grouping_more_start">Há mais opções à esquerda</string>
     <string name="report_grouping_manufacturer">Fabricante</string>
     <string name="report_grouping_series">Série</string>
     <string name="report_grouping_scale">Escala</string>
@@ -989,6 +993,23 @@
     <string name="report_priciest_paid">Pago: %1$s</string>
     <string name="report_priciest_estimated">Estimado: %1$s</string>
     <string name="report_priciest_difference">Diferença: %1$s</string>
+    <string name="report_priciest_position">%1$dº</string>
+    <string name="report_priciest_filter_icon">Filtros</string>
+    <string name="report_priciest_filters_count">Filtros ativos: %1$d</string>
+    <string name="report_priciest_filters_close">Concluir</string>
+    <string name="report_priciest_see_all">Ver todos (%1$d)</string>
+    <string name="report_priciest_see_less">Recolher</string>
+    <string name="report_priciest_more_end">Há mais opções à direita</string>
+    <string name="report_priciest_more_start">Há mais opções à esquerda</string>
+    <string name="report_no_estimated_value">Sem valor estimado</string>
+    <string name="report_priciest_missing_action">Ver ou preencher →</string>
+    <string name="report_priciest_pending_empty">Todos os exemplares desta base já têm valor.</string>
+    <string name="report_priciest_pending_value_label">Valor (R$)</string>
+    <string name="report_priciest_pending_save">Salvar</string>
+    <string name="report_priciest_pending_courtesy">Marcar como cortesia (R$ 0)</string>
+    <string name="report_priciest_pending_location">Localização: %1$s</string>
+    <string name="report_priciest_pending_no_location">Sem localização</string>
+    <string name="report_priciest_pending_save_error">Não foi possível salvar o valor.</string>
     <string name="report_filter_value_range_summary">Faixa de valores: %1$s a %2$s</string>
     <string name="report_filter_min_unbounded">sem mínimo</string>
     <string name="report_filter_max_unbounded">sem máximo</string>

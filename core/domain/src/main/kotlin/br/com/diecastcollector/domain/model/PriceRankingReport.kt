@@ -33,7 +33,25 @@ public data class PriceRankingFilter(
 
     public val rangeValid: Boolean
         get() = minValueCents == null || maxValueCents == null || minValueCents <= maxValueCents
+
+    /** Número de dimensões ativas (0..8): 6 de exemplar + período + faixa de valor. */
+    public val activeDimensionCount: Int
+        get() = listOf(manufacturerId, seriesId, scale, variantId, locationId, condition)
+            .count { it != null } +
+            (if (fromDate != null || toDate != null) 1 else 0) +
+            (if (minValueCents != null || maxValueCents != null) 1 else 0)
 }
+
+/** Exemplar sem valor na base ativa, listado no sheet de pendências (fora do ranking). */
+public data class PriceRankingPendingItem(
+    val exemplarId: String,
+    val internalCode: String,
+    val modelName: String,
+    val manufacturerName: String,
+    val primaryPhotoPath: String? = null,
+    /** Caminho da localização (caixa/prateleira), quando houver. */
+    val locationName: String? = null,
+)
 
 /** Resultado do RF02: itens ordenados e contagens de base/exclusões (FR-6045). */
 public data class PriceRankingReport(
@@ -43,6 +61,8 @@ public data class PriceRankingReport(
     val consideredCount: Int = 0,
     val withoutBaseValueCount: Int = 0,
     val exitedCount: Int = 0,
+    /** Exemplares sem valor na base ativa, fora da ordenação principal. */
+    val pendingItems: List<PriceRankingPendingItem> = emptyList(),
 ) {
     public val isEmpty: Boolean get() = items.isEmpty()
 
@@ -72,7 +92,14 @@ public object PriceRankingReportCalculator {
         locations: List<ReportLocation> = emptyList(),
     ): PriceRankingReport {
         val filtered = filterDimensions(exemplars, filter, locations)
-        val missingBase = filtered.count { baseValueCents(it, base) == null }
+        val missing = filtered.filter { baseValueCents(it, base) == null }
+        val missingBase = missing.size
+        val pendingItems = missing
+            .map { toPendingItem(it, locations) }
+            .sortedWith(
+                compareBy<PriceRankingPendingItem> { it.modelName.lowercase(Locale.ROOT) }
+                    .thenBy { it.internalCode.lowercase(Locale.ROOT) },
+            )
 
         val items = filtered.mapNotNull { exemplar ->
             val value = baseValueCents(exemplar, base) ?: return@mapNotNull null
@@ -98,6 +125,7 @@ public object PriceRankingReportCalculator {
             consideredCount = filtered.size,
             withoutBaseValueCount = missingBase,
             exitedCount = filtered.count { it.isExit },
+            pendingItems = pendingItems,
         )
     }
 
@@ -127,6 +155,34 @@ public object PriceRankingReportCalculator {
     public fun referenceDate(exemplar: ReportExemplar, base: PriceBase): IsoDate? = when (base) {
         PriceBase.ESTIMATED -> parseDate(exemplar.valuationDate)
         PriceBase.PAID -> parseDate(exemplar.acquisitionDate)
+    }
+
+    private fun toPendingItem(
+        exemplar: ReportExemplar,
+        locations: List<ReportLocation>,
+    ): PriceRankingPendingItem = PriceRankingPendingItem(
+        exemplarId = exemplar.exemplarId,
+        internalCode = exemplar.internalCode,
+        modelName = exemplar.modelName,
+        manufacturerName = exemplar.manufacturerName,
+        primaryPhotoPath = exemplar.primaryPhotoPath,
+        locationName = locationPath(exemplar, locations),
+    )
+
+    private fun locationPath(
+        exemplar: ReportExemplar,
+        locations: List<ReportLocation>,
+    ): String? {
+        val byId = locations.associateBy { it.id }
+        val names = mutableListOf<String>()
+        val seen = mutableSetOf<String>()
+        var current = exemplar.locationId?.let { byId[it] }
+        while (current != null && seen.add(current.id)) {
+            names += current.name
+            current = current.parentId?.let { byId[it] }
+        }
+        return names.takeIf { it.isNotEmpty() }?.reversed()?.joinToString(" / ")
+            ?: exemplar.locationName?.takeIf { it.isNotBlank() }
     }
 
     private fun toItem(

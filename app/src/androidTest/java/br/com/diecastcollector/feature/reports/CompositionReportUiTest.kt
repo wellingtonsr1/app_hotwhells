@@ -213,7 +213,8 @@ public class CompositionReportUiTest {
         }
 
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Coleção por fabricante, série e escala").assertIsDisplayed()
+        composeRule.onNodeWithText("Composição da coleção").assertIsDisplayed()
+        composeRule.onNodeWithText("Por fabricante, série e escala").assertIsDisplayed()
         composeRule.onNodeWithTag(CompositionReportTags.metric("models")).assertIsDisplayed()
         composeRule.onNodeWithTag(CompositionReportTags.EXPORT_BAR).assertIsDisplayed()
         composeRule.onNodeWithTag(CompositionReportTags.EXPORT)

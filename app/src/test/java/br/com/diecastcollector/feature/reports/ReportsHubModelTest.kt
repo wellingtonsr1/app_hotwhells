@@ -21,7 +21,7 @@ public class ReportsHubModelTest {
             ReportKind.COMPLETION,
         ).inOrder()
         assertThat(items.map { it.titleRes }).containsExactly(
-            R.string.report_composition_title,
+            R.string.report_composition_screen_title,
             R.string.report_priciest_title,
             R.string.report_spending_title,
             R.string.report_duplicates_title,

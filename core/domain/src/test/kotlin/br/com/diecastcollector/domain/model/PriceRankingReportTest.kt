@@ -237,6 +237,45 @@ public class PriceRankingReportTest {
         assertThat(report.exitedCount).isEqualTo(3)
     }
 
+    @Test
+    public fun `pendentes listam sem valor na base ativa com caminho da localizacao`() {
+        val locations = listOf(
+            ReportLocation("loc1", "Estante A", null),
+            ReportLocation("loc2", "Caixa 12", "loc1"),
+        )
+        val exemplars = listOf(
+            exemplar("e1", code = "HW-1", valuation = 13000, price = 10000),
+            exemplar("e2", code = "HW-2", valuation = null, price = 5000, locationId = "loc2"),
+            exemplar("e3", code = "HW-3", valuation = 8000, price = null),
+        )
+
+        val estimated = PriceRankingReportCalculator.build(
+            exemplars,
+            PriceBase.ESTIMATED,
+            locations = locations,
+        )
+        assertThat(estimated.items.map { it.exemplarId }).containsExactly("e1", "e3").inOrder()
+        assertThat(estimated.withoutBaseValueCount).isEqualTo(1)
+        assertThat(estimated.pendingItems.map { it.exemplarId }).containsExactly("e2")
+        assertThat(estimated.pendingItems.single().locationName).isEqualTo("Estante A / Caixa 12")
+
+        val paid = PriceRankingReportCalculator.build(
+            exemplars,
+            PriceBase.PAID,
+            locations = locations,
+        )
+        assertThat(paid.items.map { it.exemplarId }).containsExactly("e1", "e2").inOrder()
+        assertThat(paid.pendingItems.map { it.exemplarId }).containsExactly("e3")
+
+        val filteredByOther = PriceRankingReportCalculator.build(
+            exemplars,
+            PriceBase.ESTIMATED,
+            filter = PriceRankingFilter(manufacturerId = "outro"),
+            locations = locations,
+        )
+        assertThat(filteredByOther.pendingItems).isEmpty()
+    }
+
     private fun exemplar(
         id: String,
         code: String = "CODE-$id",

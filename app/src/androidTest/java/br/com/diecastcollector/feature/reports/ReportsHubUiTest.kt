@@ -39,7 +39,7 @@ public class ReportsHubUiTest {
         composeRule.onNodeWithText("Relatórios").assertIsDisplayed()
         composeRule.onNodeWithText("Relatórios analíticos").assertIsDisplayed()
         listOf(
-            "Coleção por fabricante, série e escala",
+            "Composição da coleção",
             "Miniaturas mais caras",
             "Gastos por período",
             "Duplicatas disponíveis",

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -42,7 +43,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +51,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -69,11 +68,10 @@ import br.com.diecastcollector.domain.model.ReportMath
 import br.com.diecastcollector.feature.catalog.labelRes
 import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.HelpTopBarAction
+import br.com.diecastcollector.ui.components.HorizontalScrollHintBox
 import br.com.diecastcollector.ui.components.MetricCard
 import br.com.diecastcollector.ui.components.ProgressBar
 import br.com.diecastcollector.ui.components.SubscreenTopBar
-import br.com.diecastcollector.ui.theme.LocalSelectionColors
-import br.com.diecastcollector.ui.theme.SelectionColors
 
 /** Rótulo do modo de escala das barras (enum `BarScaleMode` compartilhado com a 026). */
 private fun BarScaleMode.labelRes(): Int = when (this) {
@@ -93,6 +91,8 @@ internal object CompositionReportTags {
     const val FILTER_SHEET = "report-composition-filters-sheet"
     const val FILTERS_DONE = "report-composition-filters-done"
     const val GROUPING_ROW = "report-composition-grouping-row"
+    const val GROUPING_HINT_END = "report-composition-grouping-hint-end"
+    const val GROUPING_HINT_START = "report-composition-grouping-hint-start"
     const val SEE_ALL = "report-composition-see-all"
     const val SCALE_PROPORTIONAL = "report-composition-scale-proportional"
     const val SCALE_LEGIBLE = "report-composition-scale-legible"
@@ -175,201 +175,195 @@ internal fun CompositionContent(
     val exportSpec = compositionExportSpec(state, filterSummary(state))
     val export = rememberReportExportController { exportSpec }
     var expandedFilters by rememberSaveable { mutableStateOf(listOf<String>()) }
-    val selectionColors = SelectionColors(
-        container = MaterialTheme.colorScheme.primary,
-        content = MaterialTheme.colorScheme.onPrimary,
-        unselectedContent = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
     val clearAll: () -> Unit = {
         expandedFilters = emptyList()
         onClearFilters()
     }
-    CompositionLocalProvider(LocalSelectionColors provides selectionColors) {
-        Column(
-            modifier = modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing),
-        ) {
-            SubscreenTopBar(
-                title = stringResource(R.string.report_composition_title),
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
+                    SubscreenTopBar(
+                title = stringResource(R.string.report_composition_screen_title),
+                subtitle = stringResource(R.string.report_composition_screen_subtitle),
                 onBack = onBack,
                 backContentDescription = stringResource(R.string.report_back),
-                titleMaxLines = 2,
+                titleMaxLines = 1,
             ) {
-                Box {
-                    IconButton(
-                        onClick = { onFilterSheetOpenChange(true) },
-                        modifier = Modifier.testTag(CompositionReportTags.FILTERS_BUTTON),
+            Box {
+                IconButton(
+                    onClick = { onFilterSheetOpenChange(true) },
+                    modifier = Modifier.testTag(CompositionReportTags.FILTERS_BUTTON),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.FilterList,
+                        contentDescription = stringResource(
+                            R.string.report_composition_filter_icon,
+                        ),
+                    )
+                }
+                if (state.activeFilterCount > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(16.dp)
+                            .clip(CircleShape)
+                            .testTag(CompositionReportTags.FILTERS_BADGE)
+                            .semantics(mergeDescendants = true) {},
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.FilterList,
-                            contentDescription = stringResource(
-                                R.string.report_composition_filter_icon,
-                            ),
+                        Surface(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = CircleShape,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = state.activeFilterCount.toString(),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            HelpTopBarAction()
+        }
+        when {
+            state.loading -> Column(modifier = Modifier.padding(16.dp)) {
+                ReportStateMessage(state = ReportScreenState.Loading)
+            }
+            state.error != null -> Column(modifier = Modifier.padding(16.dp)) {
+                ReportStateMessage(
+                    state = ReportScreenState.Error(state.error),
+                    onRetry = onRetry,
+                )
+            }
+            state.baseIsEmpty -> Column(modifier = Modifier.padding(16.dp)) {
+                ReportStateMessage(state = ReportScreenState.Empty)
+            }
+            else -> Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .testTag(CompositionReportTags.LIST),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item(key = "indicators") {
+                        Indicators(state = state)
+                    }
+                    item(key = "grouping") {
+                        GroupingSection(
+                            state = state,
+                            onSelectGrouping = onSelectGrouping,
                         )
                     }
-                    if (state.activeFilterCount > 0) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .size(16.dp)
-                                .clip(CircleShape)
-                                .testTag(CompositionReportTags.FILTERS_BADGE)
-                                .semantics(mergeDescendants = true) {},
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.primary,
-                                shape = CircleShape,
-                                modifier = Modifier.fillMaxSize(),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
+                    if (state.filteredEmpty) {
+                        item(key = "empty") {
+                            ReportStateMessage(
+                                state = ReportScreenState.EmptyByFilter,
+                                onClearFilters = clearAll,
+                            )
+                        }
+                    } else if (state.selectedGroup != null) {
+                        item(key = "drilldown") {
+                            DrillDownSection(
+                                state = state,
+                                onCloseGroup = onCloseGroup,
+                            )
+                        }
+                        items(
+                            state.selectedMembers,
+                            key = { exemplar -> "drill:${exemplar.exemplarId}" },
+                        ) { exemplar ->
+                            ExemplarRow(
+                                exemplar = exemplar,
+                                onClick = { onOpenExemplar(exemplar.exemplarId) },
+                            )
+                        }
+                    } else if (state.report.groups.isNotEmpty()) {
+                        item(key = "list-header") {
+                            GroupListHeader(
+                                scaleMode = state.barScaleMode,
+                                onSelectScale = onSelectScale,
+                            )
+                        }
+                        val groups = visibleGroups(state)
+                        items(groups, key = { group -> "group:${group.key}" }) { group ->
+                            GroupRow(
+                                group = group,
+                                maxExemplars = state.report.groups.maxOfOrNull {
+                                    it.exemplars
+                                } ?: 0,
+                                scaleMode = state.barScaleMode,
+                                expanded = state.selectedDetailKey == group.key,
+                                onToggleDetail = { onToggleDetail(group.key) },
+                                onOpenGroup = { onOpenGroup(group.key) },
+                            )
+                        }
+                        if (state.report.groups.size > TOP_VISIBLE) {
+                            item(key = "see-all") {
+                                TextButton(
+                                    onClick = { onExpandedChange(!state.expanded) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag(CompositionReportTags.seeAll()),
+                                ) {
                                     Text(
-                                        text = state.activeFilterCount.toString(),
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        style = MaterialTheme.typography.labelSmall,
+                                        if (state.expanded) {
+                                            stringResource(R.string.report_composition_see_less)
+                                        } else {
+                                            stringResource(
+                                                R.string.report_composition_see_all,
+                                                state.report.groups.size,
+                                            )
+                                        },
                                     )
                                 }
                             }
                         }
                     }
-                }
-                HelpTopBarAction()
-            }
-            when {
-                state.loading -> Column(modifier = Modifier.padding(16.dp)) {
-                    ReportStateMessage(state = ReportScreenState.Loading)
-                }
-                state.error != null -> Column(modifier = Modifier.padding(16.dp)) {
-                    ReportStateMessage(
-                        state = ReportScreenState.Error(state.error),
-                        onRetry = onRetry,
-                    )
-                }
-                state.baseIsEmpty -> Column(modifier = Modifier.padding(16.dp)) {
-                    ReportStateMessage(state = ReportScreenState.Empty)
-                }
-                else -> Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                ) {
-                    LazyColumn(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .testTag(CompositionReportTags.LIST),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        item(key = "indicators") {
-                            Indicators(state = state)
-                        }
-                        item(key = "grouping") {
-                            GroupingSection(
-                                state = state,
-                                onSelectGrouping = onSelectGrouping,
-                            )
-                        }
-                        if (state.filteredEmpty) {
-                            item(key = "empty") {
-                                ReportStateMessage(
-                                    state = ReportScreenState.EmptyByFilter,
-                                    onClearFilters = clearAll,
-                                )
-                            }
-                        } else if (state.selectedGroup != null) {
-                            item(key = "drilldown") {
-                                DrillDownSection(
-                                    state = state,
-                                    onCloseGroup = onCloseGroup,
-                                )
-                            }
-                            items(
-                                state.selectedMembers,
-                                key = { exemplar -> "drill:${exemplar.exemplarId}" },
-                            ) { exemplar ->
-                                ExemplarRow(
-                                    exemplar = exemplar,
-                                    onClick = { onOpenExemplar(exemplar.exemplarId) },
-                                )
-                            }
-                        } else if (state.report.groups.isNotEmpty()) {
-                            item(key = "list-header") {
-                                GroupListHeader(
-                                    scaleMode = state.barScaleMode,
-                                    onSelectScale = onSelectScale,
-                                )
-                            }
-                            val groups = visibleGroups(state)
-                            items(groups, key = { group -> "group:${group.key}" }) { group ->
-                                GroupRow(
-                                    group = group,
-                                    maxExemplars = state.report.groups.maxOfOrNull {
-                                        it.exemplars
-                                    } ?: 0,
-                                    scaleMode = state.barScaleMode,
-                                    expanded = state.selectedDetailKey == group.key,
-                                    onToggleDetail = { onToggleDetail(group.key) },
-                                    onOpenGroup = { onOpenGroup(group.key) },
-                                )
-                            }
-                            if (state.report.groups.size > TOP_VISIBLE) {
-                                item(key = "see-all") {
-                                    TextButton(
-                                        onClick = { onExpandedChange(!state.expanded) },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 48.dp)
-                                            .testTag(CompositionReportTags.seeAll()),
-                                    ) {
-                                        Text(
-                                            if (state.expanded) {
-                                                stringResource(R.string.report_composition_see_less)
-                                            } else {
-                                                stringResource(
-                                                    R.string.report_composition_see_all,
-                                                    state.report.groups.size,
-                                                )
-                                            },
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        item(key = "origin") {
-                            ReportOriginNote(
-                                text = compositionOriginBase(state) + " · " + stringResource(
-                                    R.string.report_origin_filters,
-                                    filterSummary(state),
-                                ),
-                            )
-                        }
+                    item(key = "origin") {
+                        ReportOriginNote(
+                            text = compositionOriginBase(state) + " · " + stringResource(
+                                R.string.report_origin_filters,
+                                filterSummary(state),
+                            ),
+                        )
                     }
-                    CompositionExportBar(
-                        controller = export,
-                        enabled = !state.filteredEmpty && !state.loading && state.error == null,
-                    )
                 }
+                CompositionExportBar(
+                    controller = export,
+                    enabled = !state.filteredEmpty && !state.loading && state.error == null,
+                )
             }
         }
-        if (state.isFilterSheetOpen) {
-            CompositionFiltersSheet(
-                state = state,
-                active = state.filter.isActive,
-                expandedSections = expandedFilters,
-                onToggleSection = { key ->
-                    expandedFilters = if (key in expandedFilters) {
-                        expandedFilters - key
-                    } else {
-                        expandedFilters + key
-                    }
-                },
-                onFilterChange = onFilterChange,
-                onClearFilters = clearAll,
-                onDismiss = { onFilterSheetOpenChange(false) },
-            )
-        }
+    }
+    if (state.isFilterSheetOpen) {
+        CompositionFiltersSheet(
+            state = state,
+            active = state.filter.isActive,
+            expandedSections = expandedFilters,
+            onToggleSection = { key ->
+                expandedFilters = if (key in expandedFilters) {
+                    expandedFilters - key
+                } else {
+                    expandedFilters + key
+                }
+            },
+            onFilterChange = onFilterChange,
+            onClearFilters = clearAll,
+            onDismiss = { onFilterSheetOpenChange(false) },
+        )
     }
 }
 
@@ -424,21 +418,36 @@ private fun GroupingSection(
     onSelectGrouping: (ReportGrouping) -> Unit,
 ) {
     ReportSectionTitle(stringResource(R.string.report_composition_grouping_title))
-    LazyRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(CompositionReportTags.GROUPING_ROW),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    val listState = rememberLazyListState()
+    HorizontalScrollHintBox(
+        state = listState,
+        moreStartContentDescription = stringResource(
+            R.string.report_composition_grouping_more_start,
+        ),
+        moreEndContentDescription = stringResource(
+            R.string.report_composition_grouping_more_end,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+        startTag = CompositionReportTags.GROUPING_HINT_START,
+        endTag = CompositionReportTags.GROUPING_HINT_END,
     ) {
-        items(ReportGrouping.entries, key = { it.name }) { grouping ->
-            FilterChip(
-                selected = state.grouping == grouping,
-                onClick = { onSelectGrouping(grouping) },
-                label = { Text(stringResource(grouping.labelRes())) },
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .testTag(CompositionReportTags.grouping(grouping)),
-            )
+        LazyRow(
+            state = listState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(CompositionReportTags.GROUPING_ROW),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(ReportGrouping.entries, key = { it.name }) { grouping ->
+                FilterChip(
+                    selected = state.grouping == grouping,
+                    onClick = { onSelectGrouping(grouping) },
+                    label = { Text(stringResource(grouping.labelRes())) },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag(CompositionReportTags.grouping(grouping)),
+                )
+            }
         }
     }
 }
