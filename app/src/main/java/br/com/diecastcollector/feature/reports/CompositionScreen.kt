@@ -417,36 +417,38 @@ private fun GroupingSection(
     state: CompositionUiState,
     onSelectGrouping: (ReportGrouping) -> Unit,
 ) {
-    ReportSectionTitle(stringResource(R.string.report_composition_grouping_title))
-    val listState = rememberLazyListState()
-    HorizontalScrollHintBox(
-        state = listState,
-        moreStartContentDescription = stringResource(
-            R.string.report_composition_grouping_more_start,
-        ),
-        moreEndContentDescription = stringResource(
-            R.string.report_composition_grouping_more_end,
-        ),
-        modifier = Modifier.fillMaxWidth(),
-        startTag = CompositionReportTags.GROUPING_HINT_START,
-        endTag = CompositionReportTags.GROUPING_HINT_END,
-    ) {
-        LazyRow(
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ReportSectionTitle(stringResource(R.string.report_composition_grouping_title))
+        val listState = rememberLazyListState()
+        HorizontalScrollHintBox(
             state = listState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(CompositionReportTags.GROUPING_ROW),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            moreStartContentDescription = stringResource(
+                R.string.report_composition_grouping_more_start,
+            ),
+            moreEndContentDescription = stringResource(
+                R.string.report_composition_grouping_more_end,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+            startTag = CompositionReportTags.GROUPING_HINT_START,
+            endTag = CompositionReportTags.GROUPING_HINT_END,
         ) {
-            items(ReportGrouping.entries, key = { it.name }) { grouping ->
-                FilterChip(
-                    selected = state.grouping == grouping,
-                    onClick = { onSelectGrouping(grouping) },
-                    label = { Text(stringResource(grouping.labelRes())) },
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag(CompositionReportTags.grouping(grouping)),
-                )
+            LazyRow(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(CompositionReportTags.GROUPING_ROW),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(ReportGrouping.entries, key = { it.name }) { grouping ->
+                    FilterChip(
+                        selected = state.grouping == grouping,
+                        onClick = { onSelectGrouping(grouping) },
+                        label = { Text(stringResource(grouping.labelRes())) },
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag(CompositionReportTags.grouping(grouping)),
+                    )
+                }
             }
         }
     }
@@ -656,7 +658,6 @@ private fun conditionLabel(value: String): String =
 
 @Composable
 private fun Indicators(state: CompositionUiState) {
-    ReportSectionTitle(stringResource(R.string.report_composition_indicators_title))
     val singleColumn = LocalConfiguration.current.fontScale >= 1.3f
     val items = listOf(
         Triple(
@@ -675,33 +676,40 @@ private fun Indicators(state: CompositionUiState) {
             state.report.groupCount.toString(),
         ),
     )
-    if (singleColumn) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items.forEach { (key, label, value) ->
-                MetricCard(
-                    label = label,
-                    value = value,
-                    valueFirst = true,
-                    tag = CompositionReportTags.metric(key),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ReportSectionTitle(stringResource(R.string.report_composition_indicators_title))
+        if (singleColumn) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items.forEach { (key, label, value) ->
+                    MetricCard(
+                        label = label,
+                        value = value,
+                        valueFirst = true,
+                        tag = CompositionReportTags.metric(key),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
-        }
-    } else {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items.forEach { (key, label, value) ->
-                MetricCard(
-                    label = label,
-                    value = value,
-                    valueFirst = true,
-                    tag = CompositionReportTags.metric(key),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 88.dp),
-                )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items.forEach { (key, label, value) ->
+                    MetricCard(
+                        label = label,
+                        value = value,
+                        valueFirst = true,
+                        tag = CompositionReportTags.metric(key),
+                        fillHeight = true,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .heightIn(min = 112.dp),
+                    )
+                }
             }
         }
     }

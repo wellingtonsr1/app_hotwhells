@@ -260,6 +260,7 @@ public class PriceRankingViewModel @Inject constructor(
     }
 
     public fun markPendingCourtesy(exemplarId: String) {
+        if (base.value != PriceBase.PAID) return
         persistPendingValue(exemplarId, MoneyCents.ZERO, courtesy = true)
     }
 

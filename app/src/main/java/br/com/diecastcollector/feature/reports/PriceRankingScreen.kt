@@ -909,6 +909,7 @@ private fun PendenciesModalBottomSheet(
                         PendingExemplarRow(
                             item = item,
                             isSaving = item.exemplarId in state.pendingSavingIds,
+                            showCourtesy = state.base == PriceBase.PAID,
                             onSave = onSave,
                             onCourtesy = onCourtesy,
                         )
@@ -934,6 +935,7 @@ private fun PendenciesModalBottomSheet(
 private fun PendingExemplarRow(
     item: PriceRankingPendingItem,
     isSaving: Boolean,
+    showCourtesy: Boolean,
     onSave: (String, String) -> Unit,
     onCourtesy: (String) -> Unit,
 ) {
@@ -1025,18 +1027,20 @@ private fun PendingExemplarRow(
             ) {
                 Text(stringResource(R.string.report_priciest_pending_save))
             }
-            OutlinedButton(
-                onClick = { onCourtesy(item.exemplarId) },
-                enabled = !isSaving,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag(PriceRankingTags.pendingCourtesy(item.exemplarId)),
-            ) {
-                Text(
-                    text = stringResource(R.string.report_priciest_pending_courtesy),
-                    textAlign = TextAlign.Center,
-                )
+            if (showCourtesy) {
+                OutlinedButton(
+                    onClick = { onCourtesy(item.exemplarId) },
+                    enabled = !isSaving,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag(PriceRankingTags.pendingCourtesy(item.exemplarId)),
+                ) {
+                    Text(
+                        text = stringResource(R.string.report_priciest_pending_courtesy),
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
     }

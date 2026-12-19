@@ -147,6 +147,7 @@ public class PriceRankingReportUiTest {
         composeRule.onNodeWithTag(PriceRankingTags.pendingItem("e2")).assertIsDisplayed()
         composeRule.onNodeWithText("Bone Shaker").assertExists()
         composeRule.onNodeWithText("HW-2").assertExists()
+        composeRule.onNodeWithTag(PriceRankingTags.pendingCourtesy("e2")).assertDoesNotExist()
 
         composeRule.onNodeWithTag(PriceRankingTags.pendingInput("e2"))
             .performTextReplacement("25,00")

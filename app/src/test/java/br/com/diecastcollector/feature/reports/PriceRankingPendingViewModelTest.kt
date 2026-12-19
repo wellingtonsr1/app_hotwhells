@@ -80,7 +80,7 @@ public class PriceRankingPendingViewModelTest {
     }
 
     @Test
-    public fun `cortesia grava valor zero na base estimada`() = runTest {
+    public fun `cortesia nao grava valor na base estimada`() = runTest {
         val viewModel = viewModel()
         val collector = backgroundScope.launch(dispatcher) { viewModel.state.collect {} }
         assertThat(viewModel.state.value.report.pendingItems.map { it.exemplarId })
@@ -88,8 +88,27 @@ public class PriceRankingPendingViewModelTest {
 
         viewModel.markPendingCourtesy("e1")
         val state: StateFlow<PriceRankingUiState> = viewModel.state
-        assertThat(valuations.added).hasSize(1)
-        assertThat(valuations.added.single().value.cents).isEqualTo(0L)
+        assertThat(valuations.added).isEmpty()
+        assertThat(acquisitions.saved).isEmpty()
+        assertThat(state.value.report.withoutBaseValueCount).isEqualTo(1)
+        assertThat(state.value.report.items).isEmpty()
+        collector.cancel()
+    }
+
+    @Test
+    public fun `cortesia na base valor pago grava aquisicao zerada`() = runTest {
+        val viewModel = viewModel()
+        val collector = backgroundScope.launch(dispatcher) { viewModel.state.collect {} }
+        viewModel.selectBase(PriceBase.PAID)
+        assertThat(viewModel.state.value.report.pendingItems.map { it.exemplarId })
+            .containsExactly("e1")
+
+        viewModel.markPendingCourtesy("e1")
+        val state: StateFlow<PriceRankingUiState> = viewModel.state
+        assertThat(acquisitions.saved).hasSize(1)
+        assertThat(acquisitions.saved.single().price?.cents).isEqualTo(0L)
+        assertThat(acquisitions.saved.single().shipping).isNull()
+        assertThat(acquisitions.saved.single().discount).isNull()
         assertThat(state.value.report.withoutBaseValueCount).isEqualTo(0)
         assertThat(state.value.report.items.single().baseValueCents).isEqualTo(0L)
         collector.cancel()
