@@ -11,6 +11,7 @@ import br.com.diecastcollector.domain.model.CompositionOptionsBuilder
 import br.com.diecastcollector.domain.model.IsoDate
 import br.com.diecastcollector.domain.model.MoneyCents
 import br.com.diecastcollector.domain.model.ReportPopulation
+import br.com.diecastcollector.domain.model.ValuationExclusion
 import br.com.diecastcollector.domain.model.ValuationFilter
 import br.com.diecastcollector.domain.model.ValuationReport
 import br.com.diecastcollector.domain.model.ValuationReportCalculator
@@ -45,6 +46,12 @@ public data class ValuationUiState(
     val minValueText: String = "",
     val maxValueText: String = "",
     @StringRes val filterErrorRes: Int? = null,
+    val activeFilterCount: Int = filter.activeDimensionCount,
+    val isFilterSheetOpen: Boolean = false,
+    val expanded: Boolean = false,
+    val expandedItems: Set<String> = emptySet(),
+    val exclusionsExpanded: Boolean = false,
+    val expandedExclusionGroups: Set<ValuationExclusion> = emptySet(),
 ) {
     public val filteredEmpty: Boolean
         get() = !loading && error == null && !baseIsEmpty && report.isEmpty
@@ -72,9 +79,18 @@ public class ValuationViewModel @Inject constructor(
         @StringRes val errorRes: Int? = null,
     )
 
+    private data class Presentation(
+        val isFilterSheetOpen: Boolean = false,
+        val expanded: Boolean = false,
+        val expandedItems: Set<String> = emptySet(),
+        val exclusionsExpanded: Boolean = false,
+        val expandedExclusionGroups: Set<ValuationExclusion> = emptySet(),
+    )
+
     private val order = MutableStateFlow(readOrder())
     private val filter = MutableStateFlow(readFilter())
     private val input = MutableStateFlow(readInput())
+    private val presentation = MutableStateFlow(Presentation())
     private val retry = MutableStateFlow(0)
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -90,9 +106,20 @@ public class ValuationViewModel @Inject constructor(
         order,
         filter,
         input,
-    ) { dataState, currentOrder, currentFilter, currentInput ->
+        presentation,
+    ) { dataState, currentOrder, currentFilter, currentInput, currentPresentation ->
         when (dataState) {
-            DataState.Loading -> ValuationUiState(loading = true)
+            DataState.Loading -> ValuationUiState(
+                loading = true,
+                order = currentOrder,
+                filter = currentFilter,
+                activeFilterCount = currentFilter.activeDimensionCount,
+                isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
+                expanded = currentPresentation.expanded,
+                expandedItems = currentPresentation.expandedItems,
+                exclusionsExpanded = currentPresentation.exclusionsExpanded,
+                expandedExclusionGroups = currentPresentation.expandedExclusionGroups,
+            )
             is DataState.Error -> ValuationUiState(
                 loading = false,
                 error = dataState.message,
@@ -103,6 +130,12 @@ public class ValuationViewModel @Inject constructor(
                 minValueText = currentInput.minText,
                 maxValueText = currentInput.maxText,
                 filterErrorRes = currentInput.errorRes,
+                activeFilterCount = currentFilter.activeDimensionCount,
+                isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
+                expanded = currentPresentation.expanded,
+                expandedItems = currentPresentation.expandedItems,
+                exclusionsExpanded = currentPresentation.exclusionsExpanded,
+                expandedExclusionGroups = currentPresentation.expandedExclusionGroups,
             )
             is DataState.Ready -> {
                 val population = dataState.population
@@ -130,6 +163,12 @@ public class ValuationViewModel @Inject constructor(
                     minValueText = currentInput.minText,
                     maxValueText = currentInput.maxText,
                     filterErrorRes = currentInput.errorRes,
+                    activeFilterCount = currentFilter.activeDimensionCount,
+                    isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
+                    expanded = currentPresentation.expanded,
+                    expandedItems = currentPresentation.expandedItems,
+                    exclusionsExpanded = currentPresentation.exclusionsExpanded,
+                    expandedExclusionGroups = currentPresentation.expandedExclusionGroups,
                 )
             }
         }
@@ -142,12 +181,14 @@ public class ValuationViewModel @Inject constructor(
     public fun selectOrder(value: ValuationSortOrder) {
         order.value = value
         savedStateHandle[KEY_ORDER] = value.name
+        collapsePresentation()
     }
 
     public fun applyFilter(value: ValuationFilter) {
         filter.value = value
         saveFilter(value)
         setInputError(null)
+        collapsePresentation()
     }
 
     public fun clearFilters() {
@@ -158,6 +199,45 @@ public class ValuationViewModel @Inject constructor(
         savedStateHandle[KEY_TO_TEXT] = ""
         savedStateHandle[KEY_MIN_TEXT] = ""
         savedStateHandle[KEY_MAX_TEXT] = ""
+        collapsePresentation()
+    }
+
+    public fun setFilterSheetOpen(open: Boolean) {
+        presentation.value = presentation.value.copy(isFilterSheetOpen = open)
+    }
+
+    public fun setExpanded(expanded: Boolean) {
+        presentation.value = presentation.value.copy(expanded = expanded)
+    }
+
+    public fun toggleItemExpanded(exemplarId: String) {
+        val current = presentation.value.expandedItems
+        presentation.value = presentation.value.copy(
+            expandedItems = if (exemplarId in current) current - exemplarId else current + exemplarId,
+        )
+    }
+
+    public fun setExclusionsExpanded(expanded: Boolean) {
+        presentation.value = presentation.value.copy(
+            exclusionsExpanded = expanded,
+            expandedExclusionGroups = emptySet(),
+        )
+    }
+
+    public fun toggleExclusionGroup(group: ValuationExclusion) {
+        val current = presentation.value.expandedExclusionGroups
+        presentation.value = presentation.value.copy(
+            expandedExclusionGroups = if (group in current) current - group else current + group,
+        )
+    }
+
+    private fun collapsePresentation() {
+        presentation.value = presentation.value.copy(
+            expanded = false,
+            expandedItems = emptySet(),
+            exclusionsExpanded = false,
+            expandedExclusionGroups = emptySet(),
+        )
     }
 
     public fun updateFromDate(raw: String) {

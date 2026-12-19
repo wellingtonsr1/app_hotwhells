@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
 /** Estado da tela RF06 (filtro local por status e ordenação sobrevivem à recriação). */
 public data class CompletionUiState(
@@ -31,6 +32,13 @@ public data class CompletionUiState(
     val statusFilter: CollectionReportStatus? = null,
     val order: CompletionSortOrder = CompletionSortOrder.ALPHABETICAL,
     val report: CompletionReport = CompletionReport.empty(),
+    val activeFilterCount: Int = if (statusFilter != null) 1 else 0,
+    val isFilterSheetOpen: Boolean = false,
+    val expandedCollections: Set<String> = emptySet(),
+    val seriesExpanded: Boolean = false,
+    val totalKnown: Int = 0,
+    val totalOwned: Int = 0,
+    val overallPercent: Int? = null,
 ) {
     public val filteredEmpty: Boolean
         get() = !loading && error == null && !sourceIsEmpty && report.isEmpty
@@ -51,8 +59,15 @@ public class CompletionViewModel @Inject constructor(
         data class Ready(val source: CompletionSource) : DataState
     }
 
+    private data class Presentation(
+        val isFilterSheetOpen: Boolean = false,
+        val expandedCollections: Set<String> = emptySet(),
+        val seriesExpanded: Boolean = false,
+    )
+
     private val statusFilter = MutableStateFlow(readFilter())
     private val order = MutableStateFlow(readOrder())
+    private val presentation = MutableStateFlow(Presentation())
     private val retry = MutableStateFlow(0)
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -67,14 +82,27 @@ public class CompletionViewModel @Inject constructor(
         data,
         statusFilter,
         order,
-    ) { dataState, currentFilter, currentOrder ->
+        presentation,
+    ) { dataState, currentFilter, currentOrder, currentPresentation ->
         when (dataState) {
-            DataState.Loading -> CompletionUiState(loading = true)
+            DataState.Loading -> CompletionUiState(
+                loading = true,
+                statusFilter = currentFilter,
+                order = currentOrder,
+                activeFilterCount = if (currentFilter != null) 1 else 0,
+                isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
+                expandedCollections = currentPresentation.expandedCollections,
+                seriesExpanded = currentPresentation.seriesExpanded,
+            )
             is DataState.Error -> CompletionUiState(
                 loading = false,
                 error = dataState.message,
                 statusFilter = currentFilter,
                 order = currentOrder,
+                activeFilterCount = if (currentFilter != null) 1 else 0,
+                isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
+                expandedCollections = currentPresentation.expandedCollections,
+                seriesExpanded = currentPresentation.seriesExpanded,
             )
             is DataState.Ready -> {
                 val source = dataState.source
@@ -83,12 +111,30 @@ public class CompletionViewModel @Inject constructor(
                     statusFilter = currentFilter,
                     order = currentOrder,
                 )
+                // Indicadores e «Completude geral» usam todas as coleções ativas, não só a
+                // lista filtrada (FR-6138). Reaproveita o relatório quando não há filtro.
+                val unfiltered = if (currentFilter == null) {
+                    report
+                } else {
+                    CompletionReportCalculator.build(
+                        source = source,
+                        statusFilter = null,
+                        order = currentOrder,
+                    )
+                }
                 CompletionUiState(
                     loading = false,
                     sourceIsEmpty = source.collections.isEmpty() && source.series.isEmpty(),
                     statusFilter = currentFilter,
                     order = currentOrder,
                     report = report,
+                    activeFilterCount = if (currentFilter != null) 1 else 0,
+                    isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
+                    expandedCollections = currentPresentation.expandedCollections,
+                    seriesExpanded = currentPresentation.seriesExpanded,
+                    totalKnown = unfiltered.collections.sumOf { it.known },
+                    totalOwned = unfiltered.collections.sumOf { it.owned },
+                    overallPercent = completionOverallPercent(unfiltered.collections),
                 )
             }
         }
@@ -101,6 +147,7 @@ public class CompletionViewModel @Inject constructor(
     public fun selectStatusFilter(value: CollectionReportStatus?) {
         statusFilter.value = value
         savedStateHandle[KEY_STATUS] = value?.name
+        collapseExpandedCollections()
     }
 
     public fun clearFilters() {
@@ -110,10 +157,36 @@ public class CompletionViewModel @Inject constructor(
     public fun selectOrder(value: CompletionSortOrder) {
         order.value = value
         savedStateHandle[KEY_ORDER] = value.name
+        collapseExpandedCollections()
+    }
+
+    public fun setFilterSheetOpen(open: Boolean) {
+        presentation.update { it.copy(isFilterSheetOpen = open) }
+    }
+
+    public fun toggleCollectionExpanded(collectionId: String) {
+        presentation.update { current ->
+            val expanded = current.expandedCollections
+            current.copy(
+                expandedCollections = if (collectionId in expanded) {
+                    expanded - collectionId
+                } else {
+                    expanded + collectionId
+                },
+            )
+        }
+    }
+
+    public fun setSeriesExpanded(expanded: Boolean) {
+        presentation.update { it.copy(seriesExpanded = expanded) }
     }
 
     public fun retry() {
         retry.value = retry.value + 1
+    }
+
+    private fun collapseExpandedCollections() {
+        presentation.update { it.copy(expandedCollections = emptySet()) }
     }
 
     private fun readFilter(): CollectionReportStatus? =

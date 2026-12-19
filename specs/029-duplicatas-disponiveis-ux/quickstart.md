@@ -51,15 +51,15 @@ Regressão dos relatórios e fluxos relacionados: rodar `CompositionReportUiTest
 - Capturas em `build-logs/` e registro em `docs/validacao.md`.
 
 ## 5. Matriz de preservação (preencher após a implementação)
-- [ ] Filtros existentes (fabricante, série + «Sem série», escala, variante, localização, condição) e «Limpar filtros»
-- [ ] Agrupamento por variante (> 1 exemplar), disponibilidade e ordenação inalterados
-- [ ] Indicadores: Variantes duplicadas, Exemplares adicionais, Exemplares disponíveis + «N grupos · M com exemplar disponível»
-- [ ] Disponibilidade dos exemplares (Troca, Venda, Ambos, Não disponível, Sem oferta)
-- [ ] Cartão de grupo com todos os campos, foto, aviso, negociação ativa e linhas de exemplar
-- [ ] Toque no exemplar abre a ficha; sem edição de oferta/negociação na tela
-- [ ] Top 5 → «Ver todos (N)» → «Recolher» sem limitar dados/exportação
-- [ ] Origem e nota
-- [ ] Exportação PDF/CSV/XLSX com todos os resultados filtrados, resumo, nota e 9 colunas
-- [ ] Barra fixa sem encobrir conteúdo
-- [ ] Estados carregando/erro/coleção vazia/filtro vazio
-- [ ] Persistência de filtros (`SavedStateHandle`, mesmas chaves)
+- [x] Filtros existentes (fabricante, série + «Sem série», escala, variante, localização, condição) e «Limpar filtros»
+- [x] Agrupamento por variante (> 1 exemplar), disponibilidade e ordenação inalterados
+- [x] Indicadores: Variantes duplicadas, Exemplares adicionais, Exemplares disponíveis + «N grupos · M com exemplar disponível»
+- [x] Disponibilidade dos exemplares (Troca, Venda, Ambos, Não disponível, Sem oferta)
+- [x] Cartão de grupo com todos os campos, foto, aviso, negociação ativa e linhas de exemplar
+- [x] Toque no exemplar abre a ficha; sem edição de oferta/negociação na tela
+- [x] Top 5 → «Ver todos (N)» → «Recolher» sem limitar dados/exportação
+- [x] Origem e nota
+- [x] Exportação PDF/CSV/XLSX com todos os resultados filtrados, resumo, nota e 9 colunas
+- [x] Barra fixa sem encobrir conteúdo
+- [x] Estados carregando/erro/coleção vazia/filtro vazio
+- [x] Persistência de filtros (`SavedStateHandle`, mesmas chaves)

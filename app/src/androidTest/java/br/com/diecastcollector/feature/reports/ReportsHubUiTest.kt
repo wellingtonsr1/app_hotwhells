@@ -13,7 +13,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Hub de Relatórios: duas áreas, seis cartões e exportação preservada (T006, FR-6002). */
+/** Hub de Relatórios: duas áreas, cinco cartões analíticos e exportação preservada. */
 @RunWith(AndroidJUnit4::class)
 public class ReportsHubUiTest {
 
@@ -21,7 +21,7 @@ public class ReportsHubUiTest {
     public val composeRule = createComposeRule()
 
     @Test
-    public fun hubMostraAsDuasAreasEOsSeisRelatorios() {
+    public fun hubMostraAsDuasAreasEOsCincoRelatorios() {
         composeRule.setContent {
             DiecastTheme {
                 ReportsHubContent(
@@ -42,12 +42,12 @@ public class ReportsHubUiTest {
             "Composição da coleção",
             "Miniaturas mais caras",
             "Gastos por período",
-            "Duplicatas disponíveis",
             "Modelos mais valorizados",
             "Coleção completa versus incompleta",
         ).forEach { title ->
             composeRule.onNodeWithText(title).performScrollTo().assertIsDisplayed()
         }
+        composeRule.onNodeWithText("Duplicatas disponíveis").assertDoesNotExist()
         composeRule.onNodeWithText("Inventário").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Gerar relatório").performScrollTo().assertIsDisplayed()
     }

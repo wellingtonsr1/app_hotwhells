@@ -818,7 +818,7 @@
     <string name="reports_rarity_note_pdf_xlsx">O PDF e o XLSX incluem o recorte de raridades (resumo, por variante e pendentes). Cada variante é contada uma vez por tipo; os totais gerais não somam tipos.</string>
     <string name="reports_rarity_note_csv">O CSV inclui as colunas de raridade de cada exemplar. Cada variante é contada uma vez por tipo; os totais gerais não somam tipos.</string>
     <!-- Spec 025: hub, títulos, estados, unidades e critérios dos seis relatórios. -->
-    <string name="reports_hub_intro">Analise a coleção em seis relatórios. Cada um usa os dados locais, funciona sem conexão e pode ser exportado em PDF, CSV ou XLSX.</string>
+    <string name="reports_hub_intro">Analise a coleção em cinco relatórios. Cada um usa os dados locais, funciona sem conexão e pode ser exportado em PDF, CSV ou XLSX.</string>
     <string name="reports_section_analytical">Relatórios analíticos</string>
     <string name="reports_section_inventory">Inventário</string>
     <string name="report_back">Voltar</string>
@@ -835,6 +835,7 @@
     <string name="report_valuations_title">Modelos mais valorizados</string>
     <string name="report_valuations_desc">Valorização e desvalorização entre aquisição e avaliação atual.</string>
     <string name="report_completion_title">Coleção completa versus incompleta</string>
+    <string name="report_completion_header_title">Completude</string>
     <string name="report_completion_desc">Unidades previstas, adquiridas e faltantes em cada coleção.</string>
     <string name="report_clear_filters">Limpar filtros</string>
     <string name="report_filter_show_more">Mostrar mais (%1$d)</string>
@@ -877,8 +878,16 @@
     <string name="report_duplicates_summary">%1$d grupos · %2$d com exemplar disponível</string>
     <string name="report_duplicates_exemplars_count">%1$d exemplares em grupos duplicados</string>
     <string name="report_duplicates_metric_groups">Grupos</string>
-    <string name="report_duplicates_metric_available">Com exemplar disponível</string>
+    <string name="report_duplicates_metric_available">Exemplares disponíveis</string>
+    <string name="report_duplicates_metric_variants">Variantes duplicadas</string>
+    <string name="report_duplicates_metric_additional">Exemplares adicionais</string>
     <string name="report_duplicates_metric_exemplars">Exemplares em grupos</string>
+    <string name="report_duplicates_availability_title">Disponibilidade dos exemplares</string>
+    <string name="report_duplicates_filter_icon">Filtros</string>
+    <string name="report_duplicates_filter_active_count">Filtros ativos: %1$d</string>
+    <string name="report_duplicates_filters_close">Concluir</string>
+    <string name="report_duplicates_see_all">Ver todos (%1$d)</string>
+    <string name="report_duplicates_see_less">Recolher</string>
     <string name="report_duplicates_group_counts">%1$d exemplares · %2$d disponíveis</string>
     <string name="report_duplicates_variant">Variante: %1$s</string>
     <string name="report_duplicates_asking_price">Preço pedido na oferta: %1$s</string>
@@ -1507,9 +1516,9 @@
     <string name="report_valuations_metric_stable">Estáveis</string>
     <string name="report_valuations_metric_insufficient">Sem dados suficientes</string>
     <string name="report_valuations_metric_inconsistent">Datas inconsistentes</string>
-    <string name="report_valuations_order_label">Ordenar por</string>
-    <string name="report_valuations_order_percent">Variação percentual</string>
-    <string name="report_valuations_order_absolute">Variação absoluta</string>
+    <string name="report_valuations_order_label">Ordenar por variação</string>
+    <string name="report_valuations_order_percent">Percentual</string>
+    <string name="report_valuations_order_absolute">Absoluto</string>
     <string name="report_valuations_period_title">Período pela data da avaliação atual</string>
     <string name="report_valuations_value_range_title">Faixa de valor atual estimado (R$)</string>
     <string name="report_valuations_result_title">Ranking</string>
@@ -1523,11 +1532,35 @@
     <string name="report_valuations_depreciation">desvalorização</string>
     <string name="report_valuations_stable_text">estável</string>
     <string name="report_valuations_exclusions_title">Fora do ranking</string>
+    <string name="report_valuations_exclusions_header">Fora do ranking (%1$d)</string>
+    <string name="report_valuations_exclusions_expand">Expandir exemplares fora do ranking</string>
+    <string name="report_valuations_exclusions_collapse">Recolher exemplares fora do ranking</string>
+    <string name="report_valuations_exclusion_group">%1$s (%2$d)</string>
+    <string name="report_valuations_exclusion_dates_group">Datas inconsistentes</string>
+    <string name="report_valuations_exclusion_open">Abrir exemplar</string>
     <string name="report_valuations_exclusion_no_valuation">Sem avaliação</string>
     <string name="report_valuations_exclusion_no_acquisition">Sem valor de aquisição</string>
     <string name="report_valuations_exclusion_dates">Datas inconsistentes: aquisição %1$s · avaliação %2$s</string>
     <string name="report_valuations_photo_desc">Foto principal de %1$s</string>
     <string name="report_valuations_note">Base: exemplares com custo de aquisição e avaliação atual. O valor estimado é estimativa do colecionador, não preço de mercado. Aquisição igual a zero tem variação absoluta, mas não percentual.</string>
+    <!-- Spec 030: refatoração UX/UI de Modelos mais valorizados. -->
+    <string name="report_valuations_subtitle">Valorização da coleção</string>
+    <string name="report_valuations_filter_icon">Filtros</string>
+    <string name="report_valuations_filter_active_count">Filtros ativos: %1$d</string>
+    <string name="report_valuations_filters_done">Concluir</string>
+    <string name="report_valuations_see_all">Ver todos (%1$d)</string>
+    <string name="report_valuations_see_less">Recolher</string>
+    <string name="report_valuations_expand">Expandir</string>
+    <string name="report_valuations_collapse">Recolher</string>
+    <string name="report_valuations_position">%1$dº</string>
+    <string name="report_valuations_scale">Escala: %1$s</string>
+    <string name="report_valuations_code">Código: %1$s</string>
+    <string name="report_valuations_bar_legend">Barra: variação percentual em relação à maior valorização do ranking (%1$s)</string>
+    <string name="report_valuations_bar_legend_none">Sem valorização positiva no ranking</string>
+    <string name="report_valuations_card_basis">Base: valor atual estimado − custo de aquisição</string>
+    <string name="report_valuations_no_financial_data">Não há valor de aquisição e avaliação atual suficientes para calcular valorização. Veja os exemplares fora do ranking.</string>
+    <string name="report_valuations_bar_desc">Variação percentual %1$s da maior valorização do ranking</string>
+    <string name="report_valuations_bar_desc_none">Sem valorização positiva</string>
     <!-- Spec 025: RF06 Coleção completa versus incompleta. -->
     <plurals name="report_completion_origin_collections">
         <item quantity="one">Base: %1$d coleção ativa</item>
@@ -1544,9 +1577,9 @@
     <string name="report_completion_filter_incomplete">Incompletas</string>
     <string name="report_completion_filter_undefined">Sem definição</string>
     <string name="report_completion_filter_insufficient">Dados insuficientes</string>
-    <string name="report_completion_order_label">Ordenação</string>
+    <string name="report_completion_order_label">Ordenar por</string>
     <string name="report_completion_order_alpha">Alfabética</string>
-    <string name="report_completion_order_percent">Por percentual</string>
+    <string name="report_completion_order_percent">Maior percentual</string>
     <string name="report_completion_indicators_title">Resumo</string>
     <string name="report_completion_indicators_line">Completas: %1$d · Incompletas: %2$d · Sem definição: %3$d · Dados insuficientes: %4$d</string>
     <string name="report_completion_metric_complete">Completas</string>
@@ -1568,6 +1601,22 @@
     <string name="report_completion_series_line">%1$s · %2$s</string>
     <string name="report_completion_history_note">Evolução histórica não disponível: o app não registra histórico de completude. Lista de desejos não é item previsto de coleção.</string>
     <string name="report_completion_empty">Nenhuma coleção ativa cadastrada.</string>
+    <!-- Spec 031: refatoração UX/UI de Coleção completa versus incompleta. -->
+    <string name="report_completion_filter_icon">Filtros</string>
+    <string name="report_completion_filter_active_count">Filtros ativos: %1$d</string>
+    <string name="report_completion_filters_done">Concluir</string>
+    <string name="report_completion_metric_total">Coleções analisadas</string>
+    <string name="report_completion_metric_expected">Exemplares esperados</string>
+    <string name="report_completion_metric_acquired">Exemplares adquiridos</string>
+    <string name="report_completion_overall_title">Completude geral</string>
+    <string name="report_completion_overall_base">Base: exemplares adquiridos de exemplares esperados · coleções completas e incompletas</string>
+    <string name="report_completion_overall_desc">Completude geral: %1$d%% de exemplares adquiridos de exemplares esperados</string>
+    <string name="report_completion_overall_unavailable">—</string>
+    <string name="report_completion_status_sem_definicao_curta">Sem definição</string>
+    <string name="report_completion_card_units">%1$d de %2$d exemplares</string>
+    <string name="report_completion_card_missing">%1$d exemplares faltantes</string>
+    <string name="report_completion_expand">Expandir</string>
+    <string name="report_completion_collapse">Recolher</string>
     <!-- Spec 025: exportação dos relatórios analíticos. -->
     <string name="report_export_title">Exportação</string>
     <string name="report_export_open_error">Não foi possível abrir o destino escolhido.</string>

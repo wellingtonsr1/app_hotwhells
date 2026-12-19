@@ -49,8 +49,9 @@ import java.time.Instant
 /**
  * Hub de Relatórios (spec 025, FR-6002/FR-6202).
  *
- * Mantém a exportação do inventário atual e acrescenta os seis relatórios analíticos em
- * cartões. A rota continua `settings/reports`; as cinco abas principais não mudam.
+ * Mantém a exportação do inventário atual e mostra os relatórios analíticos em cartões
+ * (cinco no hub; «Duplicatas disponíveis» saiu do hub, mas mantém rota própria).
+ * A rota continua `settings/reports`; as cinco abas principais não mudam.
  */
 @Composable
 public fun ReportsScreen(

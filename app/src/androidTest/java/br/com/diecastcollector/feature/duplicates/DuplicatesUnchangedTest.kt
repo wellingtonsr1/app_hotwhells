@@ -69,7 +69,7 @@ class DuplicatesUnchangedTest {
         composeRule.onAllNodesWithText("Disponibilidade")[0].performClick()
         waitForText("Disponibilidade do exemplar")
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("45,00")
-        composeRule.onNodeWithText("Salvar").performScrollTo().performClick()
+        composeRule.onNodeWithText("Salvar").performClick()
         waitForText("Disponibilidade atualizada.")
         waitForText("Venda · R$ 45,00")
 
@@ -89,7 +89,7 @@ class DuplicatesUnchangedTest {
         waitForText("Negociação")
         composeRule.onNodeWithText("Disponibilidade").performScrollTo().performClick()
         waitForText("Disponibilidade do exemplar")
-        composeRule.onNodeWithText("Salvar").performScrollTo().performClick()
+        composeRule.onNodeWithText("Salvar").performClick()
         waitForText("Último exemplar da variante")
         composeRule.onNodeWithText("Continuar").performClick()
         waitForText("Disponibilidade atualizada.")

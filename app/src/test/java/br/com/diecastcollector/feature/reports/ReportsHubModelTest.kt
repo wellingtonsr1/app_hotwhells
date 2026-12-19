@@ -5,18 +5,17 @@ import br.com.diecastcollector.domain.model.ReportGrouping
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
-/** Hub e componentes comuns: lista dos seis relatórios e regras puras (T006/T007). */
+/** Hub e componentes comuns: lista dos relatórios exibidos no hub e regras puras (T006/T007). */
 public class ReportsHubModelTest {
 
     @Test
-    public fun `hub lista os seis relatorios na ordem RF01 a RF06`() {
+    public fun `hub lista os cinco relatorios na ordem sem duplicatas disponiveis`() {
         val items = reportHubItems()
 
         assertThat(items.map { it.kind }).containsExactly(
             ReportKind.COMPOSITION,
             ReportKind.PRICIEST,
             ReportKind.SPENDING,
-            ReportKind.DUPLICATES,
             ReportKind.VALUATIONS,
             ReportKind.COMPLETION,
         ).inOrder()
@@ -24,11 +23,11 @@ public class ReportsHubModelTest {
             R.string.report_composition_screen_title,
             R.string.report_priciest_title,
             R.string.report_spending_title,
-            R.string.report_duplicates_title,
             R.string.report_valuations_title,
             R.string.report_completion_title,
         ).inOrder()
-        assertThat(items.map { it.descriptionRes }.distinct()).hasSize(6)
+        assertThat(items.map { it.kind }).doesNotContain(ReportKind.DUPLICATES)
+        assertThat(items.map { it.descriptionRes }.distinct()).hasSize(5)
     }
 
     @Test

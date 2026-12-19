@@ -35,6 +35,9 @@ public data class DuplicatesUiState(
     val filter: DuplicatesFilter = DuplicatesFilter(),
     val options: CompositionOptions = CompositionOptions(),
     val report: DuplicatesReport = DuplicatesReport.empty(),
+    val activeFilterCount: Int = filter.activeDimensionCount,
+    val isFilterSheetOpen: Boolean = false,
+    val expanded: Boolean = false,
 ) {
     public val filteredEmpty: Boolean
         get() = !loading && error == null && !baseIsEmpty && report.groups.isEmpty()
@@ -54,8 +57,14 @@ public class DuplicatesViewModel @Inject constructor(
         data class Ready(val population: ReportPopulation) : DataState
     }
 
+    private data class Presentation(
+        val isFilterSheetOpen: Boolean = false,
+        val expanded: Boolean = false,
+    )
+
     private val filter = MutableStateFlow(readFilter())
     private val retry = MutableStateFlow(0)
+    private val presentation = MutableStateFlow(Presentation())
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val data: Flow<DataState> = retry.flatMapLatest {
@@ -65,13 +74,26 @@ public class DuplicatesViewModel @Inject constructor(
             .catch { error -> emit(DataState.Error(error.message.orEmpty())) }
     }
 
-    public val state: StateFlow<DuplicatesUiState> = combine(data, filter) { dataState, currentFilter ->
+    public val state: StateFlow<DuplicatesUiState> = combine(
+        data,
+        filter,
+        presentation,
+    ) { dataState, currentFilter, currentPresentation ->
         when (dataState) {
-            DataState.Loading -> DuplicatesUiState(loading = true)
+            DataState.Loading -> DuplicatesUiState(
+                loading = true,
+                filter = currentFilter,
+                activeFilterCount = currentFilter.activeDimensionCount,
+                isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
+                expanded = currentPresentation.expanded,
+            )
             is DataState.Error -> DuplicatesUiState(
                 loading = false,
                 error = dataState.message,
                 filter = currentFilter,
+                activeFilterCount = currentFilter.activeDimensionCount,
+                isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
+                expanded = currentPresentation.expanded,
             )
             is DataState.Ready -> {
                 val population = dataState.population
@@ -92,6 +114,9 @@ public class DuplicatesViewModel @Inject constructor(
                     filter = currentFilter,
                     options = options,
                     report = report,
+                    activeFilterCount = currentFilter.activeDimensionCount,
+                    isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
+                    expanded = currentPresentation.expanded,
                 )
             }
         }
@@ -102,6 +127,7 @@ public class DuplicatesViewModel @Inject constructor(
     )
 
     public fun applyFilter(value: DuplicatesFilter) {
+        presentation.value = presentation.value.copy(expanded = false)
         filter.value = value
         savedStateHandle[KEY_MANUFACTURER] = value.manufacturerId
         savedStateHandle[KEY_SERIES] = value.seriesId
@@ -113,6 +139,14 @@ public class DuplicatesViewModel @Inject constructor(
 
     public fun clearFilters() {
         applyFilter(DuplicatesFilter())
+    }
+
+    public fun setFilterSheetOpen(open: Boolean) {
+        presentation.value = presentation.value.copy(isFilterSheetOpen = open)
+    }
+
+    public fun setExpanded(expanded: Boolean) {
+        presentation.value = presentation.value.copy(expanded = expanded)
     }
 
     public fun retry() {

@@ -3838,6 +3838,60 @@ mostram 20 opções e **Mostrar mais**. **Base de valor** fica depois dos filtro
 depois da base; a nota de origem aparece depois do ranking e antes de **Exportar relatório**.
 Valores ausentes aparecem com o motivo, sem virar R$ 0,00.
 
+### Interface de Modelos mais valorizados
+
+Na tela **Modelos mais valorizados**, o subtítulo «Valorização da coleção» acompanha o título.
+O funil abre um painel de filtros com as oito dimensões atuais (Fabricante, Série, Escala,
+Variante, Localização, Condição, Período pela data da avaliação atual e Faixa de valor atual
+estimado), com «Mostrar mais», «Limpar filtros» e «Concluir»; o badge do funil mostra a
+contagem de dimensões ativas (0 a 8). O **Resumo** mantém os seis indicadores de contagem,
+em grade adaptada ao tamanho da tela e da fonte. **Ordenar por variação** usa dois chips de
+largura igual: «Percentual» (padrão) e «Absoluto».
+
+Cada cartão do ranking é um exemplar, com posição, foto, modelo, fabricante, série, escala,
+valores, variação e a barra percentual. O cartão inicia recolhido e o chevron mostra os
+dados complementares: variante, código interno, período, fonte e a linha da base. O toque no
+corpo do cartão abre a ficha do exemplar. O ranking mostra os cinco primeiros exemplares;
+**Ver todos (N)** e **Recolher** só mudam a exibição, sem alterar indicadores, posição,
+exclusões nem exportação. A barra percentual é proporcional ao maior percentual positivo do
+ranking; exemplares estáveis, desvalorizados ou com percentual não calculável ficam com o
+trilho vazio e o texto indica o motivo. A **nota de origem** fica no fim da rolagem e a
+barra fixa **Exportar relatório** abre os formatos PDF, CSV e XLSX, com PDF por padrão.
+
+O que representa a valorização: a diferença entre o custo de aquisição (preço + frete −
+desconto) e a avaliação atual estimada (última avaliação cadastrada, uma estimativa do
+colecionador e não um preço de mercado). Ficam fora do ranking os exemplares sem avaliação,
+sem valor de aquisição ou com datas inconsistentes, listados em **Fora do ranking** com o
+motivo. Aquisição igual a zero tem variação absoluta, mas percentual «não calculável». Não há
+somas financeiras nem percentual acumulado no Resumo.
+
+### Interface de Coleção completa versus incompleta
+
+Na tela de completude (card **Coleção completa versus incompleta** na lista de relatórios), o
+cabeçalho traz o título curto **Completude**, em uma linha, com o funil e a ajuda. O nome completo
+é usado no relatório exportado. O funil abre um painel com o filtro de situação: **Todas**, **Completa**,
+**Incompleta**, **Sem definição** e **Dados insuficientes**. O badge do funil mostra 1 quando há
+filtro ativo. O **Resumo** traz «Coleções analisadas», Completas, Incompletas, Sem definição e
+Dados insuficientes, além de **Exemplares esperados** e **Exemplares adquiridos**; esses
+números sempre consideram todas as coleções ativas, mesmo com filtro aplicado.
+
+A **Completude geral** é calculada só com as coleções **Completa** e **Incompleta**: soma dos
+exemplares adquiridos dividida pela soma dos exemplares esperados, arredondada para baixo e
+em porcentagem inteira. Não é a média dos percentuais de cada coleção. Coleções «Sem
+definição» e «Dados insuficientes» ficam fora; quando não há base, aparece «—» sem barra. A
+barra de cada cartão representa o percentual real da coleção; quando o percentual não é
+calculável, não há barra nem 0% ou 100% inventados.
+
+**Ordenar por** tem dois chips: «Alfabética» (padrão) e «Maior percentual» (percentual nulo
+por último). Cada coleção é um cartão recolhido que mostra nome, situação, percentual, «X de Y
+exemplares», barra e quantos exemplares faltam. Toque no cartão ou no chevron para abrir os
+detalhes: itens, unidades esperadas, adquiridas e faltantes, com as listas **Faltantes** e
+**Adquiridos**. O botão **Abrir coleção** fica sempre no rodapé do cartão. As **séries sem
+definição de itens esperados** ficam em uma seção recolhida, aberta por toque no cabeçalho,
+sem percentual nem barra. A nota de origem fica no fim da rolagem e a barra fixa **Exportar
+relatório** abre os formatos PDF, CSV e XLSX, com PDF por padrão, exportando todos os
+resultados filtrados.
+
 ### Critérios de cálculo
 
 - **População**: todos os exemplares entram nos relatórios, inclusive vendidos, trocados e
@@ -3858,8 +3912,12 @@ Valores ausentes aparecem com o motivo, sem virar R$ 0,00.
 - **Duplicatas**: só variantes com mais de um exemplar. Disponível é a oferta de troca, venda ou
   ambos; negociação ativa é mostrada separada e não é disponibilidade.
 - **Completude**: usa a mesma regra de Coleções e do Painel, com as unidades previstas dos itens
-  colecionáveis. Coleção sem itens previstos fica «Sem definição de itens esperados»; série do
-  catálogo sem coleção também, sem percentual nem selo.
+  colecionáveis. Uma coleção é **Completa** quando os exemplares adquiridos alcançam os
+  esperados; **Incompleta** quando faltam unidades; **Sem definição** quando não há itens
+  previstos; **Dados insuficientes** quando há item apontando para alvo arquivado/ausente ou
+  esperado 0 com outro item positivo. Exemplares duplicados não compensam modelos faltantes,
+  porque a contagem é por item previsto. O percentual é inteiro, para baixo, e fica «—» quando
+  não há exemplares esperados. Série do catálogo sem coleção não tem percentual nem barra.
 - **Filtros**: cada relatório tem o próprio estado. Não existe filtro «Categoria» (não há campo
   no modelo) nem filtro «Situação do exemplar»; os filtros são combinados por E e «Limpar
   filtros» restaura o padrão do relatório.

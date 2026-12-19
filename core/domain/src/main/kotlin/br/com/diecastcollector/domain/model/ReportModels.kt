@@ -88,6 +88,8 @@ public data class ValuationItem(
     val exclusion: ValuationExclusion? = null,
     /** Status do exemplar (PD-01): saídas aparecem marcadas na linha. */
     val status: String? = null,
+    /** Escala do exemplar (só exibição no cartão). */
+    val scale: String? = null,
 ) {
     public val isExit: Boolean get() = status != null && status != "OWNED"
 
@@ -126,6 +128,7 @@ public data class ValuationItem(
             acquisition: Acquisition?,
             valuation: Valuation?,
             status: String? = null,
+            scale: String? = null,
         ): ValuationItem {
             val paid = acquisition?.totalCost()?.cents
             val current = valuation?.value?.cents
@@ -151,6 +154,7 @@ public data class ValuationItem(
                 valuationSource = valuation?.source,
                 exclusion = exclusion,
                 status = status,
+                scale = scale,
             )
         }
     }

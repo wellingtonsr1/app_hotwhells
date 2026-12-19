@@ -26,6 +26,14 @@ public data class ValuationFilter(
             variantId != null || locationId != null || condition != null ||
             fromDate != null || toDate != null || minValueCents != null || maxValueCents != null
 
+    /** Quantidade de dimensões ativas (0..8), só para o badge da tela (FR-6110). */
+    public val activeDimensionCount: Int
+        get() = listOf(
+            manufacturerId, seriesId, scale, variantId, locationId, condition,
+        ).count { it != null } +
+            (if (fromDate != null || toDate != null) 1 else 0) +
+            (if (minValueCents != null || maxValueCents != null) 1 else 0)
+
     public val periodValid: Boolean
         get() = fromDate == null || toDate == null || !fromDate.isAfter(toDate)
 
@@ -100,6 +108,7 @@ public object ValuationReportCalculator {
                 acquisition = toAcquisition(exemplar),
                 valuation = toValuation(exemplar),
                 status = exemplar.status,
+                scale = exemplar.scale,
             )
         }.filter { item -> matchesFilter(item, filter) }
 

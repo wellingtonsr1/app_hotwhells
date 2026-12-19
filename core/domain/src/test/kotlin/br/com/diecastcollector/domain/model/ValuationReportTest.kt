@@ -191,6 +191,24 @@ public class ValuationReportTest {
     }
 
     @Test
+    public fun `escala e preenchida a partir do exemplar sem mudar regras`() {
+        val exemplars = listOf(
+            exemplar("e1", price = 10000, valuation = 13000),
+            exemplar("e2", price = 10000, valuation = 7000),
+        )
+
+        val report = ValuationReportCalculator.build(exemplars)
+
+        assertThat(report.items.map { it.scale }).containsExactly("1:64", "1:64").inOrder()
+        assertThat(report.items.map { it.exemplarId }).containsExactly("e1", "e2").inOrder()
+        assertThat(report.items.first { it.exemplarId == "e1" }.absoluteDiffCents).isEqualTo(3000L)
+        assertThat(report.items.first { it.exemplarId == "e1" }.percentTenths).isEqualTo(300L)
+        assertThat(report.items.first { it.exemplarId == "e2" }.percentTenths).isEqualTo(-300L)
+        assertThat(report.consideredCount).isEqualTo(2)
+        assertThat(report.exclusions).isEmpty()
+    }
+
+    @Test
     public fun `base vazia nao inventa itens`() {
         val report = ValuationReportCalculator.build(emptyList())
 

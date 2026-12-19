@@ -51,6 +51,8 @@ public data class DuplicatesReportGroup(
     public val activeNegotiationCount: Int get() = exemplars.count { it.hasActiveNegotiation }
 
     public val isAvailable: Boolean get() = available > 0
+
+    public val additionalExemplars: Int get() = (total - 1).coerceAtLeast(0)
 }
 
 /** Filtros do RF04 (§8): somente dimensões; período, valor e faixa não se aplicam (FR-6085). */
@@ -65,6 +67,21 @@ public data class DuplicatesFilter(
     public val isActive: Boolean
         get() = manufacturerId != null || seriesId != null || scale != null ||
             variantId != null || locationId != null || condition != null
+
+    public val activeDimensionCount: Int
+        get() = listOf(manufacturerId, seriesId, scale, variantId, locationId, condition)
+            .count { it != null }
+}
+
+/** Contagem de exemplares em grupos duplicados por modalidade de oferta (spec 029). */
+public data class DuplicatesAvailabilityCounts(
+    val trade: Int = 0,
+    val sale: Int = 0,
+    val both: Int = 0,
+    val unavailable: Int = 0,
+    val none: Int = 0,
+) {
+    public val total: Int get() = trade + sale + both + unavailable + none
 }
 
 /** Resultado do RF04: grupos ordenados e contagens de base. */
@@ -78,6 +95,22 @@ public data class DuplicatesReport(
     public val availableGroupCount: Int get() = groups.count { it.isAvailable }
 
     public val duplicateExemplars: Int get() = groups.sumOf { it.total }
+
+    public val additionalExemplarCount: Int get() = groups.sumOf { it.additionalExemplars }
+
+    public val availableExemplarCount: Int get() = groups.sumOf { it.available }
+
+    public val availabilityCounts: DuplicatesAvailabilityCounts
+        get() {
+            val statuses = groups.flatMap { group -> group.exemplars.map { it.offerStatus } }
+            return DuplicatesAvailabilityCounts(
+                trade = statuses.count { it == ReportAvailability.TRADE },
+                sale = statuses.count { it == ReportAvailability.SALE },
+                both = statuses.count { it == ReportAvailability.BOTH },
+                unavailable = statuses.count { it == ReportAvailability.UNAVAILABLE },
+                none = statuses.count { it == ReportAvailability.NONE },
+            )
+        }
 
     public companion object {
         public fun empty(): DuplicatesReport = DuplicatesReport()

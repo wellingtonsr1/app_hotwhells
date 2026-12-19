@@ -5,13 +5,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.ui.graphics.vector.ImageVector
 import br.com.diecastcollector.R
 
-/** Seis relatórios analíticos do hub (FR-6002). */
+/** Relatórios analíticos do hub; DUPLICATES mantém rota própria, mas não aparece no hub. */
 public enum class ReportKind {
     COMPOSITION,
     PRICIEST,
@@ -28,7 +27,7 @@ public data class ReportHubItem(
     val icon: ImageVector,
 )
 
-/** Ordem fixa RF01–RF06 do hub (contrato §Hub). */
+/** Ordem fixa do hub (RF01, RF02, RF03, RF05 e RF06; RF04 «Duplicatas disponíveis» removido do hub). */
 public fun reportHubItems(): List<ReportHubItem> = listOf(
     ReportHubItem(
         kind = ReportKind.COMPOSITION,
@@ -47,12 +46,6 @@ public fun reportHubItems(): List<ReportHubItem> = listOf(
         titleRes = R.string.report_spending_title,
         descriptionRes = R.string.report_spending_desc,
         icon = Icons.Filled.DateRange,
-    ),
-    ReportHubItem(
-        kind = ReportKind.DUPLICATES,
-        titleRes = R.string.report_duplicates_title,
-        descriptionRes = R.string.report_duplicates_desc,
-        icon = Icons.Filled.ContentCopy,
     ),
     ReportHubItem(
         kind = ReportKind.VALUATIONS,

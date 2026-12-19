@@ -21,7 +21,7 @@ A mudança é de apresentação e experiência de uso. **Nenhuma funcionalidade,
 
 ### Session 2026-12-18
 
-- Q: Quais indicadores e resumos de disponibilidade a tela deve mostrar? → A: Proposta aceita: 3 cartões (Variantes duplicadas, Exemplares adicionais e Exemplares disponíveis) e, abaixo, «Disponibilidade dos exemplares» com Troca, Venda, Ambas, Indisponível e Sem oferta.
+- Q: Quais indicadores e resumos de disponibilidade a tela deve mostrar? → A: Proposta aceita: 3 cartões (Variantes duplicadas, Exemplares adicionais e Exemplares disponíveis) e, abaixo, «Disponibilidade dos exemplares» com Troca, Venda, Ambos, Não disponível e Sem oferta.
 - Q: O indicador «Exemplares disponíveis» deve contar todos os exemplares do grupo ou apenas os adicionais? → A: Todos os exemplares do grupo, incluindo o exemplar principal, preservando a regra de disponibilidade da 025.
 - Q: A lista de grupos deve adotar o Top 5 visual com «Ver todos (N)»/«Recolher»? → A: Sim. No máximo 5 grupos visíveis; exportação, indicadores e distribuição continuam usando todos os grupos.
 - Q: Como apresentar os exemplares dentro de cada cartão de grupo? → A: Sempre visíveis, como hoje: todas as linhas do grupo aparecem no cartão e abrem a ficha ao toque.
@@ -44,7 +44,7 @@ A mudança é de apresentação e experiência de uso. **Nenhuma funcionalidade,
   4. Variante
   5. Localização
   6. Condição
-- Preservar seleção única por dimensão, com toque para desmarcar, aplicação imediata ao resultado e «Ver mais»/«Ver menos» quando houver muitas opções.
+- Preservar seleção única por dimensão, com toque para desmarcar, aplicação imediata ao resultado e «Mostrar mais»/«Mostrar menos» (textos atuais do componente) quando houver muitas opções.
 - Manter «Limpar filtros» sempre visível e legível no estado desativado; adicionar «Concluir» para fechar o sheet.
 - Preservar seleções ao expandir/recolher seções e ao fechar/reabrir o sheet. O estado de abertura do sheet e as seções expandidas são só de apresentação (não persistidos).
 - Manter as mesmas chaves do `SavedStateHandle`; filtros continuam sobrevivendo à recriação.
@@ -54,7 +54,7 @@ A mudança é de apresentação e experiência de uso. **Nenhuma funcionalidade,
 ### RF-03: Resumo e Indicadores
 - Secção «Resumo» com três `MetricCard` compactos, valor em destaque:
   - **Variantes duplicadas** = quantidade de grupos (`groups.size`), ou seja, variantes com mais de um exemplar na população filtrada.
-  - **Exemplares adicionais** = soma, por grupo, de `total − 1` (cada grupo tem 1 exemplar principal e os restantes são adicionais). Exemplo: variante com 3 exemplares → 3 variantes? Não: 1 variante duplicada, 3 exemplares no grupo, 2 exemplares adicionais.
+  - **Exemplares adicionais** = soma, por grupo, de `total − 1` (cada grupo tem 1 exemplar principal e os restantes são adicionais). Exemplo: variante com 3 exemplares → 1 variante duplicada, 3 exemplares no grupo, 2 exemplares adicionais.
   - **Exemplares disponíveis** = soma, por grupo, de exemplares com oferta disponível (`TRADE`, `SALE` ou `BOTH`), incluindo o exemplar principal quando ele tem oferta (regra da 025).
 - Preservar a informação existente «N grupos · M com exemplar disponível» (grupos com pelo menos um exemplar disponível) e «N exemplares em grupos duplicados», sem confundir exemplares adicionais com disponíveis.
 - Distribuição: com fonte < 130 %, três cartões em linha, de altura igual, rótulo em até 2 linhas; com fonte ≥ 130 %, uma coluna. Mesmo padrão de Composição da coleção.
@@ -64,8 +64,8 @@ A mudança é de apresentação e experiência de uso. **Nenhuma funcionalidade,
 - Exibir, abaixo do Resumo, a secção **«Disponibilidade dos exemplares»** com as contagens de todos os exemplares dos grupos duplicados filtrados:
   - **Troca** = oferta `TRADE`.
   - **Venda** = oferta `SALE`.
-  - **Ambas** = oferta `BOTH`.
-  - **Indisponível** = oferta `UNAVAILABLE`.
+  - **Ambos** = oferta `BOTH`.
+  - **Não disponível** (conceito `UNAVAILABLE`) = oferta `UNAVAILABLE`.
   - **Sem oferta** = ausência de oferta.
 - Cada linha mostra rótulo, quantidade e uma barra de proporção em relação ao total de exemplares em grupos duplicados (soma das cinco linhas = total). Reutilizar o componente de linha de progresso dos relatórios.
 - Nenhuma linha altera o estado de negociação nem remove exemplares das contagens.
@@ -121,7 +121,7 @@ A mudança é de apresentação e experiência de uso. **Nenhuma funcionalidade,
 - Manter a listagem de tags de teste atuais e acrescentar as necessárias para funil, badge, sheet, «Concluir», «Ver todos», «Recolher» e barra de exportação.
 
 ### RF-11: Preservação da Feature 025 e Escopo
-- Não alterar `DuplicatesReportCalculator` (identificação por `variant_id`, grupos só com > 1 exemplar, filtragem por dimensão, disponibilidade e ordenação) nem `DuplicatesFilter`.
+- Não alterar `DuplicatesReportCalculator` (identificação por `variant_id`, grupos só com > 1 exemplar, filtragem por dimensão, disponibilidade e ordenação) nem `DuplicatesFilter`, exceto adicionar o derivado de leitura `activeDimensionCount` (0..6) para o badge.
 - Não alterar banco de dados, dependências, navegação, tema global ou outras telas.
 - A tela continua no mesmo destino (`settings/reports/duplicates`) e mantém `DuplicatesContent` testável com estado.
 
@@ -130,7 +130,7 @@ A mudança é de apresentação e experiência de uso. **Nenhuma funcionalidade,
 ## 3. Critérios de Aceite
 
 1. A tela segue a estrutura visual de Composição da coleção: topo compacto com funil + badge e ajuda, sheet de filtros, resumo em `MetricCard`, cartões compactos, Top 5 visual e barra fixa de exportação.
-2. Os 6 filtros atuais continuam funcionando com seleção única, aplicação imediata, «Ver mais», «Limpar filtros» e «Concluir»; badge mostra 0..6.
+2. Os 6 filtros atuais continuam funcionando com seleção única, aplicação imediata, «Mostrar mais», «Limpar filtros» e «Concluir»; badge mostra 0..6.
 3. Identificação de duplicatas inalterada: só variantes com > 1 exemplar; variantes diferentes do mesmo modelo não se misturam; exemplar principal não é contado como duplicata adicional.
 4. Indicadores corretos: variantes duplicadas, exemplares adicionais, exemplares disponíveis, grupos com exemplar disponível e total de exemplares em grupos.
 5. Distribuição por modalidade correta e igual ao total de exemplares em grupos; disponibilidade distinta de negociação ativa e de «Sem oferta».
@@ -180,7 +180,7 @@ A mudança é de apresentação e experiência de uso. **Nenhuma funcionalidade,
 
 ### 4.4. Componentes reutilizados (sem duplicar)
 
-`SubscreenTopBar` (com `fitTitle`/`titleMaxLines`), `HelpTopBarAction`, `ModalBottomSheet`, `FilterChip` (com `LocalSelectionColors` do tema), `ReportFilterBar`/`ReportCollapsibleFilterGroup` (headers/opções/«Ver mais»), `MetricCard`, `ReportSectionTitle`, `ReportProgressRow`, `ReportStateMessage`, `ReportOriginNote`, `ItemThumbnail`, `ReportExportBottomBar`, `rememberReportExportController`, `ExportTable`, `ReportExportSpec`, `CompositionOptionsBuilder`, `DuplicatesReportCalculator`, `DuplicatesReport`/`DuplicatesReportGroup`/`DuplicateReportExemplar`, `LocalSelectionColors`.
+`SubscreenTopBar` (com `fitTitle`/`titleMaxLines`), `HelpTopBarAction`, `ModalBottomSheet`, `FilterChip` (com `LocalSelectionColors` do tema), `ReportFilterBar`/`ReportCollapsibleFilterGroup` (headers/opções/«Mostrar mais»), `MetricCard`, `ReportSectionTitle`, `ReportProgressRow`, `ReportStateMessage`, `ReportOriginNote`, `ItemThumbnail`, `ReportExportBottomBar`, `rememberReportExportController`, `ExportTable`, `ReportExportSpec`, `CompositionOptionsBuilder`, `DuplicatesReportCalculator`, `DuplicatesReport`/`DuplicatesReportGroup`/`DuplicateReportExemplar`, `LocalSelectionColors`.
 
 Candidatos a extração somente se o plano justificar, sem alterar comportamento de outras telas: estrutura de sheet de filtros. Caso contrário, manter a sheet local como nas telas 027/028.
 
@@ -230,7 +230,7 @@ Candidatos a extração somente se o plano justificar, sem alterar comportamento
 2. **Conteúdo rolável**:
    - **Resumo** (3 `MetricCard`): Variantes duplicadas · Exemplares adicionais · Exemplares disponíveis.
    - Linha de apoio: «N grupos · M com exemplar disponível».
-   - **Disponibilidade dos exemplares**: «N exemplares em grupos duplicados» + 5 linhas (Troca, Venda, Ambas, Indisponível, Sem oferta).
+   - **Disponibilidade dos exemplares**: «N exemplares em grupos duplicados» + 5 linhas (Troca, Venda, Ambos, Não disponível, Sem oferta).
    - **Duplicatas** (lista): cartões de grupo (até 5, ou todos se expandido), cada um com os exemplares internos; botão «Ver todos (N)»/«Recolher».
    - **Base do relatório**: duas notas atuais.
    - Se filtro vazio: estado vazio com «Limpar filtros» (sem indicadores/distribuição/zero falso).
@@ -264,8 +264,8 @@ Todos derivados do `DuplicatesReport` já filtrado, sem alterar o calculador:
 | Exemplares em grupos duplicados | `report.duplicateExemplars` | Σ `grupo.total` |
 | Troca | nº de exemplares com `offerStatus == TRADE` | Só exibição |
 | Venda | nº de exemplares com `offerStatus == SALE` | Só exibição |
-| Ambas | nº de exemplares com `offerStatus == BOTH` | Só exibição |
-| Indisponível | nº de exemplares com `offerStatus == UNAVAILABLE` | Distinto de «Sem oferta» |
+| Ambos | nº de exemplares com `offerStatus == BOTH` | Só exibição |
+| Não disponível (conceito `UNAVAILABLE`) | nº de exemplares com `offerStatus == UNAVAILABLE` | Distinto de «Sem oferta» |
 | Sem oferta | nº de exemplares com `offerStatus == NONE` | Inclui ausência de oferta |
 
 - Proporção das linhas de disponibilidade = contagem / `duplicateExemplars` (0 quando não houver exemplares; secção oculta no vazio).
@@ -281,7 +281,7 @@ Todos derivados do `DuplicatesReport` já filtrado, sem alterar o calculador:
 
 ### 4.11. Negociação e detalhamento
 
-- Tabela de estados inalterada: Troca, Venda, Ambas, Indisponível; «Sem oferta» continua exibido quando não há oferta.
+- Tabela de estados inalterada: Troca, Venda, Ambos, Não disponível; «Sem oferta» continua exibido quando não há oferta.
 - A tela de relatório não altera disponibilidade nem negociações; não exclui exemplares.
 - Fluxo «Catálogo → Duplicados → Negociar» preservado (fora do escopo). Alterações refletem no relatório pela observação da população.
 - Abertura da ficha do exemplar preservada; filtros preservados ao voltar.
@@ -301,7 +301,7 @@ Todos derivados do `DuplicatesReport` já filtrado, sem alterar o calculador:
 | `app/src/main/java/br/com/diecastcollector/feature/reports/DuplicatesViewModel.kt` | Estado de apresentação (sheet, expandido) e contagem de filtros ativos; chaves do `SavedStateHandle` inalteradas; cálculos derivados se necessário |
 | `app/src/main/res/values/strings.xml` | Strings novas (funil, badge, sheet, concluir, ver todos/recolher, distribuição, etc.) sem remover as atuais |
 | `core/domain/src/main/kotlin/br/com/diecastcollector/domain/model/DuplicatesReport.kt` | Somente propriedades derivadas de leitura, se o plano optar por centralizar os cálculos de exibição; agrupamento/ordenação intactos |
-| `core/domain/src/test/kotlin/br/com/diecastcollector/domain/model/DuplicatesReportTest.kt` | Testes dos cálculos derivados e preservação das regras |
+| `core/domain/src/test/kotlin/br/com/diecastcollector/domain/model/DuplicatesReportTest.kt` (existente, preservado) e novo `DuplicatesReportMetricsTest.kt` | Testes dos cálculos derivados e preservação das regras |
 | `app/src/androidTest/java/br/com/diecastcollector/feature/reports/DuplicatesReportUiTest.kt` | Testes de UI adaptados e novos (sheet, badge, Top 5, distribuição, cartões, exportação fixa, vazio) |
 | `app/src/androidTest/java/br/com/diecastcollector/feature/reports/ReportBenchmarkTest.kt` | Ajuste de assinatura/chamada de `DuplicatesContent` se necessário |
 | `docs/validacao.md` | Registo de testes, capturas e pendências após a implementação |
@@ -313,13 +313,13 @@ Todos derivados do `DuplicatesReport` já filtrado, sem alterar o calculador:
 **Domínio (JVM)**
 - Variante com 1 exemplar não aparece; com 2 aparece com total 2; com vários (3+) confirmar adicionais = total − 1.
 - Variantes diferentes do mesmo modelo nunca se juntam.
-- Disponibilidade: Troca, Venda, Ambas, Indisponível, Sem oferta; disponíveis = Σ; negociação ativa não altera disponibilidade.
+- Disponibilidade: Troca, Venda, Ambos, Não disponível, Sem oferta; disponíveis = Σ; negociação ativa não altera disponibilidade.
 - Grupos com 0 disponíveis aparecem; ordenação e filtros atuais preservados.
 - Agregações derivadas (adicionais, disponíveis, distribuição por modalidade, grupos com disponível) e soma das modalidades = total em grupos.
 
 **UI (instrumentado)**
 - Cabeçalho: título, ajuda, funil e badge 0..6; badge atualiza ao filtrar/limpar.
-- Sheet: abre/fecha, seções, «Ver mais», seleção única aplica imediatamente, «Limpar filtros» e «Concluir», seleções preservadas ao reabrir.
+- Sheet: abre/fecha, seções, «Mostrar mais», seleção única aplica imediatamente, «Limpar filtros» e «Concluir», seleções preservadas ao reabrir.
 - Resumo e distribuição corretos com dados variados; ocultos no vazio/filtro vazio.
 - Cartões: foto/placeholder e descrição, todos os campos, aviso sem disponível, negociação ativa, preço pedido, marca de saída.
 - Top 5: com > 5 grupos só 5 visíveis; «Ver todos (N)»/«Recolher»; trocar filtro recolhe; exportação/indicadores usam todos.
