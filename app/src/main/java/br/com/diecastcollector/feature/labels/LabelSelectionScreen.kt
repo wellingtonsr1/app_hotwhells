@@ -67,6 +67,7 @@ import br.com.diecastcollector.domain.label.QrMatrix
 import br.com.diecastcollector.ui.components.CardAction
 import br.com.diecastcollector.ui.components.CompactActionRow
 import br.com.diecastcollector.ui.components.SubscreenTopBar
+import br.com.diecastcollector.ui.components.HorizontalScrollHintBox
 
 /** Só valida a configuração; a matriz de QR gerada não é usada na seleção. */
 private val VALIDATION_ENCODER = QrEncoder { _, _ -> QrMatrix(1, BooleanArray(1)) }
@@ -309,19 +310,31 @@ private fun LabelConfigPanel(
             text = stringResource(R.string.labels_config_template),
             style = MaterialTheme.typography.labelMedium,
         )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        val templateScrollState = rememberScrollState()
+        HorizontalScrollHintBox(
+            state = templateScrollState,
+            moreStartContentDescription = stringResource(
+                R.string.report_composition_grouping_more_start,
+            ),
+            moreEndContentDescription = stringResource(
+                R.string.report_composition_grouping_more_end,
+            ),
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            LabelTemplates.all.forEach { template ->
-                FilterChip(
-                    selected = state.config.templateId == template.id,
-                    onClick = { onConfigChange(configForTemplate(state.config, template)) },
-                    label = { Text(template.displayName) },
-                    modifier = Modifier.testTag("labels_template_${template.id}"),
-                )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(templateScrollState),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LabelTemplates.all.forEach { template ->
+                    FilterChip(
+                        selected = state.config.templateId == template.id,
+                        onClick = { onConfigChange(configForTemplate(state.config, template)) },
+                        label = { Text(template.displayName) },
+                        modifier = Modifier.testTag("labels_template_${template.id}"),
+                    )
+                }
             }
         }
         Row(

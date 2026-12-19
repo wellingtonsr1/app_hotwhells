@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import br.com.diecastcollector.ui.components.FilterChip
+import br.com.diecastcollector.ui.components.HorizontalScrollHintBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -144,13 +145,25 @@ public fun PhotoGrid(
         if (fonteAmpliada) {
             FlowChipGroup(horizontalArrangement = Arrangement.spacedBy(6.dp)) { seletores() }
         } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            val angleScrollState = rememberScrollState()
+            HorizontalScrollHintBox(
+                state = angleScrollState,
+                moreStartContentDescription = stringResource(
+                    R.string.report_composition_grouping_more_start,
+                ),
+                moreEndContentDescription = stringResource(
+                    R.string.report_composition_grouping_more_end,
+                ),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                seletores()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(angleScrollState),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    seletores()
+                }
             }
         }
 

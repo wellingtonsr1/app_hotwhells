@@ -40,6 +40,7 @@ import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.AppActionDefaults
 import br.com.diecastcollector.ui.components.FilterChip
+import br.com.diecastcollector.ui.components.HorizontalScrollHintBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -459,19 +460,31 @@ private fun PhotoEditorContent(
 
 @Composable
 private fun ToolTabs(selected: PhotoTool, onTool: (PhotoTool) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    val scrollState = rememberScrollState()
+    HorizontalScrollHintBox(
+        state = scrollState,
+        moreStartContentDescription = stringResource(
+            R.string.report_composition_grouping_more_start,
+        ),
+        moreEndContentDescription = stringResource(
+            R.string.report_composition_grouping_more_end,
+        ),
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        PhotoTool.entries.forEach { tool ->
-            FilterChip(
-                selected = selected == tool,
-                onClick = { onTool(tool) },
-                label = { Text(stringResource(tool.labelRes())) },
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(scrollState)
+                .padding(horizontal = 12.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            PhotoTool.entries.forEach { tool ->
+                FilterChip(
+                    selected = selected == tool,
+                    onClick = { onTool(tool) },
+                    label = { Text(stringResource(tool.labelRes())) },
+                )
+            }
         }
     }
 }
@@ -481,18 +494,30 @@ private fun CropPanel(
     aspect: PhotoAspect,
     onAspect: (PhotoAspect) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    val scrollState = rememberScrollState()
+    HorizontalScrollHintBox(
+        state = scrollState,
+        moreStartContentDescription = stringResource(
+            R.string.report_composition_grouping_more_start,
+        ),
+        moreEndContentDescription = stringResource(
+            R.string.report_composition_grouping_more_end,
+        ),
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        PhotoAspect.entries.forEach { item ->
-            FilterChip(
-                selected = aspect == item,
-                onClick = { onAspect(item) },
-                label = { Text(stringResource(item.labelRes())) },
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(scrollState),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            PhotoAspect.entries.forEach { item ->
+                FilterChip(
+                    selected = aspect == item,
+                    onClick = { onAspect(item) },
+                    label = { Text(stringResource(item.labelRes())) },
+                )
+            }
         }
     }
 }
@@ -609,19 +634,31 @@ private fun SharpenPanel(
         text = stringResource(R.string.photo_editor_quality_title),
         style = MaterialTheme.typography.labelLarge,
     )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    val qualityScrollState = rememberScrollState()
+    HorizontalScrollHintBox(
+        state = qualityScrollState,
+        moreStartContentDescription = stringResource(
+            R.string.report_composition_grouping_more_start,
+        ),
+        moreEndContentDescription = stringResource(
+            R.string.report_composition_grouping_more_end,
+        ),
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        PhotoQuality.entries.forEach { quality ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(qualityScrollState),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            PhotoQuality.entries.forEach { quality ->
             FilterChip(
                 selected = edit.quality == quality,
                 onClick = { onQuality(quality) },
                 label = { Text(stringResource(quality.labelRes())) },
             )
         }
+    }
     }
     Text(
         text = stringResource(R.string.photo_editor_quality_note),

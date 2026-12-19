@@ -1,5 +1,6 @@
 package br.com.diecastcollector.ui.components
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
@@ -40,6 +41,84 @@ public fun HorizontalScrollHintBox(
     val background = MaterialTheme.colorScheme.background
     val canScrollForward = state.canScrollForward
     val canScrollBackward = state.canScrollBackward
+    Box(modifier = modifier) {
+        content()
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .drawBehind {
+                    val fade = fadeWidth.toPx().coerceAtMost(size.width)
+                    if (canScrollBackward) {
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colorStops = arrayOf(
+                                    0f to background,
+                                    0.1f to background,
+                                    0.75f to Color.Transparent,
+                                    1f to Color.Transparent,
+                                ),
+                                startX = 0f,
+                                endX = fade,
+                            ),
+                            size = Size(fade, size.height),
+                        )
+                    }
+                    if (canScrollForward) {
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colorStops = arrayOf(
+                                    0f to Color.Transparent,
+                                    0.25f to Color.Transparent,
+                                    0.9f to background,
+                                    1f to background,
+                                ),
+                                startX = size.width - fade,
+                                endX = size.width,
+                            ),
+                            topLeft = Offset(size.width - fade, 0f),
+                            size = Size(fade, size.height),
+                        )
+                    }
+                },
+        )
+        if (canScrollForward) {
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = moreEndContentDescription,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .then(if (endTag != null) Modifier.testTag(endTag) else Modifier),
+            )
+        }
+        if (canScrollBackward) {
+            Icon(
+                imageVector = Icons.Filled.ChevronLeft,
+                contentDescription = moreStartContentDescription,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .then(if (startTag != null) Modifier.testTag(startTag) else Modifier),
+            )
+        }
+    }
+}
+
+/** Sobrecarga para linhas roláveis por `ScrollState` (Row + horizontalScroll). */
+@Composable
+public fun HorizontalScrollHintBox(
+    state: ScrollState,
+    moreStartContentDescription: String,
+    moreEndContentDescription: String,
+    modifier: Modifier = Modifier,
+    startTag: String? = null,
+    endTag: String? = null,
+    fadeWidth: Dp = 88.dp,
+    content: @Composable () -> Unit,
+) {
+    val background = MaterialTheme.colorScheme.background
+    val canScrollForward = state.value < state.maxValue
+    val canScrollBackward = state.value > 0
     Box(modifier = modifier) {
         content()
         Box(
