@@ -582,7 +582,15 @@ internal class FakePhotoRepository : PhotoRepository {
         return Result.success(Unit)
     }
 
+    override suspend fun updateAngle(photoId: String, angle: PhotoAngle): DomainResult<Photo> =
+        Result.failure(DomainError.NotFound)
+
     override suspend fun remove(photoId: String): DomainResult<Unit> = Result.success(Unit)
+
+    override suspend fun replaceTurnFrames(
+        exemplarId: String,
+        frames: List<ByteArray>,
+    ): DomainResult<List<Photo>> = Result.success(emptyList())
 
     override suspend fun saveEdit(
         photoId: String,

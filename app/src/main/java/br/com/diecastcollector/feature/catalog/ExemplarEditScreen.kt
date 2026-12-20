@@ -100,6 +100,7 @@ public fun ExemplarEditScreen(
         onNotesChange = viewModel::onNotesChange,
         onAddPhoto = viewModel::onAddPhoto,
         onSetPrimaryPhoto = viewModel::onSetPrimaryPhoto,
+        onChangeAngle = viewModel::onUpdatePhotoAngle,
         onRemovePhoto = viewModel::onRemovePhoto,
         onSavePhotoEdit = viewModel::onSavePhotoEdit,
         onRestorePhotoOriginal = viewModel::onRestorePhotoOriginal,
@@ -122,6 +123,7 @@ internal fun ExemplarEditContent(
     onNotesChange: (String) -> Unit = {},
     onAddPhoto: (ByteArray, PhotoAngle) -> Unit = { _, _ -> },
     onSetPrimaryPhoto: (String) -> Unit = {},
+    onChangeAngle: (photoId: String, angle: PhotoAngle) -> Unit = { _, _ -> },
     onRemovePhoto: (String) -> Unit = {},
     onSavePhotoEdit: (photoId: String, bytes: ByteArray, edit: PhotoEdit) -> Unit = { _, _, _ -> },
     onRestorePhotoOriginal: (String) -> Unit = {},
@@ -305,6 +307,7 @@ internal fun ExemplarEditContent(
                             },
                             onAddPhotoBytes = onAddPhoto,
                             onSetPrimary = onSetPrimaryPhoto,
+                            onChangeAngle = onChangeAngle,
                             onRemovePhoto = { photoId -> photoToRemove = photoId },
                             onPermissionDenied = {
                                 scope.launch {

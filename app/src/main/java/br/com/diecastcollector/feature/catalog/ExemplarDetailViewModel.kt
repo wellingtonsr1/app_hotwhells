@@ -99,6 +99,8 @@ public data class ExemplarDetailUiState(
     /** Foto escolhida como principal, aplicada no «Salvar alterações». */
     val pendingPrimaryPhotoId: String? = null,
     val workingPhoto: Boolean = false,
+    /** Grava ou remove a sequência 360° do exemplar (teste da opção A). */
+    val savingSpin: Boolean = false,
     val rowVersion: Long = 0L,
     val createdAt: Instant? = null,
     val updatedAt: Instant? = null,
@@ -277,6 +279,28 @@ public class ExemplarDetailViewModel @Inject constructor(
         }
     }
 
+    /** Troca só o ângulo de uma foto já salva; a imagem não muda. */
+    public fun onUpdatePhotoAngle(photoId: String, angle: PhotoAngle) {
+        if (_state.value.workingPhoto) return
+        _state.update { it.copy(workingPhoto = true) }
+        viewModelScope.launch {
+            photoRepository.updateAngle(photoId, angle).fold(
+                onSuccess = {
+                    _state.update {
+                        it.copy(
+                            workingPhoto = false,
+                            message = UiMessage(R.string.photo_angle_changed),
+                        )
+                    }
+                    refresh(showLoading = false)
+                },
+                onFailure = { error ->
+                    _state.update { it.copy(workingPhoto = false, message = error.toMessage()) }
+                },
+            )
+        }
+    }
+
     /**
      * Salva a versão editada de uma foto já cadastrada (FR-218, FR-219).
      *
@@ -348,6 +372,34 @@ public class ExemplarDetailViewModel @Inject constructor(
                     pendingPrimaryPhotoId = it.pendingPrimaryPhotoId.takeIf { id -> id != photoId },
                 )
             }
+        }
+    }
+
+    /**
+     * Grava a sequência 360° (teste da opção A). Cada foto escolhida vira um quadro na
+     * ordem recebida; a lista vazia remove a sequência. A ficha relê as fotos e os
+     * dependentes pelo fluxo ao final.
+     */
+    public fun onSaveSpinFrames(frames: List<ByteArray>) {
+        if (_state.value.savingSpin) return
+        _state.update { it.copy(savingSpin = true) }
+        viewModelScope.launch {
+            photoRepository.replaceTurnFrames(exemplarId, frames).fold(
+                onSuccess = {
+                    _state.update {
+                        it.copy(
+                            savingSpin = false,
+                            message = UiMessage(
+                                if (frames.isEmpty()) R.string.spin360_removed else R.string.spin360_saved,
+                            ),
+                        )
+                    }
+                    refresh(showLoading = false)
+                },
+                onFailure = { error ->
+                    _state.update { it.copy(savingSpin = false, message = error.toMessage()) }
+                },
+            )
         }
     }
 

@@ -7,7 +7,9 @@ public enum class Condition { SEALED, LOOSE, DAMAGED, RESTORED, INCOMPLETE }
 public enum class PackagingCondition { SEALED, OPENED, DAMAGED, NONE }
 
 /** Ângulos de fotografia previstos (FR-020, FR-097). */
-public enum class PhotoAngle { FRONT, BACK, LEFT, RIGHT, TOP, BASE, PACKAGING, DETAIL }
+public enum class PhotoAngle {
+    FRONT, FRONT_RIGHT, FRONT_LEFT, BACK, BACK_RIGHT, BACK_LEFT, LEFT, RIGHT, TOP, BASE, PACKAGING, DETAIL, TURN_360
+}
 
 /** Situação do exemplar no acervo (Art. I.1). */
 public enum class ExemplarStatus { OWNED, SOLD, TRADED, ARCHIVED }

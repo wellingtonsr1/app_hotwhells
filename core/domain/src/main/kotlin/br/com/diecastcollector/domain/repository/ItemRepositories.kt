@@ -133,7 +133,24 @@ public interface PhotoRepository {
     public fun observePrimaryPathsByVariant(variantId: String): Flow<Map<String, String>>
     public suspend fun add(exemplarId: String, angle: PhotoAngle, source: ByteArray): DomainResult<Photo>
     public suspend fun setPrimary(exemplarId: String, photoId: String): DomainResult<Unit>
+
+    /**
+     * Troca só o ângulo da foto. O arquivo da imagem, a ordem, a principal e o exemplar
+     * não mudam; nenhuma migração de banco é necessária (`angle` é texto).
+     */
+    public suspend fun updateAngle(photoId: String, angle: PhotoAngle): DomainResult<Photo>
     public suspend fun remove(photoId: String): DomainResult<Unit>
+
+    /**
+     * Substitui a sequência 360° do exemplar (spec 033 em teste). Cada foto vira um quadro
+     * com o ângulo [PhotoAngle.TURN_360] e ordem `0..n-1`. Lista vazia remove a sequência.
+     * Os arquivos anteriores saem só depois do commit; uma falha no meio não deixa a
+     * sequência antiga pela metade.
+     */
+    public suspend fun replaceTurnFrames(
+        exemplarId: String,
+        frames: List<ByteArray>,
+    ): DomainResult<List<Photo>>
 
     /**
      * Salva uma versão editada sem destruir o original (FR-214–FR-217).

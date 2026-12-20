@@ -198,7 +198,8 @@ public interface ExemplarDao {
                mfr.name AS manufacturer_name,
                c.name AS variant_label,
                e.condition AS exemplar_condition,
-               (SELECT COUNT(*) FROM photo p WHERE p.exemplar_id = e.id) AS photo_count,
+               (SELECT COUNT(*) FROM photo p WHERE p.exemplar_id = e.id
+                AND p.angle <> 'TURN_360') AS photo_count,
                (SELECT GROUP_CONCAT(t.code, ';')
                 FROM rarity_classification rc
                 JOIN rarity_type t ON t.id = rc.rarity_type_id
@@ -386,11 +387,26 @@ public interface PhotoDao {
     @Query("UPDATE photo SET is_primary = 1 WHERE id = :photoId")
     public suspend fun markPrimary(photoId: String)
 
+    /** Troca só o ângulo da foto; o arquivo e os demais campos ficam iguais. */
+    @Query("UPDATE photo SET angle = :angle WHERE id = :photoId")
+    public suspend fun updateAngle(photoId: String, angle: String)
+
     @Query("SELECT * FROM photo WHERE id = :id LIMIT 1")
     public suspend fun findById(id: String): PhotoEntity?
 
     @Query("SELECT COUNT(*) FROM photo WHERE exemplar_id = :exemplarId")
     public suspend fun countByExemplar(exemplarId: String): Int
+
+    /** Fotos comuns do exemplar, sem as quadros da sequência 360° (que têm ordem própria). */
+    @Query("SELECT COUNT(*) FROM photo WHERE exemplar_id = :exemplarId AND angle <> 'TURN_360'")
+    public suspend fun countRegularByExemplar(exemplarId: String): Int
+
+    /** Quadros da sequência 360° do exemplar, na ordem de `sort_order`. */
+    @Query("SELECT * FROM photo WHERE exemplar_id = :exemplarId AND angle = :angle ORDER BY sort_order, captured_at")
+    public suspend fun findByAngle(exemplarId: String, angle: String): List<PhotoEntity>
+
+    @Query("DELETE FROM photo WHERE exemplar_id = :exemplarId AND angle = :angle")
+    public suspend fun deleteByAngle(exemplarId: String, angle: String)
 
     /**
      * Torna a derivada o arquivo exibido e preserva o original (FR-214–FR-217).

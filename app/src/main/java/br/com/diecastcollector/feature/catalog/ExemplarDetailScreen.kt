@@ -57,6 +57,7 @@ import br.com.diecastcollector.domain.model.Location
 import br.com.diecastcollector.domain.model.Movement
 import br.com.diecastcollector.domain.model.PackagingCondition
 import br.com.diecastcollector.domain.model.Photo
+import br.com.diecastcollector.domain.model.PhotoAngle
 import br.com.diecastcollector.feature.duplicates.ExemplarOfferSheet
 import br.com.diecastcollector.feature.duplicates.OfferSheetSubject
 import br.com.diecastcollector.feature.duplicates.UniqueExemplarDialog
@@ -158,6 +159,7 @@ public fun ExemplarDetailScreen(
             onNegotiate = viewModel::onNegotiate,
             onSaveRarity = viewModel::onSaveRarity,
             onRemoveRarity = viewModel::onRemoveRarity,
+            onSaveSpinFrames = viewModel::onSaveSpinFrames,
         )
     }
 }
@@ -212,8 +214,10 @@ internal fun ExemplarDetailContent(
     onNegotiate: () -> Unit = {},
     onSaveRarity: (br.com.diecastcollector.domain.model.RarityClassificationDraft) -> Unit = {},
     onRemoveRarity: (String) -> Unit = {},
+    onSaveSpinFrames: (List<ByteArray>) -> Unit = {},
 ) {
     var showArchiveDialog by remember { mutableStateOf(false) }
+    var spinOpen by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var rarityEditorOpen by remember { mutableStateOf(false) }
     var rarityToRemove by remember { mutableStateOf<br.com.diecastcollector.domain.model.RarityClassification?>(null) }
@@ -449,6 +453,15 @@ internal fun ExemplarDetailContent(
                         onPermissionDenied = {},
                         onEditPhoto = null,
                         readOnly = true,
+                    )
+                    CompactActionRow(
+                        actions = listOf(
+                            CardAction(
+                                label = stringResource(R.string.spin360_action),
+                                onClick = { spinOpen = true },
+                                emphasis = ActionEmphasis.SECONDARY,
+                            ),
+                        ),
                     )
 
                     HorizontalDivider()
@@ -726,6 +739,19 @@ internal fun ExemplarDetailContent(
         ConflictVersionDialog(
             onReload = onReloadConflict,
             onRetry = onRetryConflict,
+        )
+    }
+    if (spinOpen) {
+        Spin360Dialog(
+            frames = state.photos
+                .filter { it.angle == PhotoAngle.TURN_360 }
+                .sortedBy { it.sortOrder },
+            existingFrames = reusableSpinFrames(state.photos),
+            filesDir = context.filesDir,
+            saving = state.savingSpin,
+            onDismiss = { spinOpen = false },
+            onSaveFrames = onSaveSpinFrames,
+            onRemoveFrames = { onSaveSpinFrames(emptyList()) },
         )
     }
     if (showArchiveDialog) {

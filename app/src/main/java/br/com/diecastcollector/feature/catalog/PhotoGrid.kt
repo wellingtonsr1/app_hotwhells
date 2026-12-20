@@ -25,8 +25,10 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.TextButton
 import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.HorizontalScrollHintBox
 import androidx.compose.material3.Icon
@@ -102,10 +104,14 @@ public fun PhotoGrid(
     modifier: Modifier = Modifier,
     /** Abre o editor para uma foto já gravada; ausente em formulários com capturas pendentes. */
     onEditPhoto: ((PhotoTile) -> Unit)? = null,
+    /** Troca o ângulo de uma foto já gravada; ausente em modo somente leitura. */
+    onChangeAngle: ((photoId: String, angle: PhotoAngle) -> Unit)? = null,
     /** Ficha somente leitura (spec 024): sem captura, sem editar, sem remover e sem definir principal. */
     readOnly: Boolean = false,
 ) {
     var selectedAngle by remember { mutableStateOf(PhotoAngle.FRONT) }
+    // A sequência 360° tem visualizador próprio e não entra na grade nem no seletor de ângulo.
+    val gridPhotos = photos.filterNot { it.angle == PhotoAngle.TURN_360 }
     // Tocar na miniatura abre a foto inteira; o visualizador é local à grade para
     // servir tanto às capturas pendentes quanto às fotos já gravadas.
     var fullScreenIndex by remember { mutableStateOf<Int?>(null) }
@@ -134,7 +140,7 @@ public fun PhotoGrid(
         // então o grupo passa a quebrar em linhas.
         val fonteAmpliada = LocalDensity.current.fontScale >= 1.3f
         val seletores: @Composable () -> Unit = {
-            PhotoAngle.entries.forEach { angle ->
+            PhotoAngle.entries.filterNot { it == PhotoAngle.TURN_360 }.forEach { angle ->
                 FilterChip(
                     selected = selectedAngle == angle,
                     onClick = { selectedAngle = angle },
@@ -176,7 +182,7 @@ public fun PhotoGrid(
             )
         }
 
-        if (readOnly && photos.isEmpty()) {
+        if (readOnly && gridPhotos.isEmpty()) {
             Text(
                 text = stringResource(R.string.exemplar_photos_empty),
                 style = MaterialTheme.typography.bodyMedium,
@@ -184,7 +190,7 @@ public fun PhotoGrid(
                 modifier = Modifier.testTag("photos_empty"),
             )
         }
-        val shownPhotos = if (readOnly) photos.filter { it.angle == selectedAngle } else photos
+        val shownPhotos = if (readOnly) gridPhotos.filter { it.angle == selectedAngle } else gridPhotos
 
         if (shownPhotos.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -222,11 +228,12 @@ public fun PhotoGrid(
     }
 
     fullScreenIndex?.let { index ->
-        val shownPhotos = if (readOnly) photos.filter { it.angle == selectedAngle } else photos
+        val shownPhotos = if (readOnly) gridPhotos.filter { it.angle == selectedAngle } else gridPhotos
         PhotoViewerDialog(
             photos = shownPhotos,
             initialIndex = index,
             onDismiss = { fullScreenIndex = null },
+            onChangeAngle = if (readOnly) null else onChangeAngle,
         )
     }
 }
@@ -243,12 +250,14 @@ private fun PhotoViewerDialog(
     photos: List<PhotoTile>,
     initialIndex: Int,
     onDismiss: () -> Unit,
+    onChangeAngle: ((photoId: String, angle: PhotoAngle) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val pagerState = rememberPagerState(
         initialPage = initialIndex.coerceIn(0, (photos.size - 1).coerceAtLeast(0)),
         pageCount = { photos.size },
     )
+    var angleTarget by remember { mutableStateOf<PhotoTile?>(null) }
 
     // O visualizador usa o contêiner de mídia com `safeDrawing`: em paisagem com recorte
     // de câmera a imagem e o fechar não ficam sob as barras (T350, FR-323).
@@ -279,6 +288,19 @@ private fun PhotoViewerDialog(
             }
 
             val current = photos.getOrNull(pagerState.currentPage)
+            if (onChangeAngle != null && current != null && !current.pending) {
+                TextButton(
+                    onClick = { angleTarget = current },
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.photo_angle_change),
+                        color = Color.White,
+                    )
+                }
+            }
             if (current != null) {
                 Surface(
                     color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f),
@@ -307,6 +329,55 @@ private fun PhotoViewerDialog(
 
         }
     }
+
+    angleTarget?.let { tile ->
+        ChangeAngleDialog(
+            current = tile.angle,
+            onDismiss = { angleTarget = null },
+            onConfirm = { angle ->
+                angleTarget = null
+                onChangeAngle?.invoke(tile.id, angle)
+            },
+        )
+    }
+}
+
+/** Diálogo com todos os ângulos do giro para trocar o rótulo de uma foto já gravada. */
+@Composable
+private fun ChangeAngleDialog(
+    current: PhotoAngle,
+    onDismiss: () -> Unit,
+    onConfirm: (PhotoAngle) -> Unit,
+) {
+    var selected by remember(current) { mutableStateOf(current) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.photo_angle_change_title)) },
+        text = {
+            FlowChipGroup {
+                PhotoAngle.entries.filterNot { it == PhotoAngle.TURN_360 }.forEach { angle ->
+                    FilterChip(
+                        selected = selected == angle,
+                        onClick = { selected = angle },
+                        label = { Text(stringResource(angle.labelRes())) },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(selected) },
+                enabled = selected != current,
+            ) {
+                Text(stringResource(R.string.photo_angle_change_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        },
+    )
 }
 
 /** Marcador de foto ausente: recuperável pelo backup manual, nunca "sem foto". */
@@ -487,11 +558,16 @@ private fun PhotoItemCard(
 @StringRes
 internal fun PhotoAngle.labelRes(): Int = when (this) {
     PhotoAngle.FRONT -> R.string.photo_angle_front
+    PhotoAngle.FRONT_RIGHT -> R.string.photo_angle_front_right
+    PhotoAngle.FRONT_LEFT -> R.string.photo_angle_front_left
     PhotoAngle.BACK -> R.string.photo_angle_back
+    PhotoAngle.BACK_RIGHT -> R.string.photo_angle_back_right
+    PhotoAngle.BACK_LEFT -> R.string.photo_angle_back_left
     PhotoAngle.LEFT -> R.string.photo_angle_left
     PhotoAngle.RIGHT -> R.string.photo_angle_right
     PhotoAngle.TOP -> R.string.photo_angle_top
     PhotoAngle.BASE -> R.string.photo_angle_base
     PhotoAngle.PACKAGING -> R.string.photo_angle_packaging
     PhotoAngle.DETAIL -> R.string.photo_angle_detail
+    PhotoAngle.TURN_360 -> R.string.photo_angle_turn
 }

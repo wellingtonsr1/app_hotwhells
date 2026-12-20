@@ -61,7 +61,7 @@ public class PhotoRepositoryImpl @Inject constructor(
         )
 
         val photo = transactionRunner.inTransaction {
-            val count = database.photoDao().countByExemplar(exemplarId)
+            val count = database.photoDao().countRegularByExemplar(exemplarId)
             val isFirst = count == 0
             val entity = PhotoEntity(
                 id = UUID.randomUUID().toString(),
@@ -85,6 +85,84 @@ public class PhotoRepositoryImpl @Inject constructor(
         Result.failure(if (error is DomainError) error else DomainError.Storage(error.message ?: "Falha ao gravar foto."))
     }
 
+    /**
+     * Sequência 360° (spec 033 em teste): grava cada quadro pelo mesmo `ImageStore` da
+     * captura (compressão, EXIF e limite de tamanho) e troca os registros numa transação.
+     * Os arquivos antigos só são apagados depois do commit.
+     */
+    override suspend fun replaceTurnFrames(
+        exemplarId: String,
+        frames: List<ByteArray>,
+    ): DomainResult<List<Photo>> {
+        if (frames.any { it.isEmpty() }) {
+            return Result.failure(DomainError.Storage("Um quadro da sequência 360° está vazio."))
+        }
+
+        val saved = mutableListOf<br.com.diecastcollector.data.storage.StoredImage>()
+        try {
+            frames.forEach { bytes ->
+                saved += imageStore.save(
+                    exemplarId = exemplarId,
+                    source = ByteArrayInputStream(bytes),
+                    angle = PhotoAngle.TURN_360.name,
+                )
+            }
+        } catch (error: Throwable) {
+            // Nada foi commitado ainda: os arquivos recém-gravados não devem sobrar.
+            saved.forEach { stored -> runCatching { imageStore.delete(stored.relativePath) } }
+            return Result.failure(
+                if (error is DomainError) error else DomainError.Storage(error.message ?: "Falha ao gravar a sequência 360°."),
+            )
+        }
+
+        try {
+            val now = Instant.now(clock).toEpochMilli()
+            val (replaced, created) = transactionRunner.inTransaction {
+                val old = database.photoDao().findByAngle(exemplarId, PhotoAngle.TURN_360.name)
+                database.photoDao().deleteByAngle(exemplarId, PhotoAngle.TURN_360.name)
+                val entities = saved.mapIndexed { index, stored ->
+                    PhotoEntity(
+                        id = UUID.randomUUID().toString(),
+                        exemplarId = exemplarId,
+                        angle = PhotoAngle.TURN_360.name,
+                        path = stored.relativePath,
+                        checksum = stored.checksum,
+                        isPrimary = false,
+                        sortOrder = index,
+                        width = stored.width,
+                        height = stored.height,
+                        bytes = stored.bytes,
+                        capturedAt = now + index,
+                    )
+                }
+                entities.forEach { database.photoDao().insert(it) }
+                auditLogWriter.record(
+                    "photo",
+                    exemplarId,
+                    "turn360_replaced",
+                    old.size.toString(),
+                    entities.size.toString(),
+                    "app",
+                )
+                old to entities
+            }
+
+            // Só depois do commit os arquivos antigos saem; o original, se houver, também.
+            replaced.forEach { photo ->
+                runCatching { imageStore.delete(photo.path) }
+                photo.originalPath?.takeIf { it != photo.path }?.let { original ->
+                    runCatching { imageStore.delete(original) }
+                }
+            }
+            return Result.success(created.map { it.toDomain() })
+        } catch (error: Throwable) {
+            saved.forEach { stored -> runCatching { imageStore.delete(stored.relativePath) } }
+            return Result.failure(
+                if (error is DomainError) error else DomainError.Storage(error.message ?: "Falha ao gravar a sequência 360°."),
+            )
+        }
+    }
+
     override suspend fun setPrimary(exemplarId: String, photoId: String): DomainResult<Unit> = try {
         transactionRunner.inTransaction {
             database.photoDao().clearPrimary(exemplarId)
@@ -94,6 +172,24 @@ public class PhotoRepositoryImpl @Inject constructor(
         Result.success(Unit)
     } catch (error: Throwable) {
         Result.failure(if (error is DomainError) error else DomainError.Storage(error.message ?: "Falha ao definir foto principal."))
+    }
+
+    /** Troca só o rótulo do ângulo; o arquivo da imagem não é tocado. */
+    override suspend fun updateAngle(photoId: String, angle: PhotoAngle): DomainResult<Photo> {
+        return try {
+        val photo = database.photoDao().findById(photoId)
+            ?: return Result.failure(DomainError.NotFound)
+        if (photo.angle == angle.name) return Result.success(photo.toDomain())
+
+        transactionRunner.inTransaction {
+            database.photoDao().updateAngle(photoId, angle.name)
+            auditLogWriter.record("photo", photoId, "angle_changed", photo.angle, angle.name, "app")
+        }
+        val updated = database.photoDao().findById(photoId) ?: photo
+        Result.success(updated.toDomain())
+    } catch (error: Throwable) {
+        Result.failure(if (error is DomainError) error else DomainError.Storage(error.message ?: "Falha ao alterar o ângulo da foto."))
+    }
     }
 
     override suspend fun remove(photoId: String): DomainResult<Unit> = try {
