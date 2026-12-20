@@ -98,6 +98,20 @@ public class ModelFormViewModelTest {
     }
 
     @Test
+    public fun nomeAcimaDe120MostraErroSemGravar() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.setName("M".repeat(121))
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertThat(viewModel.state.value.error).isEqualTo(ModelFormError.NAME_TOO_LONG)
+        assertThat(viewModel.state.value.saved).isFalse()
+        assertThat(carModels.updateCount).isEqualTo(0)
+    }
+
+    @Test
     public fun nomeEmBrancoNaoGravaNada() = runTest {
         val viewModel = viewModel()
         advanceUntilIdle()
@@ -135,6 +149,7 @@ private class FakeCarModels(initial: CarModel) : CarModelRepository {
     private var model: CarModel = initial
     var lastRealVehicleId: String? = null
     var lastBodyType: String? = null
+    var updateCount: Int = 0
 
     override fun observeActive(): Flow<List<CarModel>> = flowOf(listOf(model))
     override fun observeById(id: String): Flow<CarModel?> = flowOf(model.takeIf { it.id == id })
@@ -167,6 +182,7 @@ private class FakeCarModels(initial: CarModel) : CarModelRepository {
         notes: String?,
         realVehicleId: String?,
     ): DomainResult<CarModel> {
+        updateCount++
         lastRealVehicleId = realVehicleId
         lastBodyType = bodyType
         model = model.copy(

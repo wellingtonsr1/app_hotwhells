@@ -391,17 +391,48 @@
         <item quantity="one">%1$d exemplar sem valor informado fica fora do custo médio.</item>
         <item quantity="other">%1$d exemplares sem valor informado ficam fora do custo médio.</item>
     </plurals>
+    <string name="finance_summary_title">Resumo financeiro</string>
+    <string name="finance_spending_group">Gastos por grupo</string>
+    <string name="finance_group_manufacturer">Fabricante</string>
+    <string name="finance_group_series">Série</string>
+    <string name="finance_group_collection">Coleção</string>
+    <string name="finance_group_empty_manufacturer_title">Nenhum gasto por fabricante</string>
+    <string name="finance_group_empty_manufacturer_description">Nenhuma aquisição com valor foi encontrada para os fabricantes.</string>
+    <string name="finance_group_empty_series_title">Nenhum gasto por série</string>
+    <string name="finance_group_empty_series_description">Nenhuma aquisição com valor foi encontrada para as séries.</string>
+    <string name="finance_group_empty_collection_title">Nenhum gasto por coleção</string>
+    <string name="finance_group_empty_collection_description">Nenhuma aquisição com valor foi encontrada para as coleções.</string>
+    <string name="finance_month_empty_title">Nenhum gasto por mês</string>
+    <string name="finance_month_empty_description">Nenhuma aquisição com valor foi encontrada.</string>
+    <string name="finance_month_empty_filtered_title">Nenhum gasto no período</string>
+    <string name="finance_month_empty_filtered_description">Nenhuma aquisição com valor atende ao período selecionado.</string>
+    <string name="finance_group_percent_description">%1$s, %2$s do total do grupo</string>
+    <string name="finance_group_percent_unavailable">%1$s, percentual indisponível</string>
+    <string name="finance_open_full_report">Ver relatório completo</string>
     <string name="finance_spending_manufacturer">Gastos por fabricante</string>
     <string name="finance_spending_series">Gastos por série</string>
     <string name="finance_spending_collection">Gastos por coleção</string>
     <string name="finance_spending_month">Gastos por mês</string>
     <string name="finance_spending_empty">Nenhuma aquisição com valor.</string>
+    <string name="finance_no_manufacturer">Sem fabricante</string>
     <string name="finance_no_series">Sem série</string>
     <string name="finance_no_collection">Sem coleção</string>
     <string name="finance_period_from">De (dd/mm/aaaa)</string>
     <string name="finance_period_to">Até (dd/mm/aaaa)</string>
     <string name="finance_period_apply">Aplicar</string>
     <string name="finance_period_clear">Limpar</string>
+    <string name="finance_period_from_label">DE</string>
+    <string name="finance_period_to_label">ATÉ</string>
+    <string name="finance_period_this_month">Este mês</string>
+    <string name="finance_period_last_3_months">Últimos 3 meses</string>
+    <string name="finance_period_last_6_months">Últimos 6 meses</string>
+    <string name="finance_period_last_month">Mês passado</string>
+    <string name="finance_period_label">PERÍODO</string>
+    <string name="finance_total_period">Total no período</string>
+    <plurals name="finance_months_shown">
+        <item quantity="one">%d mês exibido</item>
+        <item quantity="other">%d meses exibidos</item>
+    </plurals>
     <string name="acquisition_method">Forma de aquisição</string>
 
     <!-- Pesquisa do Catálogo (spec 011). Textos da antiga tela Busca foram removidos
@@ -630,6 +661,7 @@
     <string name="model_form_title">Modelo e veículo real</string>
     <string name="model_form_back">Voltar</string>
     <string name="model_form_name">Nome do modelo</string>
+    <string name="model_form_clear_name">Limpar nome do modelo</string>
     <string name="model_form_scale">Escala</string>
     <string name="model_form_body">Tipo de carroceria</string>
     <string name="model_form_material">Material</string>
@@ -647,6 +679,7 @@
     <string name="model_form_save">Salvar</string>
     <string name="model_form_saving">Salvando…</string>
     <string name="model_form_error_name">Informe o nome do modelo.</string>
+    <string name="model_form_error_name_too_long">O nome do modelo excede 120 caracteres.</string>
     <string name="model_form_error_scale">Escala deve estar no formato 1:N.</string>
     <string name="model_form_error_duplicate">Já existe um modelo com esse nome e escala.</string>
     <string name="model_form_error_year">Ano do veículo real inválido.</string>

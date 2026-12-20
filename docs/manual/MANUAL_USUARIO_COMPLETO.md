@@ -2450,7 +2450,9 @@ Toque na aba **Financeiro**.
 ### Identificação visual
 
 Título **Financeiro**, cartões de valores, aviso de estimativa, seção **Vendas e trocas**,
-listas de gastos e filtro de período **De**/**Até**.
+seção **Gastos por grupo** com seletor **Fabricante** / **Série** / **Coleção**, seção
+**Gastos por mês** com chips de período, cartão de período **De**/**Até** e ação
+**Ver relatório completo**.
 
 ### Elementos da tela
 
@@ -2463,21 +2465,30 @@ listas de gastos e filtro de período **De**/**Até**.
 | **Estimativa do colecionador — não é preço de mercado.** | aviso | corpo | identifica estimativa | — |
 | **Avaliações até …** / «N exemplar(es) sem avaliação…» | texto | corpo | cobertura da estimativa | — |
 | **Total em vendas** / **Trocas concluídas** | indicadores | corpo | histórico | — |
-| **Gastos por fabricante** / **por série** / **por coleção** / **por mês** | listas | corpo | distribuição do custo | — |
-| **De (dd/mm/aaaa)** / **Até (dd/mm/aaaa)** | campos | corpo | período | — |
-| **Aplicar** / **Limpar** | botões | corpo | aplica/limpa o período | — |
+| **Gastos por grupo** | seção | corpo | agrupa gastos por **Fabricante**, **Série** ou **Coleção** | um grupo por vez |
+| **Fabricante** / **Série** / **Coleção** | chips | corpo | escolhe o agrupamento exibido | atualiza os cartões |
+| **Nome do grupo, valor, percentual e barra** | cartões | corpo | distribuição do custo no grupo | percentual sobre o total do grupo |
+| **Ver todos (N)** / **Recolher** | botão | corpo | mostra todos os itens ou volta aos 5 primeiros | — |
+| **Gastos por mês** | seção | corpo | distribuição mensal e filtro de período | — |
+| **Este mês** / **Mês passado** / **Últimos 3 meses** | chips | corpo | aplica um período pronto | atualiza intervalo e lista |
+| **PERÍODO** (cartão de período) | cartão | corpo | abre o filtro personalizado | diálogo com **De**/**Até** |
+| **De (dd/mm/aaaa)** / **Até (dd/mm/aaaa)** | campos | diálogo | período | — |
+| **Aplicar** / **Limpar** | botões | diálogo | aplica/limpa o período | — |
+| **Ver relatório completo** | botão | fim de Gastos por mês | abre **Gastos por período** | mantém a lista mensal no Financeiro |
 
 ### Como utilizar
 
 1. Leia os quatro valores principais.
 2. Confira o aviso de estimativa e a data da última avaliação.
-3. Use **De**/**Até** + **Aplicar** para restringir os gastos ao período.
-4. Consulte **Vendas e trocas** para o que saiu do acervo.
+3. Em **Gastos por grupo**, toque em **Fabricante**, **Série** ou **Coleção** para ver um agrupamento por vez; use **Ver todos (N)** para os demais itens.
+4. Em **Gastos por mês**, toque em **Este mês**, **Mês passado** ou **Últimos 3 meses**, ou abra o cartão **PERÍODO** e use **De**/**Até** + **Aplicar** para um intervalo personalizado.
+5. Toque em **Ver relatório completo** para abrir **Gastos por período** com os relatórios detalhados.
+6. Consulte **Vendas e trocas** para o que saiu do acervo.
 
 ### Exemplos
 
 Investido `R$ 44,30`; estimado `R$ 45,00`; diferença `R$ 0,70`; custo médio `R$ 22,15`.
-Gastos por fabricante: `Hot Wheels R$ 44,30`.
+Gastos por fabricante: `Hot Wheels R$ 44,30` e `100,0%` do grupo. Gastos por mês: `12/2026 R$ 44,30`.
 
 ### Regras e validações
 
@@ -2486,12 +2497,18 @@ Gastos por fabricante: `Hot Wheels R$ 44,30`.
 - Diferença pode ser negativa; não é lucro realizado.
 - Vendas e trocas concluídas ficam fora do investido.
 - Valores em BRL, com centavos.
+- O percentual de cada grupo é calculado sobre o total do agrupamento exibido; a barra acompanha esse percentual e não altera os valores.
+- Cada mês aparece uma única vez na lista; o total do período é a soma dos meses exibidos.
+- O botão **Ver relatório completo** apenas navega para **Gastos por período**; a lista mensal continua disponível no Financeiro.
 
 ### Mensagens e situações especiais
 
 | Mensagem | Quando aparece | O que fazer |
 |---|---|---|
 | «Nenhuma venda ou troca concluída.» | sem histórico | — |
+| «Nenhum gasto por fabricante» / «por série» / «por coleção» | grupo sem gastos com valor | informe preço nas aquisições |
+| «Nenhum gasto por mês» | sem aquisições com valor | informe preço nas aquisições |
+| «Nenhum gasto no período» | período sem resultados | ajuste ou limpe o período |
 | «Nenhuma aquisição com valor.» | gastos sem preço | informe preço nas aquisições |
 | «Sem valor» | sem exemplar com valor | registre aquisição |
 | «Avaliações até dd/mm/aaaa.» | data da última avaliação (no Financeiro, `22/11/2026`) | — |

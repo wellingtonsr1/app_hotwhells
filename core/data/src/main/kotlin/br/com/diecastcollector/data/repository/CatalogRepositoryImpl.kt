@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
+private const val MAX_NAME_LENGTH = 120
+
 /** Fabricantes, com reaproveitamento por nome para não duplicar a Mattel. */
 @Singleton
 public class ManufacturerRepositoryImpl @Inject constructor(
@@ -49,6 +51,11 @@ public class ManufacturerRepositoryImpl @Inject constructor(
         val trimmed = name.trim()
         if (trimmed.isEmpty()) {
             return Result.failure(DomainError.Validation("Nome do fabricante é obrigatório."))
+        }
+        if (trimmed.length > MAX_NAME_LENGTH) {
+            return Result.failure(
+                DomainError.Validation("Nome do fabricante excede 120 caracteres."),
+            )
         }
         val now = Instant.now(clock)
         val entity = ManufacturerEntity(
@@ -73,6 +80,11 @@ public class ManufacturerRepositoryImpl @Inject constructor(
         val trimmed = name.trim()
         if (trimmed.isEmpty()) {
             return Result.failure(DomainError.Validation("Nome do fabricante é obrigatório."))
+        }
+        if (trimmed.length > MAX_NAME_LENGTH) {
+            return Result.failure(
+                DomainError.Validation("Nome do fabricante excede 120 caracteres."),
+            )
         }
         return try {
             database.manufacturerDao().update(
@@ -129,6 +141,11 @@ public class CarModelRepositoryImpl @Inject constructor(
         if (trimmed.isEmpty()) {
             return Result.failure(DomainError.Validation("Nome do modelo é obrigatório."))
         }
+        if (trimmed.length > MAX_NAME_LENGTH) {
+            return Result.failure(
+                DomainError.Validation("Nome do modelo excede 120 caracteres."),
+            )
+        }
         if (!SCALE_PATTERN.matches(scale.trim())) {
             return Result.failure(DomainError.Validation("Escala deve estar no formato 1:N."))
         }
@@ -171,6 +188,11 @@ public class CarModelRepositoryImpl @Inject constructor(
         val trimmed = name.trim()
         if (trimmed.isEmpty()) {
             return Result.failure(DomainError.Validation("Nome do modelo é obrigatório."))
+        }
+        if (trimmed.length > MAX_NAME_LENGTH) {
+            return Result.failure(
+                DomainError.Validation("Nome do modelo excede 120 caracteres."),
+            )
         }
         val normalizedScale = scale.trim()
         if (!SCALE_PATTERN.matches(normalizedScale)) {
@@ -234,6 +256,7 @@ public class CarModelRepositoryImpl @Inject constructor(
     )
 
     private companion object {
+        const val MAX_NAME_LENGTH = 120
         val SCALE_PATTERN = Regex("""^1:[0-9]{1,3}$""")
     }
 }

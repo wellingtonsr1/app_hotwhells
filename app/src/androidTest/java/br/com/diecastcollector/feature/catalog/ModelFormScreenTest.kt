@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -68,6 +69,38 @@ class ModelFormScreenTest {
 
         composeRule.onNodeWithText("Salvar").performScrollTo().performClick()
         assertTrue(saved)
+    }
+
+    @Test
+    fun limparNomeLongoDeixaCampoVazio() {
+        var name = "Cadillac Eldorado 1959 ".repeat(8).take(120)
+        composeRule.setContent {
+            DiecastTheme {
+                ModelFormContent(
+                    state = ModelFormUiState(
+                        loading = false,
+                        modelName = name,
+                        scale = "1:64",
+                    ),
+                    onBack = {},
+                    onNameChange = { name = it },
+                    onScaleChange = {},
+                    onBodyTypeChange = {},
+                    onMaterialChange = {},
+                    onCountryChange = {},
+                    onNotesChange = {},
+                    onSelectVehicle = {},
+                    onVehicleMakeChange = {},
+                    onVehicleModelChange = {},
+                    onVehicleYearChange = {},
+                    onVehicleCountryChange = {},
+                    onSave = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Limpar nome do modelo").performClick()
+        assertTrue(name.isEmpty())
     }
 
     /**

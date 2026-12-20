@@ -37,8 +37,18 @@ public class CreateCatalogEntryUseCase(
         if (manufacturerName.isEmpty()) {
             return Result.failure(DomainError.Validation("Informe o fabricante."))
         }
+        if (manufacturerName.length > MAX_NAME_LENGTH) {
+            return Result.failure(
+                DomainError.Validation("Nome do fabricante excede 120 caracteres."),
+            )
+        }
         if (modelName.isEmpty()) {
             return Result.failure(DomainError.Validation("Informe o nome do modelo."))
+        }
+        if (modelName.length > MAX_NAME_LENGTH) {
+            return Result.failure(
+                DomainError.Validation("Nome do modelo excede 120 caracteres."),
+            )
         }
         val scale = input.scale.trim()
         if (!SCALE_PATTERN.matches(scale)) {
@@ -63,6 +73,7 @@ public class CreateCatalogEntryUseCase(
             ?: models.add(manufacturerId = manufacturer.id, name = name, scale = scale)
 
     private companion object {
+        const val MAX_NAME_LENGTH = 120
         val SCALE_PATTERN = Regex("""^1:[0-9]{1,3}$""")
     }
 }

@@ -66,6 +66,23 @@ public class CreateCatalogEntryUseCaseTest {
     }
 
     @Test
+    fun `recusa fabricante e modelo acima de 120 sem gravar`() = runTest {
+        val longManufacturer = useCase(
+            NewCatalogEntry(manufacturerName = "F".repeat(121), modelName = "Twin Mill"),
+        )
+        assertThat(longManufacturer.isFailure).isTrue()
+        assertThat(longManufacturer.exceptionOrNull()).isInstanceOf(DomainError.Validation::class.java)
+
+        val longModel = useCase(
+            NewCatalogEntry(manufacturerName = "Mattel", modelName = "M".repeat(121)),
+        )
+        assertThat(longModel.isFailure).isTrue()
+        assertThat(longModel.exceptionOrNull()).isInstanceOf(DomainError.Validation::class.java)
+        assertThat(manufacturers.items).isEmpty()
+        assertThat(models.items).isEmpty()
+    }
+
+    @Test
     fun `recusa fabricante em branco`() = runTest {
         val result = useCase(NewCatalogEntry(manufacturerName = "  ", modelName = "Twin Mill"))
 

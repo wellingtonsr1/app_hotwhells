@@ -930,7 +930,11 @@ public fun AppNavHost(
                     )
                 }
                 composable(Destination.Finance.route) {
-                    FinanceScreen()
+                    FinanceScreen(
+                        onOpenSpendingReport = {
+                            navController.navigate(Destination.ReportSpending.route)
+                        },
+                    )
                 }
                 composable(Destination.Locations.route) {
                     LocationsScreen(

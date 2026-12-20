@@ -17,6 +17,13 @@ import br.com.diecastcollector.domain.model.Variant
 import java.time.Instant
 
 /**
+ * Limite de nome do domínio. Linhas antigas gravadas antes da validação de escrita podem
+ * exceder o limite; a leitura não pode derrubar a tela por causa disso — o usuário corrige
+ * o nome na edição e o próximo salvamento grava um valor válido.
+ */
+private const val MAX_NAME_LENGTH = 120
+
+/**
  * Tradução entre linha do banco e modelo de domínio.
  *
  * O banco fala `Long` epoch millis e nome de enum; o domínio fala `Instant` e enum.
@@ -24,7 +31,7 @@ import java.time.Instant
  */
 internal fun ManufacturerEntity.toDomain(): Manufacturer = Manufacturer(
     id = id,
-    name = name,
+    name = name.trim().take(MAX_NAME_LENGTH),
     country = country,
     archivedAt = archivedAt?.let(Instant::ofEpochMilli),
     createdAt = Instant.ofEpochMilli(createdAt),
@@ -77,7 +84,7 @@ internal fun ColorItem.toEntity(): ColorEntity = ColorEntity(id = id, name = nam
 internal fun CarModelEntity.toDomain(): CarModel = CarModel(
     id = id,
     manufacturerId = manufacturerId,
-    name = name,
+    name = name.trim().take(MAX_NAME_LENGTH),
     scale = scale,
     brandId = brandId,
     realVehicleId = realVehicleId,

@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import br.com.diecastcollector.data.db.AppDatabase
 import br.com.diecastcollector.data.db.AuditLogWriter
 import br.com.diecastcollector.data.db.TransactionRunner
+import br.com.diecastcollector.data.db.entity.CarModelEntity
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.model.CarModel
 import br.com.diecastcollector.domain.model.MissingField
@@ -98,6 +99,58 @@ public class CarModelRepositoryTest {
         )
 
         assertThat(found118).isNull()
+    }
+
+    @Test
+    fun `recusa nome acima de 120 no add sem gravar`() = runBlocking {
+        val manufacturer = manufacturerRepository.add("Hot Wheels", null).getOrThrow()
+        val longName = "a".repeat(121)
+
+        val result = modelRepository.add(manufacturer.id, longName, "1:64")
+
+        assertThat(result.isFailure).isTrue()
+        assertThat(result.exceptionOrNull()).isInstanceOf(DomainError.Validation::class.java)
+        assertThat(modelRepository.observeActive().first()).isEmpty()
+    }
+
+    @Test
+    fun `recusa nome acima de 120 no update e preserva o nome atual`() = runBlocking {
+        val manufacturer = manufacturerRepository.add("Hot Wheels", null).getOrThrow()
+        val model = modelRepository.add(manufacturer.id, "Twin Mill", "1:64").getOrThrow()
+
+        val result = modelRepository.update(model.id, "a".repeat(121), "1:64")
+
+        assertThat(result.isFailure).isTrue()
+        assertThat(result.exceptionOrNull()).isInstanceOf(DomainError.Validation::class.java)
+        assertThat(modelRepository.findById(model.id)?.name).isEqualTo("Twin Mill")
+    }
+
+    @Test
+    fun `le nome legado acima de 120 sem derrubar a leitura`() = runBlocking {
+        val manufacturer = manufacturerRepository.add("Hot Wheels", null).getOrThrow()
+        val now = clock.millis()
+        database.carModelDao().insert(
+            CarModelEntity(
+                id = "legacy-model",
+                manufacturerId = manufacturer.id,
+                name = "M".repeat(130),
+                scale = "1:64",
+                brandId = null,
+                realVehicleId = null,
+                bodyType = null,
+                material = null,
+                countryOfManufacture = null,
+                notes = null,
+                archivedAt = null,
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
+
+        val model = modelRepository.findById("legacy-model")
+
+        assertThat(model).isNotNull()
+        assertThat(model?.name).hasLength(120)
     }
 
     @Test

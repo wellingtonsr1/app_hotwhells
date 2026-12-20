@@ -11,8 +11,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import br.com.diecastcollector.ui.components.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -119,16 +123,30 @@ internal fun ModelFormContent(
                 return@FormColumn
             }
 
-                    OutlinedTextField(
+            OutlinedTextField(
                 value = state.modelName,
                 onValueChange = onNameChange,
                 label = { Text(stringResource(R.string.model_form_name)) },
-                singleLine = true,
+                maxLines = 4,
+                supportingText = { Text("${state.modelName.length}/120") },
+                isError = state.modelName.trim().length > 120,
                 trailingIcon = {
-                    HelpFieldButton(
-                        elementId = HelpElementIds.MODEL_FORM_NAME,
-                        label = stringResource(R.string.model_form_name),
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (state.modelName.isNotEmpty()) {
+                            IconButton(onClick = { onNameChange("") }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = stringResource(
+                                        R.string.model_form_clear_name,
+                                    ),
+                                )
+                            }
+                        }
+                        HelpFieldButton(
+                            elementId = HelpElementIds.MODEL_FORM_NAME,
+                            label = stringResource(R.string.model_form_name),
+                        )
+                    }
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -308,6 +326,7 @@ internal fun ModelFormContent(
 
 private fun ModelFormError.messageRes(): Int = when (this) {
     ModelFormError.REQUIRED_NAME -> R.string.model_form_error_name
+    ModelFormError.NAME_TOO_LONG -> R.string.model_form_error_name_too_long
     ModelFormError.INVALID_SCALE -> R.string.model_form_error_scale
     ModelFormError.DUPLICATE -> R.string.model_form_error_duplicate
     ModelFormError.INVALID_YEAR -> R.string.model_form_error_year

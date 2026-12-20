@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 /** Erros que a tela traduz em mensagem; o ViewModel não guarda texto. */
 public enum class ModelFormError {
     REQUIRED_NAME,
+    NAME_TOO_LONG,
     INVALID_SCALE,
     DUPLICATE,
     INVALID_YEAR,
@@ -121,6 +122,10 @@ public class ModelFormViewModel @Inject constructor(
             _state.update { it.copy(error = ModelFormError.REQUIRED_NAME) }
             return
         }
+        if (current.modelName.trim().length > MAX_NAME_LENGTH) {
+            _state.update { it.copy(error = ModelFormError.NAME_TOO_LONG) }
+            return
+        }
         if (!SCALE_PATTERN.matches(current.scale.trim())) {
             _state.update { it.copy(error = ModelFormError.INVALID_SCALE) }
             return
@@ -200,6 +205,7 @@ public class ModelFormViewModel @Inject constructor(
             message?.contains("Escala", ignoreCase = true) == true -> ModelFormError.INVALID_SCALE
             message?.contains("Já existe", ignoreCase = true) == true -> ModelFormError.DUPLICATE
             message?.contains("Ano", ignoreCase = true) == true -> ModelFormError.INVALID_YEAR
+            message?.contains("excede 120", ignoreCase = true) == true -> ModelFormError.NAME_TOO_LONG
             message?.contains("Nome", ignoreCase = true) == true -> ModelFormError.REQUIRED_NAME
             else -> fallback
         }
@@ -207,6 +213,7 @@ public class ModelFormViewModel @Inject constructor(
     }
 
     private companion object {
+        const val MAX_NAME_LENGTH = 120
         val SCALE_PATTERN = Regex("""^1:[0-9]{1,3}$""")
     }
 }
