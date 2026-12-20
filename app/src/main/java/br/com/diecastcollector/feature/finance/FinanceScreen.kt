@@ -6,6 +6,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,12 +28,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -104,6 +120,20 @@ internal fun FinanceContent(
     onClearPeriod: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val scrollState = rememberScrollState()
+    var focusedDateField by remember { mutableStateOf<String?>(null) }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+
+    val density = LocalDensity.current
+    val imeBottom = WindowInsets.ime.getBottom(density)
+    LaunchedEffect(imeBottom, focusedDateField) {
+        if (imeBottom > 0 && focusedDateField != null) {
+            kotlinx.coroutines.delay(100)
+            scrollState.animateScrollTo(scrollState.maxValue)
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -134,7 +164,8 @@ internal fun FinanceContent(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
+                .imePadding()
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -234,7 +265,9 @@ internal fun FinanceContent(
                     onValueChange = onFromChange,
                     label = { Text(stringResource(R.string.finance_period_from)) },
                     singleLine = true,
-                    modifier = fieldModifier,
+                    modifier = fieldModifier.onFocusChanged { focusState ->
+                        focusedDateField = if (focusState.isFocused) "from" else null
+                    },
                 )
             },
             second = { fieldModifier ->
@@ -243,7 +276,9 @@ internal fun FinanceContent(
                     onValueChange = onToChange,
                     label = { Text(stringResource(R.string.finance_period_to)) },
                     singleLine = true,
-                    modifier = fieldModifier,
+                    modifier = fieldModifier.onFocusChanged { focusState ->
+                        focusedDateField = if (focusState.isFocused) "to" else null
+                    },
                 )
             },
         )
@@ -260,7 +295,11 @@ internal fun FinanceContent(
             AppActionButton(
                 label = stringResource(R.string.finance_period_apply),
                 emphasis = ActionEmphasis.SECONDARY,
-                onClick = onApplyPeriod,
+                onClick = {
+                    keyboardController?.hide()
+                    focusManager.clearFocus()
+                    onApplyPeriod()
+                },
                 presentation = ActionPresentation.COMPACT,
             )
             AppActionButton(
@@ -273,11 +312,33 @@ internal fun FinanceContent(
         if (state.byMonth.isEmpty()) {
             EmptySpending()
         } else {
-            state.byMonth.forEach { month ->
+            var showAllMonths by rememberSaveable { mutableStateOf(false) }
+            val visibleMonths = if (showAllMonths || state.byMonth.size <= FINANCE_TOP_VISIBLE) {
+                state.byMonth
+            } else {
+                state.byMonth.take(FINANCE_TOP_VISIBLE)
+            }
+            visibleMonths.forEach { month ->
                 SpendingRow(
                     label = formatYearMonthPtBr(month.yearMonth),
                     cents = month.cents,
                 )
+            }
+            if (state.byMonth.size > FINANCE_TOP_VISIBLE) {
+                TextButton(
+                    onClick = { showAllMonths = !showAllMonths },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        if (showAllMonths) {
+                            stringResource(R.string.report_spending_see_less)
+                        } else {
+                            stringResource(R.string.report_spending_see_all, state.byMonth.size)
+                        },
+                    )
+                }
             }
         }
         }
@@ -323,7 +384,29 @@ private fun FinancialHistorySection(history: FinancialHistory) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     } else {
-        history.entries.forEach { entry -> DisposalRowItem(entry) }
+        var showAll by rememberSaveable { mutableStateOf(false) }
+        val visible = if (showAll || history.entries.size <= FINANCE_TOP_VISIBLE) {
+            history.entries
+        } else {
+            history.entries.take(FINANCE_TOP_VISIBLE)
+        }
+        visible.forEach { entry -> DisposalRowItem(entry) }
+        if (history.entries.size > FINANCE_TOP_VISIBLE) {
+            TextButton(
+                onClick = { showAll = !showAll },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(
+                    if (showAll) {
+                        stringResource(R.string.report_spending_see_less)
+                    } else {
+                        stringResource(R.string.report_spending_see_all, history.entries.size)
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -380,21 +463,45 @@ private fun DisposalRowItem(entry: FinancialDisposal) {
 private val DISPOSAL_DATE: DateTimeFormatter =
     DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZoneId.systemDefault())
 
+private const val FINANCE_TOP_VISIBLE = 5
+
 @Composable
 private fun SpendingSection(
     title: String,
     slices: List<SpendingSlice>,
     emptyLabel: String? = null,
 ) {
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    val visible = if (showAll || slices.size <= FINANCE_TOP_VISIBLE) {
+        slices
+    } else {
+        slices.take(FINANCE_TOP_VISIBLE)
+    }
     Text(text = title, style = MaterialTheme.typography.titleMedium)
     if (slices.isEmpty()) {
         EmptySpending()
     } else {
-        slices.forEach { slice ->
+        visible.forEach { slice ->
             SpendingRow(
                 label = slice.label ?: emptyLabel.orEmpty(),
                 cents = slice.cents,
             )
+        }
+        if (slices.size > FINANCE_TOP_VISIBLE) {
+            TextButton(
+                onClick = { showAll = !showAll },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(
+                    if (showAll) {
+                        stringResource(R.string.report_spending_see_less)
+                    } else {
+                        stringResource(R.string.report_spending_see_all, slices.size)
+                    },
+                )
+            }
         }
     }
 }

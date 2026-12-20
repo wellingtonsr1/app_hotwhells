@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -105,6 +109,7 @@ public fun ExemplarEditScreen(
 }
 
 /** Conteúdo sem ViewModel: permite teste de UI do formulário e da regra de saída. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun ExemplarEditContent(
     state: ExemplarDetailUiState,
@@ -129,6 +134,16 @@ internal fun ExemplarEditContent(
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
     var photoToRemove by remember { mutableStateOf<String?>(null) }
     var photoBeingEdited by remember { mutableStateOf<Photo?>(null) }
+    val notesBringIntoView = remember { BringIntoViewRequester() }
+    var notesFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(state.notes, notesFocused) {
+        if (notesFocused) {
+            kotlinx.coroutines.delay(300)
+            notesBringIntoView.bringIntoView()
+            kotlinx.coroutines.delay(200)
+            notesBringIntoView.bringIntoView()
+        }
+    }
 
     val requestExit: () -> Unit = {
         if (state.hasPendingChanges) showDiscardDialog = true else onClose()
@@ -138,6 +153,7 @@ internal fun ExemplarEditContent(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
         bottomBar = {
             Surface(tonalElevation = 3.dp) {
                 Row(
@@ -206,6 +222,7 @@ internal fun ExemplarEditContent(
                     FormColumn(
                         modifier = Modifier.weight(1f),
                         scrollable = true,
+                        imeInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
@@ -247,7 +264,12 @@ internal fun ExemplarEditContent(
                             onValueChange = onNotesChange,
                             label = { Text(stringResource(R.string.exemplar_notes)) },
                             minLines = 2,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .bringIntoViewRequester(notesBringIntoView)
+                                .onFocusChanged { focusState ->
+                                    notesFocused = focusState.isFocused
+                                },
                         )
 
                         HorizontalDivider()
