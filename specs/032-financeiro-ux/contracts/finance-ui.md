@@ -45,6 +45,8 @@ Em telas largas o conteúdo fica em 1 coluna com largura útil máxima de 720 dp
 
 ## 3. Regras de exibição
 
+- **Espaçamentos**: 16 dp entre seções (2× o espaçamento interno); 8 dp entre título, chips, cartões e itens da mesma seção; 8 dp entre linhas e colunas da grade de cartões; 8 dp entre itens de lista; 12 dp de padding interno em todos os cartões Surface (grupo, histórico, período, total); 8 dp entre seções internas da grade do resumo e 2 dp entre linhas de notas.
+
 - **Cartão de grupo**: nome (até 2 linhas, ellipsis), valor em R$, percentual com 1 casa decimal (`82,2%` ou `—`), barra com fração = percentual/100; sem barra se total ≤ 0. Descrição acessível com nome, valor e percentual.
 - **Estado vazio**: ícone contextual + título curto + descrição em `onSurfaceVariant`; compacto, sem cartão alto.
 - **Total do período**: `sumOf { it.cents }` da lista única; contagem = `byMonth.size`.

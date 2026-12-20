@@ -232,7 +232,8 @@ internal fun FinanceContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = 720.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    // 16 dp entre seções (2× os 8 dp internos) para separar os blocos.
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     FinanceSummarySection(summary = state.summary)
 
@@ -413,24 +414,26 @@ private fun FinanceSummarySection(summary: FinanceSummary) {
                 "finance-metric-average",
             ) to Color.Unspecified,
         )
-        cards.chunked(columns).forEach { rowCards ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                rowCards.forEach { (card, valueColor) ->
-                    val (label, value, tag) = card
-                    MetricCard(
-                        label = label,
-                        value = value,
-                        valueFirst = true,
-                        valueColor = valueColor,
-                        tag = tag,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                repeat(columns - rowCards.size) {
-                    Spacer(Modifier.weight(1f))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            cards.chunked(columns).forEach { rowCards ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    rowCards.forEach { (card, valueColor) ->
+                        val (label, value, tag) = card
+                        MetricCard(
+                            label = label,
+                            value = value,
+                            valueFirst = true,
+                            valueColor = valueColor,
+                            tag = tag,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    repeat(columns - rowCards.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -777,7 +780,7 @@ private fun SpendingMonthSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -826,7 +829,7 @@ private fun SpendingMonthSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
