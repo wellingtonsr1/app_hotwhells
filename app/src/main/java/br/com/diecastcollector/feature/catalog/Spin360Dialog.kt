@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -255,8 +256,8 @@ internal fun Spin360Dialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 4.dp),
-                    horizontalArrangement = Arrangement.Center,
+                        .padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(
@@ -264,7 +265,9 @@ internal fun Spin360Dialog(
                             indexState.intValue = (shownIndex - 1 + shownFrames.size) % shownFrames.size
                         },
                         enabled = !reading && !saving,
-                        modifier = Modifier.testTag(Spin360Tags.PREV),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag(Spin360Tags.PREV),
                     ) {
                         Icon(
                             imageVector = Icons.Filled.ChevronLeft,
@@ -275,7 +278,9 @@ internal fun Spin360Dialog(
                     IconButton(
                         onClick = { autoRotate = !autoRotate },
                         enabled = !reading && !saving,
-                        modifier = Modifier.testTag(Spin360Tags.AUTO),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag(Spin360Tags.AUTO),
                     ) {
                         Icon(
                             imageVector = if (autoRotate) Icons.Filled.Pause else Icons.Filled.PlayArrow,
@@ -290,7 +295,9 @@ internal fun Spin360Dialog(
                             indexState.intValue = (shownIndex + 1) % shownFrames.size
                         },
                         enabled = !reading && !saving,
-                        modifier = Modifier.testTag(Spin360Tags.NEXT),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag(Spin360Tags.NEXT),
                     ) {
                         Icon(
                             imageVector = Icons.Filled.ChevronRight,
@@ -298,6 +305,11 @@ internal fun Spin360Dialog(
                             tint = Color.White,
                         )
                     }
+                    Text(
+                        text = stringResource(R.string.spin360_position, shownIndex + 1, shownFrames.size),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White.copy(alpha = 0.8f),
+                    )
                 }
             }
 
@@ -358,11 +370,12 @@ internal fun Spin360Dialog(
                 }
             }
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Button(
+                FilledTonalButton(
                     onClick = {
                         selectedCount = null
                         readFailed = false
@@ -373,11 +386,7 @@ internal fun Spin360Dialog(
                     enabled = !reading && !saving,
                     modifier = Modifier.testTag(Spin360Tags.PICK),
                 ) {
-                    Text(
-                        stringResource(
-                            if (frames.isEmpty()) R.string.spin360_choose else R.string.spin360_replace,
-                        ),
-                    )
+                    Text(stringResource(R.string.spin360_add_or_replace))
                 }
                 if (frames.isNotEmpty()) {
                     TextButton(
@@ -503,7 +512,7 @@ private fun SpinStage(
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(12.dp),
+                .padding(start = 12.dp, end = 12.dp, bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Surface(
@@ -519,12 +528,6 @@ private fun SpinStage(
                         .testTag(Spin360Tags.HINT),
                 )
             }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.spin360_position, currentIndex + 1, frames.size),
-                style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.8f),
-            )
         }
     }
 }
