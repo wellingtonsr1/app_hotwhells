@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -32,6 +33,8 @@ import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,6 +46,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -59,6 +63,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -931,6 +936,7 @@ private fun PeriodBottomSheet(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var datePickerField by remember { mutableStateOf<String?>(null) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -970,18 +976,30 @@ private fun PeriodBottomSheet(
             )
             OutlinedTextField(
                 value = state.customFromText,
-                onValueChange = onCustomFromChange,
+                onValueChange = { onCustomFromChange(formatDateMask(it)) },
                 label = { Text(stringResource(R.string.report_spending_custom_from)) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                trailingIcon = {
+                    IconButton(onClick = { datePickerField = "from" }) {
+                        Icon(Icons.Outlined.DateRange, contentDescription = null)
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag(SpendingTags.CUSTOM_FROM),
             )
             OutlinedTextField(
                 value = state.customToText,
-                onValueChange = onCustomToChange,
+                onValueChange = { onCustomToChange(formatDateMask(it)) },
                 label = { Text(stringResource(R.string.report_spending_custom_to)) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                trailingIcon = {
+                    IconButton(onClick = { datePickerField = "to" }) {
+                        Icon(Icons.Outlined.DateRange, contentDescription = null)
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag(SpendingTags.CUSTOM_TO),
@@ -1002,6 +1020,66 @@ private fun PeriodBottomSheet(
             ) {
                 Text(stringResource(R.string.report_spending_period_apply))
             }
+        }
+    }
+
+    datePickerField?.let { field ->
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = parseDateMillis(
+                if (field == "from") state.customFromText else state.customToText,
+            ),
+        )
+        DatePickerDialog(
+            onDismissRequest = { datePickerField = null },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickerState.selectedDateMillis?.let { millis ->
+                        val text = millisToPtBr(millis)
+                        if (field == "from") {
+                            onCustomFromChange(text)
+                        } else {
+                            onCustomToChange(text)
+                        }
+                    }
+                    datePickerField = null
+                }) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { datePickerField = null }) {
+                    Text("Cancelar")
+                }
+            },
+        ) {
+            DatePicker(
+                state = pickerState,
+                title = null,
+                headline = null,
+                showModeToggle = false,
+            )
+        }
+    }
+}
+
+private fun parseDateMillis(value: String): Long? {
+    val date = IsoDate.parsePtBrOrNull(value)?.value ?: return null
+    return date.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+}
+
+private fun millisToPtBr(millis: Long): String {
+    val date = java.time.Instant.ofEpochMilli(millis)
+        .atZone(java.time.ZoneOffset.UTC)
+        .toLocalDate()
+    return "%02d/%02d/%04d".format(date.dayOfMonth, date.monthValue, date.year)
+}
+
+private fun formatDateMask(value: String): String {
+    val digits = value.filter { it.isDigit() }.take(8)
+    return buildString {
+        digits.forEachIndexed { index, char ->
+            if (index == 2 || index == 4) append('/')
+            append(char)
         }
     }
 }
