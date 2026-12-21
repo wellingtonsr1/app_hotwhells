@@ -30,7 +30,6 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -78,6 +77,7 @@ import br.com.diecastcollector.domain.model.FinancialHistory
 import br.com.diecastcollector.domain.model.NegotiationType
 import br.com.diecastcollector.domain.model.PeriodSpending
 import br.com.diecastcollector.domain.model.SpendingSlice
+import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.HorizontalScrollHintBox
 import br.com.diecastcollector.ui.components.LocalWindowSizeClass

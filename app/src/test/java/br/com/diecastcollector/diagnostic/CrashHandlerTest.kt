@@ -1,11 +1,13 @@
 package br.com.diecastcollector.diagnostic
 
+import android.content.ContextWrapper
 import br.com.diecastcollector.data.diagnostics.CrashReportWriter
 import br.com.diecastcollector.data.diagnostics.DiagnosticEvent
 import br.com.diecastcollector.data.diagnostics.DiagnosticLevel
 import br.com.diecastcollector.data.diagnostics.DiagnosticsStore
 import com.google.common.truth.Truth.assertThat
 import java.io.File
+import java.util.UUID
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -19,14 +21,22 @@ import org.robolectric.annotation.Config
 class CrashHandlerTest {
 
     private val application get() = RuntimeEnvironment.getApplication()
+    private lateinit var testFilesDir: File
+    private lateinit var context: ContextWrapper
     private lateinit var store: DiagnosticsStore
     private lateinit var handler: CrashHandler
     private val delegated = mutableListOf<Thread>()
 
     @Before
     fun setUp() {
+        // Diretório próprio por teste: não compartilha `filesDir/diagnostics` com os demais
+        // testes do processo, que podem limpar ou escrever no mesmo caminho.
+        testFilesDir = File(application.cacheDir, "crash-handler-${UUID.randomUUID()}").apply { mkdirs() }
+        context = object : ContextWrapper(application) {
+            override fun getFilesDir(): File = testFilesDir
+        }
         cleanup()
-        store = DiagnosticsStore(application)
+        store = DiagnosticsStore(context)
         handler = CrashHandler(CrashReportWriter(store))
         handler.installForTest { thread, _ -> delegated += thread }
     }
@@ -34,6 +44,7 @@ class CrashHandlerTest {
     @After
     fun tearDown() {
         cleanup()
+        testFilesDir.deleteRecursively()
     }
 
     @Test
@@ -82,7 +93,7 @@ class CrashHandlerTest {
     @Test
     fun falhaDeEscritaAindaDelegaEContinuaVivo() {
         // Diretório de diagnóstico é um arquivo, então a escrita falha.
-        val root = File(application.filesDir, DiagnosticsStore.DIRECTORY)
+        val root = File(context.filesDir, DiagnosticsStore.DIRECTORY)
         root.deleteRecursively()
         root.parentFile?.mkdirs()
         root.writeText("bloqueado")
@@ -95,6 +106,6 @@ class CrashHandlerTest {
     }
 
     private fun cleanup() {
-        File(application.filesDir, DiagnosticsStore.DIRECTORY).deleteRecursively()
+        File(context.filesDir, DiagnosticsStore.DIRECTORY).deleteRecursively()
     }
 }
