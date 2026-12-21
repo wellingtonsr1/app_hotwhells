@@ -8,3 +8,7 @@ Não segue totalmente. Vejo estes desvios:
 7. Rótulo curto: "+ Mini" não deixa claro o que cria. Use "Novo mini" ou só o ícone "+".
 
 O rodapé com a aba ativa em ciano está correto. Quer que eu corrija os pontos 1, 2, 3 e 5?
+
+---
+
+2026-12-21 — Spec 033 (Diagnóstico e suporte e integridade dos dados): fecho das tarefas de teste, acessibilidade e documentação. Tela própria de diagnóstico, verificação de integridade somente leitura, backup validado e relatório de restauração; sem migração (Room v5) e sem dependências novas. Ver docs/validacao.md.

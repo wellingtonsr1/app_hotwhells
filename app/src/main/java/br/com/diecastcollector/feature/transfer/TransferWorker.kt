@@ -87,27 +87,38 @@ public class TransferWorker @AssistedInject constructor(
             operation?.finish(fields = resultFields(result))
             Result.success(result)
         } catch (cancelled: CancellationException) {
-            operation?.cancel(
-                fields = mapOf(
-                    DiagnosticField.RESULT_STATE to "cancelled",
-                    DiagnosticField.MODE to (inputData.getString(TransferOutput.MODE) ?: RestoreMode.REPLACE.name).lowercase(),
-                    DiagnosticField.PRESERVED to "true",
-                ),
-            )
+            val cancelledFields = buildMap {
+                put(DiagnosticField.RESULT_STATE, "cancelled")
+                if (kind == OperationKind.RESTORE) {
+                    put(
+                        DiagnosticField.MODE,
+                        (inputData.getString(TransferOutput.MODE) ?: RestoreMode.REPLACE.name).lowercase(),
+                    )
+                    put(DiagnosticField.PRESERVED, "true")
+                }
+            }
+            operation?.cancel(fields = cancelledFields)
             throw cancelled
         } catch (error: Throwable) {
+            val failure = error as? br.com.diecastcollector.domain.backup.BackupException
             val failureFields = when (action) {
-                TransferOutput.ACTION_BACKUP -> mapOf(DiagnosticField.RESULT_STATE to "failure")
-                TransferOutput.ACTION_RESTORE -> mapOf(
-                    DiagnosticField.RESULT_STATE to "failure",
-                    DiagnosticField.MODE to (inputData.getString(TransferOutput.MODE) ?: RestoreMode.REPLACE.name),
-                )
+                TransferOutput.ACTION_BACKUP -> buildMap {
+                    put(DiagnosticField.RESULT_STATE, "failure")
+                    failure?.preserved?.let { put(DiagnosticField.PRESERVED, it.toString()) }
+                }
+                TransferOutput.ACTION_RESTORE -> buildMap {
+                    put(
+                        DiagnosticField.MODE,
+                        (inputData.getString(TransferOutput.MODE) ?: RestoreMode.REPLACE.name).lowercase(),
+                    )
+                    put(DiagnosticField.RESULT_STATE, "failure")
+                    failure?.preserved?.let { put(DiagnosticField.PRESERVED, it.toString()) }
+                }
                 else -> emptyMap()
             }
             operation?.fail(
                 cause = error,
-                errorCode = (error as? br.com.diecastcollector.domain.backup.BackupException)
-                    ?.failure?.name,
+                errorCode = failure?.failure?.name,
                 fields = failureFields,
             )
             fail(error)
@@ -129,6 +140,7 @@ public class TransferWorker @AssistedInject constructor(
         reminderStore.markBackup()
         return Data.Builder()
             .putAll(TransferOutput.summary(summary))
+            .putInt(TransferOutput.ROW_COUNT, summary.counts["exemplar"] ?: 0)
             .putString(
                 TransferOutput.RESULT_STATE,
                 if (summary.validation?.validated == true) "validated" else "invalid",
@@ -243,30 +255,43 @@ public class TransferWorker @AssistedInject constructor(
     private fun resultFields(data: Data): Map<DiagnosticField, String> =
         buildMap {
             put(DiagnosticField.FILE_BYTES, data.getLong(TransferOutput.TOTAL_BYTES, 0).toString())
-            data.getString(TransferOutput.VALIDATION_CHECKS)?.let { put(DiagnosticField.VALIDATION_CHECKS, it) }
             data.getString(TransferOutput.VALIDATION_CHECKS)?.let {
+                put(DiagnosticField.VALIDATION_CHECKS, it)
                 val warnings = it.split(Regex("\\s+")).count { part -> part.endsWith(":WARN") }
                 put(DiagnosticField.WARNING_COUNT, warnings.toString())
             }
+            (data.keyValueMap[TransferOutput.SCHEMA_VERSION] as? Int)?.let {
+                put(DiagnosticField.SCHEMA_VERSION, it.toString())
+            }
+            (data.keyValueMap[TransferOutput.BACKUP_SCHEMA_VERSION] as? Int)?.let {
+                put(DiagnosticField.SCHEMA_VERSION, it.toString())
+            }
+            (data.keyValueMap[TransferOutput.ROW_COUNT] as? Int)?.let {
+                put(DiagnosticField.ROW_COUNT, it.toString())
+            }
             data.getString(TransferOutput.MODE)?.let { put(DiagnosticField.MODE, it.lowercase()) }
             data.getString(TransferOutput.RESULT_STATE)?.let { put(DiagnosticField.RESULT_STATE, it) }
-            if (data.hasKeyWithValueOfType(TransferOutput.PRESERVED, Boolean::class.java)) {
-                put(DiagnosticField.PRESERVED, data.getBoolean(TransferOutput.PRESERVED, true).toString())
+            (data.keyValueMap[TransferOutput.PRESERVED] as? Boolean)?.let {
+                put(DiagnosticField.PRESERVED, it.toString())
             }
-            data.getString(TransferOutput.BEFORE_COUNTS)?.let { put(DiagnosticField.ENTITY_COUNTS_BEFORE, toDiagnosticCounts(it)) }
-            data.getString(TransferOutput.AFTER_COUNTS)?.let { put(DiagnosticField.ENTITY_COUNTS_AFTER, toDiagnosticCounts(it)) }
-            if (data.hasKeyWithValueOfType(TransferOutput.RESTORED_PHOTOS, Int::class.java)) {
-                put(DiagnosticField.PHOTO_COUNT, data.getInt(TransferOutput.RESTORED_PHOTOS, 0).toString())
+            data.getString(TransferOutput.BEFORE_COUNTS)?.let {
+                put(DiagnosticField.ENTITY_COUNTS_BEFORE, toDiagnosticCounts(it))
             }
-            if (data.hasKeyWithValueOfType(TransferOutput.WARNING_COUNT, Int::class.java)) {
-                put(DiagnosticField.WARNING_COUNT, data.getInt(TransferOutput.WARNING_COUNT, 0).toString())
+            data.getString(TransferOutput.AFTER_COUNTS)?.let {
+                put(DiagnosticField.ENTITY_COUNTS_AFTER, toDiagnosticCounts(it))
             }
-            data.getString(TransferOutput.VALIDATION_CHECKS)?.let { put(DiagnosticField.VALIDATION_CHECKS, it) }
+            (data.keyValueMap[TransferOutput.RESTORED_PHOTOS] as? Int)?.let {
+                put(DiagnosticField.PHOTO_COUNT, it.toString())
+            }
+            (data.keyValueMap[TransferOutput.WARNING_COUNT] as? Int)?.let {
+                put(DiagnosticField.WARNING_COUNT, it.toString())
+            }
             put(DiagnosticField.MISSING_COUNT, data.getInt(TransferOutput.MISSING_IMAGES, 0).toString())
-            if (!data.getString(TransferOutput.RESULT_STATE).isNullOrBlank()) {
-                // keep
-            } else {
-                put(DiagnosticField.RESULT_STATE, if (data.getInt(TransferOutput.MISSING_IMAGES, 0) > 0) "WARN" else "OK")
+            if (data.getString(TransferOutput.RESULT_STATE).isNullOrBlank()) {
+                put(
+                    DiagnosticField.RESULT_STATE,
+                    if (data.getInt(TransferOutput.MISSING_IMAGES, 0) > 0) "WARN" else "OK",
+                )
             }
         }
 
@@ -274,7 +299,10 @@ public class TransferWorker @AssistedInject constructor(
         raw.split(";").mapNotNull { entry ->
             val separator = entry.indexOf('=')
             if (separator <= 0) return@mapNotNull null
-            "${entry.substring(0, separator)}:${entry.substring(separator + 1)}"
+            val key = br.com.diecastcollector.domain.backup.ReportEntity.keyForTable(
+                entry.substring(0, separator),
+            )
+            "$key:${entry.substring(separator + 1)}"
         }.joinToString(" ")
 
     private fun fail(error: Throwable): Result =

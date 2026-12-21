@@ -46,6 +46,7 @@ internal object TransferOutput {
     const val IMAGE_COUNT = "image_count"
     const val TOTAL_BYTES = "total_bytes"
     const val MISSING_IMAGES = "missing_images"
+    const val ROW_COUNT = "row_count"
     const val COUNTS = "counts"
     const val VALIDATION_CHECKS = "validation_checks"
     const val WARNING_COUNT = "warning_count"
@@ -192,8 +193,7 @@ internal object TransferOutput {
 
     fun readDetail(data: Data): String? = data.getString(DETAIL)
 
-    fun readPreserved(data: Data): Boolean? =
-        if (data.hasKeyWithValueOfType(PRESERVED, Boolean::class.java)) data.getBoolean(PRESERVED, true) else null
+    fun readPreserved(data: Data): Boolean? = data.keyValueMap[PRESERVED] as? Boolean
 
     private fun encodeValidation(validation: BackupValidation?): String =
         validation?.items?.joinToString(" ") { "${it.check}:${it.status.name}" }.orEmpty()

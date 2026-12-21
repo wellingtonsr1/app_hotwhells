@@ -4073,3 +4073,10 @@ O Painel e os formulários foram regerados em 28/11/2026. Todas usam apenas dado
 | **Localização** | Onde o exemplar está guardado (caixa, estante, armário). |
 | **Aquisição** | Registro da compra: data, preço, frete, desconto e loja. |
 | **Avaliação** | Estimativa de valor de um exemplar em uma data. |
+
+## Apêndice D — Histórico de alterações
+
+| Data | Versão | Alteração |
+|---|---|---|
+| 2026-12-20 | 0.1.0 | Spec 033: capítulo **39. Diagnóstico e suporte** (resumo, integridade do banco, eventos e filtros, última operação de backup, última restauração e exportação) e atualização do capítulo 29 (validação de backup e relatório de restauração). |
+| 2026-12-21 | 0.1.0 | Spec 033: testes, acessibilidade e documentação concluídos; mensagens de erro da verificação e da exportação exibidas na tela de diagnóstico; relatório de restauração com tabela Entidade/Antes/Depois. |

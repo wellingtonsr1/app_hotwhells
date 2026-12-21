@@ -20,15 +20,17 @@ export ANDROID_AVD_HOME=$PWD/.tools/avd
 ## 1. Compilar
 
 ```bash
-./gradlew :core:domain:compileDebugKotlin :core:data:compileDebugKotlin :app:compileDebugKotlin --offline
+./gradlew :core:domain:compileKotlin :core:data:compileDebugKotlin :app:compileDebugKotlin --offline
 ./gradlew :app:assembleDebug --offline
 ```
+
+> **Correção (2026-12-21):** `:core:domain` é um módulo Kotlin JVM; as tarefas são `compileKotlin` e `test`, não `compileDebugKotlin`.
 
 ## 2. Testes automatizados (mínimos)
 
 ```bash
 # Domínio e classificação pura (matriz Íntegro/Atenção/Falha/Não concluído)
-./gradlew :core:domain:testDebugUnitTest --offline --tests "*Integrity*"
+./gradlew :core:domain:test --offline --tests "*Integrity*"
 
 # Dados: backup/restauração, integridade em banco isolado, diagnóstico (eventos/filtros/detalhe/privacidade)
 ./gradlew :core:data:testDebugUnitTest --offline --tests "*BackupServiceTest" --tests "*DatabaseIntegrity*" --tests "*Diagnostics*"
@@ -92,3 +94,12 @@ Conferir:
 ```
 
 APKs: `app/build/outputs/apk/debug/app-debug.apk` e `app/build/outputs/apk/release/app-release.apk`.
+
+## Nota de execução (2026-12-21)
+
+- Correção: `:core:domain` é módulo Kotlin JVM (`compileKotlin`, `test`), não `compileDebugKotlin`.
+- Domínio: `DatabaseIntegrityTest` 10/10 verde.
+- Dados: `DiagnosticsListingTest` 9/9, `DatabaseIntegrityTest` 8/8, `BackupServiceTest` verde (com T020/T028).
+- App: `DiagnosticsViewModelTest`/`DiagnosticsIntegrityViewModelTest` 11/11, `TransferOutputTest`/`TransferWorkerCorrelationTest` 19/19.
+- Interface: 35 testes em `DiagnosticsScreenTest`, `BackupScreenTest` e `SettingsDiagnosticsWindowTest`; 4 falhas corrigidas em `DiagnosticsScreenTest` e a suíte repetida (log `build-logs/033-diagnostics-ui.log`).
+- Serviço de privacidade em aparelho: `DiagnosticsPrivacyDeviceTest` ampliado com eventos novos.

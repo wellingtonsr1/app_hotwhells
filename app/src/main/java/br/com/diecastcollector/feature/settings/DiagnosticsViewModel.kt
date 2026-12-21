@@ -46,6 +46,7 @@ public data class DiagnosticsScreenState(
     public val integrityLast: IntegrityLastRun? = null,
     public val integrityRunning: Boolean = false,
     public val integrityResult: DatabaseIntegrity? = null,
+    public val integrityFailed: Boolean = false,
     public val backupLast: LastBackupState? = null,
     public val restoreLast: LastRestoreState? = null,
 )
@@ -94,7 +95,7 @@ public class DiagnosticsViewModel @Inject constructor(
         val current = _state.value
         if (current.integrityRunning) return
         viewModelScope.launch {
-            _state.update { it.copy(integrityRunning = true, integrityResult = null) }
+            _state.update { it.copy(integrityRunning = true, integrityResult = null, integrityFailed = false) }
             val tracked = operationTracker.start(
                 kind = OperationKind.INTEGRITY,
                 screen = "settings/diagnostics",
@@ -104,15 +105,15 @@ public class DiagnosticsViewModel @Inject constructor(
                     cause = error,
                     errorCode = "INTEGRITY_FAILED",
                     fields = mapOf(
-                        br.com.diecastcollector.data.diagnostics.DiagnosticField.RESULT_STATE to "FAILED",
+                        br.com.diecastcollector.data.diagnostics.DiagnosticField.RESULT_STATE to "failed",
                     ),
                 )
-                _state.update { it.copy(integrityRunning = false) }
+                _state.update { it.copy(integrityRunning = false, integrityFailed = true) }
                 refreshIntegrityLast()
                 return@launch
             }
             val fields = mapOf(
-                br.com.diecastcollector.data.diagnostics.DiagnosticField.RESULT_STATE to result.state.name,
+                br.com.diecastcollector.data.diagnostics.DiagnosticField.RESULT_STATE to result.state.name.lowercase(),
                 br.com.diecastcollector.data.diagnostics.DiagnosticField.ISSUE_COUNT to result.issueCount.toString(),
                 br.com.diecastcollector.data.diagnostics.DiagnosticField.VIOLATION_COUNT to result.violationCount.toString(),
                 br.com.diecastcollector.data.diagnostics.DiagnosticField.SCHEMA_VERSION to result.schemaVersion.toString(),

@@ -15,13 +15,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -43,9 +49,12 @@ import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.FormColumn
+import br.com.diecastcollector.domain.backup.BackupCheckStatus
 import br.com.diecastcollector.domain.backup.BackupFailure
 import br.com.diecastcollector.domain.backup.BackupSummary
+import br.com.diecastcollector.domain.backup.ReportEntity
 import br.com.diecastcollector.domain.backup.RestoreMode
+import br.com.diecastcollector.domain.backup.RestoreReport
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -188,7 +197,9 @@ internal fun BackupContent(
                         }
                         state.failurePreserved?.let { preserved ->
                             Text(
-                                text = if (preserved) "Os dados anteriores foram preservados." else "Não foi possível preservar os dados anteriores.",
+                                text = stringResource(
+                                    if (preserved) R.string.backup_report_preserved else R.string.backup_report_not_preserved,
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -201,91 +212,21 @@ internal fun BackupContent(
             }
 
             state.merged?.let { report ->
-                Card(
-                    modifier = Modifier.testTag("restore-report"),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.backup_merged_title),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(
-                            text = if (report.mode == RestoreMode.REPLACE) "Substituição" else "Inclusão",
-                            modifier = Modifier.testTag("restore-report-mode"),
-                        )
-                        CountsText(
-                            exemplars = report.afterCounts["exemplar"] ?: 0,
-                            photos = report.restoredPhotos,
-                        )
-                        Text(
-                            text = "Antes: ${report.beforeCounts} Depois: ${report.afterCounts}",
-                            modifier = Modifier.testTag("restore-compare-table"),
-                        )
-                        if (report.warningCount > 0) {
-                            Text(
-                                text = report.warnings.joinToString(),
-                                modifier = Modifier.testTag("restore-report-warnings"),
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.backup_merged_body),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        Button(
-                            onClick = onRestart,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(stringResource(R.string.backup_restart))
-                        }
-                    }
-                }
+                RestoreReportCard(
+                    title = stringResource(R.string.backup_merged_title),
+                    body = stringResource(R.string.backup_merged_body),
+                    report = report,
+                    onRestart = onRestart,
+                )
             }
 
             state.restored?.let { report ->
-                Card(
-                    modifier = Modifier.testTag("restore-report"),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.backup_restored_title),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(
-                            text = if (report.mode == RestoreMode.REPLACE) "Substituição" else "Inclusão",
-                            modifier = Modifier.testTag("restore-report-mode"),
-                        )
-                        CountsText(
-                            exemplars = report.afterCounts["exemplar"] ?: 0,
-                            photos = report.restoredPhotos,
-                        )
-                        Text(
-                            text = "Antes: ${report.beforeCounts} Depois: ${report.afterCounts}",
-                            modifier = Modifier.testTag("restore-compare-table"),
-                        )
-                        if (report.warningCount > 0) {
-                            Text(
-                                text = report.warnings.joinToString(),
-                                modifier = Modifier.testTag("restore-report-warnings"),
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.backup_restored_body),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        Button(
-                            onClick = onRestart,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(stringResource(R.string.backup_restart))
-                        }
-                    }
-                }
+                RestoreReportCard(
+                    title = stringResource(R.string.backup_restored_title),
+                    body = stringResource(R.string.backup_restored_body),
+                    report = report,
+                    onRestart = onRestart,
+                )
             }
     }
 
@@ -403,11 +344,34 @@ private fun SummaryCard(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     validation.items.forEach { item ->
-                        Text(text = "${item.check}: ${item.status}")
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            val status = validationStatusLabel(item.status)
+                            Icon(
+                                imageVector = when (item.status) {
+                                    BackupCheckStatus.OK -> Icons.Filled.CheckCircle
+                                    BackupCheckStatus.WARN -> Icons.Filled.Warning
+                                    BackupCheckStatus.FAIL -> Icons.Filled.Error
+                                },
+                                contentDescription = status,
+                                tint = when (item.status) {
+                                    BackupCheckStatus.OK -> MaterialTheme.colorScheme.primary
+                                    BackupCheckStatus.WARN -> MaterialTheme.colorScheme.tertiary
+                                    BackupCheckStatus.FAIL -> MaterialTheme.colorScheme.error
+                                },
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(text = "${validationCheckLabel(item.check)}: $status")
+                        }
                     }
                 }
                 Text(
-                    text = if (validation.validated) "Backup validado" else "Falha",
+                    text = stringResource(
+                        if (validation.validated) R.string.backup_validated else R.string.backup_validation_failed,
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.testTag("backup-validation-final"),
                 )
             }
@@ -443,6 +407,120 @@ private fun BackupFailure.messageRes(): Int = when (this) {
     BackupFailure.NEWER_SCHEMA -> R.string.backup_error_newer_schema
     BackupFailure.FOREIGN_KEY_BROKEN -> R.string.backup_error_foreign_key
     BackupFailure.WRITE_FAILED -> R.string.backup_error_write
+}
+
+@Composable
+private fun RestoreReportCard(
+    title: String,
+    body: String,
+    report: RestoreReport,
+    onRestart: () -> Unit,
+) {
+    Card(modifier = Modifier.testTag("restore-report")) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium)
+            Text("${stringResource(R.string.backup_report_date)}: ${DATE_FORMAT.format(report.restoredAt)}")
+            Text("${stringResource(R.string.backup_report_backup_version)}: ${report.backupSchemaVersion}")
+            Text("${stringResource(R.string.backup_report_schema_version)}: ${report.appSchemaVersion}")
+            Text(
+                text = "${stringResource(R.string.backup_report_mode)}: ${reportModeLabel(report.mode)}",
+                modifier = Modifier.testTag("restore-report-mode"),
+            )
+            Text(
+                text = "${stringResource(R.string.backup_report_entity)} | " +
+                    "${stringResource(R.string.backup_report_before)} | " +
+                    stringResource(R.string.backup_report_after),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Column(
+                modifier = Modifier.testTag("restore-compare-table"),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                reportRows(report).forEach { (label, before, after) ->
+                    Text(text = "$label | $before | $after")
+                }
+            }
+            Text(
+                text = "${stringResource(R.string.backup_report_photos)}: ${report.restoredPhotos}",
+            )
+            Text(
+                text = "${stringResource(R.string.backup_report_warnings)}: ${report.warningCount}",
+            )
+            if (report.warnings.isNotEmpty()) {
+                Text(
+                    text = report.warnings.joinToString(),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("restore-report-warnings"),
+                )
+            }
+            Text(
+                text = "${stringResource(R.string.backup_report_result)}: ${reportResultLabel(report.resultState)}",
+            )
+            if (!report.preserved) {
+                Text(
+                    text = stringResource(R.string.backup_report_not_preserved),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Text(text = body, style = MaterialTheme.typography.bodySmall)
+            Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.backup_restart))
+            }
+        }
+    }
+}
+
+private fun reportRows(report: RestoreReport): List<Triple<String, Int, Int>> {
+    val rows = ReportEntity.canonical
+        .map { entity ->
+            Triple(
+                entity.label,
+                report.beforeCounts[entity.table] ?: 0,
+                report.afterCounts[entity.table] ?: 0,
+            )
+        }
+        .filter { (_, before, after) -> before != 0 || after != 0 }
+    if (rows.isNotEmpty()) return rows
+    return (report.beforeCounts.keys + report.afterCounts.keys).toSortedSet().map { key ->
+        Triple(key, report.beforeCounts[key] ?: 0, report.afterCounts[key] ?: 0)
+    }
+}
+
+@Composable
+private fun reportModeLabel(mode: RestoreMode): String = stringResource(
+    when (mode) {
+        RestoreMode.REPLACE -> R.string.backup_report_mode_replace
+        RestoreMode.MERGE -> R.string.backup_report_mode_merge
+    },
+)
+
+@Composable
+private fun reportResultLabel(raw: String): String = when (raw.trim().lowercase()) {
+    "success", "ok" -> stringResource(R.string.backup_report_success)
+    "cancelled", "canceled", "interrupted" -> stringResource(R.string.backup_report_cancelled)
+    else -> stringResource(R.string.backup_report_failure)
+}
+
+@Composable
+private fun validationCheckLabel(code: String): String = when (code.trim().uppercase()) {
+    "FORMAT" -> stringResource(R.string.diagnostics_check_format)
+    "SCHEMA" -> stringResource(R.string.diagnostics_check_schema)
+    "STRUCTURE" -> stringResource(R.string.diagnostics_check_structure)
+    "DATABASE" -> stringResource(R.string.diagnostics_check_database)
+    "FOREIGN_KEYS", "FK" -> stringResource(R.string.diagnostics_check_foreign_keys)
+    "COUNTS" -> stringResource(R.string.diagnostics_check_counts)
+    "PHOTOS" -> stringResource(R.string.diagnostics_check_photos)
+    else -> code
+}
+
+@Composable
+private fun validationStatusLabel(status: BackupCheckStatus): String = when (status) {
+    BackupCheckStatus.OK -> stringResource(R.string.diagnostics_ok)
+    BackupCheckStatus.WARN -> stringResource(R.string.diagnostics_check_warn)
+    BackupCheckStatus.FAIL -> stringResource(R.string.diagnostics_check_fail)
 }
 
 internal fun formatBytes(bytes: Long): String {

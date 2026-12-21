@@ -215,10 +215,11 @@ public class DefaultDiagnosticsRepository @Inject constructor(
                 (runCatching { finishedLatest.timestamp }.getOrNull()?.let { Instant.parse(it) } ?: Instant.MIN))
         val source = if (interrupted) startedLatest!! else finishedLatest ?: latest
         val state = when {
+            source.fields[DiagnosticField.RESULT_STATE]?.lowercase() == "intact" -> IntegrityState.INTACT
+            source.fields[DiagnosticField.RESULT_STATE]?.lowercase() == "attention" -> IntegrityState.ATTENTION
+            source.fields[DiagnosticField.RESULT_STATE]?.lowercase() == "failed" -> IntegrityState.FAILED
+            source.fields[DiagnosticField.RESULT_STATE]?.lowercase() == "not_completed" -> IntegrityState.NOT_COMPLETED
             source.event == DiagnosticEvent.INTEGRITY_CHECK_FAILED -> IntegrityState.FAILED
-            source.fields[DiagnosticField.RESULT_STATE] == "INTACT" -> IntegrityState.INTACT
-            source.fields[DiagnosticField.RESULT_STATE] == "ATTENTION" -> IntegrityState.ATTENTION
-            source.fields[DiagnosticField.RESULT_STATE] == "FAILED" -> IntegrityState.FAILED
             else -> IntegrityState.NOT_COMPLETED
         }
         IntegrityLastRun(

@@ -45,7 +45,7 @@ class SettingsDiagnosticsWindowTest {
         var clicked = false
         render(widthDp = 360, fontScale = 2f, onExport = { clicked = true })
 
-        composeRule.onNodeWithText("Diagnóstico").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Diagnóstico e suporte").performScrollTo().assertIsDisplayed()
         composeRule
             .onNodeWithText("Exportar diagnóstico")
             .performScrollTo()
@@ -53,6 +53,26 @@ class SettingsDiagnosticsWindowTest {
             .assertIsEnabled()
             .performClick()
         assertTrue(clicked)
+    }
+
+    @Test
+    fun cartaoTemAtalhoAbrirDiagnostico() {
+        var opened = false
+        composeRule.setContent {
+            DiecastTheme {
+                WindowSizeFrame(width = 360.dp, fontScale = 2f) {
+                    SettingsScreen(
+                        onAbout = {},
+                        onPrivacy = {},
+                        onDiagnostics = { opened = true },
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Abrir").performScrollTo().assertIsDisplayed().performClick()
+        assertTrue(opened)
     }
 
     @Test

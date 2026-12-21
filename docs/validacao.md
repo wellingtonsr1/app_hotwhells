@@ -5263,6 +5263,8 @@ densidade 480 = 360 dp, tema escuro, rota real Ajustes → Localizações → «
 
 **Pendências:** nenhuma.
 
+> Nota: a suíte completa `:core:data:testDebugUnitTest` mantém 5 falhas antigas e alheias à 033 (`DataControlRepositoryTest` ×4 e `RestorePerformanceTest` ×1, `FOREIGN KEY constraint failed` em `DELETE FROM car_model` no Robolectric), já registradas em `build-logs/020-20261012-103512-estado-atual.log` e `build-logs/020-ad013-full.log`. Todos os demais testes de `:core:data` passam.
+
 ## Spec 030 — Modelos mais valorizados: linha de base (2026-12-19)
 
 **Linha de base antes da refatoração UX/UI (JDK 17, `--offline`, `hw_test` API 36):**
@@ -5309,3 +5311,31 @@ densidade 480 = 360 dp, tema escuro, rota real Ajustes → Localizações → «
 **Matriz de preservação (025 → 031):** classificação completa/incompleta/sem definição/dados insuficientes pela regra única: preservada; percentual inteiro para baixo e nulo quando `known ≤ 0`, barra só com percentual real: preservados; faltantes = `known − owned`: preservado; listas de faltantes e adquiridos com conteúdo e ordem: preservadas na expansão; 4 contadores + total sobre todas as coleções ativas mesmo com filtro: preservados (+ totais derivados de exemplares e Completude geral apenas de exibição); filtro de situação (Todos + 4) e «Limpar filtros»: no sheet, mesma lógica; persistência de filtro e ordem em `report_completion_status`/`report_completion_order`: preservada, estado visual fora do `SavedStateHandle`; ordenação alfabética (padrão) e por percentual com desempates: inalterada em chips; séries sem definição: preservadas (agora seção recolhível); cartão com todos os campos essenciais e complementares: preservado; «Abrir coleção» sempre visível e funcional: preservado; nota de origem e de histórico: preservadas; exportação PDF/CSV/XLSX com todos os resultados filtrados, resumo, 7 + 2 colunas e notas: preservada em barra fixa (`completionExportSpec` apenas passou a `internal`); estados carregando/erro/coleção vazia/filtro vazio: preservados; ajuda contextual atualizada no capítulo 38.
 
 **T001–T024 concluídas. Pendências:** nenhuma.
+
+## Spec 033 — Diagnóstico e suporte: fecho das tarefas de teste, acessibilidade e documentação (2026-12-21)
+
+**Contexto:** a implementação da spec 033 já estava entregue; faltavam as tarefas de teste (T005–T007, T012–T015, T020–T022, T028–T030) e as revisões/documentação (T036–T038). Nenhuma tabela ou migração foi criada; o banco permanece na versão 5.
+
+**Correções de código encontradas pelos testes:**
+- `TransferOutput.readPreserved`/`TransferWorker.resultFields`: `hasKeyWithValueOfType(..., Int/Boolean::class.java)` comparava a classe primitiva e descartava campos (`PRESERVED`, `SCHEMA_VERSION`, `ROW_COUNT`, `RESTORED_PHOTOS`, `WARNING_COUNT`); passou a ler `keyValueMap`.
+- `TransferWorker`: backup registra `VALIDATION_CHECKS`, `SCHEMA_VERSION`, `WARNING_COUNT`, `MISSING_COUNT` e `ROW_COUNT`; restauração registra `MODE` (minúsculo), `RESULT_STATE`, `SCHEMA_VERSION`, `ENTITY_COUNTS_BEFORE/AFTER` (chaves camelCase via `ReportEntity.canonical`), `PHOTO_COUNT`, `WARNING_COUNT`, `PRESERVED` em sucesso, falha e cancelamento.
+- `FileBackupService.replace`: cancelamento durante a cópia executa rollback e relança `CancellationException`.
+- `DiagnosticsViewModel`/`DefaultDiagnosticsRepository.latestIntegrity`: `RESULT_STATE` em minúsculas e estado `not_completed` não é mais confundido com falha.
+- `BackupScreen`: tabela de validação com rótulos pt-BR/texto + ícone; relatório de restauração com data, versões, modo, tabela «Entidade | Antes | Depois», fotos, avisos e resultado; textos movidos para `strings.xml`.
+- `DiagnosticsScreen`: rótulos de verificações/modo/resultado, `mergeDescendants` na região viva da integridade, mensagem de erro de verificação (banco indisponível) e retorno da exportação na própria tela.
+- `ReportEntity.canonical` adicionado em `core/domain` (`BackupService.kt`).
+
+**Testes adicionados/ampliados (JDK 17, `--offline`):**
+- `core/domain/.../DatabaseIntegrityTest` (T012) — 10 testes verdes (matriz de classificação, sem íntegro quando obrigatória não termina).
+- `core/data/.../DiagnosticsListingTest` (T005) — 9 testes verdes (ordem, filtros de nível/período/categoria, paginação 100, vazio, detalhe/expiração, privacidade/exportação, derivação de última integridade/backup/restauração).
+- `core/data/.../DatabaseIntegrityTest` (T013) — 8 testes verdes (íntegro, tabela ausente, versão, FK violada, fotos ausentes/órfãs, falha → `NOT_COMPLETED`, imutabilidade, exclusão mútua).
+- `BackupServiceTest` ampliado (T020/T028) — validação completa, contagem divergente, arquivo ausente, hash divergente, foto ausente = aviso, falha de escrita com backup anterior preservado, relatório `REPLACE` e `MERGE`, pacote inválido preserva dados, cancelamento. Toda a classe verde.
+- `app/.../DiagnosticsViewModelTest` (T006) e `DiagnosticsIntegrityViewModelTest` (T014) — 11 testes verdes (resumo, vazio, filtros, paginação, detalhe, exportação, acionamento único, erro, eventos e última verificação).
+- `TransferOutputTest`/`TransferWorkerCorrelationTest` ampliados (T021/T029) — 19 testes verdes.
+- `DiagnosticsScreenTest` novo (T007/T015/T022/T030) e `BackupScreenTest`/`SettingsDiagnosticsWindowTest` ampliados — interface, integridade, backups, restauração, 360 dp com fonte 200%.
+
+**Acessibilidade e privacidade (T037/T038):** títulos com `heading()`, estado por texto + ícone, alvos ≥ 48 dp, regiões vivas para integridade/exportação/erro, textos em `strings.xml`; nenhum campo novo carrega preço, nota, foto, caminho/URI ou conteúdo do acervo (coberto por `DiagnosticsListingTest` e `DiagnosticsPrivacyDeviceTest.eventosNovosDeIntegridadeBackupERestauracaoNaoVazamDadosDoAcevo`).
+
+**Documentação (T036):** `quickstart.md` corrigido (`:core:domain` usa `compileKotlin`/`test`) com nota de execução; manual com Apêndice D de histórico; `docs/alterar.txt` e `docs/matriz-sc-testes.md` atualizados.
+
+**Pendências:** nenhuma.

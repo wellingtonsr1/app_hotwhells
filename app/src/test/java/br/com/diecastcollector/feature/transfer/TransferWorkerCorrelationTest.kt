@@ -193,6 +193,166 @@ class TransferWorkerCorrelationTest {
         assertThat(inspectIds.first().correlationId).isNotEqualTo(restoreIds.first().correlationId)
     }
 
+    @Test
+    fun backupComSucessoRegistraCamposDaValidacaoEContagens() = runBlocking<Unit> {
+        val target = tempFile("validacao-", ".zip")
+        backupService.createdSummary = BackupSummary(
+            createdAt = Instant.parse("2026-12-20T12:00:00Z"),
+            schemaVersion = 5,
+            appVersion = "0.1.0",
+            device = "test",
+            counts = mapOf("exemplar" to 3),
+            imageCount = 1,
+            totalBytes = 2048L,
+            missingImages = 1,
+            validation = br.com.diecastcollector.domain.backup.BackupValidation(
+                items = listOf(
+                    br.com.diecastcollector.domain.backup.BackupValidationItem("FORMAT", br.com.diecastcollector.domain.backup.BackupCheckStatus.OK),
+                    br.com.diecastcollector.domain.backup.BackupValidationItem("PHOTOS", br.com.diecastcollector.domain.backup.BackupCheckStatus.WARN),
+                ),
+            ),
+        )
+
+        val result = newWorker(
+            action = TransferOutput.ACTION_BACKUP,
+            uri = Uri.fromFile(target),
+        ).doWork()
+
+        assertThat(result).isInstanceOf(Result.Success::class.java)
+        val success = result as Result.Success
+        assertThat(success.outputData.getString(TransferOutput.RESULT_STATE)).isEqualTo("validated")
+        val finished = tracker.records.single { it.outcome == RecordingOperationTracker.Outcome.FINISHED }
+        assertThat(finished.fields[DiagnosticField.VALIDATION_CHECKS]).isEqualTo("FORMAT:OK PHOTOS:WARN")
+        assertThat(finished.fields[DiagnosticField.SCHEMA_VERSION]).isEqualTo("5")
+        assertThat(finished.fields[DiagnosticField.WARNING_COUNT]).isEqualTo("1")
+        assertThat(finished.fields[DiagnosticField.MISSING_COUNT]).isEqualTo("1")
+        assertThat(finished.fields[DiagnosticField.ROW_COUNT]).isEqualTo("3")
+    }
+
+    @Test
+    fun restauracaoComSucessoRegistraModoContagensEFotos() = runBlocking<Unit> {
+        val validatedFile = File(application.cacheDir, "restore-ok-${System.nanoTime()}.zip")
+            .apply { writeText("zip") }
+        tempFiles += validatedFile
+        backupService.restoreReport = RestoreReport(
+            mode = RestoreMode.MERGE,
+            restoredAt = Instant.parse("2026-12-20T12:05:00Z"),
+            backupSchemaVersion = 4,
+            appSchemaVersion = 5,
+            beforeCounts = mapOf("exemplar" to 1),
+            afterCounts = mapOf("exemplar" to 2, "photo" to 2),
+            restoredPhotos = 2,
+            warningCount = 1,
+            warnings = listOf("HW-0001"),
+            resultState = "success",
+            preserved = true,
+        )
+        val worker = TransferWorker(
+            context = application,
+            params = TestWorkerParams.create(
+                workDataOf(
+                    TransferOutput.ACTION to TransferOutput.ACTION_RESTORE,
+                    TransferOutput.FILE to validatedFile.absolutePath,
+                    TransferOutput.MODE to RestoreMode.MERGE.name,
+                ),
+                0,
+            ),
+            backupService = backupService,
+            importService = CsvImportService(database, AuditLogWriter(database.historyDao())),
+            reminderStore = BackupReminderStore(application, Clock.systemUTC()),
+            operations = tracker,
+        )
+
+        val result = worker.doWork()
+
+        assertThat(result).isInstanceOf(Result.Success::class.java)
+        val finished = tracker.records.single { it.outcome == RecordingOperationTracker.Outcome.FINISHED }
+        assertThat(finished.kind).isEqualTo(OperationKind.RESTORE)
+        assertThat(finished.fields[DiagnosticField.MODE]).isEqualTo("merge")
+        assertThat(finished.fields[DiagnosticField.RESULT_STATE]).isEqualTo("success")
+        assertThat(finished.fields[DiagnosticField.SCHEMA_VERSION]).isEqualTo("4")
+        assertThat(finished.fields[DiagnosticField.ENTITY_COUNTS_BEFORE]).isEqualTo("exemplars:1")
+        assertThat(finished.fields[DiagnosticField.ENTITY_COUNTS_AFTER]).isEqualTo("exemplars:2 photos:2")
+        assertThat(finished.fields[DiagnosticField.PHOTO_COUNT]).isEqualTo("2")
+        assertThat(finished.fields[DiagnosticField.WARNING_COUNT]).isEqualTo("1")
+        assertThat(finished.fields[DiagnosticField.PRESERVED]).isEqualTo("true")
+    }
+
+    @Test
+    fun falhaDaRestauracaoRegistraModoEPreservacao() = runBlocking<Unit> {
+        val validatedFile = File(application.cacheDir, "restore-fail-${System.nanoTime()}.zip")
+            .apply { writeText("zip") }
+        tempFiles += validatedFile
+        backupService.onRestore = {
+            throw BackupException(BackupFailure.WRITE_FAILED, "falha ao gravar", preserved = true)
+        }
+        val worker = TransferWorker(
+            context = application,
+            params = TestWorkerParams.create(
+                workDataOf(
+                    TransferOutput.ACTION to TransferOutput.ACTION_RESTORE,
+                    TransferOutput.FILE to validatedFile.absolutePath,
+                    TransferOutput.MODE to RestoreMode.REPLACE.name,
+                ),
+                0,
+            ),
+            backupService = backupService,
+            importService = CsvImportService(database, AuditLogWriter(database.historyDao())),
+            reminderStore = BackupReminderStore(application, Clock.systemUTC()),
+            operations = tracker,
+        )
+
+        val result = worker.doWork()
+
+        assertThat(result).isInstanceOf(Result.Failure::class.java)
+        val failed = tracker.records.single { it.outcome == RecordingOperationTracker.Outcome.FAILED }
+        assertThat(failed.kind).isEqualTo(OperationKind.RESTORE)
+        assertThat(failed.fields[DiagnosticField.ERROR_CODE]).isEqualTo("WRITE_FAILED")
+        assertThat(failed.fields[DiagnosticField.RESULT_STATE]).isEqualTo("failure")
+        assertThat(failed.fields[DiagnosticField.MODE]).isEqualTo("replace")
+        assertThat(failed.fields[DiagnosticField.PRESERVED]).isEqualTo("true")
+    }
+
+    @Test
+    fun cancelamentoDaRestauracaoRegistraStatusCanceladoEPreservado() = runBlocking<Unit> {
+        val validatedFile = File(application.cacheDir, "restore-cancel-${System.nanoTime()}.zip")
+            .apply { writeText("zip") }
+        tempFiles += validatedFile
+        val entered = CompletableDeferred<Unit>()
+        val hold = CompletableDeferred<Unit>()
+        backupService.onRestore = {
+            entered.complete(Unit)
+            hold.await()
+        }
+        val worker = TransferWorker(
+            context = application,
+            params = TestWorkerParams.create(
+                workDataOf(
+                    TransferOutput.ACTION to TransferOutput.ACTION_RESTORE,
+                    TransferOutput.FILE to validatedFile.absolutePath,
+                    TransferOutput.MODE to RestoreMode.MERGE.name,
+                ),
+                0,
+            ),
+            backupService = backupService,
+            importService = CsvImportService(database, AuditLogWriter(database.historyDao())),
+            reminderStore = BackupReminderStore(application, Clock.systemUTC()),
+            operations = tracker,
+        )
+
+        val job = async { worker.doWork() }
+        entered.await()
+        job.cancel()
+        val thrown = runCatching { job.await() }.exceptionOrNull()
+
+        assertThat(thrown).isInstanceOf(CancellationException::class.java)
+        val cancelled = tracker.records.single { it.outcome == RecordingOperationTracker.Outcome.CANCELLED }
+        assertThat(cancelled.kind).isEqualTo(OperationKind.RESTORE)
+        assertThat(cancelled.fields[DiagnosticField.RESULT_STATE]).isEqualTo("cancelled")
+        assertThat(cancelled.fields[DiagnosticField.MODE]).isEqualTo("merge")
+        assertThat(cancelled.fields[DiagnosticField.PRESERVED]).isEqualTo("true")
+    }
+
     private fun newWorker(
         action: String,
         uri: Uri,
@@ -226,6 +386,9 @@ class TransferWorkerCorrelationTest {
             totalBytes = 2048L,
         )
         var onCreate: (suspend () -> Unit)? = null
+        var createdSummary: BackupSummary = defaultSummary
+        var onRestore: (suspend () -> Unit)? = null
+        var restoreReport: RestoreReport? = null
         var validated: ValidatedBackup? = null
 
         override suspend fun create(
@@ -235,14 +398,16 @@ class TransferWorkerCorrelationTest {
         ): BackupSummary {
             onCreate?.invoke()
             output.write("PK".toByteArray())
-            return defaultSummary
+            return createdSummary
         }
 
         override suspend fun inspect(packageFile: File): ValidatedBackup =
             validated ?: ValidatedBackup(packageFile, defaultSummary, emptyList())
 
-        override suspend fun restore(packageFile: File, mode: RestoreMode): RestoreReport =
-            RestoreReport(
+        override suspend fun restore(packageFile: File, mode: RestoreMode): RestoreReport {
+            onRestore?.invoke()
+            restoreReport?.let { return it }
+            return RestoreReport(
                 mode = mode,
                 restoredAt = java.time.Instant.now(),
                 backupSchemaVersion = defaultSummary.schemaVersion,
@@ -254,5 +419,6 @@ class TransferWorkerCorrelationTest {
                 resultState = "OK",
                 preserved = true,
             )
+        }
     }
 }

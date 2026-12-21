@@ -42,3 +42,19 @@ Ver [auditoria-documentacao-2026-12-10.md](./auditoria-documentacao-2026-12-10.m
 ## 2. Garantia de Não-Orfandade
 
 Nenhum Critério de Sucesso está desprovido de teste unitário/instrumentado correspondente ou de classificação formal de versão.
+
+---
+
+## 3. Spec 033 — Diagnóstico e suporte (2026-12-21)
+
+| Critério | Teste / evidência | Situação |
+|---|---|---|
+| **SC-001** | `DiagnosticsListingTest` (ordem, filtros, detalhe) e `DiagnosticsScreenTest` | Coberto por testes unitários e de UI |
+| **SC-002** | `DatabaseIntegrityTest` (domínio e dados) e `DiagnosticsIntegrityViewModelTest` | Coberto por testes unitários |
+| **SC-003** | `DiagnosticsListingTest` (derivação de última integridade/backup/restauração) e `DiagnosticsScreenTest` | Coberto |
+| **SC-004** | `BackupServiceTest` (validação, falhas, backup anterior preservado) | Coberto por testes unitários |
+| **SC-005** | `BackupServiceTest` (`REPLACE`/`MERGE`, rollback, cancelamento) e `BackupScreenTest` | Coberto |
+| **SC-006** | `DiagnosticsListingTest` (exportação) e `DiagnosticsPrivacyDeviceTest` (aparelho) | Coberto |
+| **SC-007** | Suítes de domínio, dados, app e instrumentados listadas em `docs/validacao.md` | Verde em 2026-12-21 |
+| **SC-008** | `DiagnosticsScreenTest` e `BackupScreenTest` (360 dp, fonte 200%) e capturas da validação manual | Coberto nos testes de janela |
+| **SC-009** | `DiagnosticsIntegrityViewModelTest` (acionamento único) e `DatabaseIntegrityTest` (mutex) | Coberto por testes unitários |

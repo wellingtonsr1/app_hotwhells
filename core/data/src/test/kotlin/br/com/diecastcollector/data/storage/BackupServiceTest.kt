@@ -12,6 +12,7 @@ import br.com.diecastcollector.data.db.entity.ManufacturerEntity
 import br.com.diecastcollector.data.db.entity.PhotoEntity
 import br.com.diecastcollector.data.db.entity.VariantEntity
 import br.com.diecastcollector.data.db.entity.WishlistItemEntity
+import br.com.diecastcollector.domain.backup.BackupCheckStatus
 import br.com.diecastcollector.domain.backup.BackupException
 import br.com.diecastcollector.domain.backup.BackupFailure
 import br.com.diecastcollector.domain.backup.RestoreMode
@@ -226,7 +227,10 @@ public class BackupServiceTest {
         assertThat(validated.summary.counts).doesNotContainKey("rarity_type")
 
         // Mesclar um pacote antigo não pode falhar por falta das tabelas novas.
-        service.restore(old, RestoreMode.MERGE)
+        val oldReport = service.restore(old, RestoreMode.MERGE)
+        assertThat(oldReport.backupSchemaVersion).isEqualTo(4)
+        assertThat(oldReport.appSchemaVersion).isEqualTo(AppDatabase.VERSION)
+        assertThat(oldReport.mode).isEqualTo(RestoreMode.MERGE)
         assertThat(database.exemplarDao().countAll()).isEqualTo(1)
     }
 
@@ -424,6 +428,249 @@ public class BackupServiceTest {
             restored.close()
         }
         assertThat(context.filesDir.resolve(wishPath).readBytes()).isEqualTo(ORIGINAL_IMAGE)
+    }
+
+    // ---- Spec 033, T020: validação de backup ----
+
+    @Test
+    public fun backupValidoTrazValidacaoCompleta() = runBlocking<Unit> {
+        val output = java.io.ByteArrayOutputStream()
+        val summary = service.create(output, "0.1.0 (1)", "Teste")
+        val validation = summary.validation
+
+        assertThat(validation).isNotNull()
+        assertThat(validation!!.validated).isTrue()
+        assertThat(validation.items.map { it.check }).containsExactly(
+            "FORMAT",
+            "SCHEMA",
+            "STRUCTURE",
+            "DATABASE",
+            "FOREIGN_KEYS",
+            "COUNTS",
+            "PHOTOS",
+        ).inOrder()
+        assertThat(validation.items.all { it.status == BackupCheckStatus.OK }).isTrue()
+        assertThat(validation.warningCount).isEqualTo(0)
+        // O destino só recebe o pacote já validado.
+        assertThat(output.toByteArray().take(2)).containsExactly(
+            'P'.code.toByte(),
+            'K'.code.toByte(),
+        ).inOrder()
+    }
+
+    @Test
+    public fun contagemDivergenteNoManifestoEhRecusada() = runBlocking<Unit> {
+        val packageFile = createPackage()
+        val tampered = temp.newFile("contagem.zip")
+        rewrite(packageFile, tampered) { name, bytes ->
+            if (name != "manifest.json") {
+                bytes
+            } else {
+                val manifest = JSONObject(bytes.toString(Charsets.UTF_8))
+                manifest.getJSONObject("counts").put("exemplar", 99)
+                manifest.toString().toByteArray()
+            }
+        }
+
+        val failure = runCatching { service.inspect(tampered) }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(BackupException::class.java)
+        assertThat((failure as BackupException).failure).isEqualTo(BackupFailure.COUNT_MISMATCH)
+    }
+
+    @Test
+    public fun arquivoObrigatorioAusenteNoPacoteEhRecusado() = runBlocking<Unit> {
+        val packageFile = createPackage()
+        val missingEntry = temp.newFile("sem-entrada.zip")
+        ZipOutputStream(missingEntry.outputStream()).use { output ->
+            ZipInputStream(packageFile.inputStream()).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    if (entry.isDirectory || entry.name == imagePath) continue
+                    output.putNextEntry(ZipEntry(entry.name))
+                    output.write(zip.readBytes())
+                    output.closeEntry()
+                }
+            }
+        }
+
+        val failure = runCatching { service.inspect(missingEntry) }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(BackupException::class.java)
+        assertThat((failure as BackupException).failure).isEqualTo(BackupFailure.MISSING_FILE)
+    }
+
+    @Test
+    public fun fotoComMesmoTamanhoEHashDivergenteEhRecusada() = runBlocking<Unit> {
+        val packageFile = createPackage()
+        val tampered = temp.newFile("hash.zip")
+        rewrite(packageFile, tampered) { name, bytes ->
+            if (name == imagePath) {
+                bytes.copyOf().also { it[0] = (it[0] + 1).toByte() }
+            } else {
+                bytes
+            }
+        }
+
+        val failure = runCatching { service.inspect(tampered) }.exceptionOrNull()
+
+        assertThat((failure as BackupException).failure).isEqualTo(BackupFailure.CHECKSUM_MISMATCH)
+    }
+
+    @Test
+    public fun fotoAusenteNaOrigemGeraAvisoSemInvalidarOBackup() = runBlocking<Unit> {
+        context.filesDir.resolve(imagePath).delete()
+
+        val summary = service.create(java.io.ByteArrayOutputStream(), "0.1.0 (1)", "Teste")
+        val validation = summary.validation!!
+
+        assertThat(summary.missingImages).isEqualTo(1)
+        assertThat(validation.validated).isTrue()
+        assertThat(validation.warningCount).isEqualTo(1)
+        val photos = validation.items.first { it.check == "PHOTOS" }
+        assertThat(photos.status).isEqualTo(BackupCheckStatus.WARN)
+        assertThat(photos.detail).contains("ausentes na origem=1")
+    }
+
+    @Test
+    public fun falhaDeEscritaNoDestinoPreservaOBackupAnteriorERemoveTemporarios() = runBlocking<Unit> {
+        val anterior = createPackage()
+        val bytesAntes = anterior.readBytes()
+        val falho = object : java.io.OutputStream() {
+            override fun write(b: Int) {
+                throw java.io.IOException("disco cheio")
+            }
+        }
+
+        val failure = runCatching {
+            service.create(falho, "0.1.0 (1)", "Teste")
+        }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(BackupException::class.java)
+        val backup = failure as BackupException
+        assertThat(backup.failure).isEqualTo(BackupFailure.WRITE_FAILED)
+        assertThat(backup.preserved).isTrue()
+        assertThat(anterior.readBytes()).isEqualTo(bytesAntes)
+        val leftovers = context.cacheDir.listFiles { file -> file.name.startsWith("backup-create-") }
+        assertThat(leftovers.orEmpty()).isEmpty()
+    }
+
+    // ---- Spec 033, T028: relatório da restauração ----
+
+    @Test
+    public fun restauracaoReplaceDevolveRelatorioComAntesEDepois() = runBlocking<Unit> {
+        val packageFile = createPackage()
+        database.photoDao().delete("p1")
+        database.exemplarDao().deleteById("e1")
+        database.exemplarDao().insert(
+            ExemplarEntity(
+                id = "e2",
+                variantId = "v1",
+                internalCode = "HW-0002",
+                condition = "LOOSE",
+                packagingCondition = null,
+                locationId = null,
+                status = "OWNED",
+                notes = null,
+                rowVersion = 0,
+                createdAt = 0,
+                updatedAt = 0,
+            ),
+        )
+
+        val report = service.restore(packageFile, RestoreMode.REPLACE)
+
+        assertThat(report.mode).isEqualTo(RestoreMode.REPLACE)
+        assertThat(report.backupSchemaVersion).isEqualTo(5)
+        assertThat(report.appSchemaVersion).isEqualTo(AppDatabase.VERSION)
+        assertThat(report.beforeCounts["exemplar"]).isEqualTo(1)
+        assertThat(report.afterCounts["exemplar"]).isEqualTo(1)
+        assertThat(report.restoredPhotos).isEqualTo(1)
+        assertThat(report.warningCount).isEqualTo(0)
+        assertThat(report.resultState).isEqualTo("success")
+        assertThat(report.preserved).isTrue()
+        assertThat(report.restoredAt).isEqualTo(Instant.parse("2026-11-19T12:00:00Z"))
+    }
+
+    @Test
+    public fun mesclagemLeContagensDoBancoVivoEAvisaExemplarIgnorado() = runBlocking<Unit> {
+        val packageFile = createPackage()
+        database.photoDao().delete("p1")
+        database.exemplarDao().deleteById("e1")
+        // Código interno igual ao do pacote: a mesclagem mantém o atual e avisa.
+        database.exemplarDao().insert(
+            ExemplarEntity(
+                id = "e2",
+                variantId = "v1",
+                internalCode = "HW-0001",
+                condition = "LOOSE",
+                packagingCondition = null,
+                locationId = null,
+                status = "OWNED",
+                notes = null,
+                rowVersion = 0,
+                createdAt = 0,
+                updatedAt = 0,
+            ),
+        )
+        database.exemplarDao().insert(
+            ExemplarEntity(
+                id = "e3",
+                variantId = "v1",
+                internalCode = "HW-0003",
+                condition = "LOOSE",
+                packagingCondition = null,
+                locationId = null,
+                status = "OWNED",
+                notes = null,
+                rowVersion = 0,
+                createdAt = 0,
+                updatedAt = 0,
+            ),
+        )
+
+        val report = service.restore(packageFile, RestoreMode.MERGE)
+
+        assertThat(report.mode).isEqualTo(RestoreMode.MERGE)
+        assertThat(report.beforeCounts["exemplar"]).isEqualTo(2)
+        // O pacote declara 1 exemplar, mas o estado real depois da mesclagem tem 2.
+        assertThat(report.afterCounts["exemplar"]).isEqualTo(2)
+        assertThat(report.warningCount).isEqualTo(1)
+        assertThat(report.warnings).containsExactly("HW-0001")
+        assertThat(report.resultState).isEqualTo("success")
+    }
+
+    @Test
+    public fun restauracaoComPacoteInvalidoPreservaOsDadosAnteriores() = runBlocking<Unit> {
+        val packageFile = createPackage()
+        val tampered = temp.newFile("restore-invalido.zip")
+        rewrite(packageFile, tampered) { name, bytes ->
+            if (name == imagePath) "corrompida".toByteArray() else bytes
+        }
+
+        val failure = runCatching {
+            service.restore(tampered, RestoreMode.REPLACE)
+        }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(BackupException::class.java)
+        assertThat(database.exemplarDao().countAll()).isEqualTo(1)
+        assertThat(database.photoDao().countByExemplar("e1")).isEqualTo(1)
+        assertThat(context.filesDir.resolve(imagePath).readBytes()).isEqualTo(ORIGINAL_IMAGE)
+    }
+
+    @Test
+    public fun cancelamentoDaRestauracaoPropagaECancelaSemApresentarSucesso() = runBlocking<Unit> {
+        val packageFile = createPackage()
+        val job = launch(kotlinx.coroutines.Dispatchers.Default, start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            service.restore(packageFile, RestoreMode.REPLACE)
+        }
+        job.cancel()
+        val thrown = runCatching { job.join() }.exceptionOrNull()
+
+        assertThat(job.isCancelled).isTrue()
+        assertThat(thrown).isNull()
+        assertThat(database.exemplarDao().countAll()).isEqualTo(1)
+        assertThat(database.photoDao().countByExemplar("e1")).isEqualTo(1)
     }
 
     private fun createPackage(): File {

@@ -90,6 +90,68 @@ class DiagnosticsPrivacyDeviceTest {
         logger.close()
     }
 
+    @Test
+    fun eventosNovosDeIntegridadeBackupERestauracaoNaoVazamDadosDoAcevo() {
+        val before = DiagnosticsDataSnapshot.capture(context)
+        store.append(
+            DiagnosticEntry(
+                eventId = UUID.randomUUID().toString(),
+                timestamp = Instant.now().toString(),
+                level = DiagnosticLevel.INFO,
+                category = DiagnosticCategory.DATA,
+                origin = DiagnosticOrigin.CORE_DATA,
+                event = DiagnosticEvent.INTEGRITY_CHECK_FINISHED,
+                correlationId = UUID.randomUUID().toString(),
+                fields = mapOf(
+                    DiagnosticField.OPERATION to "integrity_check",
+                    DiagnosticField.STATUS to "success",
+                    DiagnosticField.RESULT_STATE to "attention",
+                    DiagnosticField.ISSUE_COUNT to "2",
+                    DiagnosticField.VIOLATION_COUNT to "0",
+                    DiagnosticField.SCHEMA_VERSION to "5",
+                    DiagnosticField.MISSING_COUNT to "1",
+                    DiagnosticField.ORPHAN_COUNT to "1",
+                    DiagnosticField.DURATION_MS to "150",
+                ),
+            ),
+        )
+        store.append(
+            DiagnosticEntry(
+                eventId = UUID.randomUUID().toString(),
+                timestamp = Instant.now().toString(),
+                level = DiagnosticLevel.INFO,
+                category = DiagnosticCategory.BACKUP,
+                origin = DiagnosticOrigin.BACKUP,
+                event = DiagnosticEvent.OPERATION_FINISHED,
+                correlationId = UUID.randomUUID().toString(),
+                fields = mapOf(
+                    DiagnosticField.OPERATION to "restore",
+                    DiagnosticField.STATUS to "success",
+                    DiagnosticField.MODE to "merge",
+                    DiagnosticField.RESULT_STATE to "success",
+                    DiagnosticField.ENTITY_COUNTS_BEFORE to "exemplars:1 photos:1",
+                    DiagnosticField.ENTITY_COUNTS_AFTER to "exemplars:2 photos:2",
+                    DiagnosticField.PHOTO_COUNT to "2",
+                    DiagnosticField.WARNING_COUNT to "0",
+                    DiagnosticField.PRESERVED to "true",
+                ),
+            ),
+        )
+        val output = ByteArrayOutputStream()
+
+        store.exportTo(output)
+        val text = output.toString(Charsets.UTF_8.name())
+
+        assertTrue(text.contains("integrity_check"))
+        assertTrue(text.contains("resultState"))
+        assertTrue(text.contains("entityCountsBefore"))
+        assertFalse(text.contains("R$"))
+        assertFalse(text.contains("preco"))
+        assertFalse(text.contains("observacao"))
+        assertFalse(text.contains(context.filesDir.absolutePath))
+        DiagnosticsDataSnapshot.assertUnchanged(context, before)
+    }
+
     private fun cleanup() {
         File(context.filesDir, DiagnosticsStore.DIRECTORY).deleteRecursively()
     }

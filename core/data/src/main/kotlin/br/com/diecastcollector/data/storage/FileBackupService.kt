@@ -236,6 +236,17 @@ public class FileBackupService @Inject constructor(
                     resultState = "success",
                     preserved = true,
                 )
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                // Cancelamento no meio da cópia: desfaz tudo e relança o cancelamento.
+                runCatching {
+                    liveDb.delete()
+                    if (dbCopy.exists()) dbCopy.copyTo(liveDb, overwrite = true)
+                    imagesRoot.deleteRecursively()
+                    if (hadImages && imagesCopy.exists()) {
+                        imagesCopy.renameTo(imagesRoot) || imagesCopy.copyRecursively(imagesRoot, true)
+                    }
+                }
+                throw cancelled
             } catch (failure: Throwable) {
                 // Rollback: o usuário nunca fica sem banco nem sem fotos.
                 val rollback = runCatching {

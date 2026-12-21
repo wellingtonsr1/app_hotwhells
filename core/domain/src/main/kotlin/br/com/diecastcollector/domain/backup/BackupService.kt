@@ -59,7 +59,34 @@ public data class ReportEntity(
     val key: String,
     val table: String,
     val label: String,
-)
+) {
+    public companion object {
+        /** Mapa canônico do `data-model.md` §2: chave camelCase, tabela e rótulo pt-BR. */
+        public val canonical: List<ReportEntity> = listOf(
+            ReportEntity("manufacturers", "manufacturer", "Fabricantes"),
+            ReportEntity("brands", "brand", "Marcas"),
+            ReportEntity("models", "car_model", "Modelos"),
+            ReportEntity("series", "series", "Séries"),
+            ReportEntity("variants", "variant", "Variantes"),
+            ReportEntity("exemplars", "exemplar", "Exemplares"),
+            ReportEntity("colors", "color", "Cores"),
+            ReportEntity("locations", "location", "Localizações"),
+            ReportEntity("collections", "collection", "Coleções"),
+            ReportEntity("wishlist", "wishlist_item", "Lista de desejos"),
+            ReportEntity("acquisitions", "acquisition", "Aquisições"),
+            ReportEntity("valuations", "valuation", "Avaliações"),
+            ReportEntity("movements", "movement", "Movimentações"),
+            ReportEntity("photos", "photo", "Fotografias"),
+            ReportEntity("rarityTypes", "rarity_type", "Tipos de raridade"),
+            ReportEntity("rarityClassifications", "rarity_classification", "Classificações de raridade"),
+            ReportEntity("negotiations", "negotiation", "Negociações"),
+            ReportEntity("duplicateOffers", "duplicate_offer", "Ofertas duplicadas"),
+        )
+
+        public fun keyForTable(table: String): String =
+            canonical.firstOrNull { it.table == table }?.key ?: table
+    }
+}
 
 public data class RestoreReport(
     val mode: RestoreMode,

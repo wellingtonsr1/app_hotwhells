@@ -61,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -171,6 +172,7 @@ public fun DiagnosticsContent(
                         running = state.integrityRunning,
                         last = state.integrityLast,
                         result = state.integrityResult,
+                        failed = state.integrityFailed,
                         onRun = onRunIntegrity,
                     )
                 }
@@ -201,7 +203,13 @@ public fun DiagnosticsContent(
                 if (state.loadingMore) {
                     item { LoadingIndicator() }
                 }
-                item { DiagnosticsExportCard(onExport = onExport, exporting = state.exporting) }
+                item {
+                    DiagnosticsExportCard(
+                        onExport = onExport,
+                        exporting = state.exporting,
+                        result = state.exportResult,
+                    )
+                }
             }
         }
     }
@@ -394,6 +402,7 @@ private fun DiagnosticsIntegrityCard(
     running: Boolean,
     last: IntegrityLastRun?,
     result: DatabaseIntegrity?,
+    failed: Boolean,
     onRun: () -> Unit,
 ) {
     var showDetails by remember { mutableStateOf(false) }
@@ -407,7 +416,9 @@ private fun DiagnosticsIntegrityCard(
     ) {
         last?.let { run ->
             Column(
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.semantics(mergeDescendants = true) {
+                    liveRegion = LiveRegionMode.Polite
+                },
             ) {
                 Text(
                     text = stringResource(
@@ -453,6 +464,15 @@ private fun DiagnosticsIntegrityCard(
             onClick = onRun,
             enabled = !running,
         )
+        if (failed && !running) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.diagnostics_integrity_error),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         last?.let {
             Spacer(Modifier.height(8.dp))
             Text(
@@ -584,9 +604,52 @@ private fun resultStateLabel(raw: String?): String? {
         "intact" -> R.string.diagnostics_state_intact
         "attention" -> R.string.diagnostics_state_attention
         "not_completed" -> R.string.diagnostics_state_not_completed
+        "validated" -> R.string.diagnostics_result_validated
+        "invalid" -> R.string.diagnostics_result_invalid
         else -> null
     }
     return res?.let { stringResource(it) } ?: raw
+}
+
+@Composable
+private fun modeLabel(raw: String?): String? {
+    if (raw.isNullOrBlank()) return null
+    val res = when (raw.trim().lowercase()) {
+        "replace" -> R.string.diagnostics_mode_replace
+        "merge" -> R.string.diagnostics_mode_merge
+        else -> null
+    }
+    return res?.let { stringResource(it) } ?: raw
+}
+
+@Composable
+private fun checkLabel(code: String): String = when (code.trim().uppercase()) {
+    "FORMAT" -> stringResource(R.string.diagnostics_check_format)
+    "SCHEMA" -> stringResource(R.string.diagnostics_check_schema)
+    "STRUCTURE" -> stringResource(R.string.diagnostics_check_structure)
+    "DATABASE" -> stringResource(R.string.diagnostics_check_database)
+    "FOREIGN_KEYS", "FK" -> stringResource(R.string.diagnostics_check_foreign_keys)
+    "COUNTS" -> stringResource(R.string.diagnostics_check_counts)
+    "PHOTOS" -> stringResource(R.string.diagnostics_check_photos)
+    else -> code
+}
+
+@Composable
+private fun checkStatusLabel(status: String): String = when (status.trim().uppercase()) {
+    "OK" -> stringResource(R.string.diagnostics_ok)
+    "WARN" -> stringResource(R.string.diagnostics_check_warn)
+    "FAIL" -> stringResource(R.string.diagnostics_check_fail)
+    else -> status
+}
+
+@Composable
+private fun checksText(raw: String?): String {
+    val parts = raw.orEmpty().split(Regex("\\s+")).filter { it.contains(':') }
+    val labels = parts.map { part ->
+        val separator = part.indexOf(':')
+        "${checkLabel(part.substring(0, separator))}: ${checkStatusLabel(part.substring(separator + 1))}"
+    }
+    return labels.joinToString(" · ")
 }
 
 @Composable
@@ -603,7 +666,7 @@ private fun DiagnosticsBackupCard(last: LastBackupState?) {
                 italic = resultText == null,
             )
             run.validationChecks?.takeIf { it.isNotBlank() }?.let {
-                KeyValueRow(label = stringResource(R.string.diagnostics_verificacoes), value = it)
+                KeyValueRow(label = stringResource(R.string.diagnostics_verificacoes), value = checksText(it))
             }
             if (run.warningCount > 0) {
                 KeyValueRow(label = stringResource(R.string.diagnostics_warnings), value = run.warningCount.toString())
@@ -629,7 +692,7 @@ private fun DiagnosticsBackupCard(last: LastBackupState?) {
                     Text(text = "${stringResource(R.string.diagnostics_data)}: ${formatInstant(last.checkedAt)}")
                     Text(text = "${stringResource(R.string.diagnostics_resultado)}: ${resultStateLabel(last.resultState) ?: stringResource(R.string.diagnostics_no_record)}")
                     last.validationChecks?.takeIf { it.isNotBlank() }?.let {
-                        Text(text = "${stringResource(R.string.diagnostics_verificacoes)}: $it")
+                        Text(text = "${stringResource(R.string.diagnostics_verificacoes)}: ${checksText(it)}")
                     }
                     Text(text = "${stringResource(R.string.diagnostics_warnings)}: ${last.warningCount}")
                     Text(text = "${stringResource(R.string.diagnostics_fotos_ausentes)}: ${last.missingCount}")
@@ -659,7 +722,7 @@ private fun DiagnosticsRestoreCard(last: LastRestoreState?) {
     DiagnosticsCard(title = stringResource(R.string.diagnostics_last_restore_title)) {
         last?.let { run ->
             KeyValueRow(label = stringResource(R.string.diagnostics_data), value = formatInstant(run.checkedAt))
-            KeyValueRow(label = stringResource(R.string.diagnostics_modo), value = run.mode ?: "—")
+            KeyValueRow(label = stringResource(R.string.diagnostics_modo), value = modeLabel(run.mode) ?: "—")
             KeyValueRow(label = stringResource(R.string.diagnostics_resultado), value = resultStateLabel(run.resultState) ?: "—")
             run.beforeCounts?.takeIf { it.isNotBlank() }?.let {
                 KeyValueRow(label = stringResource(R.string.diagnostics_antes), value = it)
@@ -674,10 +737,18 @@ private fun DiagnosticsRestoreCard(last: LastRestoreState?) {
                 KeyValueRow(label = stringResource(R.string.diagnostics_warnings), value = run.warningCount.toString())
             }
             run.preserved?.let {
-                KeyValueRow(label = stringResource(R.string.diagnostics_preservado), value = it.toString())
+                KeyValueRow(
+                    label = stringResource(R.string.diagnostics_preservado),
+                    value = stringResource(
+                        if (it) R.string.diagnostics_preserved_yes else R.string.diagnostics_preserved_no,
+                    ),
+                )
             }
             if (run.interrupted) {
-                KeyValueRow(label = stringResource(R.string.diagnostics_interrompida), value = "sim")
+                KeyValueRow(
+                    label = stringResource(R.string.diagnostics_interrompida),
+                    value = stringResource(R.string.diagnostics_interrupted_message),
+                )
             }
             Spacer(Modifier.height(8.dp))
             DetailLink(onClick = { showDetails = true })
@@ -695,7 +766,7 @@ private fun DiagnosticsRestoreCard(last: LastRestoreState?) {
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(text = "${stringResource(R.string.diagnostics_data)}: ${formatInstant(last.checkedAt)}")
-                    Text(text = "${stringResource(R.string.diagnostics_modo)}: ${last.mode ?: ""}")
+                    Text(text = "${stringResource(R.string.diagnostics_modo)}: ${modeLabel(last.mode) ?: ""}")
                     Text(text = "${stringResource(R.string.diagnostics_resultado)}: ${resultStateLabel(last.resultState) ?: ""}")
                     last.beforeCounts?.takeIf { it.isNotBlank() }?.let {
                         Text(text = "${stringResource(R.string.diagnostics_antes)}: $it")
@@ -708,9 +779,14 @@ private fun DiagnosticsRestoreCard(last: LastRestoreState?) {
                     }
                     Text(text = "${stringResource(R.string.diagnostics_warnings)}: ${last.warningCount}")
                     last.preserved?.let {
-                        Text(text = "${stringResource(R.string.diagnostics_preservado)}: $it")
+                        Text(
+                            text = "${stringResource(R.string.diagnostics_preservado)}: " +
+                                stringResource(
+                                    if (it) R.string.diagnostics_preserved_yes else R.string.diagnostics_preserved_no,
+                                ),
+                        )
                     }
-                    if (last.interrupted) Text(text = stringResource(R.string.diagnostics_interrompida))
+                    if (last.interrupted) Text(text = stringResource(R.string.diagnostics_interrupted_message))
                     Spacer(Modifier.height(16.dp))
                     OutlinedActionButton(
                         text = stringResource(R.string.common_close),
@@ -1119,12 +1195,47 @@ private fun EventLogItem(
 }
 
 @Composable
-private fun DiagnosticsExportCard(onExport: () -> Unit, exporting: Boolean) {
+private fun DiagnosticsExportCard(
+    onExport: () -> Unit,
+    exporting: Boolean,
+    result: DiagnosticsExportUiResult?,
+) {
     DiagnosticsCard(title = stringResource(R.string.diagnostics_export)) {
         if (exporting) {
             LoadingIndicator()
         } else {
             OutlinedActionButton(text = stringResource(R.string.diagnostics_export), onClick = onExport)
+        }
+        result?.let { exported ->
+            val message = when (exported) {
+                is DiagnosticsExportUiResult.Success -> stringResource(
+                    R.string.settings_diagnostics_success,
+                    pluralStringResource(
+                        R.plurals.settings_diagnostics_events,
+                        exported.eventCount,
+                        exported.eventCount,
+                    ),
+                    exported.bytes / 1024,
+                )
+                DiagnosticsExportUiResult.Empty -> stringResource(R.string.settings_diagnostics_empty_export)
+                is DiagnosticsExportUiResult.Failure -> when {
+                    exported.reason == br.com.diecastcollector.data.diagnostics.ExportFailure.OPEN_FAILED ->
+                        stringResource(R.string.settings_diagnostics_failure_open)
+                    exported.leftoverPossible -> stringResource(R.string.settings_diagnostics_failure_write_empty)
+                    else -> stringResource(R.string.settings_diagnostics_failure_write)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (exported is DiagnosticsExportUiResult.Failure) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
     }
 }
