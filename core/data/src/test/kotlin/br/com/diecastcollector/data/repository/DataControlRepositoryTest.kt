@@ -26,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.SQLiteMode
 
 /**
  * Exclusão total dos dados (T146, FR-157, Art. III.7).
@@ -36,6 +37,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
 public class DataControlRepositoryTest {
 
     private lateinit var database: AppDatabase

@@ -5263,7 +5263,7 @@ densidade 480 = 360 dp, tema escuro, rota real Ajustes → Localizações → «
 
 **Pendências:** nenhuma.
 
-> Nota: a suíte completa `:core:data:testDebugUnitTest` mantém 5 falhas antigas e alheias à 033 (`DataControlRepositoryTest` ×4 e `RestorePerformanceTest` ×1, `FOREIGN KEY constraint failed` em `DELETE FROM car_model` no Robolectric), já registradas em `build-logs/020-20261012-103512-estado-atual.log` e `build-logs/020-ad013-full.log`. Todos os demais testes de `:core:data` passam.
+> Nota (2026-12-21): as 5 falhas antigas de `:core:data` (`DataControlRepositoryTest` ×4 e `RestorePerformanceTest` ×1, `FOREIGN KEY constraint failed` em `DELETE FROM car_model`) foram corrigidas com `@SQLiteMode(SQLiteMode.Mode.NATIVE)` nos testes, pois o SQLite legado do Robolectric não aplica `PRAGMA defer_foreign_keys` usado por `Room.clearAllTables()`. Sem alteração de schema ou código de produção; suíte completa `:core:data:testDebugUnitTest` verde (455 testes, 0 falhas, `build-logs/033-core-data-full.log`).
 
 ## Spec 030 — Modelos mais valorizados: linha de base (2026-12-19)
 
