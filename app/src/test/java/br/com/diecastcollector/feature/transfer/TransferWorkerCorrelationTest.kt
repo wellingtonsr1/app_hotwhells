@@ -15,6 +15,7 @@ import br.com.diecastcollector.domain.backup.BackupFailure
 import br.com.diecastcollector.domain.backup.BackupService
 import br.com.diecastcollector.domain.backup.BackupSummary
 import br.com.diecastcollector.domain.backup.RestoreMode
+import br.com.diecastcollector.domain.backup.RestoreReport
 import br.com.diecastcollector.domain.backup.ValidatedBackup
 import br.com.diecastcollector.feature.settings.BackupReminderStore
 import com.google.common.truth.Truth.assertThat
@@ -240,7 +241,18 @@ class TransferWorkerCorrelationTest {
         override suspend fun inspect(packageFile: File): ValidatedBackup =
             validated ?: ValidatedBackup(packageFile, defaultSummary, emptyList())
 
-        override suspend fun restore(packageFile: File, mode: RestoreMode): BackupSummary =
-            defaultSummary
+        override suspend fun restore(packageFile: File, mode: RestoreMode): RestoreReport =
+            RestoreReport(
+                mode = mode,
+                restoredAt = java.time.Instant.now(),
+                backupSchemaVersion = defaultSummary.schemaVersion,
+                appSchemaVersion = defaultSummary.schemaVersion,
+                beforeCounts = emptyMap(),
+                afterCounts = defaultSummary.counts,
+                restoredPhotos = defaultSummary.imageCount,
+                warningCount = defaultSummary.missingImages,
+                resultState = "OK",
+                preserved = true,
+            )
     }
 }

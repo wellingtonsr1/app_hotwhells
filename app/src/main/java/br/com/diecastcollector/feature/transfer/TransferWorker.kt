@@ -24,6 +24,7 @@ import br.com.diecastcollector.diagnostic.OperationKind
 import br.com.diecastcollector.diagnostic.OperationTracker
 import br.com.diecastcollector.domain.backup.BackupService
 import br.com.diecastcollector.domain.backup.RestoreMode
+import br.com.diecastcollector.domain.backup.RestoreReport
 import br.com.diecastcollector.feature.settings.BackupReminderStore
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -86,13 +87,28 @@ public class TransferWorker @AssistedInject constructor(
             operation?.finish(fields = resultFields(result))
             Result.success(result)
         } catch (cancelled: CancellationException) {
-            operation?.cancel()
+            operation?.cancel(
+                fields = mapOf(
+                    DiagnosticField.RESULT_STATE to "cancelled",
+                    DiagnosticField.MODE to (inputData.getString(TransferOutput.MODE) ?: RestoreMode.REPLACE.name).lowercase(),
+                    DiagnosticField.PRESERVED to "true",
+                ),
+            )
             throw cancelled
         } catch (error: Throwable) {
+            val failureFields = when (action) {
+                TransferOutput.ACTION_BACKUP -> mapOf(DiagnosticField.RESULT_STATE to "failure")
+                TransferOutput.ACTION_RESTORE -> mapOf(
+                    DiagnosticField.RESULT_STATE to "failure",
+                    DiagnosticField.MODE to (inputData.getString(TransferOutput.MODE) ?: RestoreMode.REPLACE.name),
+                )
+                else -> emptyMap()
+            }
             operation?.fail(
                 cause = error,
                 errorCode = (error as? br.com.diecastcollector.domain.backup.BackupException)
                     ?.failure?.name,
+                fields = failureFields,
             )
             fail(error)
         } finally {
@@ -111,7 +127,13 @@ public class TransferWorker @AssistedInject constructor(
         }
         // Só um pacote gravado com sucesso conta como backup feito (T120).
         reminderStore.markBackup()
-        return TransferOutput.summary(summary)
+        return Data.Builder()
+            .putAll(TransferOutput.summary(summary))
+            .putString(
+                TransferOutput.RESULT_STATE,
+                if (summary.validation?.validated == true) "validated" else "invalid",
+            )
+            .build()
     }
 
     private suspend fun inspect(): Data {
@@ -143,13 +165,13 @@ public class TransferWorker @AssistedInject constructor(
         val mode = inputData.getString(TransferOutput.MODE)
             ?.let { name -> RestoreMode.entries.firstOrNull { it.name == name } }
             ?: RestoreMode.REPLACE
-        val summary = try {
+        val report = try {
             backupService.restore(file, mode)
         } finally {
             // Sucesso ou falha: o temporário validado já cumpriu o papel.
             deleteRestoreFile(file)
         }
-        return TransferOutput.summary(summary)
+        return TransferOutput.restoreReport(report)
     }
 
     private suspend fun import(): Data {
@@ -219,7 +241,41 @@ public class TransferWorker @AssistedInject constructor(
     }
 
     private fun resultFields(data: Data): Map<DiagnosticField, String> =
-        mapOf(DiagnosticField.FILE_BYTES to data.getLong(TransferOutput.TOTAL_BYTES, 0).toString())
+        buildMap {
+            put(DiagnosticField.FILE_BYTES, data.getLong(TransferOutput.TOTAL_BYTES, 0).toString())
+            data.getString(TransferOutput.VALIDATION_CHECKS)?.let { put(DiagnosticField.VALIDATION_CHECKS, it) }
+            data.getString(TransferOutput.VALIDATION_CHECKS)?.let {
+                val warnings = it.split(Regex("\\s+")).count { part -> part.endsWith(":WARN") }
+                put(DiagnosticField.WARNING_COUNT, warnings.toString())
+            }
+            data.getString(TransferOutput.MODE)?.let { put(DiagnosticField.MODE, it.lowercase()) }
+            data.getString(TransferOutput.RESULT_STATE)?.let { put(DiagnosticField.RESULT_STATE, it) }
+            if (data.hasKeyWithValueOfType(TransferOutput.PRESERVED, Boolean::class.java)) {
+                put(DiagnosticField.PRESERVED, data.getBoolean(TransferOutput.PRESERVED, true).toString())
+            }
+            data.getString(TransferOutput.BEFORE_COUNTS)?.let { put(DiagnosticField.ENTITY_COUNTS_BEFORE, toDiagnosticCounts(it)) }
+            data.getString(TransferOutput.AFTER_COUNTS)?.let { put(DiagnosticField.ENTITY_COUNTS_AFTER, toDiagnosticCounts(it)) }
+            if (data.hasKeyWithValueOfType(TransferOutput.RESTORED_PHOTOS, Int::class.java)) {
+                put(DiagnosticField.PHOTO_COUNT, data.getInt(TransferOutput.RESTORED_PHOTOS, 0).toString())
+            }
+            if (data.hasKeyWithValueOfType(TransferOutput.WARNING_COUNT, Int::class.java)) {
+                put(DiagnosticField.WARNING_COUNT, data.getInt(TransferOutput.WARNING_COUNT, 0).toString())
+            }
+            data.getString(TransferOutput.VALIDATION_CHECKS)?.let { put(DiagnosticField.VALIDATION_CHECKS, it) }
+            put(DiagnosticField.MISSING_COUNT, data.getInt(TransferOutput.MISSING_IMAGES, 0).toString())
+            if (!data.getString(TransferOutput.RESULT_STATE).isNullOrBlank()) {
+                // keep
+            } else {
+                put(DiagnosticField.RESULT_STATE, if (data.getInt(TransferOutput.MISSING_IMAGES, 0) > 0) "WARN" else "OK")
+            }
+        }
+
+    private fun toDiagnosticCounts(raw: String): String =
+        raw.split(";").mapNotNull { entry ->
+            val separator = entry.indexOf('=')
+            if (separator <= 0) return@mapNotNull null
+            "${entry.substring(0, separator)}:${entry.substring(separator + 1)}"
+        }.joinToString(" ")
 
     private fun fail(error: Throwable): Result =
         Result.failure(TransferOutput.failure(error))

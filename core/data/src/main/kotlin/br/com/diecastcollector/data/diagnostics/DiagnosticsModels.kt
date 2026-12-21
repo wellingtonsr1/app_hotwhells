@@ -6,6 +6,9 @@ import java.time.Instant
 public data class DiagnosticsSummary(
     public val eventCount: Int = 0,
     public val oldestTimestamp: Instant? = null,
+    public val newestTimestamp: Instant? = null,
+    public val errorCount: Int = 0,
+    public val warningCount: Int = 0,
     public val totalBytes: Long = 0,
 )
 

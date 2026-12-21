@@ -5,6 +5,7 @@ import br.com.diecastcollector.diagnostic.RecordingOperationTracker
 import br.com.diecastcollector.domain.backup.BackupService
 import br.com.diecastcollector.domain.backup.BackupSummary
 import br.com.diecastcollector.domain.backup.RestoreMode
+import br.com.diecastcollector.domain.backup.RestoreReport
 import br.com.diecastcollector.domain.backup.ValidatedBackup
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.error.DomainResult
@@ -236,6 +237,6 @@ private class FakeBackupService : BackupService {
     override suspend fun restore(
         packageFile: File,
         mode: RestoreMode,
-    ): BackupSummary =
+    ): RestoreReport =
         throw UnsupportedOperationException("Não usado na exportação.")
 }

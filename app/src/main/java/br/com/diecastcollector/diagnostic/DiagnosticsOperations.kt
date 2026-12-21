@@ -71,6 +71,13 @@ public enum class OperationKind(
         failureEvent = DiagnosticEvent.RECOGNITION_FAILED,
         failureLevel = DiagnosticLevel.WARN,
     ),
+    INTEGRITY(
+        operation = "integrity_check",
+        category = DiagnosticCategory.DATA,
+        startEvent = DiagnosticEvent.INTEGRITY_CHECK_STARTED,
+        finishEvent = DiagnosticEvent.INTEGRITY_CHECK_FINISHED,
+        failureEvent = DiagnosticEvent.INTEGRITY_CHECK_FAILED,
+    ),
 }
 
 /** Borda injetável para que os testes não dependam de arquivos de diagnóstico. */
@@ -86,6 +93,11 @@ public interface OperationTracker {
 public interface TrackedOperation {
     public val correlationId: CorrelationId
     public fun finish(fields: Map<DiagnosticField, String> = emptyMap())
+
+    /** Conclusão com nível explícito (ex.: aviso na verificação de integridade). */
+    public fun finishWarn(fields: Map<DiagnosticField, String> = emptyMap()) {
+        finish(fields)
+    }
     public fun fail(
         cause: Throwable? = null,
         errorCode: String? = null,
@@ -138,7 +150,15 @@ private class Tracked(
         complete(
             event = kind.finishEvent,
             level = DiagnosticLevel.INFO,
-            fields = fields + mapOf(DiagnosticField.STATUS to "success"),
+            fields = mapOf(DiagnosticField.STATUS to "success") + fields,
+        )
+    }
+
+    override fun finishWarn(fields: Map<DiagnosticField, String>) {
+        complete(
+            event = kind.finishEvent,
+            level = DiagnosticLevel.WARN,
+            fields = mapOf(DiagnosticField.STATUS to "success") + fields,
         )
     }
 
@@ -209,6 +229,8 @@ public object NoopOperationTracker : OperationTracker {
     ): TrackedOperation = object : TrackedOperation {
         override val correlationId: CorrelationId = CorrelationId.new()
         override fun finish(fields: Map<DiagnosticField, String>) = Unit
+
+        override fun finishWarn(fields: Map<DiagnosticField, String>) = Unit
         override fun fail(
             cause: Throwable?,
             errorCode: String?,

@@ -2835,6 +2835,26 @@ e 28.2 — o cartão **Esquema de cores** mostra a opção marcada e a troca é 
 
 ---
 
+# 39. Diagnóstico e suporte
+
+<!-- help
+tela: settings/diagnostics
+-->
+
+
+> **Tela**: `settings/diagnostics` · **Arquivo**: `feature/settings/DiagnosticsScreen.kt` · **Acesso**: Ajustes → Diagnóstico e suporte
+
+### Finalidade
+
+Consultar eventos técnicos, resumo, filtros, detalhe, exportação e verificação de integridade.
+
+### Como acessar
+
+Ajustes → cartão **Diagnóstico e suporte** → **Abrir**.
+
+
+---
+
 # 29. Backup e restauração
 
 <!-- help

@@ -201,6 +201,9 @@ public class DiagnosticsLogger @Inject constructor(
 
         DiagnosticEvent.DATA_DELETE_STARTED,
         DiagnosticEvent.DATA_DELETE_FAILED,
+        DiagnosticEvent.INTEGRITY_CHECK_STARTED,
+        DiagnosticEvent.INTEGRITY_CHECK_FINISHED,
+        DiagnosticEvent.INTEGRITY_CHECK_FAILED,
         -> DiagnosticCategory.DATA
 
         DiagnosticEvent.RECOGNITION_FAILED -> DiagnosticCategory.RECOGNITION

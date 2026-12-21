@@ -4,7 +4,12 @@ import androidx.work.Data
 import br.com.diecastcollector.data.importexport.ImportApplyResult
 import br.com.diecastcollector.domain.backup.BackupException
 import br.com.diecastcollector.domain.backup.BackupFailure
+import br.com.diecastcollector.domain.backup.BackupCheckStatus
 import br.com.diecastcollector.domain.backup.BackupSummary
+import br.com.diecastcollector.domain.backup.RestoreReport
+import br.com.diecastcollector.domain.backup.RestoreMode
+import br.com.diecastcollector.domain.backup.BackupValidation
+import br.com.diecastcollector.domain.backup.BackupValidationItem
 import java.time.Instant
 
 /**
@@ -29,6 +34,7 @@ internal object TransferOutput {
     const val KIND = "kind"
     const val KIND_SUMMARY = "summary"
     const val KIND_IMPORT = "import"
+    const val KIND_RESTORE_REPORT = "restore_report"
 
     const val FAILURE = "failure"
     const val DETAIL = "detail"
@@ -41,6 +47,18 @@ internal object TransferOutput {
     const val TOTAL_BYTES = "total_bytes"
     const val MISSING_IMAGES = "missing_images"
     const val COUNTS = "counts"
+    const val VALIDATION_CHECKS = "validation_checks"
+    const val WARNING_COUNT = "warning_count"
+    const val RESTORED_PHOTOS = "restored_photos"
+    const val RESULT_STATE = "result_state"
+    const val PRESERVED = "preserved"
+    const val INTERRUPTED = "interrupted"
+    const val BACKUP_SCHEMA_VERSION = "backup_schema_version"
+    const val APP_SCHEMA_VERSION = "app_schema_version"
+    const val BEFORE_COUNTS = "before_counts"
+    const val AFTER_COUNTS = "after_counts"
+    const val WARNINGS = "warnings"
+    const val RESTORED_AT = "restored_at"
 
     const val IMPORTED = "imported"
     const val SKIPPED = "skipped"
@@ -66,6 +84,7 @@ internal object TransferOutput {
         .putLong(TOTAL_BYTES, summary.totalBytes)
         .putInt(MISSING_IMAGES, summary.missingImages)
         .putString(COUNTS, encodeCounts(summary.counts))
+        .putString(VALIDATION_CHECKS, encodeValidation(summary.validation))
         .build()
 
     fun readSummary(data: Data): BackupSummary? {
@@ -82,6 +101,45 @@ internal object TransferOutput {
             imageCount = data.getInt(IMAGE_COUNT, 0),
             totalBytes = data.getLong(TOTAL_BYTES, 0),
             missingImages = data.getInt(MISSING_IMAGES, 0),
+            validation = decodeValidation(data.getString(VALIDATION_CHECKS), data.getInt(MISSING_IMAGES, 0)),
+        )
+    }
+
+    fun restoreReport(report: RestoreReport): Data = Data.Builder()
+        .putString(KIND, KIND_RESTORE_REPORT)
+        .putString(MODE, report.mode.name)
+        .putLong(RESTORED_AT, report.restoredAt.toEpochMilli())
+        .putInt(BACKUP_SCHEMA_VERSION, report.backupSchemaVersion)
+        .putInt(APP_SCHEMA_VERSION, report.appSchemaVersion)
+        .putString(BEFORE_COUNTS, encodeCounts(report.beforeCounts))
+        .putString(AFTER_COUNTS, encodeCounts(report.afterCounts))
+        .putInt(RESTORED_PHOTOS, report.restoredPhotos)
+        .putInt(WARNING_COUNT, report.warningCount)
+        .putString(WARNINGS, report.warnings.joinToString(";"))
+        .putString(RESULT_STATE, report.resultState)
+        .putBoolean(PRESERVED, report.preserved)
+        .putBoolean(INTERRUPTED, report.interrupted)
+        .build()
+
+    fun readRestoreReport(data: Data): RestoreReport? {
+        if (data.getString(KIND) != KIND_RESTORE_REPORT) return null
+        val modeName = data.getString(MODE) ?: return null
+        val mode = RestoreMode.entries.firstOrNull { it.name == modeName } ?: return null
+        val restoredAt = data.getLong(RESTORED_AT, -1)
+        if (restoredAt < 0) return null
+        return RestoreReport(
+            mode = mode,
+            restoredAt = Instant.ofEpochMilli(restoredAt),
+            backupSchemaVersion = data.getInt(BACKUP_SCHEMA_VERSION, 0),
+            appSchemaVersion = data.getInt(APP_SCHEMA_VERSION, 0),
+            beforeCounts = decodeCounts(data.getString(BEFORE_COUNTS)),
+            afterCounts = decodeCounts(data.getString(AFTER_COUNTS)),
+            restoredPhotos = data.getInt(RESTORED_PHOTOS, 0),
+            warningCount = data.getInt(WARNING_COUNT, 0),
+            warnings = data.getString(WARNINGS)?.split(";")?.filter { it.isNotBlank() } ?: emptyList(),
+            resultState = data.getString(RESULT_STATE) ?: "OK",
+            preserved = data.getBoolean(PRESERVED, true),
+            interrupted = data.getBoolean(INTERRUPTED, false),
         )
     }
 
@@ -124,12 +182,39 @@ internal object TransferOutput {
     fun failure(error: Throwable): Data = Data.Builder()
         .putString(FAILURE, (error as? BackupException)?.failure?.name)
         .putString(DETAIL, error.message)
+        .apply {
+            (error as? BackupException)?.preserved?.let { putBoolean(PRESERVED, it) }
+        }
         .build()
 
     fun readFailure(data: Data): BackupFailure? =
         data.getString(FAILURE)?.let { name -> BackupFailure.entries.firstOrNull { it.name == name } }
 
     fun readDetail(data: Data): String? = data.getString(DETAIL)
+
+    fun readPreserved(data: Data): Boolean? =
+        if (data.hasKeyWithValueOfType(PRESERVED, Boolean::class.java)) data.getBoolean(PRESERVED, true) else null
+
+    private fun encodeValidation(validation: BackupValidation?): String =
+        validation?.items?.joinToString(" ") { "${it.check}:${it.status.name}" }.orEmpty()
+
+    private fun decodeValidation(raw: String?, missingImages: Int): BackupValidation? {
+        if (raw.isNullOrBlank()) return null
+        val items = raw.split(Regex("\\s+")).mapNotNull { entry ->
+            val separator = entry.indexOf(':')
+            if (separator <= 0) return@mapNotNull null
+            val status = runCatching { BackupCheckStatus.valueOf(entry.substring(separator + 1)) }.getOrNull()
+                ?: return@mapNotNull null
+            BackupValidationItem(entry.substring(0, separator), status)
+        }
+        if (items.isEmpty()) return null
+        return BackupValidation(
+            items = items,
+            validated = items.none { it.status == BackupCheckStatus.FAIL },
+            warningCount = items.count { it.status == BackupCheckStatus.WARN },
+            missingCount = missingImages,
+        )
+    }
 
     private fun encodeCounts(counts: Map<String, Int>): String =
         counts.entries.joinToString(";") { (key, value) -> "$key=$value" }

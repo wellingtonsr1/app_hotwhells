@@ -88,7 +88,7 @@ public class RestorePerformanceTest {
         assertThat(database.exemplarDao().countAll()).isEqualTo(0)
 
         val startedAt = System.nanoTime()
-        val summary = service.restore(packageFile)
+        val report = service.restore(packageFile)
         val restoreMillis = (System.nanoTime() - startedAt) / 1_000_000
 
         println(
@@ -96,8 +96,8 @@ public class RestorePerformanceTest {
                 "restauração de $EXEMPLARS exemplares e $PHOTOS fotos em ${restoreMillis}ms",
         )
 
-        assertThat(summary.counts["exemplar"]).isEqualTo(EXEMPLARS)
-        assertThat(summary.imageCount).isEqualTo(PHOTOS)
+        assertThat(report.afterCounts["exemplar"]).isEqualTo(EXEMPLARS)
+        assertThat(report.restoredPhotos).isEqualTo(PHOTOS)
 
         val restored = openDatabase()
         try {

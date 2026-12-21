@@ -4,8 +4,14 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import br.com.diecastcollector.appearance.AppearancePreferences
+import br.com.diecastcollector.data.diagnostics.DiagnosticEventDetail
+import br.com.diecastcollector.data.diagnostics.DiagnosticsFilter
+import br.com.diecastcollector.data.diagnostics.DiagnosticsPage
 import br.com.diecastcollector.data.diagnostics.DiagnosticsRepository
 import br.com.diecastcollector.data.diagnostics.DiagnosticsSummary
+import br.com.diecastcollector.data.diagnostics.IntegrityLastRun
+import br.com.diecastcollector.data.diagnostics.LastBackupState
+import br.com.diecastcollector.data.diagnostics.LastRestoreState
 import br.com.diecastcollector.data.diagnostics.ExportFailure
 import br.com.diecastcollector.data.diagnostics.ExportResult
 import com.google.common.truth.Truth.assertThat
@@ -194,6 +200,17 @@ private class FakeDiagnosticsRepository : DiagnosticsRepository {
         private val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
 
         override suspend fun summary(): DiagnosticsSummary = summary
+
+        override suspend fun page(filter: DiagnosticsFilter, offset: Int, limit: Int): DiagnosticsPage =
+            DiagnosticsPage(emptyList(), 0, false)
+
+        override suspend fun detail(eventId: String): DiagnosticEventDetail? = null
+
+        override suspend fun latestIntegrity(): IntegrityLastRun? = null
+
+        override suspend fun latestBackup(): LastBackupState? = null
+
+        override suspend fun latestRestore(): LastRestoreState? = null
 
         override suspend fun exportTo(output: OutputStream): ExportResult {
             exportCalls++

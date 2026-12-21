@@ -49,11 +49,13 @@ public class DiagnosticsStore @Inject constructor(
 
     public fun summary(): DiagnosticsSummary = synchronized(lock) {
         val entries = readValidEntries().toList()
+        val timestamps = entries.mapNotNull { entry -> runCatching { Instant.parse(entry.timestamp) }.getOrNull() }
         DiagnosticsSummary(
             eventCount = entries.size,
-            oldestTimestamp = entries.minOfOrNull { entry ->
-                runCatching { Instant.parse(entry.timestamp) }.getOrNull() ?: Instant.MAX
-            }?.takeIf { it != Instant.MAX },
+            oldestTimestamp = timestamps.minOrNull(),
+            newestTimestamp = timestamps.maxOrNull(),
+            errorCount = entries.count { it.level == DiagnosticLevel.ERROR || it.level == DiagnosticLevel.FATAL },
+            warningCount = entries.count { it.level == DiagnosticLevel.WARN },
             totalBytes = files().sumOf { it.length() },
         )
     }

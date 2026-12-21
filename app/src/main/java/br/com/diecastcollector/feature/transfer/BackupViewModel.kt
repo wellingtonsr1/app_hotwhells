@@ -11,6 +11,7 @@ import androidx.work.workDataOf
 import br.com.diecastcollector.domain.backup.BackupFailure
 import br.com.diecastcollector.domain.backup.BackupSummary
 import br.com.diecastcollector.domain.backup.RestoreMode
+import br.com.diecastcollector.domain.backup.RestoreReport
 import br.com.diecastcollector.domain.backup.ValidatedBackup
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
@@ -41,10 +42,11 @@ public class BackupViewModel @Inject constructor(
         val busy: Boolean = false,
         val created: BackupSummary? = null,
         val pending: ValidatedBackup? = null,
-        val restored: BackupSummary? = null,
-        val merged: BackupSummary? = null,
+        val restored: RestoreReport? = null,
+        val merged: RestoreReport? = null,
         val failure: BackupFailure? = null,
         val failureDetail: String? = null,
+        val failurePreserved: Boolean? = null,
     )
 
     private val _state: MutableStateFlow<State> = MutableStateFlow(State())
@@ -141,7 +143,7 @@ public class BackupViewModel @Inject constructor(
 
     public fun clearMessage() {
         _state.update {
-            it.copy(failure = null, failureDetail = null, created = null, merged = null)
+            it.copy(failure = null, failureDetail = null, failurePreserved = null, created = null, merged = null)
         }
     }
 
@@ -227,11 +229,11 @@ public class BackupViewModel @Inject constructor(
                 active = null
                 _state.update { current ->
                     if (info.state == WorkInfo.State.SUCCEEDED) {
-                        val summary = TransferOutput.readSummary(info.outputData)
+                        val report = TransferOutput.readRestoreReport(info.outputData)
                         when {
-                            summary == null -> current.copy(busy = false, failure = BackupFailure.WRITE_FAILED)
-                            mode == RestoreMode.MERGE -> current.copy(busy = false, merged = summary)
-                            else -> current.copy(busy = false, restored = summary)
+                            report == null -> current.copy(busy = false, failure = BackupFailure.WRITE_FAILED)
+                            mode == RestoreMode.MERGE -> current.copy(busy = false, merged = report)
+                            else -> current.copy(busy = false, restored = report)
                         }
                     } else if (info.state == WorkInfo.State.FAILED) {
                         current.copy(busy = false).fail(info.outputData)
@@ -247,6 +249,7 @@ public class BackupViewModel @Inject constructor(
         busy = false,
         failure = TransferOutput.readFailure(data) ?: BackupFailure.WRITE_FAILED,
         failureDetail = TransferOutput.readDetail(data),
+        failurePreserved = TransferOutput.readPreserved(data),
     )
 
     private companion object {

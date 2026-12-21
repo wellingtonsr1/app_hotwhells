@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import br.com.diecastcollector.domain.backup.BackupFailure
 import br.com.diecastcollector.domain.backup.BackupSummary
+import br.com.diecastcollector.domain.backup.RestoreMode
+import br.com.diecastcollector.domain.backup.RestoreReport
 import br.com.diecastcollector.domain.backup.ValidatedBackup
 import br.com.diecastcollector.ui.theme.DiecastTheme
 import java.io.File
@@ -32,6 +34,19 @@ class BackupScreenTest {
         counts = mapOf("exemplar" to 3, "photo" to 2),
         imageCount = 2,
         totalBytes = 2_500_000,
+    )
+
+    private val report = RestoreReport(
+        mode = RestoreMode.MERGE,
+        restoredAt = Instant.parse("2026-11-19T12:00:00Z"),
+        backupSchemaVersion = 2,
+        appSchemaVersion = 2,
+        beforeCounts = mapOf("exemplar" to 1),
+        afterCounts = mapOf("exemplar" to 3, "photo" to 2),
+        restoredPhotos = 2,
+        warningCount = 0,
+        resultState = "OK",
+        preserved = true,
     )
 
     @Test
@@ -72,7 +87,7 @@ class BackupScreenTest {
         composeRule.setContent {
             DiecastTheme {
                 BackupContent(
-                    state = BackupViewModel.State(merged = summary),
+                    state = BackupViewModel.State(merged = report),
                     onBack = {},
                     onCreate = {},
                     onPick = {},

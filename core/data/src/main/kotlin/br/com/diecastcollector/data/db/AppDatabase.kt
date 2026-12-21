@@ -114,7 +114,7 @@ import br.com.diecastcollector.data.db.entity.WishlistItemEntity
         RaritySourceEntity::class,
         RarityClassificationPhotoEntity::class,
     ],
-    version = 5,
+    version = AppDatabase.VERSION,
     exportSchema = true,
 )
 public abstract class AppDatabase : RoomDatabase() {
@@ -187,6 +187,7 @@ public abstract class AppDatabase : RoomDatabase() {
 
     public companion object {
         public const val DATABASE_NAME: String = "diecast.db"
+        public const val VERSION: Int = 5
 
         /**
          * v1 → v2: nova tabela de disponibilidade e o vínculo do exemplar recebido.

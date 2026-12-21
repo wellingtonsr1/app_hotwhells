@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -43,6 +45,7 @@ import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.FormColumn
 import br.com.diecastcollector.domain.backup.BackupFailure
 import br.com.diecastcollector.domain.backup.BackupSummary
+import br.com.diecastcollector.domain.backup.RestoreMode
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -164,8 +167,9 @@ internal fun BackupContent(
             }
 
             if (state.failure != null) {
-                Card {
-                    Column(
+                Box(modifier = Modifier.testTag("backup-failure-preserved")) {
+                    Card(modifier = Modifier.testTag("restore-failure-preserved")) {
+                        Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
@@ -182,15 +186,24 @@ internal fun BackupContent(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        state.failurePreserved?.let { preserved ->
+                            Text(
+                                text = if (preserved) "Os dados anteriores foram preservados." else "Não foi possível preservar os dados anteriores.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                         TextButton(onClick = onDismissMessage) {
                             Text(stringResource(R.string.backup_dismiss))
                         }
                     }
                 }
+                }
             }
 
-            state.merged?.let { summary ->
-                Card {
+            state.merged?.let { report ->
+                Card(
+                    modifier = Modifier.testTag("restore-report"),
+                ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -199,10 +212,24 @@ internal fun BackupContent(
                             text = stringResource(R.string.backup_merged_title),
                             style = MaterialTheme.typography.titleMedium,
                         )
-                        CountsText(
-                            exemplars = summary.counts["exemplar"] ?: 0,
-                            photos = summary.imageCount,
+                        Text(
+                            text = if (report.mode == RestoreMode.REPLACE) "Substituição" else "Inclusão",
+                            modifier = Modifier.testTag("restore-report-mode"),
                         )
+                        CountsText(
+                            exemplars = report.afterCounts["exemplar"] ?: 0,
+                            photos = report.restoredPhotos,
+                        )
+                        Text(
+                            text = "Antes: ${report.beforeCounts} Depois: ${report.afterCounts}",
+                            modifier = Modifier.testTag("restore-compare-table"),
+                        )
+                        if (report.warningCount > 0) {
+                            Text(
+                                text = report.warnings.joinToString(),
+                                modifier = Modifier.testTag("restore-report-warnings"),
+                            )
+                        }
                         Text(
                             text = stringResource(R.string.backup_merged_body),
                             style = MaterialTheme.typography.bodySmall,
@@ -217,8 +244,10 @@ internal fun BackupContent(
                 }
             }
 
-            state.restored?.let { summary ->
-                Card {
+            state.restored?.let { report ->
+                Card(
+                    modifier = Modifier.testTag("restore-report"),
+                ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -227,10 +256,24 @@ internal fun BackupContent(
                             text = stringResource(R.string.backup_restored_title),
                             style = MaterialTheme.typography.titleMedium,
                         )
-                        CountsText(
-                            exemplars = summary.counts["exemplar"] ?: 0,
-                            photos = summary.imageCount,
+                        Text(
+                            text = if (report.mode == RestoreMode.REPLACE) "Substituição" else "Inclusão",
+                            modifier = Modifier.testTag("restore-report-mode"),
                         )
+                        CountsText(
+                            exemplars = report.afterCounts["exemplar"] ?: 0,
+                            photos = report.restoredPhotos,
+                        )
+                        Text(
+                            text = "Antes: ${report.beforeCounts} Depois: ${report.afterCounts}",
+                            modifier = Modifier.testTag("restore-compare-table"),
+                        )
+                        if (report.warningCount > 0) {
+                            Text(
+                                text = report.warnings.joinToString(),
+                                modifier = Modifier.testTag("restore-report-warnings"),
+                            )
+                        }
                         Text(
                             text = stringResource(R.string.backup_restored_body),
                             style = MaterialTheme.typography.bodySmall,
@@ -328,7 +371,9 @@ private fun SummaryCard(
     summary: BackupSummary,
     onDismiss: () -> Unit,
 ) {
-    Card {
+    Card(
+        modifier = Modifier.testTag("backup-created-validation"),
+    ) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -350,6 +395,20 @@ private fun SummaryCard(
                         summary.missingImages,
                     ),
                     color = MaterialTheme.colorScheme.error,
+                )
+            }
+            summary.validation?.let { validation ->
+                Column(
+                    modifier = Modifier.testTag("backup-validation-table"),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    validation.items.forEach { item ->
+                        Text(text = "${item.check}: ${item.status}")
+                    }
+                }
+                Text(
+                    text = if (validation.validated) "Backup validado" else "Falha",
+                    modifier = Modifier.testTag("backup-validation-final"),
                 )
             }
             Text(

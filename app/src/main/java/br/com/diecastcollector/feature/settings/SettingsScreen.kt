@@ -94,6 +94,7 @@ public fun SettingsRoute(
     onLocations: () -> Unit,
     onBackup: () -> Unit,
     onDataControl: () -> Unit,
+    onDiagnostics: () -> Unit = {},
     onRarityTypes: () -> Unit = {},
     onReports: () -> Unit,
     onImport: () -> Unit,
@@ -115,6 +116,7 @@ public fun SettingsRoute(
         onLocations = onLocations,
         onBackup = onBackup,
         onDataControl = onDataControl,
+        onDiagnostics = onDiagnostics,
         onRarityTypes = onRarityTypes,
         onReports = onReports,
         onImport = onImport,
@@ -143,6 +145,7 @@ public fun SettingsScreen(
     onLocations: () -> Unit = {},
     onBackup: () -> Unit = {},
     onDataControl: () -> Unit = {},
+    onDiagnostics: () -> Unit = {},
     onRarityTypes: () -> Unit = {},
     onReports: () -> Unit = {},
     onImport: () -> Unit = {},
@@ -319,6 +322,7 @@ public fun SettingsScreen(
             DiagnosticsSection(
                 state = diagnostics,
                 onExport = onExportDiagnostics,
+                onOpen = onDiagnostics,
             )
         }
 
@@ -439,6 +443,7 @@ public fun SettingsScreen(
 private fun DiagnosticsSection(
     state: DiagnosticsUiState,
     onExport: () -> Unit,
+    onOpen: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -468,6 +473,14 @@ private fun DiagnosticsSection(
                 text = diagnosticsStatus(state),
                 style = MaterialTheme.typography.bodyMedium,
             )
+            OutlinedButton(
+                onClick = onOpen,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(text = stringResource(R.string.diagnostics_open))
+            }
             OutlinedButton(
                 onClick = onExport,
                 enabled = !state.exporting,

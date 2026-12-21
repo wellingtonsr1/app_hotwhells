@@ -84,6 +84,7 @@ import br.com.diecastcollector.feature.organization.SeriesScreen
 import br.com.diecastcollector.feature.recognition.BarcodeScanScreen
 import br.com.diecastcollector.feature.settings.AboutScreen
 import br.com.diecastcollector.feature.settings.DataControlRoute
+import br.com.diecastcollector.feature.settings.DiagnosticsRoute
 import br.com.diecastcollector.feature.settings.RarityTypesRoute
 import br.com.diecastcollector.feature.settings.PrivacyPolicyScreen
 import br.com.diecastcollector.feature.settings.SettingsRoute
@@ -333,6 +334,7 @@ public sealed class Destination(public val route: String) {
 
     /** Exportação aberta e exclusão total dos dados do aparelho (T146). */
     public data object DataControl : Destination("settings/data")
+    public data object Diagnostics : Destination("settings/diagnostics")
 
     /** Catálogo local de tipos de raridade (spec 021, FR-3062). */
     public data object RarityTypes : Destination("settings/rarity-types")
@@ -1001,6 +1003,7 @@ public fun AppNavHost(
                         onLocations = { navController.navigate(Destination.Locations.route) },
                         onBackup = { navController.navigate(Destination.Backup.route) },
                         onDataControl = { navController.navigate(Destination.DataControl.route) },
+                        onDiagnostics = { navController.navigate(Destination.Diagnostics.route) },
                         onRarityTypes = { navController.navigate(Destination.RarityTypes.route) },
                         onReports = { navController.navigate(Destination.Reports.route) },
                         onImport = { navController.navigate(Destination.Import.route) },
@@ -1008,6 +1011,9 @@ public fun AppNavHost(
                 }
                 composable(Destination.Backup.route) {
                     BackupScreen(onBack = { navController.popBackStack() })
+                }
+                composable(Destination.Diagnostics.route) {
+                    DiagnosticsRoute(onBack = { navController.popBackStack() })
                 }
                 composable(Destination.Reports.route) {
                     ReportsScreen(

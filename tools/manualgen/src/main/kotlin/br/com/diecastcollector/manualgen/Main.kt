@@ -166,7 +166,7 @@ private val GROUP_RANGES = listOf(
     GroupRange("localizacoes", "Localizações", 7, (26..27).toSet() + 37),
     // O capítulo 38 (relatórios analíticos) fica no grupo de Ajustes: o módulo abre em
     // Ajustes → Relatórios e mantém a exportação do inventário (spec 025).
-    GroupRange("ajustes", "Ajustes, dados e privacidade", 8, (28..34).toSet() + 38),
+    GroupRange("ajustes", "Ajustes, dados e privacidade", 8, (28..34).toSet() + 38 + 39),
     GroupRange("exemplos", "Exemplo completo", 9, setOf(35)),
 )
 

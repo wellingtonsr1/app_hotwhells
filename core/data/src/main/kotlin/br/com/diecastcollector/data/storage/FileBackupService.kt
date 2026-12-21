@@ -5,18 +5,24 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.util.Base64
 import br.com.diecastcollector.data.db.AppDatabase
+import br.com.diecastcollector.data.db.DatabaseSchema
 import br.com.diecastcollector.domain.backup.BACKUP_FORMAT_VERSION
 import br.com.diecastcollector.domain.backup.BackupException
 import br.com.diecastcollector.domain.backup.BackupFailure
 import br.com.diecastcollector.domain.backup.BackupFileEntry
 import br.com.diecastcollector.domain.backup.BackupService
+import br.com.diecastcollector.domain.backup.BackupValidation
+import br.com.diecastcollector.domain.backup.BackupValidationItem
+import br.com.diecastcollector.domain.backup.BackupCheckStatus
 import br.com.diecastcollector.domain.backup.BackupSummary
 import br.com.diecastcollector.domain.backup.RestoreMode
+import br.com.diecastcollector.domain.backup.RestoreReport
 import br.com.diecastcollector.domain.backup.ValidatedBackup
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.io.FileInputStream
 import java.io.OutputStream
 import java.security.MessageDigest
@@ -70,6 +76,7 @@ public class FileBackupService @Inject constructor(
         deviceName: String?,
     ): BackupSummary = withContext(Dispatchers.IO) {
         val workspace = tempDir("backup-create")
+        val tempFile = File(context.cacheDir, "backup-create-${System.currentTimeMillis()}.zip")
         try {
             val snapshot = snapshotDatabase(workspace)
             val counts = readCounts(snapshot)
@@ -99,7 +106,7 @@ public class FileBackupService @Inject constructor(
             val totalBytes = entries.sumOf { it.second.length() } + readme.size
             val countsWithImages: Map<String, Int> = counts + (IMAGES_COUNT_KEY to totalImages)
 
-            ZipOutputStream(BufferedOutputStream(output)).use { zip ->
+            ZipOutputStream(BufferedOutputStream(FileOutputStream(tempFile))).use { zip ->
                 val files = mutableListOf<BackupFileEntry>()
                 files += writeText(zip, README_ENTRY, readme)
                 entries.forEach { (path, file) -> files += writeFile(zip, path, file) }
@@ -125,18 +132,24 @@ public class FileBackupService @Inject constructor(
                 writeText(zip, MANIFEST_ENTRY, manifest.toString(2).toByteArray(Charsets.UTF_8))
             }
 
-            BackupSummary(
-                createdAt = createdAt,
-                schemaVersion = schemaVersion,
-                appVersion = appVersion,
-                device = deviceName,
-                counts = counts,
-                imageCount = totalImages,
-                totalBytes = totalBytes,
-                missingImages = missing,
-            )
+            val validated = inspect(tempFile)
+            try {
+                tempFile.inputStream().use { input ->
+                    input.copyTo(output)
+                    output.flush()
+                }
+            } catch (failure: Throwable) {
+                throw BackupException(
+                    BackupFailure.WRITE_FAILED,
+                    "Não foi possível gravar o backup no destino escolhido.",
+                    failure,
+                    preserved = true,
+                )
+            }
+            validated.summary
         } finally {
             workspace.deleteRecursively()
+            tempFile.delete()
         }
     }
 
@@ -153,12 +166,12 @@ public class FileBackupService @Inject constructor(
     override suspend fun restore(
         packageFile: File,
         mode: RestoreMode,
-    ): BackupSummary = when (mode) {
+    ): RestoreReport = when (mode) {
         RestoreMode.REPLACE -> replace(packageFile)
         RestoreMode.MERGE -> merge(packageFile)
     }
 
-    private suspend fun replace(packageFile: File): BackupSummary = withContext(Dispatchers.IO) {
+    private suspend fun replace(packageFile: File): RestoreReport = withContext(Dispatchers.IO) {
         val workspace = tempDir("backup-restore")
         try {
             // Revalida: entre a inspeção e o "confirmar" o arquivo pode ter mudado.
@@ -172,6 +185,7 @@ public class FileBackupService @Inject constructor(
                         "O banco local não tem caminho em disco.",
                     ),
             )
+            val beforeCounts = runCatching { readCounts(liveDb.path) }.getOrElse { emptyMap() }
             checkpoint()
 
             val databaseDirectory = liveDb.parentFile
@@ -210,10 +224,21 @@ public class FileBackupService @Inject constructor(
                     overwrite = true,
                 )
 
-                validated.summary
+                RestoreReport(
+                    mode = RestoreMode.REPLACE,
+                    restoredAt = clock.instant(),
+                    backupSchemaVersion = validated.summary.schemaVersion,
+                    appSchemaVersion = AppDatabase.VERSION,
+                    beforeCounts = beforeCounts,
+                    afterCounts = validated.summary.counts,
+                    restoredPhotos = validated.summary.imageCount,
+                    warningCount = validated.summary.missingImages,
+                    resultState = "success",
+                    preserved = true,
+                )
             } catch (failure: Throwable) {
                 // Rollback: o usuário nunca fica sem banco nem sem fotos.
-                runCatching {
+                val rollback = runCatching {
                     liveDb.delete()
                     if (dbCopy.exists()) dbCopy.copyTo(liveDb, overwrite = true)
                     imagesRoot.deleteRecursively()
@@ -225,6 +250,7 @@ public class FileBackupService @Inject constructor(
                     BackupFailure.WRITE_FAILED,
                     "Falha ao gravar a restauração; os dados anteriores foram mantidos.",
                     failure,
+                    preserved = rollback.isSuccess,
                 )
             }
         } finally {
@@ -241,7 +267,7 @@ public class FileBackupService @Inject constructor(
      * como está e contado como ignorado — nada é substituído silenciosamente. Tudo roda em
      * uma transação; qualquer falha desfaz o lote inteiro.
      */
-    private suspend fun merge(packageFile: File): BackupSummary = withContext(Dispatchers.IO) {
+    private suspend fun merge(packageFile: File): RestoreReport = withContext(Dispatchers.IO) {
         val workspace = tempDir("backup-merge")
         try {
             val validated = extract(packageFile, workspace).let { validate(it, packageFile) }
@@ -251,6 +277,7 @@ public class FileBackupService @Inject constructor(
                     BackupFailure.INVALID_DATABASE,
                     "O banco local não tem caminho em disco.",
                 )
+            val beforeCounts = runCatching { readCounts(livePath) }.getOrElse { emptyMap() }
             checkpoint()
 
             // A escrita usa a conexão do Room dentro de uma transação do Room. Os
@@ -272,10 +299,19 @@ public class FileBackupService @Inject constructor(
                 }
             }
 
-            validated.summary.copy(
-                counts = readCounts(livePath),
-                imageCount = countFiles(imagesRoot),
-                missingImages = 0,
+            val afterCounts = readCounts(livePath)
+            RestoreReport(
+                mode = RestoreMode.MERGE,
+                restoredAt = clock.instant(),
+                backupSchemaVersion = validated.summary.schemaVersion,
+                appSchemaVersion = AppDatabase.VERSION,
+                beforeCounts = beforeCounts,
+                afterCounts = afterCounts,
+                restoredPhotos = countFiles(File(workspace, IMAGES_DIR)),
+                warningCount = outcome.skipped,
+                warnings = outcome.skippedExemplars,
+                resultState = "success",
+                preserved = true,
             )
         } finally {
             workspace.deleteRecursively()
@@ -314,9 +350,9 @@ public class FileBackupService @Inject constructor(
             }
         }
 
-        MERGE_ORDER.filter { it in backupTables }.forEach { table ->
+        DatabaseSchema.MERGE_ORDER.filter { it in backupTables }.forEach { table ->
             val mapping = mappings.getOrPut(table) { HashMap() }
-            val keys = PRIMARY_KEYS.getValue(table)
+            val keys = DatabaseSchema.PRIMARY_KEYS.getValue(table)
             var pending = readBackupRows(backupDb, table)
             var passes = 0
             while (pending.isNotEmpty()) {
@@ -368,7 +404,7 @@ public class FileBackupService @Inject constructor(
             values[column] = mapped
         }
 
-        NATURAL_KEYS[table]?.let { columns ->
+        DatabaseSchema.NATURAL_KEYS[table]?.let { columns ->
             val existing = findLiveValue(db, table, columns, values)
             if (existing != null) {
                 if (oldId != null) mapping[oldId] = existing
@@ -573,7 +609,7 @@ public class FileBackupService @Inject constructor(
 
     private fun readCounts(path: String): Map<String, Int> =
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            TABLES.associateWith { table ->
+            DatabaseSchema.TABLES.associateWith { table ->
                 db.rawQuery("SELECT COUNT(*) FROM \"$table\"", null).use { cursor ->
                     if (cursor.moveToFirst()) cursor.getInt(0) else 0
                 }
@@ -590,7 +626,7 @@ public class FileBackupService @Inject constructor(
     private fun exportTables(snapshot: File, workspace: File): List<File> {
         val written = mutableListOf<File>()
         SQLiteDatabase.openDatabase(snapshot.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            EXPORT_TABLES.forEach { table ->
+            DatabaseSchema.EXPORT_TABLES.forEach { table ->
                 val columns = db.rawQuery("PRAGMA table_info(\"$table\")", null).use { cursor ->
                     buildList {
                         while (cursor.moveToNext()) add(cursor.getString(1))
@@ -735,6 +771,7 @@ public class FileBackupService @Inject constructor(
     }
 
     private fun validate(extracted: Map<String, File>, packageFile: File): ValidatedBackup {
+        val validationItems = mutableListOf<BackupValidationItem>()
         val manifestFile = extracted[MANIFEST_ENTRY]
             ?: throw BackupException(
                 BackupFailure.NOT_A_PACKAGE,
@@ -756,6 +793,7 @@ public class FileBackupService @Inject constructor(
                 "Este backup foi criado por uma versão do app que este app não sabe ler.",
             )
         }
+        validationItems += BackupValidationItem("FORMAT", BackupCheckStatus.OK)
 
         val schemaVersion = manifest.optInt("schema_version", -1)
         if (schemaVersion < 1) {
@@ -768,6 +806,7 @@ public class FileBackupService @Inject constructor(
                 "O backup é de um app mais novo (banco v$schemaVersion; este app usa v$liveVersion).",
             )
         }
+        validationItems += BackupValidationItem("SCHEMA", BackupCheckStatus.OK)
 
         val declared = manifest.optJSONArray("files")
             ?: throw BackupException(BackupFailure.NOT_A_PACKAGE, "O manifesto não lista os arquivos.")
@@ -800,6 +839,8 @@ public class FileBackupService @Inject constructor(
             }
         }
 
+        validationItems += BackupValidationItem("STRUCTURE", BackupCheckStatus.OK)
+
         val dbFile = extracted[DATABASE_ENTRY]
             ?: throw BackupException(BackupFailure.INVALID_DATABASE, "O backup não contém o banco de dados.")
 
@@ -827,13 +868,15 @@ public class FileBackupService @Inject constructor(
                     "O banco do backup está corrompido ($integrity).",
                 )
             }
-            val brokenFks = db.rawQuery("PRAGMA foreign_key_check", null).use { it.count }
+            validationItems += BackupValidationItem("DATABASE", BackupCheckStatus.OK)
+            val brokenFks = db.rawQuery("PRAGMA foreign_key_check", null).use { cursor: android.database.Cursor -> cursor.count }
             if (brokenFks > 0) {
                 throw BackupException(
                     BackupFailure.FOREIGN_KEY_BROKEN,
                     "O banco do backup tem $brokenFks vínculo(s) quebrado(s).",
                 )
             }
+            validationItems += BackupValidationItem("FOREIGN_KEYS", BackupCheckStatus.OK)
             // Pacote de uma versão anterior não tem as tabelas que o schema atual
             // ganhou. Só as tabelas que existem no banco do pacote entram na conferência;
             // a migração do Room cria e popula as demais ao abrir o banco restaurado.
@@ -845,7 +888,7 @@ public class FileBackupService @Inject constructor(
                     while (cursor.moveToNext()) add(cursor.getString(0))
                 }
             }
-            TABLES.filter { it in existingTables }.forEach { table ->
+            DatabaseSchema.TABLES.filter { it in existingTables }.forEach { table ->
                 val expected = declaredCounts[table]
                     ?: throw BackupException(
                         BackupFailure.COUNT_MISMATCH,
@@ -863,6 +906,8 @@ public class FileBackupService @Inject constructor(
             }
         }
 
+        validationItems += BackupValidationItem("COUNTS", BackupCheckStatus.OK)
+
         val imageEntries = extracted.keys.count { it.startsWith("$IMAGES_DIR/") }
         val declaredImages = declaredCounts[IMAGES_COUNT_KEY]
         if (declaredImages != null && declaredImages != imageEntries) {
@@ -871,6 +916,13 @@ public class FileBackupService @Inject constructor(
                 "O backup declara $declaredImages foto(s), mas contém $imageEntries.",
             )
         }
+
+        val missingImages = manifest.optInt("missing_images", 0)
+        validationItems += BackupValidationItem(
+            "PHOTOS",
+            if (missingImages > 0) BackupCheckStatus.WARN else BackupCheckStatus.OK,
+            if (missingImages > 0) "fotos ausentes na origem=$missingImages" else null,
+        )
 
         val createdAt = try {
             Instant.parse(manifest.optString("created_at"))
@@ -896,7 +948,8 @@ public class FileBackupService @Inject constructor(
                 counts = declaredCounts.filterKeys { it != IMAGES_COUNT_KEY },
                 imageCount = imageEntries,
                 totalBytes = manifest.optLong("total_bytes", 0L),
-                missingImages = manifest.optInt("missing_images", 0),
+                missingImages = missingImages,
+                validation = BackupValidation(validationItems),
             ),
             files = files,
         )
@@ -983,49 +1036,5 @@ public class FileBackupService @Inject constructor(
         val FILE_STAMP: java.time.format.DateTimeFormatter =
             java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
                 .withZone(java.time.ZoneOffset.UTC)
-
-        /** Tabelas do modelo presentes no schema atual (schemaVersion 2). */
-        val TABLES: List<String> = listOf(
-            "manufacturer", "brand", "real_vehicle", "color", "car_model", "series",
-            "variant", "variant_secondary_color", "exemplar", "photo", "location",
-            "movement", "acquisition", "valuation", "collection", "collection_item",
-            "wishlist_item", "negotiation", "negotiation_event", "recognition_result",
-            "history_entry", "app_setting", "search_index", "duplicate_offer",
-            "rarity_type", "rarity_type_manufacturer", "rarity_classification",
-            "rarity_source", "rarity_classification_photo",
-        )
-
-        /** Tabelas exportadas em JSON/CSV; `search_index` é derivado e fica de fora. */
-        val EXPORT_TABLES: List<String> = TABLES.filter { it != "search_index" }
-
-        /** Ordem topológica usada no modo mesclar: pais antes dos filhos. */
-        val MERGE_ORDER: List<String> = listOf(
-            "manufacturer", "brand", "real_vehicle", "color", "car_model", "series",
-            "location", "variant", "variant_secondary_color", "exemplar", "photo",
-            "acquisition", "valuation", "movement", "collection", "collection_item",
-            "wishlist_item", "negotiation", "negotiation_event", "recognition_result",
-            "history_entry", "app_setting", "duplicate_offer",
-            "rarity_type", "rarity_type_manufacturer", "rarity_classification",
-            "rarity_source", "rarity_classification_photo",
-        )
-
-        /** Colunas da chave primária de cada tabela (só as que importam ao mesclar). */
-        val PRIMARY_KEYS: Map<String, List<String>> = mapOf(
-            "variant_secondary_color" to listOf("variant_id", "color_id"),
-            "rarity_type_manufacturer" to listOf("rarity_type_id", "manufacturer_id"),
-            "rarity_classification_photo" to listOf("classification_id", "photo_id"),
-            "app_setting" to listOf("key"),
-        ).withDefault { listOf("id") }
-
-        /**
-         * Chave natural das entidades de catálogo: se já existir no banco atual, a linha do
-         * backup é mapeada para a existente em vez de duplicada.
-         */
-        val NATURAL_KEYS: Map<String, List<String>> = mapOf(
-            "manufacturer" to listOf("name"),
-            "brand" to listOf("manufacturer_id", "name"),
-            "color" to listOf("name"),
-            "car_model" to listOf("manufacturer_id", "name", "scale"),
-        )
     }
 }

@@ -27,6 +27,53 @@ public data class BackupSummary(
     val imageCount: Int,
     val totalBytes: Long,
     val missingImages: Int = 0,
+    val validation: BackupValidation? = null,
+)
+
+public enum class BackupCheckStatus {
+    OK,
+    WARN,
+    FAIL,
+}
+
+public data class BackupCheck(
+    val code: String,
+    val status: BackupCheckStatus,
+    val detail: String? = null,
+)
+
+public data class BackupValidationItem(
+    val check: String,
+    val status: BackupCheckStatus,
+    val detail: String? = null,
+)
+
+public data class BackupValidation(
+    val items: List<BackupValidationItem> = emptyList(),
+    val validated: Boolean = items.none { it.status == BackupCheckStatus.FAIL },
+    val warningCount: Int = items.count { it.status == BackupCheckStatus.WARN },
+    val missingCount: Int = 0,
+)
+
+public data class ReportEntity(
+    val key: String,
+    val table: String,
+    val label: String,
+)
+
+public data class RestoreReport(
+    val mode: RestoreMode,
+    val restoredAt: Instant,
+    val backupSchemaVersion: Int,
+    val appSchemaVersion: Int,
+    val beforeCounts: Map<String, Int>,
+    val afterCounts: Map<String, Int>,
+    val restoredPhotos: Int,
+    val warningCount: Int,
+    val warnings: List<String> = emptyList(),
+    val resultState: String,
+    val preserved: Boolean,
+    val interrupted: Boolean = false,
 )
 
 /** Pacote já validado, pronto para restauração. */
@@ -54,6 +101,7 @@ public class BackupException(
     public val failure: BackupFailure,
     message: String,
     cause: Throwable? = null,
+    public val preserved: Boolean? = null,
 ) : Exception(message, cause)
 
 /** Como o pacote é aplicado sobre os dados atuais (contrato, "Modos de restauração"). */
@@ -90,5 +138,5 @@ public interface BackupService {
     public suspend fun restore(
         packageFile: File,
         mode: RestoreMode = RestoreMode.REPLACE,
-    ): BackupSummary
+    ): RestoreReport
 }

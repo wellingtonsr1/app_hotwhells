@@ -254,7 +254,7 @@ public class BackupServiceTest {
         )
         context.filesDir.resolve("images").deleteRecursively()
 
-        val summary = service.restore(packageFile, RestoreMode.MERGE)
+        val report = service.restore(packageFile, RestoreMode.MERGE)
 
         // Os dois lados continuam lá: nada foi apagado nem sobrescrito.
         assertThat(database.exemplarDao().countAll()).isEqualTo(2)
@@ -262,7 +262,7 @@ public class BackupServiceTest {
         assertThat(database.exemplarDao().findById("e1")?.internalCode).isEqualTo("HW-0001")
         assertThat(database.photoDao().findById("p1")?.path).isEqualTo(imagePath)
         assertThat(context.filesDir.resolve(imagePath).readBytes()).isEqualTo(ORIGINAL_IMAGE)
-        assertThat(summary.counts["exemplar"]).isEqualTo(2)
+        assertThat(report.afterCounts["exemplar"]).isEqualTo(2)
 
         // Fabricante com o mesmo nome é reaproveitado, não duplicado.
         val manufacturers = database.openHelper.readableDatabase
@@ -330,7 +330,7 @@ public class BackupServiceTest {
         database.exemplarDao().deleteById("e1")
         writeImage(NEW_IMAGE)
 
-        val summary = service.restore(packageFile)
+        val report = service.restore(packageFile)
 
         val restored = openDatabase()
         try {
@@ -341,7 +341,7 @@ public class BackupServiceTest {
         } finally {
             restored.close()
         }
-        assertThat(summary.counts["exemplar"]).isEqualTo(1)
+        assertThat(report.afterCounts["exemplar"]).isEqualTo(1)
 
         // Cópias de segurança do estado anterior ficam ao lado, para recuperação manual.
         val images = context.filesDir.resolve("images")
