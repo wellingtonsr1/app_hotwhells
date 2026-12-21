@@ -178,7 +178,6 @@ public fun VariantEditScreen(
 
 @Composable
 internal fun VariantFormContent(
-    onBack: () -> Unit = {},
     state: VariantFormUiState,
     onPrimaryColorChange: (String) -> Unit,
     onSecondaryColorsChange: (String) -> Unit,
@@ -196,6 +195,7 @@ internal fun VariantFormContent(
     onMessageShown: () -> Unit,
     showExemplarSection: Boolean,
     modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
     showActions: Boolean = false,
     onArchive: () -> Unit = {},
     onMerge: (String) -> Unit = {},

@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -187,8 +188,9 @@ private fun CollectionCard(
             if (collection.hasKnownItems) {
                 ProgressBar(fraction = collection.percent / 100f)
                 Text(
-                    text = stringResource(
-                        R.string.collections_progress,
+                    text = pluralStringResource(
+                        R.plurals.collections_progress,
+                        collection.known,
                         collection.owned,
                         collection.known,
                     ),

@@ -123,7 +123,9 @@ android {
         warningsAsErrors = false
         abortOnError = true
         checkDependencies = true
-        disable += setOf("GradleDependency", "AndroidGradlePluginVersion")
+        // ChromeOsAbiSupport: o release é arm-only de propósito (sideload em celular; ML Kit
+        // nativo soma ~11 MB por ABI). O emulador usa o build debug, que mantém x86_64.
+        disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "ChromeOsAbiSupport")
     }
 }
 
@@ -292,6 +294,7 @@ dependencies {
     implementation(project(":core:ui"))
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)

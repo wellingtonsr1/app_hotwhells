@@ -2,6 +2,7 @@ package br.com.diecastcollector.data.storage
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.core.graphics.createBitmap
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
@@ -208,7 +209,7 @@ public class AndroidPhotoProcessor @Inject constructor() : PhotoProcessor {
         val newWidth = (bitmap.width * cosValue + bitmap.height * sinValue).toInt().coerceAtLeast(1)
         val newHeight = (bitmap.width * sinValue + bitmap.height * cosValue).toInt().coerceAtLeast(1)
 
-        val result = Bitmap.createBitmap(newWidth, newHeight, Bitmap.Config.ARGB_8888)
+        val result = createBitmap(newWidth, newHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(result)
         // Fundo preto: o JPEG não tem transparência e a borda precisa ser previsível.
         canvas.drawColor(android.graphics.Color.BLACK)
@@ -274,7 +275,7 @@ public class AndroidPhotoProcessor @Inject constructor() : PhotoProcessor {
             ),
         )
 
-        val result = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
+        val result = createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(result)
         val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
             colorFilter = ColorMatrixColorFilter(matrix)
@@ -326,7 +327,7 @@ public class AndroidPhotoProcessor @Inject constructor() : PhotoProcessor {
             }
         }
 
-        val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val result = createBitmap(width, height, Bitmap.Config.ARGB_8888)
         result.setPixels(output, 0, width, 0, 0, width, height)
         bitmap.recycle()
         return result

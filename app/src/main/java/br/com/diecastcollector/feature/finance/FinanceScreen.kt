@@ -456,8 +456,9 @@ private fun FinanceSummarySection(summary: FinanceSummary) {
             }
             if (summary.exemplarsWithoutValuation > 0) {
                 Text(
-                    text = stringResource(
-                        R.string.dashboard_estimate_missing,
+                    text = pluralStringResource(
+                        R.plurals.dashboard_estimate_missing,
+                        summary.exemplarsWithoutValuation,
                         summary.exemplarsWithoutValuation,
                     ),
                     style = MaterialTheme.typography.bodySmall,

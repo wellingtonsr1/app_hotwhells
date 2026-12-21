@@ -88,17 +88,17 @@ import java.time.format.DateTimeFormatter
  */
 @Composable
 public fun SettingsRoute(
-    onHelp: () -> Unit = {},
     onAbout: () -> Unit,
     onPrivacy: () -> Unit,
     onLocations: () -> Unit,
     onBackup: () -> Unit,
     onDataControl: () -> Unit,
-    onDiagnostics: () -> Unit = {},
-    onRarityTypes: () -> Unit = {},
     onReports: () -> Unit,
     onImport: () -> Unit,
     modifier: Modifier = Modifier,
+    onHelp: () -> Unit = {},
+    onDiagnostics: () -> Unit = {},
+    onRarityTypes: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val reminder by viewModel.reminder.collectAsState()

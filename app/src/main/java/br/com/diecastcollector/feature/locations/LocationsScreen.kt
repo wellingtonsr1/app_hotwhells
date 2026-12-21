@@ -100,12 +100,12 @@ internal fun LocationsContent(
     state: LocationsUiState,
     onBack: () -> Unit,
     onOpenContents: (String) -> Unit,
-    onLabel: (String) -> Unit = {},
     onAdd: (LocationType, String, String?) -> Unit,
     onEdit: (String, String, LocationType) -> Unit,
     onArchive: (String, LocationArchivePolicy) -> Unit,
     onMessageShown: () -> Unit,
     modifier: Modifier = Modifier,
+    onLabel: (String) -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var addOpen by remember { mutableStateOf(false) }

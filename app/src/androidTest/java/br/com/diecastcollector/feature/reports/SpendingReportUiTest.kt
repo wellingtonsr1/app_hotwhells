@@ -245,7 +245,7 @@ public class SpendingReportUiTest {
         composeRule.onNodeWithTag(SpendingTags.metric("total")).assertIsDisplayed()
         composeRule.onAllNodesWithText("R$ 150,00").onFirst().assertIsDisplayed()
         composeRule.onNodeWithTag(SpendingTags.metric("purchases")).assertIsDisplayed()
-        composeRule.onNodeWithText("0 sem valor informado").assertIsDisplayed()
+        composeRule.onNodeWithText("Sem valor informado: 0").assertIsDisplayed()
 
         scrollToTag(SpendingTags.COMPARISON)
         composeRule.onNodeWithText("Sem base de comparação (primeiro período registrado)")

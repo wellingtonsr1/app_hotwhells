@@ -54,7 +54,7 @@ class HelpSearchTest {
         composeRule.onNode(hasSetTextAction()).performTextInput("f")
         waitForResults()
         // TalkBack: a contagem é uma região dinâmica e é anunciada quando muda (FR-1040).
-        composeRule.onNode(hasText("resultado(s)", substring = true))
+        composeRule.onNode(hasText("resultado", substring = true))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
 
         // 2. Refina a cada caractere: «frete» leva ao capítulo 15 (FR-1022).
@@ -106,7 +106,7 @@ class HelpSearchTest {
     }
 
     private fun waitForResults() {
-        waitForText("resultado(s)", substring = true)
+        waitForText("resultado", substring = true)
     }
 
     /**

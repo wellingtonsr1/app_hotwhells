@@ -370,7 +370,7 @@ public class VariantFormViewModel @Inject constructor(
                     _state.update {
                         it.copy(
                             saving = false,
-                            message = UiMessage(R.string.variant_failed_photos, failedPhotos),
+                            message = UiMessage.plural(R.plurals.variant_failed_photos, failedPhotos),
                         )
                     }
                 }

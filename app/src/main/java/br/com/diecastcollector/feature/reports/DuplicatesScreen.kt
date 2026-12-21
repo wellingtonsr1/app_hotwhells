@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -320,14 +321,16 @@ internal fun duplicatesExportSpec(
     title = stringResource(R.string.report_duplicates_title),
     slug = "duplicatas-disponiveis",
     summaryLines = listOf(
-        stringResource(
-            R.string.report_duplicates_origin,
+        pluralStringResource(
+            R.plurals.report_duplicates_origin,
+            state.report.consideredCount,
             state.report.consideredCount,
             state.report.exitedCount,
             filters,
         ),
-        stringResource(
-            R.string.report_duplicates_summary,
+        pluralStringResource(
+            R.plurals.report_duplicates_summary,
+            state.report.groups.size,
             state.report.groups.size,
             state.report.availableGroupCount,
         ),
@@ -372,8 +375,9 @@ internal fun duplicatesExportSpec(
 private fun OriginSection(state: DuplicatesUiState) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         ReportOriginNote(
-            text = stringResource(
-                R.string.report_duplicates_origin,
+            text = pluralStringResource(
+                R.plurals.report_duplicates_origin,
+                state.report.consideredCount,
                 state.report.consideredCount,
                 state.report.exitedCount,
                 filterSummary(state),
@@ -444,8 +448,9 @@ private fun Indicators(state: DuplicatesUiState) {
             }
         }
         Text(
-            text = stringResource(
-                R.string.report_duplicates_summary,
+            text = pluralStringResource(
+                R.plurals.report_duplicates_summary,
+                state.report.groups.size,
                 state.report.groups.size,
                 state.report.availableGroupCount,
             ),
@@ -469,8 +474,9 @@ private fun AvailabilitySection(state: DuplicatesUiState) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ReportSectionTitle(stringResource(R.string.report_duplicates_availability_title))
         Text(
-            text = stringResource(
-                R.string.report_duplicates_exemplars_count,
+            text = pluralStringResource(
+                R.plurals.report_duplicates_exemplars_count,
+                state.report.duplicateExemplars,
                 state.report.duplicateExemplars,
             ),
             style = MaterialTheme.typography.bodySmall,
@@ -763,8 +769,9 @@ private fun DuplicatesGroupCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        text = stringResource(
-                            R.string.report_duplicates_group_counts,
+                        text = pluralStringResource(
+                            R.plurals.report_duplicates_group_counts,
+                            group.total,
                             group.total,
                             group.available,
                         ),

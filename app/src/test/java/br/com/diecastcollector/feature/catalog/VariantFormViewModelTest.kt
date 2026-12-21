@@ -199,7 +199,7 @@ class VariantFormViewModelTest {
 
         assertThat(model.state.value.savedVariantId).isNull()
         assertThat(model.state.value.photos).hasSize(1)
-        assertThat(model.state.value.message?.resId).isEqualTo(R.string.variant_failed_photos)
+        assertThat(model.state.value.message?.resId).isEqualTo(R.plurals.variant_failed_photos)
         assertThat(model.state.value.message?.args).contains(1)
         assertThat(exemplars.addCalls).isEqualTo(1)
 

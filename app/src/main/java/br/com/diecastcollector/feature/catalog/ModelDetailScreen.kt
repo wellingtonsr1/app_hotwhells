@@ -119,9 +119,9 @@ internal fun ModelDetailContent(
     onAddExemplar: (String) -> Unit,
     onOpenExemplars: (String) -> Unit,
     onCreateVariant: (String) -> Unit,
+    modifier: Modifier = Modifier,
     onOpenRarityFilter: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    modifier: Modifier = Modifier,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -260,8 +260,9 @@ private fun ModelHeader(
         if (state.variantCount > 0) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = stringResource(
-                        R.string.model_detail_rarity_summary,
+                    text = pluralStringResource(
+                        R.plurals.model_detail_rarity_summary,
+                        state.variantCount,
                         state.classifiedVariantCount,
                         state.variantCount,
                     ),

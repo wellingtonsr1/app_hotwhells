@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -313,8 +314,9 @@ private fun EstimateCard(snapshot: DashboardSnapshot) {
             }
             if (snapshot.exemplarsWithoutValuation > 0) {
                 Text(
-                    text = stringResource(
-                        R.string.dashboard_estimate_missing,
+                    text = pluralStringResource(
+                        R.plurals.dashboard_estimate_missing,
+                        snapshot.exemplarsWithoutValuation,
                         snapshot.exemplarsWithoutValuation,
                     ),
                     style = MaterialTheme.typography.bodySmall,
@@ -401,8 +403,9 @@ private fun CollectionRow(progress: CollectionProgress) {
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = stringResource(
-                    R.string.dashboard_collection_progress,
+                text = pluralStringResource(
+                    R.plurals.dashboard_collection_progress,
+                    progress.known,
                     progress.owned,
                     progress.known,
                 ),

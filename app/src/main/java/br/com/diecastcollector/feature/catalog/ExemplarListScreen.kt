@@ -133,12 +133,12 @@ public fun ExemplarListScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExemplarListContent(
-    onBack: () -> Unit = {},
-    onLabel: () -> Unit = {},
     state: ExemplarListUiState,
     onAddExemplar: () -> Unit,
     onOpenExemplar: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
+    onLabel: () -> Unit = {},
     onOpenOfferSheet: (String) -> Unit = {},
     onDismissSheet: () -> Unit = {},
     onSaveOffer: (DuplicateAvailability, Condition?, String, String) -> Unit = { _, _, _, _ -> },

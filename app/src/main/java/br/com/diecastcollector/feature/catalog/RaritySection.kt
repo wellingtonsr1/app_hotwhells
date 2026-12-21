@@ -187,7 +187,7 @@ internal fun RaritySection(
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                                 Text(
-                                    text = HISTORY_FORMAT.format(entry.at),
+                                    text = historyFormat().format(entry.at),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -344,6 +344,6 @@ private fun historyLine(entry: HistoryEntry): String = when (entry.field) {
 private fun statusLabel(value: String?): String =
     RarityStatus.entries.firstOrNull { it.name == value }?.label() ?: value.orEmpty()
 
-private val HISTORY_FORMAT: DateTimeFormatter =
+private fun historyFormat(): DateTimeFormatter =
     DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.getDefault())
         .withZone(ZoneId.systemDefault())

@@ -82,9 +82,9 @@ public fun DataControlContent(
     onBack: () -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
-    onRetryPhotos: () -> Unit = {},
     onDismissMessage: () -> Unit,
     modifier: Modifier = Modifier,
+    onRetryPhotos: () -> Unit = {},
 ) {
     var showFirstConfirm by remember { mutableStateOf(false) }
     var showFinalConfirm by remember { mutableStateOf(false) }

@@ -1,7 +1,7 @@
 package br.com.diecastcollector.data.storage
 
 import android.graphics.Matrix
-import android.media.ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayInputStream
 
 /**

@@ -130,11 +130,11 @@ public fun CatalogScreen(
 @Composable
 internal fun CatalogContent(
     state: CatalogUiState,
-    onLabel: () -> Unit = {},
     onVariantClick: (VariantSummary) -> Unit,
     onOpenExemplars: (String) -> Unit,
     onCreateEntry: () -> Unit,
     modifier: Modifier = Modifier,
+    onLabel: () -> Unit = {},
     onOpenIncomplete: () -> Unit = {},
     onOpenSearch: () -> Unit = {},
     onOpenCollections: () -> Unit = {},

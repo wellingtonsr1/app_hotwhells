@@ -6,6 +6,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -29,8 +30,9 @@ internal fun RarityBadgeMark(summary: RaritySummary, modifier: Modifier = Modifi
     } else {
         codes
     }
-    val description = stringResource(
-        R.string.rarity_badge_description,
+    val description = pluralStringResource(
+        R.plurals.rarity_badge_description,
+        summary.count,
         summary.count,
         summary.strongestStatus.label(),
     )

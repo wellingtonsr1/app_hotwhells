@@ -199,9 +199,9 @@ public class AppearanceSettingsTest {
         val cores = mutableMapOf<String, ULong>()
         composeRule.setContent {
             Column {
-                amostra(ThemeMode.LIGHT, androidEscuro = true) { cores["claro_android_escuro"] = it }
-                amostra(ThemeMode.LIGHT, androidEscuro = false) { cores["claro_android_claro"] = it }
-                amostra(ThemeMode.DARK, androidEscuro = false) { cores["escuro_android_claro"] = it }
+                Amostra(ThemeMode.LIGHT, androidEscuro = true) { cores["claro_android_escuro"] = it }
+                Amostra(ThemeMode.LIGHT, androidEscuro = false) { cores["claro_android_claro"] = it }
+                Amostra(ThemeMode.DARK, androidEscuro = false) { cores["escuro_android_claro"] = it }
             }
         }
         composeRule.waitForIdle()
@@ -235,7 +235,7 @@ public class AppearanceSettingsTest {
     }
 
     @Composable
-    private fun amostra(mode: ThemeMode, androidEscuro: Boolean, onFundo: (ULong) -> Unit) {
+    private fun Amostra(mode: ThemeMode, androidEscuro: Boolean, onFundo: (ULong) -> Unit) {
         val base = LocalConfiguration.current
         val config = Configuration(base).apply {
             uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or

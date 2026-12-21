@@ -164,8 +164,6 @@ public fun BarcodeScanScreen(
 internal fun BarcodeScanContent(
     state: RecognitionViewModel.State,
     cameraDenied: Boolean,
-    reading: Boolean = false,
-    readFailed: Boolean = false,
     onBack: () -> Unit,
     onTypedCodeChange: (String) -> Unit,
     onReadTypedCode: () -> Unit,
@@ -177,6 +175,8 @@ internal fun BarcodeScanContent(
     onCreateManual: (code: String?) -> Unit,
     onDismissFailure: () -> Unit,
     modifier: Modifier = Modifier,
+    reading: Boolean = false,
+    readFailed: Boolean = false,
 ) {
     // T337: leitura limitada em tablet; sugere código e cria entrada na mesma coluna.
     // Esta é a única tela que não passa por um Scaffold, então ela mesma reserva as barras

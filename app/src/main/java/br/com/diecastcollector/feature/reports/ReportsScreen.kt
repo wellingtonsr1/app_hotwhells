@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -348,14 +349,16 @@ private fun CreatedCard(result: InventoryReport, onDismiss: () -> Unit) {
             )
             Text(
                 text = if (result.pageCount > 0) {
-                    stringResource(
-                        R.string.reports_created_summary,
+                    pluralStringResource(
+                        R.plurals.reports_created_summary,
+                        result.totalExemplares,
                         result.totalExemplares,
                         result.pageCount,
                     )
                 } else {
-                    stringResource(
-                        R.string.reports_created_summary_no_pages,
+                    pluralStringResource(
+                        R.plurals.reports_created_summary_no_pages,
+                        result.totalExemplares,
                         result.totalExemplares,
                     )
                 },

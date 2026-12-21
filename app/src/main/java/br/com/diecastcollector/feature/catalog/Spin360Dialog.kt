@@ -4,10 +4,11 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
-import android.media.ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.core.graphics.scale
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -584,11 +585,10 @@ private suspend fun readTurnFrame(context: Context, uri: Uri): ByteArray = withC
     val longest = maxOf(oriented.width, oriented.height)
     val scaled = if (longest > SPIN_FRAME_MAX_EDGE) {
         val ratio = SPIN_FRAME_MAX_EDGE.toFloat() / longest
-        Bitmap.createScaledBitmap(
-            oriented,
+        oriented.scale(
             (oriented.width * ratio).toInt().coerceAtLeast(1),
             (oriented.height * ratio).toInt().coerceAtLeast(1),
-            true,
+            filter = true,
         ).also {
             if (it !== oriented) oriented.recycle()
         }

@@ -126,7 +126,7 @@ class RarityThemeTest {
 
     @Test
     fun editorUsaPaletaClara() {
-        showLight { editor() }
+        showLight { Editor() }
 
         assertScheme(light = true)
         composeRule.onNodeWithText("Situação").performScrollTo().assertIsDisplayed()
@@ -135,7 +135,7 @@ class RarityThemeTest {
 
     @Test
     fun editorUsaPaletaEscura() {
-        showDark { editor() }
+        showDark { Editor() }
 
         assertScheme(light = false)
         composeRule.onNodeWithText("Situação").performScrollTo().assertIsDisplayed()
@@ -178,7 +178,7 @@ class RarityThemeTest {
     }
 
     @Composable
-    private fun editor() {
+    private fun Editor() {
         RarityEditorSheet(
             types = types,
             initial = null,

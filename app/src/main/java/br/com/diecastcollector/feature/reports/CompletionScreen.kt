@@ -767,8 +767,9 @@ private fun CompletionCollectionCard(
             }
             if (collection.known > 0) {
                 Text(
-                    text = stringResource(
-                        R.string.report_completion_card_units,
+                    text = pluralStringResource(
+                        R.plurals.report_completion_card_units,
+                        collection.known,
                         collection.owned,
                         collection.known,
                     ),
@@ -786,8 +787,9 @@ private fun CompletionCollectionCard(
             }
             if (collection.missingUnits > 0) {
                 Text(
-                    text = stringResource(
-                        R.string.report_completion_card_missing,
+                    text = pluralStringResource(
+                        R.plurals.report_completion_card_missing,
+                        collection.missingUnits,
                         collection.missingUnits,
                     ),
                     style = MaterialTheme.typography.bodySmall,

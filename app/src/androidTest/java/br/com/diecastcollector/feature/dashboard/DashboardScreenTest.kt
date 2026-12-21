@@ -51,7 +51,7 @@ class DashboardScreenTest {
         composeRule.onNodeWithText("Estimativa").assertIsDisplayed()
         composeRule.onNodeWithText("Avaliações até 01/06/2026.").assertIsDisplayed()
         composeRule.onNodeWithText(
-            "2 exemplar(es) sem avaliação ficam de fora da estimativa.",
+            "2 exemplares sem avaliação ficam de fora da estimativa.",
         ).assertIsDisplayed()
     }
 

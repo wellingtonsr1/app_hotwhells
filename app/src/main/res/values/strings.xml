@@ -31,7 +31,10 @@
     <string name="variant_invalid_year">Ano inválido. Use quatro dígitos, ex.: 2024.</string>
     <string name="variant_already_existed">Variante idêntica já existia e foi reaproveitada.</string>
     <string name="variant_success_update">Variante atualizada.</string>
-    <string name="variant_failed_photos">%1$d foto(s) não puderam ser gravadas. Toque em salvar para tentar de novo.</string>
+    <plurals name="variant_failed_photos">
+        <item quantity="one">%1$d foto não pôde ser gravada. Toque em salvar para tentar de novo.</item>
+        <item quantity="other">%1$d fotos não puderam ser gravadas. Toque em salvar para tentar de novo.</item>
+    </plurals>
     <string name="variant_archive_done">Variante arquivada. Os exemplares continuam na coleção.</string>
     <string name="variant_merge_done">Variantes unidas. A variante de destino recebeu os exemplares.</string>
     <string name="variant_split_done">Exemplares separados para a outra variante.</string>
@@ -146,7 +149,6 @@
     <string name="spin360_pause">Pausar</string>
     <string name="spin360_resume">Girar</string>
     <string name="spin360_add_or_replace">Adicionar/Trocar fotos</string>
-    <string name="spin360_replace">Trocar fotos</string>
     <string name="spin360_remove">Remover 360°</string>
     <string name="spin360_remove_title">Remover a sequência 360°?</string>
     <string name="spin360_remove_message">As fotos da sequência saem do exemplar e do aparelho. As demais fotos continuam como estão.</string>
@@ -214,7 +216,6 @@
     <string name="wishlist_title">Lista de desejos</string>
     <string name="wishlist_add">+ Novo desejo</string>
     <string name="wishlist_search_open">Buscar na lista de desejos</string>
-    <string name="wishlist_search_hint">Nome do desejo</string>
     <string name="wishlist_search_empty_title">Nenhum desejo encontrado</string>
     <string name="wishlist_loading">Carregando desejos…</string>
     <string name="wishlist_empty_title">Nada na lista de desejos</string>
@@ -318,13 +319,19 @@
     <string name="dashboard_estimate_badge">Estimativa</string>
     <string name="dashboard_estimate_note">Os valores estimados vêm das avaliações que você registrou, não de preço de mercado.</string>
     <string name="dashboard_estimate_until">Avaliações até %1$s.</string>
-    <string name="dashboard_estimate_missing">%1$d exemplar(es) sem avaliação ficam de fora da estimativa.</string>
+    <plurals name="dashboard_estimate_missing">
+        <item quantity="one">%1$d exemplar sem avaliação fica de fora da estimativa.</item>
+        <item quantity="other">%1$d exemplares sem avaliação ficam de fora da estimativa.</item>
+    </plurals>
     <string name="dashboard_latest_acquisitions">Últimas aquisições</string>
     <string name="dashboard_latest_entries">Últimos cadastros</string>
     <string name="dashboard_latest_empty">Nada registrado ainda.</string>
     <string name="dashboard_collections">Progresso das coleções</string>
     <string name="dashboard_collections_empty">Nenhuma coleção ativa.</string>
-    <string name="dashboard_collection_progress">%1$d de %2$d itens</string>
+    <plurals name="dashboard_collection_progress">
+        <item quantity="one">%1$d de %2$d item</item>
+        <item quantity="other">%1$d de %2$d itens</item>
+    </plurals>
 
     <!-- Exemplares da variante, edição, movimentação e arquivamento (FR-028, FR-091). -->
     <string name="catalog_open_exemplars">Ver exemplares</string>
@@ -346,7 +353,6 @@
     <string name="exemplar_edit_discard_keep">Continuar editando</string>
     <string name="exemplar_value_not_informed">Não informado</string>
     <string name="exemplar_photos_empty">Sem fotos</string>
-    <string name="exemplar_variant_section">Variante</string>
     <string name="exemplar_acquisition_edit">Editar aquisição</string>
     <string name="exemplar_acquisition_add">Adicionar aquisição</string>
     <string name="exemplar_packaging">Embalagem</string>
@@ -443,23 +449,16 @@
     <string name="finance_group_percent_description">%1$s, %2$s do total do grupo</string>
     <string name="finance_group_percent_unavailable">%1$s, percentual indisponível</string>
     <string name="finance_open_full_report">Ver relatório completo</string>
-    <string name="finance_spending_manufacturer">Gastos por fabricante</string>
-    <string name="finance_spending_series">Gastos por série</string>
-    <string name="finance_spending_collection">Gastos por coleção</string>
     <string name="finance_spending_month">Gastos por mês</string>
-    <string name="finance_spending_empty">Nenhuma aquisição com valor.</string>
     <string name="finance_no_manufacturer">Sem fabricante</string>
     <string name="finance_no_series">Sem série</string>
     <string name="finance_no_collection">Sem coleção</string>
-    <string name="finance_period_from">De (dd/mm/aaaa)</string>
-    <string name="finance_period_to">Até (dd/mm/aaaa)</string>
     <string name="finance_period_apply">Aplicar</string>
     <string name="finance_period_clear">Limpar</string>
     <string name="finance_period_from_label">DE</string>
     <string name="finance_period_to_label">ATÉ</string>
     <string name="finance_period_this_month">Este mês</string>
     <string name="finance_period_last_3_months">Últimos 3 meses</string>
-    <string name="finance_period_last_6_months">Últimos 6 meses</string>
     <string name="finance_period_last_month">Mês passado</string>
     <string name="finance_period_label">PERÍODO</string>
     <string name="finance_total_period">Total no período</string>
@@ -482,7 +481,10 @@
     <string name="collections_loading">Carregando coleções…</string>
     <string name="collections_empty_title">Nenhuma coleção ainda</string>
     <string name="collections_empty_hint">Crie uma coleção para acompanhar o que já tem e o que falta comprar.</string>
-    <string name="collections_progress">%1$d de %2$d unidades</string>
+    <plurals name="collections_progress">
+        <item quantity="one">%1$d de %2$d unidade</item>
+        <item quantity="other">%1$d de %2$d unidades</item>
+    </plurals>
     <string name="collections_percent">%1$d%%</string>
     <string name="collections_no_items">Sem itens ainda</string>
     <string name="collection_form_title">Nova coleção</string>
@@ -736,7 +738,10 @@
     <string name="model_detail_view_model">Ver modelo</string>
     <string name="model_detail_back">Voltar</string>
     <!-- Spec 021, T053: resumo do recorte de raridades do modelo. -->
-    <string name="model_detail_rarity_summary">%1$d de %2$d variantes classificadas</string>
+    <plurals name="model_detail_rarity_summary">
+        <item quantity="one">%1$d de %2$d variante classificada</item>
+        <item quantity="other">%1$d de %2$d variantes classificadas</item>
+    </plurals>
     <string name="model_detail_rarity_filter">Filtrar no catálogo</string>
     <plurals name="model_detail_variant_count">
         <item quantity="one">%1$d variante</item>
@@ -809,7 +814,6 @@
     <string name="backup_report_failure">Falha</string>
     <string name="backup_report_preserved">Os dados anteriores foram preservados.</string>
     <string name="backup_report_not_preserved">Não foi possível preservar os dados anteriores.</string>
-    <string name="backup_report_failure_preserved">A restauração falhou. Os dados anteriores foram preservados.</string>
     <string name="backup_restart">Reabrir o app</string>
     <string name="backup_error_title">Não foi possível concluir</string>
     <string name="backup_dismiss">Fechar</string>
@@ -896,8 +900,14 @@
     <string name="reports_generate">Gerar relatório</string>
     <string name="reports_busy">Gerando relatório…</string>
     <string name="reports_created_title">Relatório gerado</string>
-    <string name="reports_created_summary">%1$d exemplares · %2$d páginas</string>
-    <string name="reports_created_summary_no_pages">%1$d exemplares</string>
+    <plurals name="reports_created_summary">
+        <item quantity="one">%1$d exemplar · %2$d páginas</item>
+        <item quantity="other">%1$d exemplares · %2$d páginas</item>
+    </plurals>
+    <plurals name="reports_created_summary_no_pages">
+        <item quantity="one">%1$d exemplar</item>
+        <item quantity="other">%1$d exemplares</item>
+    </plurals>
     <string name="reports_created_file">Arquivo: %1$s</string>
     <string name="reports_error_title">Não foi possível gerar o relatório</string>
     <string name="reports_dismiss">Fechar</string>
@@ -918,7 +928,6 @@
     <string name="report_spending_title">Gastos por período</string>
     <string name="report_spending_desc">Total, compras e gastos por mês, fabricante e série.</string>
     <string name="report_duplicates_title">Duplicatas disponíveis</string>
-    <string name="report_duplicates_desc">Variantes com mais de um exemplar e o que está disponível.</string>
     <string name="report_valuations_title">Modelos mais valorizados</string>
     <string name="report_valuations_desc">Valorização e desvalorização entre aquisição e avaliação atual.</string>
     <string name="report_completion_title">Coleção completa versus incompleta</string>
@@ -936,11 +945,6 @@
     <string name="report_state_empty_filter">Nenhum resultado para os filtros.</string>
     <string name="report_state_error">Não foi possível carregar o relatório.</string>
     <string name="report_state_retry">Tentar novamente</string>
-    <string name="report_unit_models">Modelos</string>
-    <string name="report_unit_exemplars">Exemplares</string>
-    <string name="report_unit_variants">Variantes</string>
-    <string name="report_unit_items">Itens</string>
-    <string name="report_unit_units">Unidades</string>
     <string name="report_no_data">Sem dados</string>
     <string name="report_no_series">Sem série</string>
     <string name="report_no_value">Sem valor informado</string>
@@ -950,45 +954,48 @@
         <item quantity="one">%1$d exemplar sem valor de aquisição</item>
         <item quantity="other">%1$d exemplares sem valor de aquisição</item>
     </plurals>
-    <string name="report_value_paid">Pago</string>
-    <string name="report_value_estimated">Estimado</string>
-    <string name="report_value_difference">Diferença</string>
     <string name="report_not_calculable_zero_cost">não calculável (aquisição igual a zero)</string>
     <string name="report_comparison_no_base">sem base de comparação</string>
-    <string name="report_history_unavailable">Evolução histórica não disponível</string>
-    <string name="report_offer_price">Preço pedido na oferta</string>
     <string name="report_unavailable">Não disponível</string>
     <string name="report_no_offer">Sem oferta</string>
     <string name="report_duplicates_none">Nenhum exemplar disponível</string>
-    <string name="report_duplicates_origin">Base: %1$d exemplares considerados · %2$d saídas · Filtros: %3$s</string>
+    <plurals name="report_duplicates_origin">
+        <item quantity="one">Base: %1$d exemplar considerado · %2$d saídas · Filtros: %3$s</item>
+        <item quantity="other">Base: %1$d exemplares considerados · %2$d saídas · Filtros: %3$s</item>
+    </plurals>
     <string name="report_duplicates_note">Disponível = oferta para troca ou venda. Negociação ativa é exibida à parte e não muda a disponibilidade.</string>
-    <string name="report_duplicates_summary">%1$d grupos · %2$d com exemplar disponível</string>
-    <string name="report_duplicates_exemplars_count">%1$d exemplares em grupos duplicados</string>
-    <string name="report_duplicates_metric_groups">Grupos</string>
+    <plurals name="report_duplicates_summary">
+        <item quantity="one">%1$d grupo · %2$d com exemplar disponível</item>
+        <item quantity="other">%1$d grupos · %2$d com exemplar disponível</item>
+    </plurals>
+    <plurals name="report_duplicates_exemplars_count">
+        <item quantity="one">%1$d exemplar em grupos duplicados</item>
+        <item quantity="other">%1$d exemplares em grupos duplicados</item>
+    </plurals>
     <string name="report_duplicates_metric_available">Exemplares disponíveis</string>
     <string name="report_duplicates_metric_variants">Variantes duplicadas</string>
     <string name="report_duplicates_metric_additional">Exemplares adicionais</string>
-    <string name="report_duplicates_metric_exemplars">Exemplares em grupos</string>
     <string name="report_duplicates_availability_title">Disponibilidade dos exemplares</string>
     <string name="report_duplicates_filter_icon">Filtros</string>
     <string name="report_duplicates_filter_active_count">Filtros ativos: %1$d</string>
     <string name="report_duplicates_filters_close">Concluir</string>
     <string name="report_duplicates_see_all">Ver todos (%1$d)</string>
     <string name="report_duplicates_see_less">Recolher</string>
-    <string name="report_duplicates_group_counts">%1$d exemplares · %2$d disponíveis</string>
+    <plurals name="report_duplicates_group_counts">
+        <item quantity="one">%1$d exemplar · %2$d disponíveis</item>
+        <item quantity="other">%1$d exemplares · %2$d disponíveis</item>
+    </plurals>
     <string name="report_duplicates_variant">Variante: %1$s</string>
     <string name="report_duplicates_asking_price">Preço pedido na oferta: %1$s</string>
     <string name="report_duplicates_availability_both">Ambos</string>
     <string name="report_duplicates_availability_line">Troca/Venda: %1$s</string>
     <string name="report_duplicates_active_negotiation">Negociação ativa: %1$s</string>
-    <string name="report_duplicates_negotiations_count">%1$d com negociação ativa</string>
+    <string name="report_duplicates_negotiations_count">Com negociação ativa: %1$d</string>
     <string name="report_duplicates_photo_desc">Foto de %1$s</string>
-    <string name="report_without_value_count">%1$d exemplares sem valor informado</string>
     <plurals name="report_without_valuation_count">
         <item quantity="one">%1$d exemplar sem avaliação</item>
         <item quantity="other">%1$d exemplares sem avaliação</item>
     </plurals>
-    <string name="report_origin_base">Base: %1$s</string>
     <string name="report_origin_filters">Filtros: %1$s</string>
     <string name="report_origin_no_filters">nenhum filtro</string>
     <string name="report_origin_period">Período: %1$s</string>
@@ -1031,9 +1038,7 @@
     <string name="report_composition_total_models">Modelos distintos: %1$d</string>
     <string name="report_composition_total_exemplars">Exemplares: %1$d</string>
     <string name="report_composition_total_groups">Grupos: %1$d</string>
-    <string name="report_composition_chart_title">Exemplares por grupo</string>
     <string name="report_composition_chart_unit">Unidade: exemplares</string>
-    <string name="report_composition_bar_value">%1$s · %2$s · %3$s</string>
     <string name="report_composition_list_title">Por grupo</string>
     <string name="report_composition_group_metrics">%1$s · %2$s</string>
     <string name="report_composition_group_share">Participação: %1$s</string>
@@ -1047,7 +1052,6 @@
     <string name="report_composition_normalized_badge">unificado</string>
     <string name="report_composition_details">Detalhes</string>
     <string name="report_composition_view_exemplars">Ver exemplares</string>
-    <string name="report_composition_export_format">Exportar formato</string>
     <string name="report_composition_drilldown_title">Exemplares do grupo</string>
     <string name="report_composition_drilldown_back">Voltar aos grupos</string>
     <string name="report_exemplar_variant">Variante: %1$s</string>
@@ -1095,8 +1099,6 @@
     <string name="report_priciest_filters_close">Concluir</string>
     <string name="report_priciest_see_all">Ver todos (%1$d)</string>
     <string name="report_priciest_see_less">Recolher</string>
-    <string name="report_priciest_more_end">Há mais opções à direita</string>
-    <string name="report_priciest_more_start">Há mais opções à esquerda</string>
     <string name="report_no_estimated_value">Sem valor estimado</string>
     <string name="report_priciest_missing_action">Ver ou preencher →</string>
     <string name="report_priciest_pending_empty">Todos os exemplares desta base já têm valor.</string>
@@ -1115,13 +1117,6 @@
     <string name="report_filter_inverted_range">O valor mínimo não pode ser maior que o valor máximo.</string>
     <string name="report_spending_period_active">Período ativo: %1$s</string>
     <string name="report_spending_period_selector">Período</string>
-    <string name="report_spending_period_last_7">Últimos 7 dias</string>
-    <string name="report_spending_period_last_30">Últimos 30 dias</string>
-    <string name="report_spending_period_last_90">Últimos 90 dias</string>
-    <string name="report_spending_period_last_12">Últimos 12 meses</string>
-    <string name="report_spending_period_current_year">Ano atual</string>
-    <string name="report_spending_period_previous_year">Ano anterior</string>
-    <string name="report_spending_period_custom">Personalizado</string>
     <string name="report_spending_custom_from">De (dd/mm/aaaa)</string>
     <string name="report_spending_custom_to">Até (dd/mm/aaaa)</string>
     <string name="report_spending_period_hint">Escolha a data inicial e a data final.</string>
@@ -1131,47 +1126,25 @@
     <string name="report_spending_window_from">desde %1$s</string>
     <string name="report_spending_window_to">até %1$s</string>
     <string name="report_spending_window_range">%1$s a %2$s</string>
-    <string name="report_spending_origin">Base: aquisições de exemplares (todos os status) · %1$d consideradas · %2$d saídas · Filtros: %3$s</string>
+    <plurals name="report_spending_origin">
+        <item quantity="one">Base: aquisições de exemplares (todos os status) · %1$d considerada · %2$d saídas · Filtros: %3$s</item>
+        <item quantity="other">Base: aquisições de exemplares (todos os status) · %1$d consideradas · %2$d saídas · Filtros: %3$s</item>
+    </plurals>
     <string name="report_spending_no_other_expenses">Só aquisições entram como gasto; vendas e trocas não entram e não há outros tipos de despesa no app.</string>
     <string name="report_spending_indicators_title">Resumo</string>
     <string name="report_spending_total">Total gasto</string>
     <string name="report_spending_metric_purchases">Compras</string>
     <string name="report_spending_purchases">Compras: %1$d</string>
-    <string name="report_spending_without_value_count">%1$d sem valor informado</string>
+    <string name="report_spending_without_value_count">Sem valor informado: %1$d</string>
     <string name="report_spending_comparison_title">Comparação com o período anterior</string>
     <string name="report_spending_previous_total">Período anterior: %1$s</string>
     <string name="report_spending_difference">Diferença: %1$s</string>
     <string name="report_spending_variation">Variação: %1$s</string>
-    <string name="report_spending_month_title">Gastos por mês</string>
-    <string name="report_spending_manufacturer_title">Gastos por fabricante</string>
-    <string name="report_spending_series_title">Gastos por série</string>
-    <plurals name="report_spending_group_value">
-        <item quantity="one">%1$s · 1 compra</item>
-        <item quantity="other">%1$s · %2$d compras</item>
-    </plurals>
     <plurals name="report_spending_purchases_short">
         <item quantity="one">1 compra</item>
         <item quantity="other">%1$d compras</item>
     </plurals>
-    <plurals name="report_spending_considered">
-        <item quantity="one">%1$d considerada</item>
-        <item quantity="other">%1$d consideradas</item>
-    </plurals>
-    <plurals name="report_spending_exited">
-        <item quantity="one">%1$d saída</item>
-        <item quantity="other">%1$d saídas</item>
-    </plurals>
-    <string name="report_spending_base_footer">Base: aquisições · %1$s · %2$s · %3$s</string>
-    <string name="report_spending_filters_open">Filtrar</string>
     <string name="report_spending_filters_close">Concluir</string>
-    <string name="report_spending_help_title">Como calculamos os gastos</string>
-    <string name="report_spending_help_total">• Total: soma do custo das aquisições no período (preço + frete − desconto).</string>
-    <string name="report_spending_help_without">• Sem valor informado: aquisições sem preço ficam fora da soma e são contadas à parte.</string>
-    <string name="report_spending_help_comparison">• Comparação: período imediatamente anterior, de mesma duração. Sem total anterior, não há percentual.</string>
-    <string name="report_spending_help_excluded">• Vendas e trocas não entram como gasto; não há outros tipos de despesa no app.</string>
-    <string name="report_spending_help_names">• Nomes de fabricantes e séries equivalentes são unificados (ex.: «Hot Wheels» e «hotwheels»).</string>
-    <string name="report_spending_help_close">Fechar</string>
-    <string name="report_spending_help_manual">Abrir no manual</string>
     <string name="report_spending_tab_month">Por mês</string>
     <string name="report_spending_tab_manufacturer">Por fabricante</string>
     <string name="report_spending_tab_series">Por série</string>
@@ -1189,9 +1162,7 @@
     <string name="report_spending_view_acquisitions">Ver aquisições</string>
     <string name="report_spending_comparison_previous">Período anterior</string>
     <string name="report_spending_comparison_difference">Diferença</string>
-    <string name="report_spending_variation_label">Variação</string>
     <string name="report_spending_no_base_note">Sem base de comparação (primeiro período registrado)</string>
-    <string name="report_spending_export_format">Exportar formato</string>
     <string name="report_spending_drilldown_title">Aquisições do grupo</string>
     <string name="report_spending_drilldown_back">Voltar aos grupos</string>
     <string name="report_spending_acquisition_date">Data: %1$s</string>
@@ -1211,7 +1182,6 @@
     <string name="report_export_continue">Continuar exportação</string>
     <string name="report_export_close">Fechar</string>
     <string name="report_export_disabled">Exportação indisponível sem dados.</string>
-    <string name="report_export_pending">A exportação em PDF, CSV e XLSX será adicionada na etapa de exportação.</string>
     <string name="import_open">Importar planilha</string>
     <string name="import_open_subtitle">CSV com pré-visualização</string>
     <string name="import_title">Importar</string>
@@ -1221,14 +1191,17 @@
     <string name="import_busy">Lendo o arquivo…</string>
     <string name="import_preview_title">Pré-visualização</string>
     <string name="import_preview_summary">Total: %1$d · Válidas: %2$d · Inválidas: %3$d · Duplicatas: %4$d</string>
-    <string name="import_preview_creations">Serão criados: %1$d fabricantes · %2$d modelos · %3$d variantes · %4$d cores</string>
-    <string name="import_preview_creations_aux">%1$d séries · %2$d coleções · %3$d marcas · %4$d veículos reais · %5$d localizações</string>
+    <string name="import_preview_creations">Serão criados — fabricantes: %1$d · modelos: %2$d · variantes: %3$d · cores: %4$d</string>
+    <string name="import_preview_creations_aux">Serão criados também — séries: %1$d · coleções: %2$d · marcas: %3$d · veículos reais: %4$d · localizações: %5$d</string>
     <string name="media_reading_image">Lendo imagem…</string>
     <string name="media_read_error">Não foi possível ler a imagem. Tente escolher o arquivo novamente.</string>
     <string name="import_save_errors">Salvar relatório de erros</string>
     <string name="import_apply">Importar válidas</string>
     <string name="import_result_title">Importação concluída</string>
-    <string name="import_result_body">%1$d exemplares importados · %2$d pulados por duplicata</string>
+    <plurals name="import_result_body">
+        <item quantity="one">%1$d exemplar importado · %2$d pulados por duplicata</item>
+        <item quantity="other">%1$d exemplares importados · %2$d pulados por duplicata</item>
+    </plurals>
     <string name="import_error_title">Não foi possível importar</string>
     <string name="import_dismiss">Fechar</string>
 
@@ -1401,10 +1374,12 @@
     <string name="help_field_close">Fechar</string>
     <string name="help_choose_topic">Escolha um capítulo no índice para ler aqui.</string>
     <string name="help_context_action">Ajuda desta tela</string>
-    <string name="help_close">Fechar ajuda</string>
     <string name="help_version_line">Manual %1$s · %2$s · app %3$s</string>
     <string name="help_package_error">Não foi possível abrir a ajuda. Código: %1$s</string>
-    <string name="help_result_count">%1$d resultado(s)</string>
+    <plurals name="help_result_count">
+        <item quantity="one">%1$d resultado</item>
+        <item quantity="other">%1$d resultados</item>
+    </plurals>
     <string name="help_full_manual">Manual completo</string>
     <string name="help_figure_missing">Figura indisponível: %1$s</string>
     <string name="help_back">Voltar</string>
@@ -1451,7 +1426,10 @@
     <string name="rarity_source_add">Adicionar fonte</string>
     <string name="rarity_source_remove">Remover fonte</string>
     <string name="rarity_summary_more">mais %1$d</string>
-    <string name="rarity_badge_description">%1$d classificações, situação mais forte: %2$s</string>
+    <plurals name="rarity_badge_description">
+        <item quantity="one">%1$d classificação, situação mais forte: %2$s</item>
+        <item quantity="other">%1$d classificações, situação mais forte: %2$s</item>
+    </plurals>
     <string name="rarity_filter">Filtrar</string>
     <string name="rarity_filter_title">Filtrar por raridade</string>
     <string name="rarity_filter_apply">Aplicar</string>
@@ -1528,7 +1506,6 @@
 
     <!-- Spec 023: etiquetas e identificação física -->
     <string name="labels_title">Etiquetas</string>
-    <string name="labels_total">%1$d etiquetas</string>
     <string name="labels_preview">Prévia</string>
     <string name="labels_empty">Nada para etiquetar ainda. Cadastre uma miniatura ou uma localização.</string>
     <string name="labels_repeat_warning">O mesmo registro veio de mais de uma entrada. As cópias foram somadas.</string>
@@ -1589,7 +1566,10 @@
     <string name="label_scan_archived">Este registro está arquivado.</string>
     <string name="inventory_archived_notice">Esta localização está arquivada. O conteúdo continua visível.</string>
     <!-- Spec 025: RF05 Modelos mais valorizados. -->
-    <string name="report_valuations_origin">Base: %1$d exemplares considerados · %2$d no ranking · %3$d saídas · Filtros: %4$s</string>
+    <plurals name="report_valuations_origin">
+        <item quantity="one">Base: %1$d exemplar considerado · %2$d no ranking · %3$d saídas · Filtros: %4$s</item>
+        <item quantity="other">Base: %1$d exemplares considerados · %2$d no ranking · %3$d saídas · Filtros: %4$s</item>
+    </plurals>
     <string name="report_valuations_indicators_title">Resumo</string>
     <string name="report_valuations_complete">Com base completa: %1$d</string>
     <string name="report_valuations_appreciated">Valorizados: %1$d</string>
@@ -1618,7 +1598,6 @@
     <string name="report_valuations_appreciation">valorização</string>
     <string name="report_valuations_depreciation">desvalorização</string>
     <string name="report_valuations_stable_text">estável</string>
-    <string name="report_valuations_exclusions_title">Fora do ranking</string>
     <string name="report_valuations_exclusions_header">Fora do ranking (%1$d)</string>
     <string name="report_valuations_exclusions_expand">Expandir exemplares fora do ranking</string>
     <string name="report_valuations_exclusions_collapse">Recolher exemplares fora do ranking</string>
@@ -1642,8 +1621,6 @@
     <string name="report_valuations_position">%1$dº</string>
     <string name="report_valuations_scale">Escala: %1$s</string>
     <string name="report_valuations_code">Código: %1$s</string>
-    <string name="report_valuations_bar_legend">Barra: variação percentual em relação à maior valorização do ranking (%1$s)</string>
-    <string name="report_valuations_bar_legend_none">Sem valorização positiva no ranking</string>
     <string name="report_valuations_card_basis">Base: valor atual estimado − custo de aquisição</string>
     <string name="report_valuations_no_financial_data">Não há valor de aquisição e avaliação atual suficientes para calcular valorização. Veja os exemplares fora do ranking.</string>
     <string name="report_valuations_bar_desc">Variação percentual %1$s da maior valorização do ranking</string>
@@ -1678,7 +1655,6 @@
     <string name="report_completion_status_sem_definicao">Sem definição de itens esperados</string>
     <string name="report_completion_status_dados_insuficientes">Dados insuficientes</string>
     <string name="report_completion_collection_metrics">Itens: %1$d · Unidades esperadas: %2$d · Adquiridas: %3$d · Faltantes: %4$d</string>
-    <string name="report_completion_percent">Conclusão: %1$s</string>
     <string name="report_completion_missing_title">Faltantes</string>
     <string name="report_completion_acquired_title">Adquiridos</string>
     <string name="report_completion_item_missing">%1$s — faltam %2$d de %3$d</string>
@@ -1700,23 +1676,19 @@
     <string name="report_completion_overall_desc">Completude geral: %1$d%% de exemplares adquiridos de exemplares esperados</string>
     <string name="report_completion_overall_unavailable">—</string>
     <string name="report_completion_status_sem_definicao_curta">Sem definição</string>
-    <string name="report_completion_card_units">%1$d de %2$d exemplares</string>
-    <string name="report_completion_card_missing">%1$d exemplares faltantes</string>
+    <plurals name="report_completion_card_units">
+        <item quantity="one">%1$d de %2$d exemplar</item>
+        <item quantity="other">%1$d de %2$d exemplares</item>
+    </plurals>
+    <plurals name="report_completion_card_missing">
+        <item quantity="one">%1$d exemplar faltante</item>
+        <item quantity="other">%1$d exemplares faltantes</item>
+    </plurals>
     <string name="report_completion_expand">Expandir</string>
     <string name="report_completion_collapse">Recolher</string>
     <!-- Spec 025: exportação dos relatórios analíticos. -->
-    <string name="report_export_title">Exportação</string>
     <string name="report_export_open_error">Não foi possível abrir o destino escolhido.</string>
-    <string name="report_export_meta_period">Período: %1$s</string>
     <string name="report_export_meta_filters">Filtros: %1$s</string>
-    <string name="report_export_meta_generated">Gerado em: %1$s</string>
-    <string name="report_export_resumo">Resumo</string>
-    <string name="report_export_slug_composition">colecao-composicao</string>
-    <string name="report_export_slug_priciest">colecao-mais-caras</string>
-    <string name="report_export_slug_spending">gastos-por-periodo</string>
-    <string name="report_export_slug_duplicates">duplicatas-disponiveis</string>
-    <string name="report_export_slug_valuations">modelos-mais-valorizados</string>
-    <string name="report_export_slug_completion">colecao-completude</string>
     <string name="report_export_col_group">Grupo</string>
     <string name="report_export_col_models">Modelos</string>
     <string name="report_export_col_exemplars">Exemplares</string>
@@ -1771,11 +1743,13 @@
     <string name="diagnostics_empty">Nenhum registro técnico</string>
     <string name="diagnostics_empty_filtered">Nenhum evento para os filtros escolhidos.</string>
     <string name="diagnostics_events_title">Eventos recentes</string>
-    <string name="diagnostics_event_count">%1$d eventos</string>
+    <plurals name="diagnostics_event_count">
+        <item quantity="one">%1$d evento</item>
+        <item quantity="other">%1$d eventos</item>
+    </plurals>
     <string name="diagnostics_load_more">Mostrar mais</string>
     <string name="diagnostics_export">Exportar diagnóstico</string>
     <string name="diagnostics_detail_title">Detalhes do evento</string>
-    <string name="diagnostics_detail_unavailable">Este evento não está mais disponível.</string>
     <string name="diagnostics_filter_all">Todos</string>
     <string name="diagnostics_filter_info">Informações</string>
     <string name="diagnostics_filter_warn">Avisos</string>
@@ -1790,7 +1764,6 @@
     <string name="diagnostics_integrity_running">Verificando…</string>
     <string name="diagnostics_integrity_last">Última verificação</string>
     <string name="action_back">Voltar</string>
-    <string name="diagnostics_settings_card_title">Diagnóstico e suporte</string>
     <string name="diagnostics_period_custom">Personalizado</string>
     <string name="diagnostics_period_custom_title">Período personalizado</string>
     <string name="diagnostics_period_from">De (AAAA-MM-DD)</string>
@@ -1845,7 +1818,10 @@
     <string name="diagnostics_estado">Estado</string>
     <string name="diagnostics_inconsistencias">Inconsistências</string>
     <string name="diagnostics_violacoes">Violações</string>
-    <string name="diagnostics_inconsistencias_line">%1$d inconsistências, %2$d violações</string>
+    <plurals name="diagnostics_inconsistencias_line">
+        <item quantity="one">%1$d inconsistência, %2$d violações</item>
+        <item quantity="other">%1$d inconsistências, %2$d violações</item>
+    </plurals>
     <string name="diagnostics_ausentes_orfas">Ausentes: %1$d · Órfãs: %2$d</string>
     <string name="diagnostics_state_intact">Íntegro</string>
     <string name="diagnostics_state_attention">Atenção</string>
@@ -1855,7 +1831,6 @@
     <string name="diagnostics_level_warn">Aviso</string>
     <string name="diagnostics_level_info">Info</string>
     <string name="diagnostics_event_open">Abrir detalhes do evento</string>
-    <string name="diagnostics_event_unavailable">Evento não disponível</string>
     <string name="diagnostics_loading">Carregando diagnóstico</string>
     <string name="diagnostics_result_ok">OK</string>
     <string name="diagnostics_result_fail">Falha</string>

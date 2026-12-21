@@ -511,7 +511,7 @@ public class DuplicatesReportUiTest {
         composeRule.onNodeWithText("Mainline").assertExists()
         composeRule.onNodeWithText("Variante: Vermelho · 2024").assertExists()
         composeRule.onNodeWithText("2 exemplares · 2 disponíveis").assertExists()
-        composeRule.onNodeWithText("2 com negociação ativa").assertExists()
+        composeRule.onNodeWithText("Com negociação ativa: 2").assertExists()
         composeRule.onNodeWithContentDescription("Sem foto do carrinho").assertExists()
         scrollToTag(DuplicatesTags.exemplar("e1"))
         composeRule.onNodeWithText("Preço pedido na oferta: R$ 70,00").assertExists()

@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -360,8 +361,9 @@ private fun ProgressCard(state: CollectionDetailUiState) {
         ) {
             ProgressBar(fraction = progress.percent / 100f)
             Text(
-                text = stringResource(
-                    R.string.collections_progress,
+                text = pluralStringResource(
+                    R.plurals.collections_progress,
+                    progress.known,
                     progress.owned,
                     progress.known,
                 ),

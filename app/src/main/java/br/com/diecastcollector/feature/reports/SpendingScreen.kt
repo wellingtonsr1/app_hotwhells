@@ -870,8 +870,9 @@ private fun OriginSection(state: SpendingUiState) {
                 text = stringResource(R.string.report_spending_period_active, periodLabel(state)),
             )
             ReportOriginNote(
-                text = stringResource(
-                    R.string.report_spending_origin,
+                text = pluralStringResource(
+                    R.plurals.report_spending_origin,
+                    state.report.consideredCount,
                     state.report.consideredCount,
                     state.report.exitedCount,
                     filterSummary(state),
@@ -1634,8 +1635,9 @@ private fun spendingExportSpec(
     slug = "gastos-por-periodo",
     summaryLines = listOfNotNull(
         stringResource(R.string.report_spending_period_active, period),
-        stringResource(
-            R.string.report_spending_origin,
+        pluralStringResource(
+            R.plurals.report_spending_origin,
+            state.report.consideredCount,
             state.report.consideredCount,
             state.report.exitedCount,
             filters,

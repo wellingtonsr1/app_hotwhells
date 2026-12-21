@@ -74,10 +74,10 @@ public fun IncompleteEntriesScreen(
 
 @Composable
 internal fun IncompleteEntriesContent(
-    onBack: () -> Unit = {},
     state: IncompleteEntriesUiState,
     onSelectModel: (modelId: String) -> Unit,
     modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
     onEditModel: (modelId: String) -> Unit = {},
     onEditVariant: (variantId: String) -> Unit = {},
     message: String? = null,

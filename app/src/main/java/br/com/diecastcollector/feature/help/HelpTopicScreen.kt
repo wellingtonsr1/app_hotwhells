@@ -395,9 +395,9 @@ private fun ReaderAction(
     icon: ImageVector,
     enabled: Boolean,
     testTag: String,
-    alignment: Alignment = Alignment.Center,
-    modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    alignment: Alignment = Alignment.Center,
 ) {
     TextButton(
         onClick = onClick,

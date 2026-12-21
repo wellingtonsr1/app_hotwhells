@@ -127,12 +127,12 @@ internal fun SeriesContent(
     state: SeriesUiState,
     onBack: () -> Unit,
     onSelectManufacturer: (String) -> Unit,
-    onClearManufacturer: () -> Unit = {},
     onAdd: (name: String, parentId: String?) -> Unit,
     onRename: (id: String, name: String) -> Unit,
     onArchive: (id: String) -> Unit,
     onMessageShown: () -> Unit,
     modifier: Modifier = Modifier,
+    onClearManufacturer: () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var showAdd by remember { mutableStateOf(false) }

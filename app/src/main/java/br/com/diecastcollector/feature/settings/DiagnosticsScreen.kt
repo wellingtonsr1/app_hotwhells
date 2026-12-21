@@ -421,8 +421,9 @@ private fun DiagnosticsIntegrityCard(
                 },
             ) {
                 Text(
-                    text = stringResource(
-                        R.string.diagnostics_inconsistencias_line,
+                    text = pluralStringResource(
+                        R.plurals.diagnostics_inconsistencias_line,
+                        run.issueCount,
                         run.issueCount,
                         run.violationCount,
                     ),
@@ -874,7 +875,11 @@ private fun DiagnosticsEventsCard(
         title = stringResource(R.string.diagnostics_events_title),
         trailing = {
             Text(
-                text = stringResource(R.string.diagnostics_event_count, state.totalFound),
+                text = pluralStringResource(
+                    R.plurals.diagnostics_event_count,
+                    state.totalFound,
+                    state.totalFound,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

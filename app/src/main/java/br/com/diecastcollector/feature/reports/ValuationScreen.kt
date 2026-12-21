@@ -55,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -508,8 +509,9 @@ internal fun valuationExportSpec(
     title = stringResource(R.string.report_valuations_title),
     slug = "modelos-mais-valorizados",
     summaryLines = listOf(
-        stringResource(
-            R.string.report_valuations_origin,
+        pluralStringResource(
+            R.plurals.report_valuations_origin,
+            state.report.consideredCount,
             state.report.consideredCount,
             state.report.items.size,
             state.report.exitedCount,
@@ -608,8 +610,9 @@ internal fun valuationExportSpec(
 private fun OriginSection(state: ValuationUiState) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         ReportOriginNote(
-            text = stringResource(
-                R.string.report_valuations_origin,
+            text = pluralStringResource(
+                R.plurals.report_valuations_origin,
+                state.report.consideredCount,
                 state.report.consideredCount,
                 state.report.items.size,
                 state.report.exitedCount,
