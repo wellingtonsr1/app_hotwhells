@@ -89,6 +89,7 @@ import br.com.diecastcollector.data.diagnostics.IntegrityLastRun
 import br.com.diecastcollector.data.diagnostics.LastBackupState
 import br.com.diecastcollector.data.diagnostics.LastRestoreState
 import br.com.diecastcollector.domain.model.DatabaseIntegrity
+import br.com.diecastcollector.domain.backup.ReportEntity
 import br.com.diecastcollector.domain.model.IsoDate
 import br.com.diecastcollector.domain.model.IntegrityState
 import br.com.diecastcollector.ui.components.FilterChip
@@ -724,12 +725,32 @@ private fun DiagnosticsRestoreCard(last: LastRestoreState?) {
         last?.let { run ->
             KeyValueRow(label = stringResource(R.string.diagnostics_data), value = formatInstant(run.checkedAt))
             KeyValueRow(label = stringResource(R.string.diagnostics_modo), value = modeLabel(run.mode) ?: "—")
-            KeyValueRow(label = stringResource(R.string.diagnostics_resultado), value = resultStateLabel(run.resultState) ?: "—")
-            run.beforeCounts?.takeIf { it.isNotBlank() }?.let {
-                KeyValueRow(label = stringResource(R.string.diagnostics_antes), value = it)
-            }
-            run.afterCounts?.takeIf { it.isNotBlank() }?.let {
-                KeyValueRow(label = stringResource(R.string.diagnostics_depois), value = it)
+            val resultText = resultStateLabel(run.resultState)
+                ?: if (run.interrupted) stringResource(R.string.diagnostics_interrupted_message) else "—"
+            KeyValueRow(
+                label = stringResource(R.string.diagnostics_resultado),
+                value = resultText,
+                valueColor = restoreResultTone(run).color(),
+            )
+            val beforeTotal = totalOfCounts(run.beforeCounts)
+            val afterTotal = totalOfCounts(run.afterCounts)
+            if (run.beforeCounts?.isNotBlank() == true || run.afterCounts?.isNotBlank() == true) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MetricBox(
+                        label = stringResource(R.string.diagnostics_antes),
+                        value = beforeTotal?.toString() ?: "—",
+                        modifier = Modifier.weight(1f),
+                    )
+                    MetricBox(
+                        label = stringResource(R.string.diagnostics_depois),
+                        value = afterTotal?.toString() ?: "—",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
             run.restoredPhotos?.let {
                 KeyValueRow(label = stringResource(R.string.diagnostics_fotografias), value = it.toString())
@@ -768,12 +789,33 @@ private fun DiagnosticsRestoreCard(last: LastRestoreState?) {
                     Spacer(Modifier.height(12.dp))
                     Text(text = "${stringResource(R.string.diagnostics_data)}: ${formatInstant(last.checkedAt)}")
                     Text(text = "${stringResource(R.string.diagnostics_modo)}: ${modeLabel(last.mode) ?: ""}")
-                    Text(text = "${stringResource(R.string.diagnostics_resultado)}: ${resultStateLabel(last.resultState) ?: ""}")
-                    last.beforeCounts?.takeIf { it.isNotBlank() }?.let {
-                        Text(text = "${stringResource(R.string.diagnostics_antes)}: $it")
+                    Text(
+                        text = "${stringResource(R.string.diagnostics_resultado)}: ${resultStateLabel(last.resultState) ?: ""}",
+                        color = restoreResultTone(last).color(),
+                    )
+                    last.beforeCounts?.takeIf { it.isNotBlank() }?.let { raw ->
+                        Spacer(Modifier.height(8.dp))
+                        Text(text = stringResource(R.string.diagnostics_antes))
+                        countsToList(raw).forEach { (key, value) ->
+                            Text(text = "  ${labelForCountKey(key)}: $value", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Text(
+                            text = "  ${stringResource(R.string.diagnostics_total)}: ${totalOfCounts(raw)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                        )
                     }
-                    last.afterCounts?.takeIf { it.isNotBlank() }?.let {
-                        Text(text = "${stringResource(R.string.diagnostics_depois)}: $it")
+                    last.afterCounts?.takeIf { it.isNotBlank() }?.let { raw ->
+                        Spacer(Modifier.height(4.dp))
+                        Text(text = stringResource(R.string.diagnostics_depois))
+                        countsToList(raw).forEach { (key, value) ->
+                            Text(text = "  ${labelForCountKey(key)}: $value", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Text(
+                            text = "  ${stringResource(R.string.diagnostics_total)}: ${totalOfCounts(raw)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                        )
                     }
                     last.restoredPhotos?.let {
                         Text(text = "${stringResource(R.string.diagnostics_fotografias)}: $it")
@@ -798,6 +840,35 @@ private fun DiagnosticsRestoreCard(last: LastRestoreState?) {
         }
     }
 }
+
+@Composable
+private fun restoreResultTone(run: LastRestoreState): StatusTone =
+    if (run.interrupted) StatusTone.WARNING
+    else when (run.resultState?.trim()?.lowercase()) {
+        "success", "ok", "validated", "intact" -> StatusTone.SUCCESS
+        "cancelled", "canceled" -> StatusTone.WARNING
+        "failure", "failed", "failed_rollback", "invalid" -> StatusTone.ERROR
+        else -> StatusTone.NEUTRAL
+    }
+
+private fun totalOfCounts(raw: String?): Int? {
+    if (raw.isNullOrBlank()) return null
+    return raw.split(Regex("\\s+"))
+        .sumOf { part ->
+            val separator = part.indexOf(':')
+            if (separator < 0) 0 else part.substring(separator + 1).toIntOrNull() ?: 0
+        }
+}
+
+private fun countsToList(raw: String): List<Pair<String, String>> =
+    raw.split(Regex("\\s+")).mapNotNull { part ->
+        val separator = part.indexOf(':')
+        if (separator <= 0) null else part.substring(0, separator) to part.substring(separator + 1)
+    }
+
+private fun labelForCountKey(key: String): String =
+    ReportEntity.canonical.firstOrNull { it.key == key }?.label ?: key
+
 
 @Composable
 private fun KeyValueRow(

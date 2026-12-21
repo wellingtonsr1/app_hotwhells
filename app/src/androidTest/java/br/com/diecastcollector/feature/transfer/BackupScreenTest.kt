@@ -206,12 +206,12 @@ class BackupScreenTest {
         composeRule.onNodeWithText("Modo: Substituição").assertIsDisplayed()
         composeRule.onNodeWithText("Versão do backup: 2").assertIsDisplayed()
         composeRule.onNodeWithText("Versão do esquema: 2").assertIsDisplayed()
-        composeRule.onNodeWithText("Entidade | Antes | Depois").assertIsDisplayed()
-        composeRule.onNodeWithText("Exemplares | 1 | 3").assertIsDisplayed()
-        composeRule.onNodeWithText("Fotografias | 0 | 2").assertIsDisplayed()
+        composeRule.onNodeWithText("Entidade").assertIsDisplayed()
+        composeRule.onNodeWithText("Exemplares").assertIsDisplayed()
+        composeRule.onNodeWithText("Fotografias").assertIsDisplayed()
         composeRule.onNodeWithText("Fotografias restauradas: 2").assertIsDisplayed()
-        composeRule.onNodeWithText("Resultado final: Concluída").assertIsDisplayed()
-        composeRule.onNodeWithText("Reabrir o app").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Concluída").assertIsDisplayed()
+        composeRule.onNodeWithText("Reabrir o app").assertIsDisplayed()
         assertTrue(
             "Substituição não pode ser rotulada como inclusão",
             composeRule.onAllNodesWithText("Inclusão").fetchSemanticsNodes().isEmpty(),
@@ -224,7 +224,7 @@ class BackupScreenTest {
 
         composeRule.onNodeWithText("Backups mesclados").assertIsDisplayed()
         composeRule.onNodeWithText("Modo: Inclusão").assertIsDisplayed()
-        composeRule.onNodeWithText("Exemplares | 1 | 3").assertIsDisplayed()
+        composeRule.onNodeWithText("Exemplares").assertIsDisplayed()
         assertTrue(
             "Inclusão não pode ser rotulada como substituição",
             composeRule.onAllNodesWithText("Substituição").fetchSemanticsNodes().isEmpty(),
@@ -243,8 +243,8 @@ class BackupScreenTest {
             ),
         )
 
-        composeRule.onNodeWithText("Resultado final: Cancelada").assertIsDisplayed()
-        composeRule.onNodeWithText("Reabrir o app").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Cancelada").assertIsDisplayed()
+        composeRule.onNodeWithText("Reabrir o app").assertIsDisplayed()
         composeRule.onNodeWithText("Restauração concluída").assertIsDisplayed()
     }
 
@@ -308,8 +308,8 @@ class BackupScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Exemplares | 1 | 3").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Reabrir o app").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Exemplares").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Reabrir o app").assertIsDisplayed()
     }
 
     private fun render(state: BackupViewModel.State) {

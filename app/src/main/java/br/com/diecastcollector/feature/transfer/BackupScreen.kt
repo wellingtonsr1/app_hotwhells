@@ -12,7 +12,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -25,7 +32,9 @@ import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Card
+import androidx.compose.material3.Surface
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +48,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -208,26 +220,179 @@ internal fun BackupContent(
                         }
                     }
                 }
+            }
+            }
+
+    }
+
+    val restoreReport = state.restored ?: state.merged
+    if (restoreReport != null) {
+        val merged = state.merged != null
+        val modeText = reportModeLabel(restoreReport.mode)
+        Dialog(onDismissRequest = {}) {
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 6.dp,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .testTag("restore-report")
+                        .padding(24.dp)
+                        .widthIn(max = 560.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (merged) R.string.backup_merged_title else R.string.backup_restored_title,
+                        ),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    // Metadados compactos.
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "${stringResource(R.string.backup_report_date)}: ${DATE_FORMAT.format(restoreReport.restoredAt)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = "${stringResource(R.string.backup_report_backup_version)}: ${restoreReport.backupSchemaVersion}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = "${stringResource(R.string.backup_report_schema_version)}: ${restoreReport.appSchemaVersion}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = "${stringResource(R.string.backup_report_mode)}: $modeText",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("restore-report-mode"),
+                        )
+                    }
+                    // Chips de estado final.
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        StatusChip(text = reportResultLabel(restoreReport.resultState))
+                        StatusChip(text = "${stringResource(R.string.backup_report_warnings)}: ${restoreReport.warningCount}")
+                        StatusChip(text = "${stringResource(R.string.backup_report_photos)}: ${restoreReport.restoredPhotos}")
+                    }
+                    // Tabela estruturada.
+                    Column(
+                        modifier = Modifier
+                            .testTag("restore-compare-table")
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.backup_report_entity),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = stringResource(R.string.backup_report_before),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.width(56.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.backup_report_after),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.width(56.dp),
+                            )
+                        }
+                        HorizontalDivider()
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 220.dp)
+                                .verticalScroll(rememberScrollState()),
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                reportRows(restoreReport).forEach { (label, before, after) ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Text(
+                                            text = before.toString(),
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontFeatureSettings = "tnum",
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            textAlign = TextAlign.End,
+                                            modifier = Modifier.width(56.dp),
+                                        )
+                                        Text(
+                                            text = after.toString(),
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontFeatureSettings = "tnum",
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            textAlign = TextAlign.End,
+                                            modifier = Modifier.width(56.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (restoreReport.warnings.isNotEmpty()) {
+                        Text(
+                            text = restoreReport.warnings.joinToString(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("restore-report-warnings"),
+                        )
+                    }
+                    if (!restoreReport.preserved) {
+                        Text(
+                            text = stringResource(R.string.backup_report_not_preserved),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    Text(
+                        text = stringResource(
+                            if (merged) R.string.backup_merged_body else R.string.backup_restored_body,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(
+                        onClick = onRestart,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding(),
+                    ) {
+                        Text(stringResource(R.string.backup_restart))
+                    }
                 }
             }
-
-            state.merged?.let { report ->
-                RestoreReportCard(
-                    title = stringResource(R.string.backup_merged_title),
-                    body = stringResource(R.string.backup_merged_body),
-                    report = report,
-                    onRestart = onRestart,
-                )
-            }
-
-            state.restored?.let { report ->
-                RestoreReportCard(
-                    title = stringResource(R.string.backup_restored_title),
-                    body = stringResource(R.string.backup_restored_body),
-                    report = report,
-                    onRestart = onRestart,
-                )
-            }
+        }
     }
 
     state.pending?.let { pending ->
@@ -259,7 +424,6 @@ internal fun BackupContent(
                         Text(
                             pluralStringResource(
                                 R.plurals.backup_confirm_missing_images,
-                                pending.summary.missingImages,
                                 pending.summary.missingImages,
                             ),
                             color = MaterialTheme.colorScheme.error,
@@ -332,7 +496,6 @@ private fun SummaryCard(
                 Text(
                     text = pluralStringResource(
                         R.plurals.backup_missing_images,
-                        summary.missingImages,
                         summary.missingImages,
                     ),
                     color = MaterialTheme.colorScheme.error,
@@ -409,70 +572,6 @@ private fun BackupFailure.messageRes(): Int = when (this) {
     BackupFailure.WRITE_FAILED -> R.string.backup_error_write
 }
 
-@Composable
-private fun RestoreReportCard(
-    title: String,
-    body: String,
-    report: RestoreReport,
-    onRestart: () -> Unit,
-) {
-    Card(modifier = Modifier.testTag("restore-report")) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium)
-            Text("${stringResource(R.string.backup_report_date)}: ${DATE_FORMAT.format(report.restoredAt)}")
-            Text("${stringResource(R.string.backup_report_backup_version)}: ${report.backupSchemaVersion}")
-            Text("${stringResource(R.string.backup_report_schema_version)}: ${report.appSchemaVersion}")
-            Text(
-                text = "${stringResource(R.string.backup_report_mode)}: ${reportModeLabel(report.mode)}",
-                modifier = Modifier.testTag("restore-report-mode"),
-            )
-            Text(
-                text = "${stringResource(R.string.backup_report_entity)} | " +
-                    "${stringResource(R.string.backup_report_before)} | " +
-                    stringResource(R.string.backup_report_after),
-                style = MaterialTheme.typography.titleSmall,
-            )
-            Column(
-                modifier = Modifier.testTag("restore-compare-table"),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                reportRows(report).forEach { (label, before, after) ->
-                    Text(text = "$label | $before | $after")
-                }
-            }
-            Text(
-                text = "${stringResource(R.string.backup_report_photos)}: ${report.restoredPhotos}",
-            )
-            Text(
-                text = "${stringResource(R.string.backup_report_warnings)}: ${report.warningCount}",
-            )
-            if (report.warnings.isNotEmpty()) {
-                Text(
-                    text = report.warnings.joinToString(),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.testTag("restore-report-warnings"),
-                )
-            }
-            Text(
-                text = "${stringResource(R.string.backup_report_result)}: ${reportResultLabel(report.resultState)}",
-            )
-            if (!report.preserved) {
-                Text(
-                    text = stringResource(R.string.backup_report_not_preserved),
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            Text(text = body, style = MaterialTheme.typography.bodySmall)
-            Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.backup_restart))
-            }
-        }
-    }
-}
-
 private fun reportRows(report: RestoreReport): List<Triple<String, Int, Int>> {
     val rows = ReportEntity.canonical
         .map { entity ->
@@ -521,6 +620,21 @@ private fun validationStatusLabel(status: BackupCheckStatus): String = when (sta
     BackupCheckStatus.OK -> stringResource(R.string.diagnostics_ok)
     BackupCheckStatus.WARN -> stringResource(R.string.diagnostics_check_warn)
     BackupCheckStatus.FAIL -> stringResource(R.string.diagnostics_check_fail)
+}
+
+@Composable
+private fun StatusChip(text: String) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+    }
 }
 
 internal fun formatBytes(bytes: Long): String {

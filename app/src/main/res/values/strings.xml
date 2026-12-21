@@ -1789,6 +1789,7 @@
     <string name="diagnostics_fotos_ausentes">Fotos ausentes</string>
     <string name="diagnostics_antes">Antes</string>
     <string name="diagnostics_depois">Depois</string>
+    <string name="diagnostics_total">Total</string>
     <string name="diagnostics_fotografias">Fotografias</string>
     <string name="diagnostics_preservado">Preservado</string>
     <string name="diagnostics_interrompida">Interrompida</string>
