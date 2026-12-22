@@ -2972,7 +2972,8 @@ com «Modo: Substituição». Sem histórico, aparecem «Nenhum backup registrad
 - Restaurar fecha e reabre o banco; o app precisa ser reaberto.
 - O backup automático do Android copia o banco, mas **não** as fotos.
 - O cartão **Backup automático** do app é diferente do backup automático do Android: ele
-  grava o pacote completo na pasta escolhida, executado com o aparelho ocioso e na tomada.
+  grava o pacote completo na pasta escolhida, executado com o aparelho conectado à tomada e
+  com espaço livre.
 - O último backup e a última restauração ficam guardados no aparelho, fora do banco e do
   pacote, e não são alterados por uma restauração.
 

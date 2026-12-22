@@ -11,9 +11,11 @@ import javax.inject.Singleton
 /**
  * Agenda o backup automático no WorkManager.
  *
- * As restrições (tomada, ocioso e espaço livre) evitam que o pacote de centenas de MB
- * dispute disco e bateria com o uso normal do aparelho. O trabalho é único: mudar
- * frequência ou desligar atualiza ou cancela o mesmo agendamento, sem duplicar cópias.
+ * As restrições (tomada e espaço livre) evitam que o pacote de centenas de MB dispute disco
+ * e bateria com o uso normal do aparelho. O aparelho ocioso não é exigido: parte dos
+ * aparelhos nunca fica ocioso e na tomada ao mesmo tempo, e o backup nunca rodaria (A-05).
+ * O trabalho é único: mudar frequência ou desligar atualiza ou cancela o mesmo agendamento,
+ * sem duplicar cópias.
  */
 @Singleton
 public class ScheduledBackupScheduler @Inject constructor(
@@ -29,7 +31,6 @@ public class ScheduledBackupScheduler @Inject constructor(
         }
         val constraints = Constraints.Builder()
             .setRequiresCharging(true)
-            .setRequiresDeviceIdle(true)
             .setRequiresStorageNotLow(true)
             .build()
         val request = PeriodicWorkRequestBuilder<ScheduledBackupWorker>(
@@ -37,7 +38,6 @@ public class ScheduledBackupScheduler @Inject constructor(
             TimeUnit.DAYS,
         )
             .setConstraints(constraints)
-            // WorkManager recusa backoff com job de modo ocioso (requiresDeviceIdle).
             .addTag(TAG)
             .build()
         workManager.enqueueUniquePeriodicWork(

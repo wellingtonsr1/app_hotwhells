@@ -8,7 +8,8 @@ import java.time.format.DateTimeFormatter
  * Configuração do backup automático agendado.
  *
  * Fica fora do banco, como o lembrete: restaurar um pacote não deve desligar nem trocar a
- * pasta do agendamento. O backup só roda com pasta escolhida, aparelho ocioso e na tomada.
+ * pasta do agendamento. O backup só roda com pasta escolhida, aparelho na tomada e
+ * espaço livre.
  */
 public data class ScheduledBackupConfig(
     val enabled: Boolean = false,

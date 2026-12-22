@@ -107,6 +107,7 @@ public fun BackupScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
+    val requestNotificationPermission = rememberNotificationPermissionAction()
 
     val createLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(ZIP_MIME),
@@ -131,8 +132,14 @@ public fun BackupScreen(
     BackupContent(
         state = state,
         onBack = onBack,
-        onCreate = { createLauncher.launch(defaultBackupName()) },
-        onPick = { openLauncher.launch(arrayOf(ZIP_MIME, "application/octet-stream")) },
+        onCreate = {
+            requestNotificationPermission { createLauncher.launch(defaultBackupName()) }
+        },
+        onPick = {
+            requestNotificationPermission {
+                openLauncher.launch(arrayOf(ZIP_MIME, "application/octet-stream"))
+            }
+        },
         onConfirmRestore = viewModel::confirmRestore,
         onConfirmMerge = viewModel::confirmMerge,
         onDismissPending = viewModel::dismissPending,
@@ -140,7 +147,13 @@ public fun BackupScreen(
         onRestart = { restart(context) },
         scheduled = state.scheduled,
         onChooseScheduledFolder = { folderLauncher.launch(null) },
-        onScheduledEnabledChange = viewModel::setScheduledEnabled,
+        onScheduledEnabledChange = { enabled ->
+            if (enabled) {
+                requestNotificationPermission { viewModel.setScheduledEnabled(true) }
+            } else {
+                viewModel.setScheduledEnabled(false)
+            }
+        },
         onScheduledIntervalChange = viewModel::setScheduledInterval,
         onScheduledKeepChange = viewModel::setScheduledKeep,
         modifier = modifier,

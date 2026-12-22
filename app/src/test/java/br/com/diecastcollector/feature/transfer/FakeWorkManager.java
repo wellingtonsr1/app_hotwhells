@@ -36,6 +36,10 @@ import kotlinx.coroutines.flow.StateFlowKt;
 public final class FakeWorkManager extends WorkManager {
 
     public final List<OneTimeWorkRequest> enqueued = new ArrayList<>();
+    public final List<PeriodicWorkRequest> periodicEnqueued = new ArrayList<>();
+    public final List<String> periodicUniqueNames = new ArrayList<>();
+    public final List<ExistingPeriodicWorkPolicy> periodicPolicies = new ArrayList<>();
+    public final List<String> cancelledUniqueWork = new ArrayList<>();
     public final MutableStateFlow<List<WorkInfo>> state =
             StateFlowKt.MutableStateFlow(Collections.<WorkInfo>emptyList());
 
@@ -92,7 +96,10 @@ public final class FakeWorkManager extends WorkManager {
             String uniqueWorkName,
             ExistingPeriodicWorkPolicy existingPeriodicWorkPolicy,
             PeriodicWorkRequest periodicWork) {
-        return unsupported();
+        periodicUniqueNames.add(uniqueWorkName);
+        periodicPolicies.add(existingPeriodicWorkPolicy);
+        periodicEnqueued.add(periodicWork);
+        return NOOP_OPERATION;
     }
 
     @Override
@@ -107,7 +114,8 @@ public final class FakeWorkManager extends WorkManager {
 
     @Override
     public Operation cancelUniqueWork(String uniqueWorkName) {
-        return unsupported();
+        cancelledUniqueWork.add(uniqueWorkName);
+        return NOOP_OPERATION;
     }
 
     @Override

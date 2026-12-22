@@ -51,6 +51,7 @@ public fun ImportScreen(
     viewModel: ImportViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val requestNotificationPermission = rememberNotificationPermissionAction()
 
     val openLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -65,7 +66,7 @@ public fun ImportScreen(
         onBack = onBack,
         onPick = { openLauncher.launch(CSV_MIME_ARRAY) },
         onSaveErrors = { errorReportLauncher.launch("import-erros.csv") },
-        onImport = viewModel::import,
+        onImport = { requestNotificationPermission(viewModel::import) },
         onDismissMessage = viewModel::clearMessage,
         modifier = modifier,
     )

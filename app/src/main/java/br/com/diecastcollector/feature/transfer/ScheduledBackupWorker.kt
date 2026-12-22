@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.DocumentsContract
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
@@ -153,14 +154,14 @@ public class ScheduledBackupWorker @AssistedInject constructor(
     ) {
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId)
         val previous = mutableListOf<Pair<String, String>>()
+        // Consulta com Bundle (API 26+): é o formato aceito por DocumentsProvider.
         resolver.query(
             childrenUri,
             arrayOf(
                 DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME,
             ),
-            null,
-            null,
+            Bundle(),
             null,
         )?.use { cursor ->
             while (cursor.moveToNext()) {

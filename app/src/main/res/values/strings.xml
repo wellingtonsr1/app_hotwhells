@@ -830,7 +830,7 @@
     <string name="backup_report_not_preserved">Não foi possível preservar os dados anteriores.</string>
     <string name="backup_restart">Reabrir o app</string>
     <string name="backup_scheduled_title">Backup automático</string>
-    <string name="backup_scheduled_body">Cria o pacote completo sozinho na pasta escolhida. Só roda com o aparelho ocioso e na tomada.</string>
+    <string name="backup_scheduled_body">Cria o pacote completo sozinho na pasta escolhida. Só roda com o aparelho conectado à tomada e espaço livre.</string>
     <string name="backup_scheduled_folder">Pasta</string>
     <string name="backup_scheduled_folder_none">Nenhuma pasta escolhida</string>
     <string name="backup_scheduled_folder_selected">Pasta escolhida</string>
@@ -862,7 +862,7 @@
     <string name="backup_help_title">Sobre o backup</string>
     <string name="backup_manual_title">Backup manual</string>
     <string name="backup_manual_body">Crie ou restaure um pacote de backup quando desejar.</string>
-    <string name="backup_scheduled_summary">Executado com o aparelho ocioso e conectado à tomada.</string>
+    <string name="backup_scheduled_summary">Executado com o aparelho conectado à tomada e espaço livre.</string>
     <string name="backup_scheduled_active">Ativo</string>
     <string name="backup_scheduled_inactive">Inativo</string>
     <string name="backup_scheduled_folder_title">Pasta de destino</string>
