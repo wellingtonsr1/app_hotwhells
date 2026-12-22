@@ -4,6 +4,7 @@ import br.com.diecastcollector.data.db.AppDatabase
 import br.com.diecastcollector.data.db.dao.CompletionItemRow
 import br.com.diecastcollector.data.db.dao.ReportPopulationRow
 import br.com.diecastcollector.domain.model.CollectionItemStatus
+import br.com.diecastcollector.domain.model.PageResult
 import br.com.diecastcollector.domain.model.CompletionCollectionSource
 import br.com.diecastcollector.domain.model.CompletionSeries
 import br.com.diecastcollector.domain.model.CompletionSource
@@ -15,6 +16,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 
 /**
  * População dos relatórios (T010): a consulta única do `ReportDao` mais as localizações
@@ -33,6 +35,17 @@ public class ReportRepositoryImpl @Inject constructor(
             exemplars = rows.map { it.toDomain() },
             locations = locations.map { ReportLocation(it.id, it.name, it.parentId) },
         )
+    }
+
+    override fun observePopulationPage(limit: Int, offset: Int): Flow<PageResult<ReportExemplar>> {
+        val safeLimit = limit.coerceAtLeast(1)
+        val safeOffset = offset.coerceAtLeast(0)
+        return database.reportDao().observePopulationPage(safeLimit + 1, safeOffset).map { rows ->
+            PageResult(
+                items = rows.take(safeLimit).map { it.toDomain() },
+                hasMore = rows.size > safeLimit,
+            )
+        }
     }
 
     override fun observeCompletionSource(): Flow<CompletionSource> = combine(

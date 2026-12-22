@@ -12,12 +12,14 @@ import br.com.diecastcollector.domain.model.LocationNode
 import br.com.diecastcollector.domain.model.LocationType
 import br.com.diecastcollector.domain.model.MoneyCents
 import br.com.diecastcollector.domain.model.Movement
+import br.com.diecastcollector.domain.model.PageResult
 import br.com.diecastcollector.domain.model.PackagingCondition
 import br.com.diecastcollector.domain.model.Photo
 import br.com.diecastcollector.domain.model.PhotoAngle
 import br.com.diecastcollector.domain.model.Valuation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 /**
  * Exemplar físico (Art. I.1, I.12).
@@ -26,6 +28,16 @@ import kotlinx.coroutines.flow.first
  */
 public interface ExemplarRepository {
     public fun observeOwned(): Flow<List<Exemplar>>
+
+    /** Página dos exemplares possuídos (A-01): mais recentes primeiro, sem sobreposição. */
+    public fun observeOwnedPage(limit: Int, offset: Int): Flow<PageResult<Exemplar>> =
+        observeOwned().map { all ->
+            val safeLimit = limit.coerceAtLeast(1)
+            val safeOffset = offset.coerceAtLeast(0)
+            val items = all.drop(safeOffset).take(safeLimit)
+            PageResult(items, safeOffset + items.size < all.size)
+        }
+
     public fun observeByVariant(variantId: String): Flow<List<Exemplar>>
     public suspend fun findById(id: String): Exemplar?
     public suspend fun add(draft: NewExemplar): DomainResult<AddExemplarOutcome>

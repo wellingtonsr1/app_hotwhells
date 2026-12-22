@@ -1823,6 +1823,7 @@
         <item quantity="other">%1$d eventos</item>
     </plurals>
     <string name="diagnostics_load_more">Mostrar mais</string>
+    <string name="catalog_load_more">Mostrar mais</string>
     <string name="diagnostics_export">Exportar diagnóstico</string>
     <string name="diagnostics_detail_title">Detalhes do evento</string>
     <string name="diagnostics_filter_all">Todos</string>

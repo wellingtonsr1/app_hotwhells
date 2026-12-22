@@ -20,6 +20,7 @@ import br.com.diecastcollector.domain.model.LocationNode
 import br.com.diecastcollector.domain.model.LocationTree
 import br.com.diecastcollector.domain.model.LocationType
 import br.com.diecastcollector.domain.model.Movement
+import br.com.diecastcollector.domain.model.PageResult
 import br.com.diecastcollector.domain.model.RarityStatus
 import br.com.diecastcollector.domain.model.Variant
 import br.com.diecastcollector.domain.model.VariantSummary
@@ -47,6 +48,17 @@ public class VariantRepositoryImpl @Inject constructor(
 
     override fun observeSummaries(): Flow<List<VariantSummary>> =
         database.variantDao().observeSummaries().map { rows -> rows.map { it.toSummary() } }
+
+    override fun observeSummariesPage(limit: Int, offset: Int): Flow<PageResult<VariantSummary>> {
+        val safeLimit = limit.coerceAtLeast(1)
+        val safeOffset = offset.coerceAtLeast(0)
+        return database.variantDao().observeSummariesPage(safeLimit + 1, safeOffset).map { rows ->
+            PageResult(
+                items = rows.take(safeLimit).map { it.toSummary() },
+                hasMore = rows.size > safeLimit,
+            )
+        }
+    }
 
     override fun observeSummariesByModel(modelId: String): Flow<List<VariantSummary>> =
         database.variantDao().observeSummariesByModel(modelId)

@@ -3,6 +3,7 @@ package br.com.diecastcollector.feature.catalog
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.diecastcollector.domain.model.PageResult
 import br.com.diecastcollector.domain.model.RarityFilter
 import br.com.diecastcollector.domain.model.RaritySummary
 import br.com.diecastcollector.domain.model.RarityType
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
 /**
  * Lista de variantes com a contagem de exemplares de cada uma e quantos cadastros ficaram
@@ -49,6 +51,8 @@ public data class CatalogUiState(
     val rarityFilter: RarityFilter = RarityFilter(),
     /** Pedido vindo da ficha do modelo (T053): abrir a folha de filtro ao entrar. */
     val openRarityFilter: Boolean = false,
+    /** Ainda há páginas do acervo para carregar (A-01). */
+    val hasMore: Boolean = false,
 ) {
     public val isEmpty: Boolean
         get() = !loading && variants.isEmpty() && query.isBlank() && rarityFilter.isEmpty
@@ -93,8 +97,43 @@ public class CatalogViewModel @Inject constructor(
     private val openRarityFilter: StateFlow<Boolean> =
         savedStateHandle.getStateFlow(RouteArgs.OPEN_RARITY_FILTER, false)
 
-    /** Uma única coleta do acervo, compartilhada entre o estado e o gatilho da consulta. */
-    private val variants: Flow<List<VariantSummary>> = variantRepository.observeSummaries()
+    private data class VariantSource(
+        val items: List<VariantSummary>,
+        val hasMore: Boolean,
+    )
+
+    /** Páginas já pedidas pelo usuário; cada página tem [PAGE_SIZE] variantes. */
+    private val loadedPages = MutableStateFlow(1)
+
+    /**
+     * Sem busca nem filtro, a tela recebe só as páginas já carregadas (A-01). Com busca
+     * ou filtro de raridade ativo, o acervo inteiro é observado para que a pesquisa e o
+     * filtro alcancem qualquer variante, e não só as páginas visíveis.
+     */
+    private val variants: Flow<VariantSource> = combine(query, rarityFilter) { term, filter ->
+        term.hasSearchableText() || !filter.isEmpty
+    }
+        .distinctUntilChanged()
+        .flatMapLatest { fullCatalog ->
+            if (fullCatalog) {
+                variantRepository.observeSummaries().map { all ->
+                    VariantSource(items = all, hasMore = false)
+                }
+            } else {
+                loadedPages.flatMapLatest { pageCount ->
+                    val pageFlows: List<Flow<PageResult<VariantSummary>>> = (0 until pageCount)
+                        .map { index ->
+                            variantRepository.observeSummariesPage(PAGE_SIZE, index * PAGE_SIZE)
+                        }
+                    combine(pageFlows) { pages ->
+                        VariantSource(
+                            items = pages.flatMap { it.items },
+                            hasMore = pages.lastOrNull()?.hasMore ?: false,
+                        )
+                    }
+                }
+            }
+        }
         .shareIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -110,13 +149,13 @@ public class CatalogViewModel @Inject constructor(
      * consulta com o mesmo termo, em vez de manter um conjunto de ids obsoleto.
      */
     private val matchingIds: Flow<Set<String>?> = query
-        .debounce { term -> if (term.isBlank()) 0L else SEARCH_DEBOUNCE_MS }
+        .debounce { term -> if (!term.hasSearchableText()) 0L else SEARCH_DEBOUNCE_MS }
         .distinctUntilChanged()
         .flatMapLatest { term ->
-            if (term.isBlank()) {
+            if (!term.hasSearchableText()) {
                 flowOf(null)
             } else {
-                combine(variants, rarityRepository.observeBadges()) { all, badges ->
+                combine(variants, rarityRepository.observeBadges()) { _, badges ->
                     // FR-3085: o termo também encontra pelo nome do tipo de raridade
                     // («chase», «treasure»), sem tocar no índice FTS4 existente.
                     val needle = term.trim().lowercase()
@@ -148,7 +187,8 @@ public class CatalogViewModel @Inject constructor(
         variants,
         searchState,
         rarityState,
-    ) { allVariants, search, rarity ->
+    ) { source, search, rarity ->
+        val allVariants = source.items
         val bySearch = if (search.third == null) {
             allVariants
         } else {
@@ -164,12 +204,21 @@ public class CatalogViewModel @Inject constructor(
             rarityTypes = rarity.types,
             rarityFilter = rarity.filter,
             openRarityFilter = rarity.openRarityFilter,
+            hasMore = source.hasMore,
         )
     }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
             initialValue = CatalogUiState(),
         )
+
+    /** Sem letra ou número o termo não consulta a FTS e a listagem normal continua. */
+    private fun String.hasSearchableText(): Boolean = any { it.isLetterOrDigit() }
+
+    /** Carrega a próxima página do acervo (A-01); sem próxima página não faz nada. */
+    public fun loadMore() {
+        if (state.value.hasMore) loadedPages.update { it + 1 }
+    }
 
     /** Abre o campo inline sem limpar o termo (na prática ele já está vazio após encerrar). */
     public fun onOpenSearch() {
@@ -215,6 +264,9 @@ public class CatalogViewModel @Inject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+
+        /** Bloco de carregamento incremental do acervo (A-01). */
+        const val PAGE_SIZE = 100
 
         /**
          * Ajustado **por medição** (R.7/NFR-901): com 150 ms a lista levava 352 ms para

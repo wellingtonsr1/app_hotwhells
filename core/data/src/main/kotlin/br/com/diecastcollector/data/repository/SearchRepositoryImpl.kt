@@ -12,6 +12,7 @@ import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.domain.model.ExemplarStatus
 import br.com.diecastcollector.domain.model.FilterOption
 import br.com.diecastcollector.domain.model.IsoDate
+import br.com.diecastcollector.domain.model.PageResult
 import br.com.diecastcollector.domain.model.SearchFilterOptions
 import br.com.diecastcollector.domain.model.SearchFilters
 import br.com.diecastcollector.domain.model.SearchResultItem
@@ -41,6 +42,20 @@ public class SearchRepositoryImpl @Inject constructor(
         database.searchDao().observeResults(buildQuery(filters)).map { rows ->
             rows.mapNotNull { it.toDomainOrNull() }
         }
+
+    override fun observeResultsPage(
+        filters: SearchFilters,
+        limit: Int,
+        offset: Int,
+    ): Flow<PageResult<SearchResultItem>> {
+        val safeLimit = limit.coerceAtLeast(1)
+        val safeOffset = offset.coerceAtLeast(0)
+        return database.searchDao()
+            .observeResults(buildQuery(filters, safeLimit + 1, safeOffset)).map { rows ->
+                val items = rows.mapNotNull { it.toDomainOrNull() }
+                PageResult(items = items.take(safeLimit), hasMore = items.size > safeLimit)
+            }
+    }
 
     override suspend fun variantIds(query: String, limit: Int): List<String> {
         val match = buildSearchMatch(query) ?: return emptyList()
@@ -92,7 +107,11 @@ public class SearchRepositoryImpl @Inject constructor(
         }
     }
 
-    private fun buildQuery(filters: SearchFilters): SimpleSQLiteQuery {
+    private fun buildQuery(
+        filters: SearchFilters,
+        limit: Int? = null,
+        offset: Int = 0,
+    ): SimpleSQLiteQuery {
         val args = mutableListOf<Any?>()
         val sql = StringBuilder(BASE_QUERY).append(" WHERE 1 = 1")
 
@@ -172,15 +191,20 @@ public class SearchRepositoryImpl @Inject constructor(
         sql.append(" ORDER BY ").append(
             when (filters.sort) {
                 CatalogSort.NAME ->
-                    "m.name COLLATE NOCASE, mf.name COLLATE NOCASE, e.internal_code"
+                    "m.name COLLATE NOCASE, mf.name COLLATE NOCASE, e.internal_code, e.id"
                 CatalogSort.YEAR ->
-                    "v.release_year IS NULL, v.release_year DESC, m.name COLLATE NOCASE"
+                    "v.release_year IS NULL, v.release_year DESC, m.name COLLATE NOCASE, e.id"
                 CatalogSort.ACQUISITION_DATE ->
-                    "a.date IS NULL, a.date DESC, m.name COLLATE NOCASE"
+                    "a.date IS NULL, a.date DESC, m.name COLLATE NOCASE, e.id"
                 CatalogSort.VALUE ->
-                    "a.price_cents IS NULL, a.price_cents DESC, m.name COLLATE NOCASE"
+                    "a.price_cents IS NULL, a.price_cents DESC, m.name COLLATE NOCASE, e.id"
             },
         )
+        if (limit != null) {
+            sql.append(" LIMIT ? OFFSET ?")
+            args.add(limit)
+            args.add(offset.coerceAtLeast(0))
+        }
 
         return SimpleSQLiteQuery(sql.toString(), args.toTypedArray())
     }

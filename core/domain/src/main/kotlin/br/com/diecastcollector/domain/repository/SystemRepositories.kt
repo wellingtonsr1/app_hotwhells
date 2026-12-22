@@ -3,10 +3,12 @@ package br.com.diecastcollector.domain.repository
 import br.com.diecastcollector.domain.error.DomainResult
 import br.com.diecastcollector.domain.model.AppSetting
 import br.com.diecastcollector.domain.model.HistoryEntry
+import br.com.diecastcollector.domain.model.PageResult
 import br.com.diecastcollector.domain.model.SearchFilterOptions
 import br.com.diecastcollector.domain.model.SearchFilters
 import br.com.diecastcollector.domain.model.SearchResultItem
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /** Trilha de auditoria: leitura por entidade; escrita só pelo `AuditLogWriter`. */
 public interface HistoryRepository {
@@ -30,6 +32,18 @@ public interface SettingRepository {
  */
 public interface SearchRepository {
     public fun observeResults(filters: SearchFilters): Flow<List<SearchResultItem>>
+
+    /** Página da busca (A-01), na mesma ordem da consulta completa. */
+    public fun observeResultsPage(
+        filters: SearchFilters,
+        limit: Int,
+        offset: Int,
+    ): Flow<PageResult<SearchResultItem>> = observeResults(filters).map { all ->
+        val safeLimit = limit.coerceAtLeast(1)
+        val safeOffset = offset.coerceAtLeast(0)
+        val items = all.drop(safeOffset).take(safeLimit)
+        PageResult(items, safeOffset + items.size < all.size)
+    }
     public fun observeOptions(): Flow<SearchFilterOptions>
     public suspend fun variantIds(query: String, limit: Int = 50): List<String>
     public suspend fun rebuild(): DomainResult<Unit>

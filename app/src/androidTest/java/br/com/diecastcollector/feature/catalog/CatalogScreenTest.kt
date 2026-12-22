@@ -23,6 +23,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import br.com.diecastcollector.R
 import br.com.diecastcollector.domain.model.VariantSummary
 import br.com.diecastcollector.navigation.Destination
 import br.com.diecastcollector.testing.WindowSizeFrame
@@ -87,13 +88,40 @@ class CatalogScreenTest {
         }
         show(listOf(variant("v1", "Twin Mill", photo = path)))
 
+        val missingPhoto = context.getString(R.string.photo_missing_description)
         composeRule.waitUntil(IMAGE_TIMEOUT_MS) {
-            composeRule.onAllNodesWithContentDescription(NO_PHOTO)
+            composeRule.onAllNodesWithContentDescription(missingPhoto)
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
-        composeRule.onNodeWithContentDescription(NO_PHOTO).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(missingPhoto).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(NO_PHOTO).assertDoesNotExist()
         composeRule.onNodeWithText("Twin Mill").assertIsDisplayed()
+    }
+
+    @Test
+    fun mostrarMaisFicaNoFimDaGradeEChamaProximaPagina() {
+        var loadMoreCalls = 0
+        composeRule.setContent {
+            DiecastTheme {
+                CatalogContent(
+                    state = CatalogUiState(
+                        variants = (0 until 100).map { variant("v$it", "Modelo $it", photo = null) },
+                        loading = false,
+                        hasMore = true,
+                    ),
+                    onVariantClick = {},
+                    onOpenExemplars = {},
+                    onCreateEntry = {},
+                    onLoadMore = { loadMoreCalls += 1 },
+                )
+            }
+        }
+
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(100)
+        composeRule.onNodeWithText("Mostrar mais").assertIsDisplayed().performClick()
+
+        assertEquals(1, loadMoreCalls)
     }
 
     @Test

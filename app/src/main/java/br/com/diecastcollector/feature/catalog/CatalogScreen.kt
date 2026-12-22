@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -123,6 +124,7 @@ public fun CatalogScreen(
         onClearRarityFilter = viewModel::onClearRarityFilter,
         openRarityFilter = state.openRarityFilter,
         onRarityFilterOpened = viewModel::onRarityFilterOpened,
+        onLoadMore = viewModel::loadMore,
         modifier = modifier,
     )
 }
@@ -148,6 +150,7 @@ internal fun CatalogContent(
     onClearRarityFilter: () -> Unit = {},
     openRarityFilter: Boolean = false,
     onRarityFilterOpened: () -> Unit = {},
+    onLoadMore: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -354,6 +357,20 @@ internal fun CatalogContent(
                             onClick = { onVariantClick(variant) },
                             onOpenExemplars = { onOpenExemplars(variant.variantId) },
                         )
+                    }
+                    if (state.hasMore) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                OutlinedButton(onClick = onLoadMore) {
+                                    Text(stringResource(R.string.catalog_load_more))
+                                }
+                            }
+                        }
                     }
                 }
             }

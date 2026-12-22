@@ -318,13 +318,13 @@ class CatalogSearchViewModelTest {
         observe(viewModel)
         viewModel.onOpenSearch()
 
-        // Só pontuação: para a FTS não há token; o estado tem de continuar válido (FR-934).
+        // Só pontuação: para a FTS não há token; a listagem normal continua (SearchQuery).
         viewModel.onQueryChange("-*")
         settle()
 
-        assertThat(search.queries).isEqualTo(listOf("-*"))
-        assertThat(viewModel.state.value.variants).isEmpty()
-        assertThat(viewModel.state.value.noResults).isTrue()
+        assertThat(search.callCount).isEqualTo(0)
+        assertThat(viewModel.state.value.variants).hasSize(3)
+        assertThat(viewModel.state.value.noResults).isFalse()
         assertThat(viewModel.state.value.loading).isFalse()
     }
 
@@ -399,6 +399,38 @@ class CatalogSearchViewModelTest {
         assertThat(second.state.value.query).isEmpty()
         assertThat(second.state.value.searchOpen).isFalse()
         assertThat(second.state.value.variants).hasSize(3)
+    }
+
+    @Test
+    fun `catalogo carrega paginas e mostra mais sob demanda`() = runTest(dispatcher) {
+        val all = (1..150).map { index -> summary("v$index", "Modelo $index") }
+        val viewModel = viewModel(variants = FakeCatalogVariantRepository(all))
+        observe(viewModel)
+
+        assertThat(viewModel.state.value.variants).hasSize(100)
+        assertThat(viewModel.state.value.hasMore).isTrue()
+
+        viewModel.loadMore()
+        advanceUntilIdle()
+
+        assertThat(viewModel.state.value.variants).hasSize(150)
+        assertThat(viewModel.state.value.hasMore).isFalse()
+    }
+
+    @Test
+    fun `pesquisa alcanca variante alem da primeira pagina`() = runTest(dispatcher) {
+        val all = (1..150).map { index -> summary("v$index", "Modelo $index") }
+        val search = FakeCatalogSearchRepository(mapOf("v120" to listOf("v120")))
+        val viewModel = viewModel(variants = FakeCatalogVariantRepository(all), search = search)
+        observe(viewModel)
+        assertThat(viewModel.state.value.variants.map { it.variantId }).doesNotContain("v120")
+
+        viewModel.onOpenSearch()
+        viewModel.onQueryChange("v120")
+        settle()
+
+        assertThat(viewModel.state.value.variants.map { it.variantId }).containsExactly("v120")
+        assertThat(viewModel.state.value.hasMore).isFalse()
     }
 
     private companion object {

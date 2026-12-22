@@ -6,11 +6,13 @@ import br.com.diecastcollector.domain.model.CarModel
 import br.com.diecastcollector.domain.model.ColorItem
 import br.com.diecastcollector.domain.model.IncompleteEntry
 import br.com.diecastcollector.domain.model.Manufacturer
+import br.com.diecastcollector.domain.model.PageResult
 import br.com.diecastcollector.domain.model.RealVehicle
 import br.com.diecastcollector.domain.model.Series
 import br.com.diecastcollector.domain.model.Variant
 import br.com.diecastcollector.domain.model.VariantSummary
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /** Catálogo de fabricantes (FR-047). */
 public interface ManufacturerRepository {
@@ -101,6 +103,15 @@ public interface SeriesRepository {
 public interface VariantRepository {
     /** Lista de leitura: modelo, fabricante, cor, ano e contagem de exemplares. */
     public fun observeSummaries(): Flow<List<VariantSummary>>
+
+    /** Página da lista de leitura (A-01), na mesma ordem estável do acervo. */
+    public fun observeSummariesPage(limit: Int, offset: Int): Flow<PageResult<VariantSummary>> =
+        observeSummaries().map { all ->
+            val safeLimit = limit.coerceAtLeast(1)
+            val safeOffset = offset.coerceAtLeast(0)
+            val items = all.drop(safeOffset).take(safeLimit)
+            PageResult(items, safeOffset + items.size < all.size)
+        }
 
     /** As mesmas colunas do acervo, restritas às variantes ativas de um modelo (FR-811). */
     public fun observeSummariesByModel(modelId: String): Flow<List<VariantSummary>>

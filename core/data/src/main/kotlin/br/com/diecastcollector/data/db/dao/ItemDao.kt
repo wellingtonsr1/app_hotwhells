@@ -91,9 +91,17 @@ public interface VariantDao {
 
     @Query(
         "$VARIANT_SUMMARY_SELECT WHERE v.archived_at IS NULL " +
-            "ORDER BY mf.name COLLATE NOCASE, m.name COLLATE NOCASE, v.created_at",
+            "ORDER BY mf.name COLLATE NOCASE, m.name COLLATE NOCASE, v.created_at, v.id",
     )
     public fun observeSummaries(): Flow<List<VariantSummaryRow>>
+
+    /** Página do acervo (A-01): mesma projeção e ordem, com ordem desempate por `id`. */
+    @Query(
+        "$VARIANT_SUMMARY_SELECT WHERE v.archived_at IS NULL " +
+            "ORDER BY mf.name COLLATE NOCASE, m.name COLLATE NOCASE, v.created_at, v.id " +
+            "LIMIT :limit OFFSET :offset",
+    )
+    public fun observeSummariesPage(limit: Int, offset: Int): Flow<List<VariantSummaryRow>>
 
     /**
      * Variantes ativas de um modelo, com a mesma projeção do acervo (FR-811, SC-803).
@@ -176,8 +184,15 @@ public interface VariantSecondaryColorDao {
 @Dao
 public interface ExemplarDao {
 
-    @Query("SELECT * FROM exemplar WHERE status = 'OWNED' ORDER BY created_at DESC")
+    @Query("SELECT * FROM exemplar WHERE status = 'OWNED' ORDER BY created_at DESC, id DESC")
     public fun observeOwned(): Flow<List<ExemplarEntity>>
+
+    /** Página dos exemplares possuídos (A-01), com `id` como desempate estável. */
+    @Query(
+        "SELECT * FROM exemplar WHERE status = 'OWNED' " +
+            "ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset",
+    )
+    public fun observeOwnedPage(limit: Int, offset: Int): Flow<List<ExemplarEntity>>
 
     @Query("SELECT * FROM exemplar WHERE variant_id = :variantId AND status = 'OWNED' ORDER BY created_at")
     public fun observeByVariant(variantId: String): Flow<List<ExemplarEntity>>

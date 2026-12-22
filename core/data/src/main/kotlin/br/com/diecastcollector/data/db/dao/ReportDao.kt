@@ -65,18 +65,8 @@ public data class ActiveSeriesRow(
     @ColumnInfo(name = "manufacturer_name") val manufacturerName: String,
 )
 
-@Dao
-public interface ReportDao {
-
-    /**
-     * População de todos os relatórios: todos os exemplares, de todos os status.
-     *
-     * A última avaliação segue `date DESC, created_at DESC` (mesma ordem do `ValuationDao`).
-     * A foto principal segue a prioridade do catálogo (`is_primary`, `sort_order`,
-     * `captured_at`). Oferta e negociação ativa vêm na mesma linha, sem N+1.
-     */
-    @Query(
-        """
+/** Projeção base da população, compartilhada pela consulta completa e pela paginada. */
+private const val REPORT_POPULATION_SELECT = """
         SELECT e.id AS exemplar_id,
                e.internal_code AS internal_code,
                e.condition AS condition,
@@ -130,10 +120,31 @@ public interface ReportDao {
             ORDER BY n2.started_at DESC
             LIMIT 1
         )
-        ORDER BY mf.name COLLATE NOCASE, cm.name COLLATE NOCASE, e.internal_code
-        """,
+"""
+
+@Dao
+public interface ReportDao {
+
+    /**
+     * População de todos os relatórios: todos os exemplares, de todos os status.
+     *
+     * A última avaliação segue `date DESC, created_at DESC` (mesma ordem do `ValuationDao`).
+     * A foto principal segue a prioridade do catálogo (`is_primary`, `sort_order`,
+     * `captured_at`). Oferta e negociação ativa vêm na mesma linha, sem N+1.
+     */
+    @Query(
+        "$REPORT_POPULATION_SELECT " +
+            "ORDER BY mf.name COLLATE NOCASE, cm.name COLLATE NOCASE, e.internal_code, e.id",
     )
     public fun observePopulation(): Flow<List<ReportPopulationRow>>
+
+    /** Página da população (A-01), com `e.id` como desempate estável. */
+    @Query(
+        "$REPORT_POPULATION_SELECT " +
+            "ORDER BY mf.name COLLATE NOCASE, cm.name COLLATE NOCASE, e.internal_code, e.id " +
+            "LIMIT :limit OFFSET :offset",
+    )
+    public fun observePopulationPage(limit: Int, offset: Int): Flow<List<ReportPopulationRow>>
 
     /**
      * Itens das coleções ativas para o RF06. Mesma regra de posse do `CollectionItemDao`

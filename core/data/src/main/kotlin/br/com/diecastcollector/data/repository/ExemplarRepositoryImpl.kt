@@ -13,6 +13,7 @@ import br.com.diecastcollector.domain.error.DomainResult
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.domain.model.Exemplar
 import br.com.diecastcollector.domain.model.ExemplarStatus
+import br.com.diecastcollector.domain.model.PageResult
 import br.com.diecastcollector.domain.model.PackagingCondition
 import br.com.diecastcollector.domain.repository.AddExemplarOutcome
 import br.com.diecastcollector.domain.repository.ExemplarDependents
@@ -49,6 +50,17 @@ public class ExemplarRepositoryImpl @Inject constructor(
 
     override fun observeOwned(): Flow<List<Exemplar>> =
         database.exemplarDao().observeOwned().map { rows -> rows.map { it.toDomain() } }
+
+    override fun observeOwnedPage(limit: Int, offset: Int): Flow<PageResult<Exemplar>> {
+        val safeLimit = limit.coerceAtLeast(1)
+        val safeOffset = offset.coerceAtLeast(0)
+        return database.exemplarDao().observeOwnedPage(safeLimit + 1, safeOffset).map { rows ->
+            PageResult(
+                items = rows.take(safeLimit).map { it.toDomain() },
+                hasMore = rows.size > safeLimit,
+            )
+        }
+    }
 
     override fun observeByVariant(variantId: String): Flow<List<Exemplar>> =
         database.exemplarDao().observeByVariant(variantId).map { rows -> rows.map { it.toDomain() } }
