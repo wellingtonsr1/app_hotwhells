@@ -161,13 +161,32 @@ class BackupScreenTest {
         )
         render(BackupViewModel.State(created = created))
 
-        composeRule.onNodeWithText("Backup validado").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Formato: OK").assertIsDisplayed()
-        composeRule.onNodeWithText("Esquema: OK").assertIsDisplayed()
-        composeRule.onNodeWithText("Integridade do banco: OK").assertIsDisplayed()
-        composeRule.onNodeWithText("Chaves estrangeiras: OK").assertIsDisplayed()
-        composeRule.onNodeWithText("Contagem de registros: OK").assertIsDisplayed()
-        composeRule.onNodeWithText("Fotografias: Aviso").assertIsDisplayed()
+        composeRule.onNodeWithText("Backup criado").assertIsDisplayed()
+        composeRule.onNodeWithText("Backup validado").assertIsDisplayed()
+        composeRule.onNodeWithText("6 de 7").assertIsDisplayed()
+        assertTrue(
+            "As verificações ficam recolhidas até expandir",
+            composeRule.onAllNodesWithText("Integridade do banco").fetchSemanticsNodes().isEmpty(),
+        )
+
+        composeRule.onNodeWithText("Ver verificações").performClick()
+        composeRule.onNodeWithText("Formato").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Esquema").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Integridade do banco").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Chaves estrangeiras").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Contagem de registros").performScrollTo().assertIsDisplayed()
+        assertTrue(
+            "Fotografias aparece no resumo e na verificação",
+            composeRule.onAllNodesWithText("Fotografias").fetchSemanticsNodes().size == 2,
+        )
+        assertTrue(
+            "Seis verificações devem aparecer como OK",
+            composeRule.onAllNodesWithText("OK").fetchSemanticsNodes().size == 6,
+        )
+        assertTrue(
+            "Uma verificação deve aparecer como Aviso",
+            composeRule.onAllNodesWithText("Aviso").fetchSemanticsNodes().size == 1,
+        )
     }
 
     @Test
@@ -183,8 +202,14 @@ class BackupScreenTest {
         render(BackupViewModel.State(created = created))
 
         composeRule.onNodeWithText("Falha na validação").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("1 de 2").assertIsDisplayed()
         assertTrue(
             composeRule.onAllNodesWithText("Backup validado").fetchSemanticsNodes().isEmpty(),
+        )
+        composeRule.onNodeWithText("Ver verificações").performClick()
+        composeRule.onNodeWithText("Contagem de registros").performScrollTo().assertIsDisplayed()
+        assertTrue(
+            composeRule.onAllNodesWithText("Falha").fetchSemanticsNodes().isNotEmpty(),
         )
     }
 
@@ -203,19 +228,25 @@ class BackupScreenTest {
         )
 
         composeRule.onNodeWithText("Restauração concluída").assertIsDisplayed()
-        composeRule.onNodeWithText("Modo: Substituição").assertIsDisplayed()
-        composeRule.onNodeWithText("Versão do backup: 2").assertIsDisplayed()
-        composeRule.onNodeWithText("Versão do esquema: 2").assertIsDisplayed()
-        composeRule.onNodeWithText("Entidade").assertIsDisplayed()
+        composeRule.onNodeWithText("Modo").assertIsDisplayed()
+        composeRule.onNodeWithText("Substituição").assertIsDisplayed()
+        composeRule.onNodeWithText("Resumo da restauração").assertIsDisplayed()
         composeRule.onNodeWithText("Exemplares").assertIsDisplayed()
-        composeRule.onNodeWithText("Fotografias").assertIsDisplayed()
-        composeRule.onNodeWithText("Fotografias restauradas: 2").assertIsDisplayed()
-        composeRule.onNodeWithText("Concluída").assertIsDisplayed()
+        composeRule.onNodeWithText("Fotografias restauradas").assertIsDisplayed()
+        composeRule.onNodeWithText("Variantes").assertIsDisplayed()
+        composeRule.onNodeWithText("Aquisições").assertIsDisplayed()
+        composeRule.onNodeWithText("Detalhes da restauração").assertIsDisplayed()
         composeRule.onNodeWithText("Reabrir o app").assertIsDisplayed()
         assertTrue(
             "Substituição não pode ser rotulada como inclusão",
             composeRule.onAllNodesWithText("Inclusão").fetchSemanticsNodes().isEmpty(),
         )
+
+        composeRule.onNodeWithText("Detalhes da restauração").performClick()
+        composeRule.onNodeWithText("Versão do backup: 2").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Versão do esquema: 2").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Entidade").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Fotografias").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -223,7 +254,8 @@ class BackupScreenTest {
         render(BackupViewModel.State(merged = report))
 
         composeRule.onNodeWithText("Backups mesclados").assertIsDisplayed()
-        composeRule.onNodeWithText("Modo: Inclusão").assertIsDisplayed()
+        composeRule.onNodeWithText("Modo").assertIsDisplayed()
+        composeRule.onNodeWithText("Inclusão").assertIsDisplayed()
         composeRule.onNodeWithText("Exemplares").assertIsDisplayed()
         assertTrue(
             "Inclusão não pode ser rotulada como substituição",

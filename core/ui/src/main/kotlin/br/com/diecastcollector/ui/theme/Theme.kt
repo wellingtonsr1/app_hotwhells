@@ -97,6 +97,16 @@ public data class SelectionColors(
 public val LocalSelectionColors: androidx.compose.runtime.ProvidableCompositionLocal<SelectionColors> =
     staticCompositionLocalOf { SelectionColors(HotOrange, InkBlack, MutedGrey) }
 
+/** Cores de estado (sucesso e atenção), separadas das cores de ação e de seleção. */
+@Immutable
+public data class StatusColors(
+    public val success: Color,
+    public val warning: Color,
+)
+
+public val LocalStatusColors: androidx.compose.runtime.ProvidableCompositionLocal<StatusColors> =
+    staticCompositionLocalOf { StatusColors(SuccessGreen, AlertAmber) }
+
 /**
  * Tema do aplicativo (Spec 006).
  *
@@ -120,7 +130,15 @@ fun DiecastTheme(
     } else {
         SelectionColors(HotOrange, InkBlack, MutedGrey)
     }
-    CompositionLocalProvider(LocalSelectionColors provides selection) {
+    val status = if (darkTheme) {
+        StatusColors(SuccessGreenDark, AlertAmberDark)
+    } else {
+        StatusColors(SuccessGreen, AlertAmber)
+    }
+    CompositionLocalProvider(
+        LocalSelectionColors provides selection,
+        LocalStatusColors provides status,
+    ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColors else LightColors,
             typography = DiecastTypography,
