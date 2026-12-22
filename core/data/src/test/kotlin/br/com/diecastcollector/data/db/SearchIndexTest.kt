@@ -119,11 +119,11 @@ public class SearchIndexTest {
     }
 
     @Test
-    public fun `indice apagado e repopulado ao divergir a contagem`(): Unit = runBlocking {
+    public fun `indice apagado e repopulado pela reparacao`(): Unit = runBlocking {
         val db = database.openHelper.writableDatabase
         db.execSQL("DELETE FROM search_index")
 
-        SearchIndexSync.install(db)
+        SearchIndexSync.repair(db)
 
         assertThat(database.searchIndexDao().searchVariantIds("twin", 10))
             .containsExactly(VARIANT_ID)

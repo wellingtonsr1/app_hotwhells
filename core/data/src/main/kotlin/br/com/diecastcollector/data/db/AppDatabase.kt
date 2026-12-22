@@ -380,7 +380,7 @@ public abstract class AppDatabase : RoomDatabase() {
                 createPartialRarityIndexes(db)
                 // Tipos predefinidos; INSERT OR IGNORE preserva nome e estado do usuário.
                 RaritySeed.install(db)
-                // Índice de busca auto-mantido; idempotente a cada abertura (FR-114–FR-122).
+                // Índice de busca auto-mantido; só verifica/instala se o marcador mudar (FR-114–FR-122).
                 SearchIndexSync.install(db)
             }
 

@@ -6,22 +6,55 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * Mantém o índice FTS4 de busca em sincronia com o catálogo (FR-114–FR-122).
  *
  * O índice já nasceu no schema v1; o que faltava eram os gatilhos. Eles são instalados no
- * `onOpen` do banco (idempotente) em vez de numa migração: não mudam o schema validado pelo
- * Room e passam a valer também para bancos criados antes desta entrega. Na abertura, se a
- * contagem do índice divergir da de variantes, ele é reconstruído do zero — assim dados
- * antigos e um índice interrompido não ficam invisíveis para a busca.
+ * `onOpen` do banco em vez de numa migração: não mudam o schema validado pelo Room e passam
+ * a valer também para bancos criados antes desta entrega.
+ *
+ * A instalação é marcada pela versão em `app_setting` ([MARKER_KEY]). Com o marcador atual,
+ * abrir o banco custa só a leitura dele: nenhum DDL, contagem ou reconstrução (A-02). Sem o
+ * marcador ou com versão antiga, os gatilhos são instalados, as contagens são conferidas e,
+ * se divergirem, o índice é reconstruído; o marcador é gravado no fim. [repair] força a
+ * reinstalação e a reconstrução completa para reparar um índice corrompido.
  */
 internal object SearchIndexSync {
 
-    fun install(database: SupportSQLiteDatabase) {
-        TRIGGERS.forEach(database::execSQL)
+    internal const val MARKER_KEY: String = "search_index_sync_version"
+    internal const val VERSION: String = "1"
 
+    fun install(database: SupportSQLiteDatabase) {
+        if (marker(database) == VERSION) return
+
+        TRIGGERS.forEach(database::execSQL)
         val variants = count(database, "variant")
         val indexed = count(database, "search_index")
-        if (variants != indexed) {
-            database.execSQL("DELETE FROM search_index")
-            database.execSQL(populateAll())
+        if (variants != indexed) rebuildIndex(database)
+        writeMarker(database)
+    }
+
+    /** Força gatilhos e reconstrução completa; usar quando o índice for considerado corrompido. */
+    fun repair(database: SupportSQLiteDatabase) {
+        TRIGGERS.forEach(database::execSQL)
+        rebuildIndex(database)
+        writeMarker(database)
+    }
+
+    private fun rebuildIndex(database: SupportSQLiteDatabase) {
+        database.execSQL("DELETE FROM search_index")
+        database.execSQL(populateAll())
+    }
+
+    private fun marker(database: SupportSQLiteDatabase): String? =
+        database.query(
+            "SELECT value FROM app_setting WHERE key = ?",
+            arrayOf<Any?>(MARKER_KEY),
+        ).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
         }
+
+    private fun writeMarker(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "INSERT OR REPLACE INTO app_setting (key, value) VALUES (?, ?)",
+            arrayOf<Any?>(MARKER_KEY, VERSION),
+        )
     }
 
     private fun count(database: SupportSQLiteDatabase, table: String): Int =
