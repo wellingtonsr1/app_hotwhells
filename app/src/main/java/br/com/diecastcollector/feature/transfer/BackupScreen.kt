@@ -2,6 +2,7 @@ package br.com.diecastcollector.feature.transfer
 
 import android.content.Context
 import android.content.Intent
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -12,39 +13,42 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Card
-import androidx.compose.material3.Surface
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,22 +60,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
-import br.com.diecastcollector.ui.components.ActionEmphasis
-import br.com.diecastcollector.ui.components.AppActionButton
-import br.com.diecastcollector.ui.components.SubscreenTopBar
-import br.com.diecastcollector.ui.components.HelpTopBarAction
-import br.com.diecastcollector.ui.components.FormColumn
-import br.com.diecastcollector.ui.theme.LocalStatusColors
+import br.com.diecastcollector.domain.backup.BACKUP_FORMAT_VERSION
 import br.com.diecastcollector.domain.backup.BackupCheckStatus
 import br.com.diecastcollector.domain.backup.BackupFailure
 import br.com.diecastcollector.domain.backup.BackupSummary
@@ -80,16 +80,23 @@ import br.com.diecastcollector.domain.backup.BackupValidationItem
 import br.com.diecastcollector.domain.backup.ReportEntity
 import br.com.diecastcollector.domain.backup.RestoreMode
 import br.com.diecastcollector.domain.backup.RestoreReport
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.FormColumn
+import br.com.diecastcollector.ui.components.HelpTopBarAction
+import br.com.diecastcollector.ui.components.SubscreenTopBar
+import br.com.diecastcollector.ui.theme.LocalStatusColors
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.system.exitProcess
 
 /**
- * Backup manual (T119/T120, FR-140–FR-145).
+ * Backup e restauração (T119/T120, FR-140–FR-145).
  *
- * O fluxo é deliberadamente em duas etapas: escolher o arquivo mostra o **resumo
- * validado**, e só o segundo toque substitui os dados (FR-163). O pacote inclui banco,
+ * A tela reúne backup manual, backup automático e as últimas operações em cartões. O
+ * fluxo de restauração continua em duas etapas: escolher o arquivo mostra o resumo
+ * validado, e só o segundo toque substitui os dados (FR-163). O pacote inclui banco,
  * fotos e manifesto; o Auto Backup do Android não cobre as fotos, e a tela avisa isso.
  */
 @Composable
@@ -107,6 +114,19 @@ public fun BackupScreen(
     val openLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri -> uri?.let(viewModel::inspect) }
+    val folderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+            viewModel.setScheduledFolder(uri, treeDisplayName(context, uri))
+        }
+    }
 
     BackupContent(
         state = state,
@@ -118,6 +138,11 @@ public fun BackupScreen(
         onDismissPending = viewModel::dismissPending,
         onDismissMessage = viewModel::clearMessage,
         onRestart = { restart(context) },
+        scheduled = state.scheduled,
+        onChooseScheduledFolder = { folderLauncher.launch(null) },
+        onScheduledEnabledChange = viewModel::setScheduledEnabled,
+        onScheduledIntervalChange = viewModel::setScheduledInterval,
+        onScheduledKeepChange = viewModel::setScheduledKeep,
         modifier = modifier,
     )
 }
@@ -133,11 +158,19 @@ internal fun BackupContent(
     onDismissPending: () -> Unit,
     onDismissMessage: () -> Unit,
     onRestart: () -> Unit,
+    scheduled: ScheduledBackupConfig = ScheduledBackupConfig(),
+    onChooseScheduledFolder: () -> Unit = {},
+    onScheduledEnabledChange: (Boolean) -> Unit = {},
+    onScheduledIntervalChange: (Int) -> Unit = {},
+    onScheduledKeepChange: (Int) -> Unit = {},
+    recent: RecentOperations = state.recent,
     modifier: Modifier = Modifier,
 ) {
     // T362/T369: mesma largura de leitura e rolagem própria das demais telas de ajuste.
     // Tela empilhada, sem Scaffold: reserva a barra de status e a de navegação aqui; o
     // cabeçalho ocupa a largura toda, como em Coleções.
+    var showHelp by remember { mutableStateOf(false) }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -156,30 +189,63 @@ internal fun BackupContent(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(R.string.backup_intro),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                text = stringResource(R.string.backup_promise_shared),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            BackupNoticeCard(onLearnMore = { showHelp = true })
+
+            if (state.failure != null) {
+                Box(modifier = Modifier.testTag("backup-failure-preserved")) {
+                    Card(modifier = Modifier.testTag("restore-failure-preserved")) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.backup_error_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            Text(text = stringResource(state.failure.messageRes()))
+                            state.failureDetail?.takeIf { it.isNotBlank() }?.let { detail ->
+                                Text(
+                                    text = detail,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            state.failurePreserved?.let { preserved ->
+                                Text(
+                                    text = stringResource(
+                                        if (preserved) {
+                                            R.string.backup_report_preserved
+                                        } else {
+                                            R.string.backup_report_not_preserved
+                                        },
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            TextButton(onClick = onDismissMessage) {
+                                Text(stringResource(R.string.backup_dismiss))
+                            }
+                        }
+                    }
+                }
+            }
+
+            ManualBackupCard(
+                busy = state.busy,
+                onCreate = onCreate,
+                onPick = onPick,
             )
 
-            AppActionButton(
-                label = stringResource(R.string.backup_create),
-                emphasis = ActionEmphasis.PRIMARY,
-                onClick = onCreate,
-                enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth(),
+            ScheduledBackupCard(
+                config = scheduled,
+                onChooseFolder = onChooseScheduledFolder,
+                onEnabledChange = onScheduledEnabledChange,
+                onIntervalChange = onScheduledIntervalChange,
+                onKeepChange = onScheduledKeepChange,
             )
-            AppActionButton(
-                label = stringResource(R.string.backup_restore),
-                emphasis = ActionEmphasis.SECONDARY,
-                onClick = onPick,
-                enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth(),
-            )
+
+            RecentOperationsCard(recent = recent)
 
             if (state.busy) {
                 Row(
@@ -192,49 +258,14 @@ internal fun BackupContent(
                 }
             }
 
-            state.created?.let { summary ->
-                BackupCreatedDialog(
-                    summary = summary,
-                    onDismiss = onDismissMessage,
-                )
-            }
+        }
+    }
 
-            if (state.failure != null) {
-                Box(modifier = Modifier.testTag("backup-failure-preserved")) {
-                    Card(modifier = Modifier.testTag("restore-failure-preserved")) {
-                        Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.backup_error_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        Text(text = stringResource(state.failure.messageRes()))
-                        state.failureDetail?.takeIf { it.isNotBlank() }?.let { detail ->
-                            Text(
-                                text = detail,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        state.failurePreserved?.let { preserved ->
-                            Text(
-                                text = stringResource(
-                                    if (preserved) R.string.backup_report_preserved else R.string.backup_report_not_preserved,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                        TextButton(onClick = onDismissMessage) {
-                            Text(stringResource(R.string.backup_dismiss))
-                        }
-                    }
-                }
-            }
-            }
-
+    state.created?.let { summary ->
+        BackupCreatedDialog(
+            summary = summary,
+            onDismiss = onDismissMessage,
+        )
     }
 
     val restoreReport = state.restored ?: state.merged
@@ -247,79 +278,900 @@ internal fun BackupContent(
     }
 
     state.pending?.let { pending ->
-        AlertDialog(
-            onDismissRequest = onDismissPending,
-            title = { Text(stringResource(R.string.backup_confirm_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        stringResource(
-                            R.string.backup_confirm_created_at,
-                            DATE_FORMAT.format(pending.summary.createdAt),
-                        ),
-                    )
-                    pending.summary.device?.let { device ->
-                        Text(stringResource(R.string.backup_confirm_device, device))
-                    }
-                    CountsText(
-                        exemplars = pending.summary.counts["exemplar"] ?: 0,
-                        photos = pending.summary.imageCount,
-                    )
-                    Text(
-                        stringResource(
-                            R.string.backup_confirm_size,
-                            formatBytes(pending.summary.totalBytes),
-                        ),
-                    )
-                    if (pending.summary.missingImages > 0) {
-                        Text(
-                            pluralStringResource(
-                                R.plurals.backup_confirm_missing_images,
-                                pending.summary.missingImages,
-                            ),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                    Text(stringResource(R.string.backup_confirm_warning))
-                }
-            },
-            confirmButton = {
-                // Duas ações: em 360 dp com fonte ampliada elas empilham em vez de sair
-                // do diálogo (T340, FR-316).
-                BoxWithConstraints {
-                    val stacked = maxWidth < 200.dp
-                    val merge = @Composable {
-                        TextButton(onClick = onConfirmMerge) {
-                            Text(stringResource(R.string.backup_merge_action))
-                        }
-                    }
-                    val restore = @Composable {
-                        TextButton(onClick = onConfirmRestore) {
-                            Text(stringResource(R.string.backup_confirm_action))
-                        }
-                    }
-                    if (stacked) {
-                        Column(horizontalAlignment = Alignment.End) {
-                            merge()
-                            restore()
-                        }
-                    } else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            merge()
-                            restore()
-                        }
-                    }
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissPending) {
-                    Text(stringResource(R.string.backup_cancel))
-                }
-            },
+        RestoreConfirmDialog(
+            pending = pending,
+            onDismiss = onDismissPending,
+            onConfirmRestore = onConfirmRestore,
+            onConfirmMerge = onConfirmMerge,
         )
+    }
+
+    if (showHelp) {
+        BackupHelpDialog(onDismiss = { showHelp = false })
+    }
+}
+
+@Composable
+private fun BackupNoticeCard(onLearnMore: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth().testTag("backup-notice")) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text = stringResource(R.string.backup_notice_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            Text(
+                text = stringResource(R.string.backup_notice_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(
+                onClick = onLearnMore,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.backup_notice_more))
+            }
         }
     }
 }
+
+@Composable
+private fun BackupHelpDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.backup_help_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.backup_notice_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = stringResource(R.string.backup_intro),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = stringResource(R.string.backup_scheduled_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = stringResource(R.string.backup_promise_shared),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.backup_dismiss))
+            }
+        },
+    )
+}
+
+@Composable
+private fun ManualBackupCard(
+    busy: Boolean,
+    onCreate: () -> Unit,
+    onPick: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth().testTag("backup-manual")) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(R.string.backup_manual_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = stringResource(R.string.backup_manual_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            AppActionButton(
+                label = stringResource(R.string.backup_create),
+                emphasis = ActionEmphasis.PRIMARY,
+                onClick = onCreate,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            AppActionButton(
+                label = stringResource(R.string.backup_restore),
+                emphasis = ActionEmphasis.SECONDARY,
+                onClick = onPick,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ScheduledBackupCard(
+    config: ScheduledBackupConfig,
+    onChooseFolder: () -> Unit,
+    onEnabledChange: (Boolean) -> Unit,
+    onIntervalChange: (Int) -> Unit,
+    onKeepChange: (Int) -> Unit,
+) {
+    var showInterval by remember { mutableStateOf(false) }
+    var showKeep by remember { mutableStateOf(false) }
+    val status = LocalStatusColors.current
+    val controlsEnabled = config.enabled && config.canEnable
+    val folderLabel = config.folderName ?: stringResource(
+        if (config.folderUri == null) {
+            R.string.backup_scheduled_folder_none
+        } else {
+            R.string.backup_scheduled_folder_selected
+        },
+    )
+    val intervalLabel = pluralStringResource(
+        R.plurals.backup_scheduled_every_days,
+        config.intervalDays,
+        config.intervalDays,
+    )
+    val keepLabel = pluralStringResource(
+        R.plurals.backup_scheduled_keep_copies,
+        config.keepCopies,
+        config.keepCopies,
+    )
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("backup-scheduled"),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.backup_scheduled_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = stringResource(
+                            if (config.enabled) {
+                                R.string.backup_scheduled_active
+                            } else {
+                                R.string.backup_scheduled_inactive
+                            },
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (config.enabled) {
+                            status.success
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+                Switch(
+                    checked = config.enabled,
+                    onCheckedChange = onEnabledChange,
+                    enabled = config.canEnable || config.enabled,
+                    modifier = Modifier.testTag("backup-scheduled-switch"),
+                )
+            }
+            Text(
+                text = stringResource(R.string.backup_scheduled_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (!config.canEnable) {
+                Text(
+                    text = stringResource(R.string.backup_scheduled_need_folder),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+            ScheduledSettingRow(
+                icon = Icons.Outlined.Folder,
+                title = stringResource(R.string.backup_scheduled_folder_title),
+                subtitle = folderLabel,
+                enabled = true,
+                onClick = onChooseFolder,
+                testTag = "backup-scheduled-folder",
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ScheduledSettingRow(
+                icon = Icons.Outlined.CalendarMonth,
+                title = stringResource(R.string.backup_scheduled_interval),
+                subtitle = intervalLabel,
+                enabled = controlsEnabled,
+                onClick = { showInterval = true },
+                testTag = "backup-scheduled-interval",
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ScheduledSettingRow(
+                icon = Icons.Outlined.ContentCopy,
+                title = stringResource(R.string.backup_scheduled_copies_title),
+                subtitle = keepLabel,
+                enabled = controlsEnabled,
+                onClick = { showKeep = true },
+                testTag = "backup-scheduled-keep",
+            )
+            config.lastRunAt?.let { at ->
+                val succeeded = config.lastRunSucceeded == true
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(
+                    modifier = Modifier.padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.backup_scheduled_last),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(
+                            if (succeeded) {
+                                R.string.backup_scheduled_last_success
+                            } else {
+                                R.string.backup_scheduled_last_failure
+                            },
+                            REPORT_DATE_FORMAT.format(at),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (succeeded) status.success else MaterialTheme.colorScheme.error,
+                    )
+                    if (!succeeded && !config.lastRunDetail.isNullOrBlank()) {
+                        Text(
+                            text = config.lastRunDetail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+        }
+    }
+    if (showInterval) {
+        AlertDialog(
+            onDismissRequest = { showInterval = false },
+            title = { Text(stringResource(R.string.backup_scheduled_interval)) },
+            text = {
+                Column {
+                    ScheduledBackupConfig.INTERVAL_OPTIONS.forEach { days ->
+                        TextButton(
+                            onClick = {
+                                onIntervalChange(days)
+                                showInterval = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                pluralStringResource(
+                                    R.plurals.backup_scheduled_every_days,
+                                    days,
+                                    days,
+                                ),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showInterval = false }) {
+                    Text(stringResource(R.string.backup_dismiss))
+                }
+            },
+        )
+    }
+    if (showKeep) {
+        AlertDialog(
+            onDismissRequest = { showKeep = false },
+            title = { Text(stringResource(R.string.backup_scheduled_copies_title)) },
+            text = {
+                Column {
+                    ScheduledBackupConfig.KEEP_OPTIONS.forEach { copies ->
+                        TextButton(
+                            onClick = {
+                                onKeepChange(copies)
+                                showKeep = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                pluralStringResource(
+                                    R.plurals.backup_scheduled_keep_copies,
+                                    copies,
+                                    copies,
+                                ),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showKeep = false }) {
+                    Text(stringResource(R.string.backup_dismiss))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ScheduledSettingRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    testTag: String,
+) {
+    val contentColor = if (enabled) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 8.dp)
+            .testTag(testTag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (enabled) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            },
+            modifier = Modifier.size(22.dp),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyLarge,
+                color = contentColor,
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = if (enabled) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            },
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+@Composable
+private fun RecentOperationsCard(recent: RecentOperations) {
+    var showBackupDetails by remember { mutableStateOf(false) }
+    var showRestoreDetails by remember { mutableStateOf(false) }
+    val status = LocalStatusColors.current
+
+    Card(modifier = Modifier.fillMaxWidth().testTag("backup-recent")) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.backup_recent_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            val backup = recent.lastBackup
+            if (backup == null) {
+                Text(
+                    text = stringResource(R.string.backup_recent_none_backup),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+            } else {
+                val validationOk = backup.validation?.validated != false
+                RecentRow(
+                    icon = if (validationOk) Icons.Outlined.CheckCircle else Icons.Filled.Warning,
+                    iconTint = if (validationOk) status.success else status.warning,
+                    title = stringResource(R.string.backup_recent_last_backup),
+                    lines = listOf(
+                        REPORT_DATE_FORMAT.format(backup.createdAt),
+                        stringResource(
+                            R.string.backup_recent_summary,
+                            pluralStringResource(
+                                R.plurals.backup_counts_exemplars,
+                                backup.counts["exemplar"] ?: 0,
+                                backup.counts["exemplar"] ?: 0,
+                            ),
+                            pluralStringResource(
+                                R.plurals.backup_counts_photos,
+                                backup.imageCount,
+                                backup.imageCount,
+                            ),
+                            formatBytes(backup.totalBytes),
+                        ),
+                    ),
+                    onClick = { showBackupDetails = true },
+                    testTag = "backup-recent-last-backup",
+                )
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            val restore = recent.lastRestore
+            if (restore == null) {
+                Text(
+                    text = stringResource(R.string.backup_recent_none_restore),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+            } else {
+                RecentRow(
+                    icon = Icons.Outlined.History,
+                    iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    title = stringResource(R.string.backup_recent_last_restore),
+                    lines = listOf(
+                        REPORT_DATE_FORMAT.format(restore.restoredAt),
+                        stringResource(R.string.backup_report_mode) + ": " + reportModeLabel(restore.mode),
+                        stringResource(R.string.backup_report_result) + ": " + reportResultLabel(restore.resultState),
+                    ),
+                    onClick = { showRestoreDetails = true },
+                    testTag = "backup-recent-last-restore",
+                )
+            }
+        }
+    }
+
+    if (showBackupDetails && recent.lastBackup != null) {
+        BackupDetailsDialog(
+            backup = requireNotNull(recent.lastBackup),
+            onDismiss = { showBackupDetails = false },
+        )
+    }
+    if (showRestoreDetails && recent.lastRestore != null) {
+        RestoreDetailsDialog(
+            report = requireNotNull(recent.lastRestore),
+            onDismiss = { showRestoreDetails = false },
+        )
+    }
+}
+
+@Composable
+private fun RecentRow(
+    icon: ImageVector,
+    iconTint: androidx.compose.ui.graphics.Color,
+    title: String,
+    lines: List<String>,
+    onClick: () -> Unit,
+    testTag: String,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp)
+            .testTag(testTag),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = iconTint,
+            modifier = Modifier
+                .padding(top = 2.dp)
+                .size(20.dp),
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            lines.forEachIndexed { index, line ->
+                Text(
+                    text = line,
+                    style = if (index == 0) {
+                        MaterialTheme.typography.bodySmall
+                    } else {
+                        MaterialTheme.typography.bodyMedium
+                    },
+                    color = if (index == 0) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                )
+            }
+            Text(
+                text = stringResource(R.string.backup_recent_details),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(top = 2.dp)
+                .size(22.dp),
+        )
+    }
+}
+
+@Composable
+private fun BackupDetailsDialog(
+    backup: RecentBackup,
+    onDismiss: () -> Unit,
+) {
+    DetailDialog(
+        title = stringResource(R.string.backup_details_title),
+        onDismiss = onDismiss,
+        testTag = "backup-details",
+    ) {
+        SectionTitle(stringResource(R.string.backup_details_general))
+        ReportInfoRow(
+            label = stringResource(R.string.backup_details_date),
+            value = REPORT_DATE_FORMAT.format(backup.createdAt),
+        )
+        backup.fileName?.takeIf { it.isNotBlank() }?.let { file ->
+            ReportInfoRow(
+                label = stringResource(R.string.backup_details_file),
+                value = file,
+            )
+        }
+        ReportInfoRow(
+            label = stringResource(R.string.backup_report_size),
+            value = formatBytes(backup.totalBytes),
+            strong = true,
+        )
+        backup.folderName?.takeIf { it.isNotBlank() }?.let { folder ->
+            ReportInfoRow(
+                label = stringResource(R.string.backup_details_folder),
+                value = folder,
+            )
+        }
+        ReportInfoRow(
+            label = stringResource(R.string.backup_details_source),
+            value = stringResource(
+                if (backup.source == BackupSource.AUTOMATIC) {
+                    R.string.backup_details_source_automatic
+                } else {
+                    R.string.backup_details_source_manual
+                },
+            ),
+        )
+        ReportInfoRow(
+            label = stringResource(R.string.backup_report_backup_version),
+            value = BACKUP_FORMAT_VERSION.toString(),
+        )
+        ReportInfoRow(
+            label = stringResource(R.string.backup_report_schema_version),
+            value = backup.schemaVersion.toString(),
+        )
+        backup.appVersion.takeIf { it.isNotBlank() }?.let { version ->
+            ReportInfoRow(
+                label = stringResource(R.string.backup_details_app_version),
+                value = version,
+            )
+        }
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SectionTitle(stringResource(R.string.backup_details_contents))
+        val rows = backupCountRows(backup.counts)
+        if (rows.isEmpty()) {
+            Text(
+                text = stringResource(R.string.backup_recent_none_backup),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            rows.forEach { (label, value) ->
+                ReportInfoRow(label = label, value = value.toString())
+            }
+        }
+
+        backup.validation?.let { validation ->
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SectionTitle(stringResource(R.string.backup_details_validation))
+            var checksExpanded by remember {
+                mutableStateOf(validation.items.any { it.status != BackupCheckStatus.OK })
+            }
+            ValidationSummary(
+                validation = validation,
+                checksExpanded = checksExpanded,
+                onToggleChecks = { checksExpanded = !checksExpanded },
+            )
+        }
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SectionTitle(stringResource(R.string.backup_details_technical))
+        backup.device?.takeIf { it.isNotBlank() }?.let { device ->
+            ReportInfoRow(
+                label = stringResource(R.string.backup_details_device),
+                value = device,
+            )
+        }
+        ReportInfoRow(
+            label = stringResource(R.string.backup_details_missing),
+            value = backup.missingImages.toString(),
+        )
+        Text(
+            text = stringResource(R.string.backup_details_manifest),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private fun backupCountRows(counts: Map<String, Int>): List<Pair<String, Int>> {
+    val canonical = ReportEntity.canonical.mapNotNull { entity ->
+        val value = counts[entity.table] ?: counts[entity.key] ?: return@mapNotNull null
+        entity.label to value
+    }.filter { (_, value) -> value > 0 }
+    if (canonical.isNotEmpty()) return canonical
+    return counts.entries
+        .filter { it.value > 0 }
+        .sortedBy { it.key }
+        .map { (key, value) -> key to value }
+}
+
+@Composable
+private fun RestoreDetailsDialog(
+    report: RestoreReport,
+    onDismiss: () -> Unit,
+) {
+    DetailDialog(
+        title = stringResource(R.string.backup_report_details_title),
+        onDismiss = onDismiss,
+        testTag = "restore-details",
+    ) {
+        ReportInfoRow(
+            label = stringResource(R.string.backup_details_date),
+            value = REPORT_DATE_FORMAT.format(report.restoredAt),
+        )
+        ReportInfoRow(
+            label = stringResource(R.string.backup_report_mode),
+            value = reportModeLabel(report.mode),
+        )
+        ReportInfoRow(
+            label = stringResource(R.string.backup_report_result),
+            value = reportResultLabel(report.resultState),
+        )
+        ReportInfoRow(
+            label = stringResource(R.string.backup_report_photos),
+            value = report.restoredPhotos.toString(),
+        )
+        ReportInfoRow(
+            label = stringResource(R.string.backup_report_warnings),
+            value = report.warningCount.toString(),
+        )
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        SectionTitle(stringResource(R.string.backup_report_summary_title))
+        Text(
+            text = stringResource(R.string.backup_report_details_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ReportDetails(report)
+        if (!report.preserved) {
+            Text(
+                text = stringResource(R.string.backup_report_not_preserved),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    testTag: String,
+    content: @Composable () -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 6.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Column(
+                modifier = Modifier
+                    .testTag(testTag)
+                    .padding(24.dp)
+                    .widthIn(max = 560.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    content()
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.backup_dismiss))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+}
+
+@Composable
+private fun RestoreConfirmDialog(
+    pending: br.com.diecastcollector.domain.backup.ValidatedBackup,
+    onDismiss: () -> Unit,
+    onConfirmRestore: () -> Unit,
+    onConfirmMerge: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.backup_confirm_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    stringResource(
+                        R.string.backup_confirm_created_at,
+                        DATE_FORMAT.format(pending.summary.createdAt),
+                    ),
+                )
+                pending.summary.device?.let { device ->
+                    Text(stringResource(R.string.backup_confirm_device, device))
+                }
+                CountsText(
+                    exemplars = pending.summary.counts["exemplar"] ?: 0,
+                    photos = pending.summary.imageCount,
+                )
+                Text(
+                    stringResource(
+                        R.string.backup_confirm_size,
+                        formatBytes(pending.summary.totalBytes),
+                    ),
+                )
+                if (pending.summary.missingImages > 0) {
+                    Text(
+                        pluralStringResource(
+                            R.plurals.backup_confirm_missing_images,
+                            pending.summary.missingImages,
+                        ),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                Text(stringResource(R.string.backup_confirm_warning))
+            }
+        },
+        confirmButton = {
+            // Duas ações: em 360 dp com fonte ampliada elas empilham em vez de sair
+            // do diálogo (T340, FR-316).
+            BoxWithConstraints {
+                val stacked = maxWidth < 200.dp
+                val merge = @Composable {
+                    TextButton(onClick = onConfirmMerge) {
+                        Text(stringResource(R.string.backup_merge_action))
+                    }
+                }
+                val restore = @Composable {
+                    TextButton(onClick = onConfirmRestore) {
+                        Text(stringResource(R.string.backup_confirm_action))
+                    }
+                }
+                if (stacked) {
+                    Column(horizontalAlignment = Alignment.End) {
+                        merge()
+                        restore()
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        merge()
+                        restore()
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.backup_cancel))
+            }
+        },
+    )
+}
+
+/** Nome visível da pasta de árvore SAF escolhida; `null` quando o provedor não informa. */
+private fun treeDisplayName(context: Context, treeUri: android.net.Uri): String? = runCatching {
+    val documentUri = DocumentsContract.buildDocumentUriUsingTree(
+        treeUri,
+        DocumentsContract.getTreeDocumentId(treeUri),
+    )
+    context.contentResolver.query(
+        documentUri,
+        arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+        null,
+        null,
+        null,
+    )?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    }
+}.getOrNull()
 
 @Composable
 private fun BackupCreatedDialog(
@@ -703,12 +1555,10 @@ private fun RestoreReportDialog(
                         label = stringResource(R.string.backup_report_warnings),
                         value = report.warningCount.toString(),
                     )
-                    if (!succeeded) {
-                        ReportInfoRow(
-                            label = stringResource(R.string.backup_report_result),
-                            value = reportResultLabel(report.resultState),
-                        )
-                    }
+                    ReportInfoRow(
+                        label = stringResource(R.string.backup_report_result),
+                        value = reportResultLabel(report.resultState),
+                    )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Text(
                         text = stringResource(R.string.backup_report_summary_title),

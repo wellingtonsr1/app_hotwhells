@@ -344,6 +344,125 @@ class BackupScreenTest {
         composeRule.onNodeWithText("Reabrir o app").assertIsDisplayed()
     }
 
+    @Test
+    fun backupAutomaticoMostraPastaEFrequenciaEAlteraOpcoes() {
+        var chosenFolder = false
+        var interval: Int? = null
+        var keep: Int? = null
+        composeRule.setContent {
+            DiecastTheme {
+                BackupContent(
+                    state = BackupViewModel.State(),
+                    onBack = {},
+                    onCreate = {},
+                    onPick = {},
+                    onConfirmRestore = {},
+                    onConfirmMerge = {},
+                    onDismissPending = {},
+                    onDismissMessage = {},
+                    onRestart = {},
+                    scheduled = ScheduledBackupConfig(
+                        enabled = true,
+                        folderUri = "content://tree/backups",
+                        folderName = "Backups",
+                        intervalDays = 7,
+                        keepCopies = 5,
+                    ),
+                    onChooseScheduledFolder = { chosenFolder = true },
+                    onScheduledIntervalChange = { interval = it },
+                    onScheduledKeepChange = { keep = it },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Backup automático").performScrollTo().assertExists()
+        composeRule.onNodeWithText("Backups").performScrollTo().assertExists()
+        composeRule.onNodeWithText("Frequência").performScrollTo().assertExists()
+        composeRule.onNodeWithText("A cada 7 dias").performScrollTo().assertExists()
+        composeRule.onNodeWithText("Cópias armazenadas").performScrollTo().assertExists()
+        composeRule.onNodeWithText("Últimas 5 cópias").performScrollTo().assertExists()
+
+        composeRule.onNodeWithText("Backups").performScrollTo().performClick()
+        assertTrue(chosenFolder)
+
+        composeRule.onNodeWithText("A cada 7 dias").performScrollTo().performClick()
+        composeRule.onNodeWithText("A cada 14 dias").performClick()
+        assertTrue(interval == 14)
+
+        composeRule.onNodeWithText("Últimas 5 cópias").performScrollTo().performClick()
+        composeRule.onNodeWithText("Últimas 10 cópias").performClick()
+        assertTrue(keep == 10)
+    }
+
+    @Test
+    fun ultimasOperacoesMostramEstadosVaziosSemDadosFicticios() {
+        render(BackupViewModel.State())
+
+        composeRule.onNodeWithText("Últimas operações").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Nenhum backup registrado.").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Nenhuma restauração registrada.").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun ultimoBackupAbreDetalhesComQualidadeEValidacao() {
+        val recent = RecentOperations(
+            lastBackup = RecentBackup(
+                createdAt = Instant.parse("2026-12-21T22:09:00Z"),
+                source = BackupSource.MANUAL,
+                fileName = "colecao-backup.zip",
+                schemaVersion = 5,
+                appVersion = "0.1.0",
+                counts = mapOf("exemplar" to 285),
+                imageCount = 1296,
+                totalBytes = 255_300_000,
+                validation = BackupValidation(
+                    items = listOf(
+                        BackupValidationItem("FORMAT", BackupCheckStatus.OK),
+                        BackupValidationItem("COUNTS", BackupCheckStatus.OK),
+                    ),
+                ),
+            ),
+            lastRestore = report,
+        )
+        render(BackupViewModel.State(recent = recent))
+
+        composeRule.onNodeWithText("Último backup").performScrollTo().assertIsDisplayed()
+        assertTrue(
+            "Os dois cartões devem oferecer acesso aos detalhes",
+            composeRule.onAllNodesWithText("Ver detalhes").fetchSemanticsNodes().size == 2,
+        )
+        composeRule.onNodeWithText("Último backup").performScrollTo().performClick()
+        composeRule.onNodeWithText("Detalhes do backup").assertIsDisplayed()
+        composeRule.onNodeWithText("Informações gerais").assertIsDisplayed()
+        composeRule.onNodeWithText("colecao-backup.zip").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Conteúdo do backup").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Validação").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Informações técnicas").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun ultimaRestauracaoAbreDetalhesComComparacao() {
+        val recent = RecentOperations(lastRestore = report)
+        render(BackupViewModel.State(recent = recent))
+
+        composeRule.onNodeWithText("Última restauração").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Última restauração").performScrollTo().performClick()
+        composeRule.onNodeWithText("Detalhes da restauração").assertIsDisplayed()
+        composeRule.onNodeWithText("Versão do backup: 2").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Entidade").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun backupAutomaticoDesligadoPedePasta() {
+        render(BackupViewModel.State())
+
+        composeRule.onNodeWithText("Backup automático").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Inativo").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Nenhuma pasta escolhida").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Escolha uma pasta para ativar.").performScrollTo().assertIsDisplayed()
+    }
+
     private fun render(state: BackupViewModel.State) {
         composeRule.setContent {
             DiecastTheme {

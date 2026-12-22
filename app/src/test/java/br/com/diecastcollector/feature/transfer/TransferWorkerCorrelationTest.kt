@@ -174,7 +174,8 @@ class TransferWorkerCorrelationTest {
             backupService = backupService,
             importService = CsvImportService(database, AuditLogWriter(database.historyDao())),
             reminderStore = BackupReminderStore(application, Clock.systemUTC()),
-            operations = tracker,
+            recentStore = RecentOperationsStore(application),
+        operations = tracker,
         ).doWork()
         assertThat(restoreResult).isInstanceOf(Result.Success::class.java)
 
@@ -260,7 +261,8 @@ class TransferWorkerCorrelationTest {
             backupService = backupService,
             importService = CsvImportService(database, AuditLogWriter(database.historyDao())),
             reminderStore = BackupReminderStore(application, Clock.systemUTC()),
-            operations = tracker,
+            recentStore = RecentOperationsStore(application),
+        operations = tracker,
         )
 
         val result = worker.doWork()
@@ -299,7 +301,8 @@ class TransferWorkerCorrelationTest {
             backupService = backupService,
             importService = CsvImportService(database, AuditLogWriter(database.historyDao())),
             reminderStore = BackupReminderStore(application, Clock.systemUTC()),
-            operations = tracker,
+            recentStore = RecentOperationsStore(application),
+        operations = tracker,
         )
 
         val result = worker.doWork()
@@ -337,7 +340,8 @@ class TransferWorkerCorrelationTest {
             backupService = backupService,
             importService = CsvImportService(database, AuditLogWriter(database.historyDao())),
             reminderStore = BackupReminderStore(application, Clock.systemUTC()),
-            operations = tracker,
+            recentStore = RecentOperationsStore(application),
+        operations = tracker,
         )
 
         val job = async { worker.doWork() }
@@ -369,6 +373,7 @@ class TransferWorkerCorrelationTest {
         backupService = backupService,
         importService = CsvImportService(database, AuditLogWriter(database.historyDao())),
         reminderStore = BackupReminderStore(application, Clock.systemUTC()),
+        recentStore = RecentOperationsStore(application),
         operations = tracker,
     )
 

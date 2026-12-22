@@ -195,10 +195,10 @@ internal object TransferOutput {
 
     fun readPreserved(data: Data): Boolean? = data.keyValueMap[PRESERVED] as? Boolean
 
-    private fun encodeValidation(validation: BackupValidation?): String =
+    fun encodeValidation(validation: BackupValidation?): String =
         validation?.items?.joinToString(" ") { "${it.check}:${it.status.name}" }.orEmpty()
 
-    private fun decodeValidation(raw: String?, missingImages: Int): BackupValidation? {
+    fun decodeValidation(raw: String?, missingImages: Int): BackupValidation? {
         if (raw.isNullOrBlank()) return null
         val items = raw.split(Regex("\\s+")).mapNotNull { entry ->
             val separator = entry.indexOf(':')
@@ -216,10 +216,10 @@ internal object TransferOutput {
         )
     }
 
-    private fun encodeCounts(counts: Map<String, Int>): String =
+    fun encodeCounts(counts: Map<String, Int>): String =
         counts.entries.joinToString(";") { (key, value) -> "$key=$value" }
 
-    private fun decodeCounts(raw: String?): Map<String, Int> {
+    fun decodeCounts(raw: String?): Map<String, Int> {
         if (raw.isNullOrBlank()) return emptyMap()
         return raw.split(";").mapNotNull { entry ->
             val separator = entry.indexOf('=')

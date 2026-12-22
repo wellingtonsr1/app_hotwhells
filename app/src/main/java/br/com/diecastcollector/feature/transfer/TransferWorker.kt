@@ -8,6 +8,7 @@ import android.content.pm.ServiceInfo
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
 import androidx.hilt.work.HiltWorker
@@ -48,6 +49,7 @@ public class TransferWorker @AssistedInject constructor(
     private val backupService: BackupService,
     private val importService: CsvImportService,
     private val reminderStore: BackupReminderStore,
+    private val recentStore: RecentOperationsStore,
     private val operations: OperationTracker,
 ) : CoroutineWorker(context, params) {
 
@@ -138,6 +140,12 @@ public class TransferWorker @AssistedInject constructor(
         }
         // Só um pacote gravado com sucesso conta como backup feito (T120).
         reminderStore.markBackup()
+        recentStore.recordBackup(
+            summary = summary,
+            source = BackupSource.MANUAL,
+            fileName = queryDisplayName(applicationContext, uri),
+            folderName = null,
+        )
         return Data.Builder()
             .putAll(TransferOutput.summary(summary))
             .putInt(TransferOutput.ROW_COUNT, summary.counts["exemplar"] ?: 0)
@@ -183,6 +191,7 @@ public class TransferWorker @AssistedInject constructor(
             // Sucesso ou falha: o temporário validado já cumpriu o papel.
             deleteRestoreFile(file)
         }
+        recentStore.recordRestore(report)
         return TransferOutput.restoreReport(report)
     }
 
@@ -313,3 +322,11 @@ public class TransferWorker @AssistedInject constructor(
         const val NOTIFICATION_ID = 0x5452
     }
 }
+
+/** Nome visível do arquivo SAF escolhido; `null` quando o provedor não informa. */
+internal fun queryDisplayName(context: Context, uri: Uri): String? = runCatching {
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        ?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+}.getOrNull()

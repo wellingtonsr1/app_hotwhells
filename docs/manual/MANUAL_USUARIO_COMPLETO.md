@@ -2909,15 +2909,23 @@ esse pacote em outro aparelho (ou no mesmo).
 
 ### Identificação visual
 
-Título **Backup e restauração**, texto explicativo, aviso sobre o backup automático do
-Android, **Criar backup** e **Restaurar backup**.
+Título **Backup e restauração** e quatro blocos: aviso compacto **Proteja sua coleção**
+(com **Saiba mais sobre o backup**), cartão **Backup manual**, cartão **Backup automático**
+(interruptor no cabeçalho e linhas de configuração) e cartão **Últimas operações**.
 
 ### Elementos da tela
 
 | Elemento | Tipo | Onde fica | O que faz | Resultado |
 |---|---|---|---|---|
-| **Criar backup** | botão | corpo | abre o seletor de destino | pacote gravado |
-| **Restaurar backup** | botão | corpo | abre o seletor de arquivo | diálogo de confirmação |
+| **Saiba mais sobre o backup** | botão | aviso inicial | abre a explicação completa do pacote e do backup do Android | diálogo informativo |
+| **Criar backup** | botão | cartão Backup manual | abre o seletor de destino | pacote gravado |
+| **Restaurar backup** | botão | cartão Backup manual | abre o seletor de arquivo | diálogo de confirmação |
+| **Backup automático** | interruptor | cartão Backup automático | liga ou desliga o agendamento | estado Ativo/Inativo |
+| **Pasta de destino** | linha selecionável | cartão Backup automático | abre o seletor de pasta | pasta escolhida |
+| **Frequência** | linha selecionável | cartão Backup automático | abre as opções de intervalo (7, 14 ou 30 dias) | frequência alterada |
+| **Cópias armazenadas** | linha selecionável | cartão Backup automático | abre as opções de retenção (2, 3, 5 ou 10 cópias) | quantidade alterada |
+| **Último backup** | linha selecionável | cartão Últimas operações | abre data, arquivo, pasta, origem, contagens, validação e dados técnicos | detalhes do backup |
+| **Última restauração** | linha selecionável | cartão Últimas operações | abre o relatório com comparação antes e depois | detalhes da restauração |
 | **Voltar** | botão | topo | retorna aos Ajustes | — |
 | **Mesclar** | botão | diálogo de restauração | junta sem sobrescrever | dados mesclados |
 | **Substituir** | botão | diálogo de restauração | troca pelos dados do pacote | dados substituídos |
@@ -2927,20 +2935,29 @@ Android, **Criar backup** e **Restaurar backup**.
 
 ### Como utilizar
 
-1. Toque em **Criar backup**.
+1. No cartão **Backup manual**, toque em **Criar backup**.
 2. No seletor do sistema, escolha a pasta e confirme; o nome sugerido é
    `colecao-backup-AAAAMMDD-HHMMSS.zip`.
-3. Aguarde «Backup criado» e confira data, contagem e tamanho.
+3. Aguarde «Backup criado» e confira data, contagem, tamanho e **Ver verificações**.
 4. Copie o arquivo para fora do aparelho.
 5. Para restaurar, toque em **Restaurar backup**, escolha o pacote e decida entre
    **Mesclar** e **Substituir**.
 6. Ao final, toque em **Reabrir o app**.
+7. Para o backup automático, no cartão **Backup automático**, escolha a **Pasta de destino**,
+   ligue o interruptor e ajuste **Frequência** e **Cópias armazenadas**.
+8. Para rever o último backup ou a última restauração, use **Último backup** ou
+   **Última restauração** no cartão **Últimas operações** e toque em **Ver detalhes**.
 
 ### Exemplos
 
 Backup do exemplo: «Criado em 22/11/2026 13:25», «6 exemplares · 1 foto», «Tamanho: 478 KB».
 A restauração com **Substituir** respondeu «Restauração concluída» e, após **Reabrir o app**, o
 painel voltou com os mesmos 6 exemplares — confirmando que o pacote leva banco e fotos.
+
+No cartão **Últimas operações**, o exemplo exibe «Último backup» com
+«21/12/2026 às 22:09» e «285 exemplares · 1.296 fotos · 255,3 MB», e «Última restauração»
+com «Modo: Substituição». Sem histórico, aparecem «Nenhum backup registrado.» e
+«Nenhuma restauração registrada.».
 
 ### Regras e validações
 
@@ -2954,6 +2971,10 @@ painel voltou com os mesmos 6 exemplares — confirmando que o pacote leva banco
   anterior à mesclagem.
 - Restaurar fecha e reabre o banco; o app precisa ser reaberto.
 - O backup automático do Android copia o banco, mas **não** as fotos.
+- O cartão **Backup automático** do app é diferente do backup automático do Android: ele
+  grava o pacote completo na pasta escolhida, executado com o aparelho ocioso e na tomada.
+- O último backup e a última restauração ficam guardados no aparelho, fora do banco e do
+  pacote, e não são alterados por uma restauração.
 
 ### Mensagens e situações especiais
 

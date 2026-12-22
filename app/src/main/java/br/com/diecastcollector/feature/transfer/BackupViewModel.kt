@@ -36,6 +36,9 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 public class BackupViewModel @Inject constructor(
     private val workManager: WorkManager,
+    private val scheduledStore: ScheduledBackupStore,
+    private val scheduledScheduler: ScheduledBackupScheduler,
+    private val recentStore: RecentOperationsStore,
 ) : ViewModel() {
 
     public data class State(
@@ -47,6 +50,8 @@ public class BackupViewModel @Inject constructor(
         val failure: BackupFailure? = null,
         val failureDetail: String? = null,
         val failurePreserved: Boolean? = null,
+        val scheduled: ScheduledBackupConfig = ScheduledBackupConfig(),
+        val recent: RecentOperations = RecentOperations(),
     )
 
     private val _state: MutableStateFlow<State> = MutableStateFlow(State())
@@ -58,6 +63,37 @@ public class BackupViewModel @Inject constructor(
         observeBackup()
         observeInspection()
         observeRestore()
+        viewModelScope.launch {
+            scheduledStore.config.collect { config ->
+                _state.update { it.copy(scheduled = config) }
+            }
+        }
+        viewModelScope.launch {
+            recentStore.operations.collect { recent ->
+                _state.update { it.copy(recent = recent) }
+            }
+        }
+    }
+
+    /** Pasta escolhida no seletor de diretórios (SAF); a permissão já foi persistida na tela. */
+    public fun setScheduledFolder(uri: Uri, displayName: String?) {
+        scheduledStore.setFolder(uri.toString(), displayName)
+        scheduledScheduler.sync()
+    }
+
+    public fun setScheduledEnabled(enabled: Boolean) {
+        scheduledStore.setEnabled(enabled)
+        scheduledScheduler.sync()
+    }
+
+    public fun setScheduledInterval(days: Int) {
+        scheduledStore.setIntervalDays(days)
+        scheduledScheduler.sync()
+    }
+
+    public fun setScheduledKeep(copies: Int) {
+        scheduledStore.setKeepCopies(copies)
+        scheduledScheduler.sync()
     }
 
     /** Escreve o pacote direto no destino escolhido no seletor de arquivos (SAF). */
