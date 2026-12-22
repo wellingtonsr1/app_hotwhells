@@ -36,6 +36,7 @@ import java.io.File
 import java.time.Instant
 import java.util.UUID
 import org.hamcrest.Matchers.allOf
+import org.hamcrest.Matchers.endsWith
 import org.hamcrest.Matchers.startsWith
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -110,8 +111,8 @@ class SettingsDiagnosticsSafTest {
         intended(
             allOf(
                 hasAction(Intent.ACTION_CREATE_DOCUMENT),
-                hasType("application/json"),
-                hasExtra(Intent.EXTRA_TITLE, startsWith("diagnostico-diecast-")),
+                hasType("application/x-ndjson"),
+                hasExtra(Intent.EXTRA_TITLE, allOf(startsWith("diagnostico-diecast-"), endsWith(".jsonl"))),
             ),
         )
         waitForTextSubstring("Diagnóstico exportado:")

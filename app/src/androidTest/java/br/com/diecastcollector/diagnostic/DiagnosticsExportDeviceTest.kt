@@ -66,7 +66,7 @@ class DiagnosticsExportDeviceTest {
                 MediaStore.Downloads.EXTERNAL_CONTENT_URI,
                 ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, "diagnostico-teste.jsonl")
-                    put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                    put(MediaStore.Downloads.MIME_TYPE, "application/x-ndjson")
                     put(
                         MediaStore.Downloads.RELATIVE_PATH,
                         "${Environment.DIRECTORY_DOWNLOADS}/diecast-teste",
@@ -74,7 +74,7 @@ class DiagnosticsExportDeviceTest {
                 },
             )!!
         } else {
-            val file = File(context.cacheDir, "diagnostico-teste-${System.nanoTime()}.json")
+            val file = File(context.cacheDir, "diagnostico-teste-${System.nanoTime()}.jsonl")
                 .apply { createNewFile() }
             fallbackFile = file
             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)

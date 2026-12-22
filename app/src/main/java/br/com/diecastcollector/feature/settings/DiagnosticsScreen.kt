@@ -110,7 +110,7 @@ public fun DiagnosticsRoute(
     val state by viewModel.state.collectAsState()
 
     val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/zip"),
+        ActivityResultContracts.CreateDocument(DIAGNOSTICS_EXPORT_MIME),
     ) { uri -> uri?.let(viewModel::exportDiagnostics) }
 
     DiagnosticsContent(
@@ -120,7 +120,7 @@ public fun DiagnosticsRoute(
         onLoadMore = viewModel::loadMore,
         onOpenDetail = viewModel::openDetail,
         onCloseDetail = viewModel::closeDetail,
-        onExport = { exportLauncher.launch("diagnostics.jsonl") },
+        onExport = { exportLauncher.launch(diagnosticsExportFileName()) },
         onRunIntegrity = viewModel::runIntegrityCheck,
         modifier = modifier,
     )

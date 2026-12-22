@@ -73,7 +73,6 @@ import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.FormColumn
 import br.com.diecastcollector.ui.theme.ThemeMode
 import java.time.Instant
-import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -107,7 +106,7 @@ public fun SettingsRoute(
     val diagnostics by viewModel.diagnostics.collectAsState()
     val photoIntegrity by viewModel.photoIntegrity.collectAsState()
     val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json"),
+        ActivityResultContracts.CreateDocument(DIAGNOSTICS_EXPORT_MIME),
     ) { uri -> uri?.let(viewModel::exportDiagnostics) }
     SettingsScreen(
         onHelp = onHelp,
@@ -128,11 +127,7 @@ public fun SettingsRoute(
         appearanceWriteFailed = appearanceWriteFailed,
         diagnostics = diagnostics,
         photoIntegrity = photoIntegrity,
-        onExportDiagnostics = {
-            exportLauncher.launch(
-                "diagnostico-diecast-${LocalDateTime.now().format(EXPORT_FILE_DATE)}.json",
-            )
-        },
+        onExportDiagnostics = { exportLauncher.launch(diagnosticsExportFileName()) },
     )
 }
 
@@ -764,6 +759,3 @@ private val REMINDER_DATE: DateTimeFormatter =
 
 private val DIAGNOSTICS_DATE: DateTimeFormatter =
     DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZoneId.systemDefault())
-
-private val EXPORT_FILE_DATE: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss")
