@@ -121,6 +121,8 @@ public class DashboardRepositoryImpl @Inject constructor(
         title = modelName,
         subtitle = manufacturerName,
         date = day,
+        photoPath = photoPath?.takeIf { it.isNotBlank() },
+        series = seriesName?.takeIf { it.isNotBlank() },
     )
 
     private fun CollectionProgressRow.toProgress(): CollectionProgress = CollectionProgress(

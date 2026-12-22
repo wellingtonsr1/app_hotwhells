@@ -103,13 +103,13 @@ class ListsResponsiveTest {
     fun detalheDaColecaoEm1000ContinuaComDuasColunas() = assertDetailColumns(1000.dp, 2)
 
     @Test
-    fun painelEm360TemTresColunas() = assertDashboardColumns(360.dp, 3)
+    fun painelEm360TemDuasColunas() = assertDashboardColumns(360.dp, 2)
 
     @Test
     fun painelEm700TemQuatroColunas() = assertDashboardColumns(700.dp, 4)
 
     @Test
-    fun painelEm1000TemCincoColunas() = assertDashboardColumns(1000.dp, 5)
+    fun painelEm1000ContinuaComQuatroColunas() = assertDashboardColumns(1000.dp, 4)
 
     /**
      * SC-302: em janela expandida o cartão não estica além de 70% da largura útil.

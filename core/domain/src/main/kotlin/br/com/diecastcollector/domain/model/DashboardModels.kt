@@ -44,6 +44,10 @@ public data class DashboardEntry(
     val title: String,
     val subtitle: String,
     val date: String,
+    /** Caminho relativo da foto principal do exemplar; `null` quando não há foto (spec 035). */
+    val photoPath: String? = null,
+    /** Nome da série da variante; `null` quando não há série (spec 035, FR-010). */
+    val series: String? = null,
 )
 
 /**

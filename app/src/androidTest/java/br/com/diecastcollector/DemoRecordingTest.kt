@@ -1,9 +1,14 @@
 package br.com.diecastcollector
 
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
+import br.com.diecastcollector.feature.dashboard.DashboardTags
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -111,8 +116,12 @@ class DemoRecordingTest {
 
     /** Espera o painel estar pronto e mostrar os três valores principais preenchidos. */
     private fun waitForPainelPreenchido() {
-        // O painel carrega com Loading; espera ele virar Ready com conteúdo.
+        // O painel carrega com Loading; espera ele virar Ready com conteúdo. O resumo
+        // financeiro fica na seção recolhível "Resumo da coleção" (spec 035, FR-026).
         waitForText("R$ 49,90")
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText("Resumo da coleção"))
+        composeRule.onNodeWithTag(DashboardTags.SUMMARY_TOGGLE).performClick()
         waitForText("Investido")
         waitForText("Estimado")
         waitForText("Diferença")

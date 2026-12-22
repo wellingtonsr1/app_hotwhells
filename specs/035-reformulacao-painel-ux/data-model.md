@@ -9,6 +9,7 @@
 ### DashboardEntry
 - Campos existentes: id, title, subtitle, date.
 - Adição proposta: `photoPath: String?` opcional, vindo da junção com a tabela `photo`.
+- Adição proposta: `series: String?` opcional, vindo da junção `variant.series_id` com a tabela `series` (FR-010).
 - Nenhuma migração de banco é necessária.
 
 ### CollectionProgress

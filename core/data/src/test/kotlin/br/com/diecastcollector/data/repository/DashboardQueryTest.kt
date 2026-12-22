@@ -79,9 +79,14 @@ public class DashboardQueryTest {
         val snapshot = dashboardRepository().observeSnapshot().first()
 
         assertThat(snapshot.latestAcquisitions).hasSize(1)
+        // O id da aquisição recente é o do exemplar: o cartão do Painel abre o detalhe dele.
+        assertThat(snapshot.latestAcquisitions.first().id).isEqualTo("e1")
         assertThat(snapshot.latestAcquisitions.first().title).isEqualTo("Twin Mill")
         assertThat(snapshot.latestAcquisitions.first().subtitle).isEqualTo("Mattel")
         assertThat(snapshot.latestAcquisitions.first().date).isEqualTo("2026-05-02")
+        assertThat(snapshot.latestAcquisitions.first().series).isEqualTo("Hot Wheels 2024")
+        // Sem foto gravada no seed: caminho ausente é `null`, não string vazia.
+        assertThat(snapshot.latestAcquisitions.first().photoPath).isNull()
 
         // Cadastro mais recente primeiro: e3 foi criado depois de e1/e2.
         assertThat(snapshot.latestEntries).hasSize(3)
@@ -111,6 +116,45 @@ public class DashboardQueryTest {
         assertThat(snapshot.ownedExemplars).isEqualTo(0)
         assertThat(snapshot.investedCents).isEqualTo(0L)
         assertThat(snapshot.latestAcquisitions).isEmpty()
+    }
+
+    @Test
+    public fun aquisicaoRecenteTrazOCaminhoDaFotoPrincipal(): Unit = runBlocking {
+        seed()
+        database.openHelper.writableDatabase.execSQL(
+            "INSERT INTO photo (id, exemplar_id, angle, path, checksum, is_primary, sort_order) " +
+                "VALUES ('p1','e1','FRONT','images/e1/front.jpg','abc',1,0)",
+        )
+
+        val snapshot = dashboardRepository().observeSnapshot().first()
+
+        assertThat(snapshot.latestAcquisitions.first().photoPath).isEqualTo("images/e1/front.jpg")
+    }
+
+    @Test
+    public fun listaDeAquisicoesRecentesTemNoMaximoCinquentaItens(): Unit = runBlocking {
+        val db = database.openHelper.writableDatabase
+        db.execSQL("INSERT INTO manufacturer (id, name, created_at, updated_at) VALUES ('m1','Mattel',1,1)")
+        db.execSQL(
+            "INSERT INTO car_model (id, manufacturer_id, name, created_at, updated_at) " +
+                "VALUES ('cm1','m1','Twin Mill',1,1)",
+        )
+        db.execSQL(
+            "INSERT INTO variant (id, model_id, fingerprint, created_at, updated_at) " +
+                "VALUES ('v1','cm1','fp1',1,1)",
+        )
+        repeat(51) { index ->
+            val id = "e$index"
+            insertExemplar(id = id, variantId = "v1", status = "OWNED", createdAt = 1_000L + index)
+            db.execSQL(
+                "INSERT INTO acquisition (id, exemplar_id, date, price_cents, created_at, updated_at) " +
+                    "VALUES ('a$index','$id','2026-05-02',1000,1,1)",
+            )
+        }
+
+        val snapshot = dashboardRepository().observeSnapshot().first()
+
+        assertThat(snapshot.latestAcquisitions).hasSize(50)
     }
 
     private fun dashboardRepository(): DashboardRepositoryImpl = DashboardRepositoryImpl(

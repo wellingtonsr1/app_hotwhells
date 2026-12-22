@@ -578,6 +578,9 @@ public fun AppNavHost(
                 composable(Destination.Dashboard.route) {
                     DashboardScreen(
                         onBackup = { navController.navigate(Destination.Backup.route) },
+                        onExemplarClick = { exemplarId ->
+                            navController.navigate(Destination.ExemplarDetail.routeFor(exemplarId))
+                        },
                     )
                 }
                 composable(Destination.Catalog.route) {

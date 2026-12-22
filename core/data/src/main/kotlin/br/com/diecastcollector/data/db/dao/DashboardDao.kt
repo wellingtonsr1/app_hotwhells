@@ -11,6 +11,8 @@ public data class DashboardEntryRow(
     @ColumnInfo(name = "model_name") val modelName: String,
     @ColumnInfo(name = "manufacturer_name") val manufacturerName: String,
     @ColumnInfo(name = "day") val day: String,
+    @ColumnInfo(name = "photo_path") val photoPath: String? = null,
+    @ColumnInfo(name = "series_name") val seriesName: String? = null,
 )
 
 /** Progresso de uma coleção ativa. */
@@ -111,18 +113,25 @@ public interface DashboardDao {
 
     @Query(
         """
-        SELECT a.id AS id,
+        SELECT e.id AS id,
                m.name AS model_name,
                mf.name AS manufacturer_name,
-               a.date AS day
+               a.date AS day,
+               (SELECT p.path
+                FROM photo p
+                WHERE p.exemplar_id = e.id
+                ORDER BY (1 - p.is_primary), p.sort_order, p.captured_at
+                LIMIT 1) AS photo_path,
+               s.name AS series_name
         FROM acquisition a
         JOIN exemplar e ON e.id = a.exemplar_id
         JOIN variant v ON v.id = e.variant_id
         JOIN car_model m ON m.id = v.model_id
         JOIN manufacturer mf ON mf.id = m.manufacturer_id
+        LEFT JOIN series s ON s.id = v.series_id
         WHERE e.status = 'OWNED'
         ORDER BY a.date DESC, a.created_at DESC
-        LIMIT 5
+        LIMIT 50
         """,
     )
     public fun observeLatestAcquisitions(): Flow<List<DashboardEntryRow>>
@@ -132,11 +141,18 @@ public interface DashboardDao {
         SELECT e.id AS id,
                m.name AS model_name,
                mf.name AS manufacturer_name,
-               strftime('%Y-%m-%d', e.created_at / 1000, 'unixepoch', 'localtime') AS day
+               strftime('%Y-%m-%d', e.created_at / 1000, 'unixepoch', 'localtime') AS day,
+               (SELECT p.path
+                FROM photo p
+                WHERE p.exemplar_id = e.id
+                ORDER BY (1 - p.is_primary), p.sort_order, p.captured_at
+                LIMIT 1) AS photo_path,
+               s.name AS series_name
         FROM exemplar e
         JOIN variant v ON v.id = e.variant_id
         JOIN car_model m ON m.id = v.model_id
         JOIN manufacturer mf ON mf.id = m.manufacturer_id
+        LEFT JOIN series s ON s.id = v.series_id
         WHERE e.status = 'OWNED'
         ORDER BY e.created_at DESC
         LIMIT 5

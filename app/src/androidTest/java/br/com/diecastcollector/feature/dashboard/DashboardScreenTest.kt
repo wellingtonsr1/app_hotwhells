@@ -3,12 +3,16 @@ package br.com.diecastcollector.feature.dashboard
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,16 +21,19 @@ import br.com.diecastcollector.domain.model.DashboardEntry
 import br.com.diecastcollector.domain.model.DashboardSnapshot
 import br.com.diecastcollector.testing.WindowSizeFrame
 import br.com.diecastcollector.ui.theme.DiecastTheme
+import br.com.diecastcollector.ui.theme.ThemeMode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Conteúdo do painel (US3, T050–T055) com um snapshot fixo.
+ * Conteúdo do painel reformulado (spec 035, US1–US4).
  *
- * Teste de conteúdo porque o que se verifica aqui é a decisão de apresentação: os onze
- * indicadores saem com o valor certo, o selo de estimativa avisa de onde vem o número, e
- * falha de leitura aparece como falha — não como coleção zerada.
+ * O que se verifica aqui é a decisão de apresentação: card principal e indicadores rápidos
+ * com os valores do snapshot, cartões de aquisição com botão "Ver todas", seção "Resumo da
+ * coleção" recolhida por padrão e falha de leitura como falha — não como coleção zerada.
  */
 @RunWith(AndroidJUnit4::class)
 class DashboardScreenTest {
@@ -35,24 +42,48 @@ class DashboardScreenTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun mostraOsIndicadoresEOSeloDeEstimativa() {
+    fun mostraCardPrincipalEIndicadoresRapidos() {
         show(DashboardUiState.Ready(snapshot()))
 
-        composeRule.onNodeWithText("Exemplares").assertIsDisplayed()
+        composeRule.onNodeWithText("Minha coleção").assertIsDisplayed()
         composeRule.onNodeWithText("7").assertIsDisplayed()
-        composeRule.onNodeWithText("Variantes repetidas").assertIsDisplayed()
-        composeRule.onNodeWithText("Na lista de desejos").assertIsDisplayed()
+        composeRule.onNodeWithText("Exemplares cadastrados").assertIsDisplayed()
+        composeRule.onNodeWithText("5 modelos · 6 variantes").assertIsDisplayed()
+        composeRule.onNodeWithText("Lista de desejos").assertIsDisplayed()
         composeRule.onNodeWithText("9").assertIsDisplayed()
+        composeRule.onNodeWithText("Variantes repetidas").assertIsDisplayed()
+        composeRule.onNodeWithText("Total investido").assertIsDisplayed()
         composeRule.onNodeWithText("R$ 1.234,56").assertIsDisplayed()
-        composeRule.onNodeWithText("R$ 900,00").assertIsDisplayed()
+        composeRule.onNodeWithText("Fabricantes").assertIsDisplayed()
+        composeRule.onNodeWithText("3").assertIsDisplayed()
+    }
 
+    @Test
+    fun resumoRecolhidoPorPadraoEExpandeComFinanceiroEEstatisticas() {
+        show(DashboardUiState.Ready(snapshot()))
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Resumo da coleção"))
+        composeRule.onNodeWithText("Resumo da coleção").assertIsDisplayed()
+        composeRule.onNodeWithText("Resumo financeiro").assertDoesNotExist()
+
+        composeRule.onNodeWithTag(DashboardTags.SUMMARY_TOGGLE).performClick()
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Resumo financeiro"))
+        composeRule.onNodeWithText("Resumo financeiro").assertIsDisplayed()
+        composeRule.onNodeWithText("R$ 900,00").assertExists()
         // Estimado menor que investido continua legível: o sinal fica no texto.
-        composeRule.onNodeWithText("-R$ 334,56").assertIsDisplayed()
-        composeRule.onNodeWithText("Estimativa").assertIsDisplayed()
-        composeRule.onNodeWithText("Avaliações até 01/06/2026.").assertIsDisplayed()
+        composeRule.onNodeWithText("-R$ 334,56").assertExists()
+        composeRule.onNodeWithText("Estimativa").assertExists()
+        composeRule.onNodeWithText("Avaliações até 01/06/2026.").assertExists()
         composeRule.onNodeWithText(
             "2 exemplares sem avaliação ficam de fora da estimativa.",
-        ).assertIsDisplayed()
+        ).assertExists()
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Estatísticas da coleção"))
+        composeRule.onNodeWithText("Estatísticas da coleção").assertIsDisplayed()
+        composeRule.onNodeWithText("Modelos").assertExists()
+        composeRule.onNodeWithText("Séries").assertExists()
+        composeRule.onNodeWithText("Coleções").assertExists()
     }
 
     @Test
@@ -62,10 +93,56 @@ class DashboardScreenTest {
         composeRule.onNodeWithText("Twin Mill").assertExists()
         composeRule.onNodeWithText("Últimas aquisições").assertExists()
 
+        expandSummary()
         composeRule.onNode(hasScrollAction())
             .performScrollToNode(hasText("Progresso das coleções"))
         composeRule.onNodeWithText("Hot Wheels 2024").assertExists()
         composeRule.onNodeWithText("3 de 10 itens").assertExists()
+    }
+
+    @Test
+    fun aquisicoesMostramCincoItensEExpandemAteCinquenta() {
+        val many = (1..51).map { index ->
+            DashboardEntry("a$index", "Modelo $index", "Mattel", "2026-11-02", series = "Série X")
+        }
+        show(DashboardUiState.Ready(snapshot().copy(latestAcquisitions = many)))
+
+        composeRule.onNodeWithText("Modelo 1").assertExists()
+        composeRule.onNodeWithText("Modelo 6").assertDoesNotExist()
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Ver todas"))
+        composeRule.onNodeWithTag(DashboardTags.SEE_ALL).performClick()
+
+        composeRule.onNodeWithText("Ver menos").assertExists()
+        composeRule.onNodeWithText("Modelo 50").assertExists()
+        // A expansão para nas 50 aquisições mais recentes (FR-012).
+        composeRule.onNodeWithText("Modelo 51").assertDoesNotExist()
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Ver menos"))
+        composeRule.onNodeWithTag(DashboardTags.SEE_ALL).performClick()
+        composeRule.onNodeWithText("Modelo 6").assertDoesNotExist()
+    }
+
+    @Test
+    fun aquisicaoExibeFabricanteESerieEAbreDetalhes() {
+        var clicked: String? = null
+        val entry = DashboardEntry("a1", "Twin Mill", "Mattel", "2026-11-02", series = "Série X")
+        show(
+            state = DashboardUiState.Ready(snapshot().copy(latestAcquisitions = listOf(entry))),
+            onExemplarClick = { clicked = it },
+        )
+
+        composeRule.onNodeWithText("Mattel · Série X").assertExists()
+        composeRule.onNodeWithText("02/11/2026").assertExists()
+        composeRule.onNodeWithTag(DashboardTags.ACQUISITION_ITEM).performClick()
+        assertEquals("a1", clicked)
+    }
+
+    @Test
+    fun aquisicaoSemFotoMostraPlaceholder() {
+        show(DashboardUiState.Ready(snapshot()))
+
+        composeRule.onNodeWithContentDescription("Sem foto do carrinho").assertExists()
     }
 
     @Test
@@ -83,6 +160,31 @@ class DashboardScreenTest {
 
         composeRule.onNodeWithText("Não foi possível ler a coleção").assertIsDisplayed()
         composeRule.onNodeWithText("disco cheio").assertIsDisplayed()
+    }
+
+    @Test
+    fun valoresZeradosNaoQuebramOQuadro() {
+        show(
+            DashboardUiState.Ready(
+                DashboardSnapshot(ownedExemplars = 1, distinctModels = 1, distinctVariants = 1),
+            ),
+        )
+
+        composeRule.onNodeWithText("Minha coleção").assertIsDisplayed()
+        composeRule.onNodeWithText("1 modelos · 1 variantes").assertIsDisplayed()
+        composeRule.onNodeWithText("Lista de desejos").assertIsDisplayed()
+    }
+
+    @Test
+    fun temaEscuroMantemOConteudoVisivel() {
+        composeRule.setContent {
+            DiecastTheme(mode = ThemeMode.DARK) {
+                DashboardContent(state = DashboardUiState.Ready(snapshot()))
+            }
+        }
+
+        composeRule.onNodeWithText("Minha coleção").assertIsDisplayed()
+        composeRule.onNodeWithText("Lista de desejos").assertIsDisplayed()
     }
 
     /**
@@ -110,21 +212,35 @@ class DashboardScreenTest {
             }
         }
 
-        composeRule.onNode(hasScrollAction())
-            .performScrollToNode(hasText("Progresso das coleções"))
-        composeRule.onNodeWithText("Progresso das coleções").assertIsDisplayed()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Resumo da coleção"))
+        composeRule.onNodeWithText("Resumo da coleção").assertIsDisplayed()
+        val offsetBefore = scrollOffset()
+        assertTrue("O painel deve ter rolado", offsetBefore > 0f)
 
         composeRule.runOnIdle { width = 700.dp }
-        composeRule.onNodeWithText("Progresso das coleções").assertExists()
+        composeRule.waitForIdle()
+        assertEquals("A rolagem sobrevive ao redimensionar", offsetBefore, scrollOffset())
 
         restoration.emulateSavedInstanceStateRestore()
-        composeRule.onNodeWithText("Progresso das coleções").assertExists()
+        composeRule.waitForIdle()
+        assertTrue("A rolagem sobrevive à recriação", scrollOffset() > 0f)
     }
 
-    private fun show(state: DashboardUiState) {
+    private fun scrollOffset(): Float = composeRule
+        .onNode(hasScrollAction())
+        .fetchSemanticsNode()
+        .config[SemanticsProperties.VerticalScrollAxisRange]
+        .value()
+
+    private fun expandSummary() {
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Resumo da coleção"))
+        composeRule.onNodeWithTag(DashboardTags.SUMMARY_TOGGLE).performClick()
+    }
+
+    private fun show(state: DashboardUiState, onExemplarClick: (String) -> Unit = {}) {
         composeRule.setContent {
             DiecastTheme {
-                DashboardContent(state = state)
+                DashboardContent(state = state, onExemplarClick = onExemplarClick)
             }
         }
     }

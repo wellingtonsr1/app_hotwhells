@@ -1,68 +1,88 @@
 package br.com.diecastcollector.feature.dashboard
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material3.Icon
-import br.com.diecastcollector.feature.settings.BackupReminder
-import br.com.diecastcollector.feature.settings.BackupWarningCard
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BrokenImage
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Factory
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.diecastcollector.R
-import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.domain.model.CollectionProgress
 import br.com.diecastcollector.domain.model.DashboardEntry
 import br.com.diecastcollector.domain.model.DashboardSnapshot
+import br.com.diecastcollector.feature.settings.BackupReminder
+import br.com.diecastcollector.feature.settings.BackupWarningCard
+import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.LocalWindowSizeClass
-import br.com.diecastcollector.ui.components.MetricCard
 import br.com.diecastcollector.ui.components.ProgressBar
-import br.com.diecastcollector.ui.components.isExpanded
 import br.com.diecastcollector.ui.components.isMediumOrWider
-import br.com.diecastcollector.ui.format.formatIsoDatePtBr
 import br.com.diecastcollector.ui.format.formatCentsPtBr
+import br.com.diecastcollector.ui.format.formatIsoDatePtBr
+import coil.compose.AsyncImage
+import java.io.File
 import kotlin.math.abs
 
-/** Marcas de teste dos indicadores do painel (T323). */
+/** Marcas de teste das seções do painel (T323, spec 035). */
 public object DashboardTags {
     public const val METRIC: String = "dashboard-metric"
+    public const val MAIN_CARD: String = "dashboard-main-card"
+    public const val ACQUISITION_ITEM: String = "dashboard-acquisition-item"
+    public const val SEE_ALL: String = "dashboard-see-all"
+    public const val SUMMARY_TOGGLE: String = "dashboard-summary-toggle"
+    public const val FINANCIAL_SUMMARY: String = "dashboard-financial-summary"
+    public const val STATISTICS: String = "dashboard-statistics"
 }
 
 /**
- * Painel do estado da coleção (US3, FR-001–FR-011).
+ * Painel do estado da coleção (US3, FR-001–FR-011; reformulado na spec 035).
  *
  * A tela não formata moeda nem percentual a partir do banco: recebe o snapshot já agregado
  * e só decide como mostrar. Quando a leitura falha, mostra erro — não zero.
@@ -71,6 +91,7 @@ public object DashboardTags {
 public fun DashboardScreen(
     modifier: Modifier = Modifier,
     onBackup: () -> Unit = {},
+    onExemplarClick: (String) -> Unit = {},
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -79,6 +100,7 @@ public fun DashboardScreen(
         state = state,
         reminder = reminder,
         onBackup = onBackup,
+        onExemplarClick = onExemplarClick,
         modifier = modifier,
     )
 }
@@ -89,6 +111,7 @@ internal fun DashboardContent(
     modifier: Modifier = Modifier,
     reminder: BackupReminder? = null,
     onBackup: () -> Unit = {},
+    onExemplarClick: (String) -> Unit = {},
 ) {
     Scaffold(modifier = modifier) { padding ->
         Column(
@@ -97,15 +120,13 @@ internal fun DashboardContent(
                 .fillMaxSize(),
         ) {
             // Mesmo cabeçalho das demais telas (título em `headlineSmall` + ajuda à direita,
-            // recuos de 16/12 dp): o painel era a única tela com `TopAppBar`, que desenhava
-            // uma barra elevada e empurrava o «?» para a borda.
+            // recuos de 16/12 dp).
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Mesmo padrão de título da tela Ajustes: ícone da aba antes do texto.
                 Icon(
                     imageVector = Icons.Filled.Home,
                     contentDescription = null,
@@ -141,7 +162,7 @@ internal fun DashboardContent(
                     is DashboardUiState.Ready -> if (state.snapshot.isEmpty) {
                         EmptyBody(bodyModifier)
                     } else {
-                        DashboardBody(bodyModifier, state.snapshot)
+                        DashboardBody(bodyModifier, state.snapshot, onExemplarClick)
                     }
                 }
             }
@@ -192,98 +213,453 @@ private fun EmptyBody(modifier: Modifier) {
 }
 
 @Composable
-private fun DashboardBody(modifier: Modifier, snapshot: DashboardSnapshot) {
+private fun DashboardBody(
+    modifier: Modifier,
+    snapshot: DashboardSnapshot,
+    onExemplarClick: (String) -> Unit,
+) {
+    var acquisitionsExpanded by rememberSaveable { mutableStateOf(false) }
+    var summaryExpanded by rememberSaveable { mutableStateOf(false) }
+
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { IndicatorGrid(snapshot) }
-        item { EstimateCard(snapshot) }
-        item { Section(stringResource(R.string.dashboard_latest_acquisitions), snapshot.latestAcquisitions) }
-        item { Section(stringResource(R.string.dashboard_latest_entries), snapshot.latestEntries) }
-        item { CollectionsSection(snapshot.collectionProgress) }
+        item { CollectionMainCard(snapshot) }
+        item { QuickIndicatorGrid(snapshot) }
+        item {
+            AcquisitionsSection(
+                entries = snapshot.latestAcquisitions,
+                expanded = acquisitionsExpanded,
+                onToggleExpand = { acquisitionsExpanded = !acquisitionsExpanded },
+                onExemplarClick = onExemplarClick,
+            )
+        }
+        item {
+            SummarySection(
+                snapshot = snapshot,
+                expanded = summaryExpanded,
+                onToggle = { summaryExpanded = !summaryExpanded },
+            )
+        }
     }
 }
 
-/**
- * Os onze indicadores na ordem em que o colecionador confere o acervo.
- *
- * As colunas vêm da largura da janela (T314): três no celular, quatro na janela média e
- * cinco na expandida. A fonte ampliada continua mandando mais que a largura — com 200% de
- * escala três cartões por linha truncariam o valor, então nesse caso ficam dois.
- */
-private data class IndicatorItem(
-    val label: String,
-    val value: String,
-    val valueColor: Color = Color.Unspecified,
-)
-
+/** Card principal "Minha coleção" (spec 035, FR-002, FR-003). */
 @Composable
-private fun IndicatorGrid(snapshot: DashboardSnapshot) {
-    val countIndicators = listOf(
-        IndicatorItem(stringResource(R.string.dashboard_metric_exemplars), snapshot.ownedExemplars.toString()),
-        IndicatorItem(stringResource(R.string.dashboard_metric_models), snapshot.distinctModels.toString()),
-        IndicatorItem(stringResource(R.string.dashboard_metric_variants), snapshot.distinctVariants.toString()),
-        IndicatorItem(stringResource(R.string.dashboard_metric_manufacturers), snapshot.distinctManufacturers.toString()),
-        IndicatorItem(stringResource(R.string.dashboard_metric_series), snapshot.distinctSeries.toString()),
-        IndicatorItem(stringResource(R.string.dashboard_metric_collections), snapshot.activeCollections.toString()),
-        IndicatorItem(stringResource(R.string.dashboard_metric_duplicates), snapshot.variantsWithDuplicates.toString()),
-        IndicatorItem(stringResource(R.string.dashboard_metric_wanted), snapshot.wantedItems.toString()),
-    )
-    val differenceColor = if (snapshot.estimatedDifferenceCents < 0) {
-        MaterialTheme.colorScheme.error
-    } else {
-        Color.Unspecified
+private fun CollectionMainCard(snapshot: DashboardSnapshot) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(DashboardTags.MAIN_CARD),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.dashboard_main_card_label),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                text = snapshot.ownedExemplars.toString(),
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            Text(
+                text = stringResource(R.string.dashboard_main_card_exemplars),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.dashboard_main_card_summary,
+                        snapshot.distinctModels,
+                        snapshot.distinctVariants,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = Icons.Filled.DirectionsCar,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
     }
-    val financialIndicators = listOf(
-        IndicatorItem(stringResource(R.string.dashboard_metric_invested), moneyText(snapshot.investedCents)),
-        IndicatorItem(stringResource(R.string.dashboard_metric_estimated), moneyText(snapshot.estimatedCents)),
-        IndicatorItem(
-            stringResource(R.string.dashboard_metric_difference),
-            moneyText(snapshot.estimatedDifferenceCents),
-            valueColor = differenceColor,
+}
+
+/** Os quatro indicadores rápidos, apenas informativos (FR-004–FR-006). */
+@Composable
+private fun QuickIndicatorGrid(snapshot: DashboardSnapshot) {
+    val windowSizeClass = LocalWindowSizeClass.current
+    val fontScale = LocalConfiguration.current.fontScale
+    val columns = if (fontScale >= FONT_SCALE_LIMIT || !windowSizeClass.isMediumOrWider) {
+        COMPACT_INDICATOR_COLUMNS
+    } else {
+        WIDE_INDICATOR_COLUMNS
+    }
+    val items = listOf(
+        QuickIndicatorItem(
+            icon = Icons.Filled.FavoriteBorder,
+            label = stringResource(R.string.dashboard_metric_wanted),
+            value = snapshot.wantedItems.toString(),
+        ),
+        QuickIndicatorItem(
+            icon = Icons.Filled.Payments,
+            label = stringResource(R.string.dashboard_quick_invested),
+            value = moneyText(snapshot.investedCents),
+        ),
+        QuickIndicatorItem(
+            icon = Icons.Filled.ContentCopy,
+            label = stringResource(R.string.dashboard_metric_duplicates),
+            value = snapshot.variantsWithDuplicates.toString(),
+        ),
+        QuickIndicatorItem(
+            icon = Icons.Filled.Factory,
+            label = stringResource(R.string.dashboard_metric_manufacturers),
+            value = snapshot.distinctManufacturers.toString(),
         ),
     )
 
-    val windowSizeClass = LocalWindowSizeClass.current
-    val fontScale = LocalConfiguration.current.fontScale
-    val widthColumns = when {
-        windowSizeClass.isExpanded -> 5
-        windowSizeClass.isMediumOrWider -> 4
-        else -> COLUMNS
-    }
-    val countColumns = if (fontScale >= 1.3f) 2 else widthColumns
-    val financialColumns = when {
-        fontScale >= 1.3f -> 1
-        windowSizeClass.isMediumOrWider -> 3
-        else -> 2
-    }
-
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        IndicatorRows(items = countIndicators, columns = countColumns)
-        IndicatorRows(items = financialIndicators, columns = financialColumns)
+        items.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { item ->
+                    QuickIndicatorCard(
+                        item = item,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+private data class QuickIndicatorItem(
+    val icon: ImageVector,
+    val label: String,
+    val value: String,
+)
+
+@Composable
+private fun QuickIndicatorCard(
+    item: QuickIndicatorItem,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier.testTag(DashboardTags.METRIC),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                imageVector = item.icon,
+                contentDescription = item.label,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = item.value,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+            )
+            Text(
+                text = item.label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
 @Composable
-private fun IndicatorRows(
-    items: List<IndicatorItem>,
-    columns: Int,
+private fun AcquisitionsSection(
+    entries: List<DashboardEntry>,
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
+    onExemplarClick: (String) -> Unit,
 ) {
-    items.chunked(columns).forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { item ->
-                MetricCard(
-                    label = item.label,
-                    value = item.value,
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.dashboard_latest_acquisitions),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            if (entries.size > INITIAL_ACQUISITIONS) {
+                TextButton(
+                    onClick = onToggleExpand,
+                    modifier = Modifier.testTag(DashboardTags.SEE_ALL),
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (expanded) R.string.dashboard_show_less else R.string.dashboard_show_all,
+                        ),
+                    )
+                }
+            }
+        }
+        if (entries.isEmpty()) {
+            Text(
+                text = stringResource(R.string.dashboard_latest_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            val visible = if (expanded) {
+                entries.take(MAX_ACQUISITIONS)
+            } else {
+                entries.take(INITIAL_ACQUISITIONS)
+            }
+            visible.forEach { entry ->
+                AcquisitionCard(entry = entry, onClick = { onExemplarClick(entry.id) })
+            }
+        }
+    }
+}
+
+/** Cartão de aquisição recente com foto em largura total e texto abaixo (FR-007–FR-010). */
+@Composable
+private fun AcquisitionCard(
+    entry: DashboardEntry,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(DashboardTags.ACQUISITION_ITEM)
+            .clickable(onClick = onClick),
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(PHOTO_ASPECT_RATIO)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                val path = entry.photoPath
+                var loadFailed by remember(path) { mutableStateOf(false) }
+                when {
+                    path == null -> Icon(
+                        imageVector = Icons.Filled.DirectionsCar,
+                        contentDescription = stringResource(R.string.catalog_thumbnail_no_photo),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(48.dp),
+                    )
+
+                    loadFailed -> Icon(
+                        imageVector = Icons.Filled.BrokenImage,
+                        contentDescription = stringResource(R.string.photo_missing_description),
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(48.dp),
+                    )
+
+                    else -> AsyncImage(
+                        model = File(LocalContext.current.filesDir, path),
+                        contentDescription = stringResource(R.string.catalog_thumbnail_photo, entry.title),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(),
+                        onError = { loadFailed = true },
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(text = entry.title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = formatIsoDatePtBr(entry.date),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val details = listOfNotNull(
+                    entry.subtitle.takeIf { it.isNotBlank() },
+                    entry.series?.takeIf { it.isNotBlank() },
+                ).joinToString(" · ")
+                if (details.isNotEmpty()) {
+                    Text(
+                        text = details,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Seção recolhível "Resumo da coleção" (FR-026). */
+@Composable
+private fun SummarySection(
+    snapshot: DashboardSnapshot,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(DashboardTags.SUMMARY_TOGGLE)
+                .clickable(onClick = onToggle),
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
                     modifier = Modifier.weight(1f),
-                    valueFirst = true,
-                    tag = DashboardTags.METRIC,
-                    valueColor = item.valueColor,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.dashboard_summary_title),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.dashboard_summary_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = stringResource(
+                        if (expanded) R.string.dashboard_summary_collapse else R.string.dashboard_summary_expand,
+                    ),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+        if (expanded) {
+            FinancialSummary(snapshot)
+            StatisticsSection(snapshot)
+            CollectionsSection(snapshot.collectionProgress)
+            Section(stringResource(R.string.dashboard_latest_entries), snapshot.latestEntries)
+        }
+    }
+}
+
+/** Resumo financeiro: mesmos valores e o mesmo aviso de origem (FR-013–FR-016). */
+@Composable
+private fun FinancialSummary(snapshot: DashboardSnapshot) {
+    Column(
+        modifier = Modifier.testTag(DashboardTags.FINANCIAL_SUMMARY),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.dashboard_financial_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Card {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SummaryRow(
+                    label = stringResource(R.string.dashboard_metric_invested),
+                    value = moneyText(snapshot.investedCents),
+                )
+                SummaryRow(
+                    label = stringResource(R.string.dashboard_metric_estimated),
+                    value = moneyText(snapshot.estimatedCents),
+                )
+                SummaryRow(
+                    label = stringResource(R.string.dashboard_metric_difference),
+                    value = moneyText(snapshot.estimatedDifferenceCents),
+                    valueColor = if (snapshot.estimatedDifferenceCents < 0) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        Color.Unspecified
+                    },
+                )
+            }
+        }
+        EstimateCard(snapshot)
+    }
+}
+
+@Composable
+private fun SummaryRow(
+    label: String,
+    value: String,
+    valueColor: Color = Color.Unspecified,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            color = valueColor,
+        )
+    }
+}
+
+/** Estatísticas da coleção com os seis indicadores de FR-017. */
+@Composable
+private fun StatisticsSection(snapshot: DashboardSnapshot) {
+    Column(
+        modifier = Modifier.testTag(DashboardTags.STATISTICS),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.dashboard_statistics_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Card {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SummaryRow(
+                    label = stringResource(R.string.dashboard_metric_models),
+                    value = snapshot.distinctModels.toString(),
+                )
+                SummaryRow(
+                    label = stringResource(R.string.dashboard_metric_variants),
+                    value = snapshot.distinctVariants.toString(),
+                )
+                SummaryRow(
+                    label = stringResource(R.string.dashboard_metric_manufacturers),
+                    value = snapshot.distinctManufacturers.toString(),
+                )
+                SummaryRow(
+                    label = stringResource(R.string.dashboard_metric_series),
+                    value = snapshot.distinctSeries.toString(),
+                )
+                SummaryRow(
+                    label = stringResource(R.string.dashboard_metric_collections),
+                    value = snapshot.activeCollections.toString(),
+                )
+                SummaryRow(
+                    label = stringResource(R.string.dashboard_metric_duplicates),
+                    value = snapshot.variantsWithDuplicates.toString(),
+                )
+            }
         }
     }
 }
@@ -424,4 +800,9 @@ private fun moneyText(cents: Long): String {
     return if (cents < 0L) "-$absolute" else absolute
 }
 
-private const val COLUMNS = 3
+private const val INITIAL_ACQUISITIONS = 5
+private const val MAX_ACQUISITIONS = 50
+private const val COMPACT_INDICATOR_COLUMNS = 2
+private const val WIDE_INDICATOR_COLUMNS = 4
+private const val FONT_SCALE_LIMIT = 1.3f
+private const val PHOTO_ASPECT_RATIO = 4f / 3f

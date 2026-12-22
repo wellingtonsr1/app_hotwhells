@@ -100,26 +100,31 @@ O colecionador vê estados de carregamento e erro claros, e a tela funciona nos 
 - **FR-003**: O card principal MUST obter todos os valores dinamicamente dos dados reais, sem números fixos.
 - **FR-004**: O Painel MUST apresentar quatro indicadores rápidos em cards organizados, incluindo lista de desejos, total investido, variantes repetidas e fabricantes; os cards são apenas informativos.
 - **FR-005**: Cada indicador rápido MUST apresentar ícone contextual, valor em destaque e descrição abaixo do valor.
-- **FR-006**: A grade de indicadores rápidos MUST adaptar-se à largura disponível.
-- **FR-007**: O Painel MUST apresentar uma seção "Últimas aquisições" em lista vertical com miniaturas grandes, exibindo inicialmente 5 itens, com fotografia real do exemplar quando disponível.
+- **FR-006**: A grade de indicadores rápidos MUST usar 2 colunas na classe compacta e 4 colunas nas classes média e expandida (FR-022).
+- **FR-007**: O Painel MUST apresentar uma seção "Últimas aquisições" em lista vertical de cartões, cada um com fotografia real em largura total e, abaixo dela, nome do modelo e data de aquisição; a lista exibe inicialmente 5 itens.
 - **FR-008**: As fotografias MUST preservar a proporção original e não apresentar deformações.
 - **FR-009**: Exemplares sem fotografia MUST apresentar placeholder consistente com o aplicativo.
-- **FR-010**: Cada aquisição recente MUST apresentar nome do modelo, fabricante, série e data de aquisição quando disponíveis.
+- **FR-010**: Cada aquisição recente MUST apresentar nome do modelo e data de aquisição; fabricante e série MUST aparecer quando disponíveis.
 - **FR-011**: O toque em um exemplar da seção de aquisições recentes MUST abrir seus detalhes.
-- **FR-012**: O botão "Ver todas" da seção de aquisições recentes MUST expandir a lista no próprio Painel, sem navegação externa.
-- **FR-013**: O Painel MUST apresentar uma seção "Resumo financeiro" com total investido, valor estimado e diferença entre os valores.
+- **FR-012**: O botão "Ver todas" da seção de aquisições recentes MUST expandir a lista no próprio Painel, sem navegação externa. A lista expandida MUST mostrar no máximo 50 aquisições mais recentes e o botão MUST mudar para "Ver menos".
+- **FR-013**: O Painel MUST apresentar, dentro da seção recolhível "Resumo da coleção" (FR-026), uma seção "Resumo financeiro" com total investido, valor estimado e diferença entre os valores.
 - **FR-014**: O Painel MUST manter informações sobre avaliações, quantidade de exemplares sem avaliação e data de referência das avaliações.
 - **FR-015**: O valor estimado MUST NOT ser apresentado como preço de mercado.
 - **FR-016**: A explicação sobre a origem das avaliações MUST continuar disponível.
-- **FR-017**: O Painel MUST apresentar uma seção "Estatísticas da coleção" com modelos, variantes, fabricantes, séries, coleções e variantes repetidas.
-- **FR-018**: A seção de estatísticas MUST evitar duplicação desnecessária de indicadores já apresentados no card principal.
+- **FR-017**: O Painel MUST apresentar, dentro da seção recolhível "Resumo da coleção" (FR-026), uma seção "Estatísticas da coleção" com: modelos, variantes, fabricantes, séries, coleções ativas e variantes repetidas.
+- **FR-018**: O card principal MUST limitar-se ao total de exemplares e a um resumo de modelos e variantes (FR-002). A seção Estatísticas MUST concentrar os seis indicadores de FR-017. Repetição entre indicadores rápidos (FR-004) e Estatísticas é permitida apenas para fabricantes e variantes repetidas; nenhuma outra repetição MUST existir.
 - **FR-019**: A seção "Destaques da coleção" MUST ser omitida na v1, por ausência de funcionalidade existente aplicável.
 - **FR-020**: O Painel MUST preservar todos os cálculos financeiros e estatísticos existentes.
 - **FR-021**: O Painel MUST funcionar nos temas claro e escuro.
-- **FR-022**: O Painel MUST respeitar o padrão responsivo definido na spec 005.
+- **FR-022**: O Painel MUST respeitar o padrão responsivo definido na spec 005:
+  - **Compacta (< 600 dp)**: card principal em largura total; indicadores rápidos em 2 colunas; aquisições em lista vertical de coluna única.
+  - **Média (600–839 dp)**: indicadores rápidos em 4 colunas.
+  - **Expandida (≥ 840 dp)**: indicadores rápidos em 4 colunas; conteúdo com largura máxima de leitura.
+  - **Fonte ampliada (`fontScale ≥ 1,3`)**: indicadores rápidos em 2 colunas em qualquer classe.
 - **FR-023**: O Painel MUST manter a navegação inferior inalterada.
 - **FR-024**: O Painel MUST apresentar estados de carregamento, erro e coleção vazia com mensagens claras.
 - **FR-025**: O Painel MUST manter compatibilidade com TalkBack e suporte ao aumento do tamanho da fonte.
+- **FR-026**: O Painel MUST agrupar "Resumo financeiro" (FR-013), "Estatísticas da coleção" (FR-017), "Progresso das coleções" e "Últimos cadastros" na seção recolhível "Resumo da coleção", com subtítulo "Modelos, variantes, séries, coleções e avaliações"; a seção MUST iniciar recolhida, exibir uma seta de expandir/recolher e preservar o estado de expansão em recriação.
 
 ### Key Entities
 
@@ -132,7 +137,7 @@ O colecionador vê estados de carregamento e erro claros, e a tela funciona nos 
 
 ### Measurable Outcomes
 
-- **SC-001**: O Painel apresenta o card principal e os indicadores rápidos em uma única visualização inicial em smartphones compactos.
+- **SC-001**: O Painel apresenta o card principal e os 4 indicadores rápidos sem rolagem em uma janela de 360 × 640 dp.
 - **SC-002**: As fotografias das últimas aquisições são exibidas sem deformação em 100% dos casos de teste.
 - **SC-003**: Todos os indicadores existentes permanecem acessíveis após a reformulação.
 - **SC-004**: Nenhum cálculo financeiro ou estatístico existente é alterado indevidamente.
@@ -144,6 +149,7 @@ O colecionador vê estados de carregamento e erro claros, e a tela funciona nos 
 
 - A reformulação é predominantemente de interface e não altera regras de negócio.
 - A exibição de fotografias nas últimas aquisições pode exigir a inclusão do caminho da foto principal nos dados já consultados, sem alteração estrutural do banco.
-- A seção "Destaques da coleção" depende de funcionalidade já existente, como favoritos, quando disponível.
-- A navegação "Ver todas" reutiliza destinos já existentes no aplicativo.
+- A seção "Destaques da coleção" fica fora da v1 (FR-019) por ausência de dados de favoritos.
+- O botão "Ver todas" expande a lista no próprio Painel, sem novo destino de navegação (FR-012).
 - O padrão de cabeçalho, cores, tipografia e componentes existentes será reutilizado.
+- O selo de origem da fotografia mostrado no mockup (ex.: "Colepistas.com.br") não é incluído na v1 por não haver campo de origem nos dados do exemplar.

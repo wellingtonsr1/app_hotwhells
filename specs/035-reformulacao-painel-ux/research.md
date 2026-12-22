@@ -22,10 +22,15 @@
 - **Rationale**: A constituição proíbe migração sem necessidade comprovada.
 - **Alternatives considered**: Usar exemplares de maior valor como destaque; adiado para análise futura.
 
-### R-005 — Navegação nos indicadores rápidos
-- **Decision**: Tornar clicáveis apenas os cards com destino existente; os demais permanecem informativos.
-- **Rationale**: Evita criar destinos inexistentes.
-- **Alternatives considered**: Criar novas rotas; rejeitado por escopo.
+### R-005 — Indicadores rápidos
+- **Decision**: Todos os indicadores rápidos são apenas informativos, sem ação de toque (clarificação da spec).
+- **Rationale**: Mantém o Painel como visão de resumo e evita destinos ambíguos.
+- **Alternatives considered**: Tornar clicáveis os cards com destino existente; rejeitado pela clarificação.
+
+### R-007 — "Ver todas" nas últimas aquisições
+- **Decision**: O botão expande a lista no próprio Painel, limitada às 50 aquisições mais recentes (clarificação da spec + meta de desempenho R.7).
+- **Rationale**: Evita carregar toda a lista em coleções com 10.000 exemplares.
+- **Alternatives considered**: Navegar para o Catálogo; rejeitado pela clarificação.
 
 ### R-006 — Preservação de estados
 - **Decision**: Manter estados de carregamento, erro e coleção vazia existentes.

@@ -311,7 +311,7 @@
     <string name="dashboard_metric_series">Séries</string>
     <string name="dashboard_metric_collections">Coleções</string>
     <string name="dashboard_metric_duplicates">Variantes repetidas</string>
-    <string name="dashboard_metric_wanted">Na lista de desejos</string>
+    <string name="dashboard_metric_wanted">Lista de desejos</string>
     <string name="dashboard_metric_invested">Investido</string>
     <string name="dashboard_metric_estimated">Estimado</string>
     <string name="dashboard_metric_difference">Diferença</string>
@@ -332,6 +332,18 @@
         <item quantity="one">%1$d de %2$d item</item>
         <item quantity="other">%1$d de %2$d itens</item>
     </plurals>
+    <string name="dashboard_main_card_label">Minha coleção</string>
+    <string name="dashboard_main_card_exemplars">Exemplares cadastrados</string>
+    <string name="dashboard_main_card_summary">%1$d modelos · %2$d variantes</string>
+    <string name="dashboard_quick_invested">Total investido</string>
+    <string name="dashboard_show_all">Ver todas</string>
+    <string name="dashboard_show_less">Ver menos</string>
+    <string name="dashboard_summary_title">Resumo da coleção</string>
+    <string name="dashboard_summary_subtitle">Modelos, variantes, séries, coleções e avaliações</string>
+    <string name="dashboard_summary_expand">Expandir resumo da coleção</string>
+    <string name="dashboard_summary_collapse">Recolher resumo da coleção</string>
+    <string name="dashboard_financial_title">Resumo financeiro</string>
+    <string name="dashboard_statistics_title">Estatísticas da coleção</string>
 
     <!-- Exemplares da variante, edição, movimentação e arquivamento (FR-028, FR-091). -->
     <string name="catalog_open_exemplars">Ver exemplares</string>
