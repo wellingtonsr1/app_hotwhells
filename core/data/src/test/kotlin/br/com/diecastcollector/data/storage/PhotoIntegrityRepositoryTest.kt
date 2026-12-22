@@ -9,6 +9,7 @@ import br.com.diecastcollector.data.db.entity.ExemplarEntity
 import br.com.diecastcollector.data.db.entity.ManufacturerEntity
 import br.com.diecastcollector.data.db.entity.PhotoEntity
 import br.com.diecastcollector.data.db.entity.VariantEntity
+import br.com.diecastcollector.data.db.entity.WishlistItemEntity
 import com.google.common.truth.Truth.assertThat
 import java.io.File
 import java.time.Clock
@@ -90,6 +91,91 @@ public class PhotoIntegrityRepositoryTest {
     }
 
     @Test
+    public fun `original preservado de foto editada nao conta como orfao`(): Unit = runBlocking {
+        seedExemplar()
+        writeFile("images/e1/front.jpg")
+        writeFile("images/e1/front_original.jpg")
+        insertPhoto("p1", "images/e1/front.jpg", originalPath = "images/e1/front_original.jpg")
+
+        val audit = repository.audit()
+
+        assertThat(audit.photos).isEqualTo(1)
+        assertThat(audit.missing).isEqualTo(0)
+        assertThat(audit.orphans).isEqualTo(0)
+        assertThat(audit.isComplete).isTrue()
+    }
+
+    @Test
+    public fun `original preservado ausente conta como foto ausente`(): Unit = runBlocking {
+        seedExemplar()
+        writeFile("images/e1/front.jpg")
+        insertPhoto("p1", "images/e1/front.jpg", originalPath = "images/e1/front_original.jpg")
+
+        val audit = repository.audit()
+
+        assertThat(audit.photos).isEqualTo(1)
+        assertThat(audit.missing).isEqualTo(1)
+        assertThat(audit.isComplete).isFalse()
+    }
+
+    @Test
+    public fun `foto do desejo nao conta como orfao`(): Unit = runBlocking {
+        seedExemplar()
+        writeFile("images/wish-w1/front.jpg")
+        database.wishlistDao().insert(
+            WishlistItemEntity(
+                id = "w1",
+                modelId = null,
+                variantId = null,
+                freeText = "Pack Let's Race",
+                maxPriceCents = 6000,
+                foundPriceCents = null,
+                store = null,
+                referenceUrl = null,
+                notes = null,
+                photoPath = "images/wish-w1/front.jpg",
+                convertedExemplarId = null,
+                createdAt = 0,
+                updatedAt = 0,
+            ),
+        )
+
+        val audit = repository.audit()
+
+        assertThat(audit.photos).isEqualTo(0)
+        assertThat(audit.missing).isEqualTo(0)
+        assertThat(audit.orphans).isEqualTo(0)
+        assertThat(audit.isComplete).isTrue()
+    }
+
+    @Test
+    public fun `foto do desejo ausente conta como foto ausente`(): Unit = runBlocking {
+        database.wishlistDao().insert(
+            WishlistItemEntity(
+                id = "w1",
+                modelId = null,
+                variantId = null,
+                freeText = "Pack Let's Race",
+                maxPriceCents = 6000,
+                foundPriceCents = null,
+                store = null,
+                referenceUrl = null,
+                notes = null,
+                photoPath = "images/wish-w1/front.jpg",
+                convertedExemplarId = null,
+                createdAt = 0,
+                updatedAt = 0,
+            ),
+        )
+
+        val audit = repository.audit()
+
+        assertThat(audit.missing).isEqualTo(1)
+        assertThat(audit.orphans).isEqualTo(0)
+        assertThat(audit.isComplete).isFalse()
+    }
+
+    @Test
     public fun `arquivo sem referencia e orfao contado e nao apagado`(): Unit = runBlocking {
         seedExemplar()
         writeFile("images/e1/front.jpg")
@@ -118,7 +204,11 @@ public class PhotoIntegrityRepositoryTest {
             writeBytes(byteArrayOf(1, 2, 3))
         }
 
-    private suspend fun insertPhoto(id: String, path: String) {
+    private suspend fun insertPhoto(
+        id: String,
+        path: String,
+        originalPath: String? = null,
+    ) {
         database.photoDao().insert(
             PhotoEntity(
                 id = id,
@@ -132,6 +222,7 @@ public class PhotoIntegrityRepositoryTest {
                 height = 1200,
                 bytes = 3L,
                 capturedAt = 0L,
+                originalPath = originalPath,
             ),
         )
     }

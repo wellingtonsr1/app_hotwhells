@@ -25,13 +25,14 @@ public class PhotoIntegrityRepositoryImpl @Inject constructor(
 ) : PhotoIntegrityRepository {
 
     override suspend fun audit(): PhotoIntegrity = withContext(Dispatchers.IO) {
-        val referenced = photoDao.allPaths()
+        val photos = photoDao.countAll()
+        // Mesma definição usada pelo backup: foto exibida, original preservado e foto de desejo.
+        val referenced = photoDao.allReferencedPaths().toSet()
         val present = imageStore.allRelativePaths().toSet()
-        val referencedSet = referenced.toSet()
         PhotoIntegrity(
-            photos = referenced.size,
+            photos = photos,
             missing = referenced.count { it !in present },
-            orphans = present.count { it !in referencedSet },
+            orphans = present.count { it !in referenced },
             checkedAt = Instant.now(clock),
         )
     }

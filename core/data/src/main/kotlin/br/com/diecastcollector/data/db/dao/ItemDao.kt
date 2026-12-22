@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import br.com.diecastcollector.data.db.ReferencedImagePaths
 import br.com.diecastcollector.data.db.entity.ExemplarEntity
 import br.com.diecastcollector.data.db.entity.PhotoEntity
 import br.com.diecastcollector.data.db.entity.VariantEntity
@@ -465,7 +466,13 @@ public interface PhotoDao {
     @Query("DELETE FROM photo WHERE id = :photoId")
     public suspend fun delete(photoId: String)
 
-    /** Caminhos gravados, para a auditoria de integridade (spec 017, FR-007). */
-    @Query("SELECT path FROM photo")
-    public suspend fun allPaths(): List<String>
+    /**
+     * Caminhos de imagem referenciados pelo app, na definição única de
+     * [ReferencedImagePaths]. Usado pela auditoria de integridade (spec 017, FR-007).
+     */
+    @Query(ReferencedImagePaths.SQL)
+    public suspend fun allReferencedPaths(): List<String>
+
+    @Query("SELECT COUNT(*) FROM photo")
+    public suspend fun countAll(): Int
 }

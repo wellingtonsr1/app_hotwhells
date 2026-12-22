@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.util.Base64
 import br.com.diecastcollector.data.db.AppDatabase
 import br.com.diecastcollector.data.db.DatabaseSchema
+import br.com.diecastcollector.data.db.ReferencedImagePaths
 import br.com.diecastcollector.domain.backup.BACKUP_FORMAT_VERSION
 import br.com.diecastcollector.domain.backup.BackupException
 import br.com.diecastcollector.domain.backup.BackupFailure
@@ -715,35 +716,12 @@ public class FileBackupService @Inject constructor(
         }
 
     /**
-     * Caminhos das imagens que o pacote precisa levar.
-     *
-     * Desde a edição não destrutiva existem dois arquivos por foto editada: `path` (a
-     * derivada exibida) e `original_path` (o original preservado). Backup que levasse só
-     * `path` restauraria o app sem a foto original, contrariando FR-214/FR-225.
-     *
-     * A foto da lista de desejos **não passa por `photo`**: ela existe antes do exemplar e
-     * fica em `wishlist_item.photo_path` (FR-060). Sem essa coluna, a restauração devolvia o
-     * desejo apontando para um arquivo que não estava no pacote — a tela mostrava o ícone
-     * genérico no lugar da foto.
+     * Caminhos das imagens que o pacote precisa levar, na definição única de
+     * [ReferencedImagePaths]: foto exibida, original preservado da edição e foto de desejo.
      */
     private fun readPhotoPaths(snapshot: File): List<String> =
-        SQLiteDatabase.openDatabase(snapshot.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            buildList {
-                db.rawQuery("SELECT path, original_path FROM photo", null).use { cursor ->
-                    while (cursor.moveToNext()) {
-                        add(cursor.getString(0))
-                        val original = if (cursor.isNull(1)) null else cursor.getString(1)
-                        if (original != null && original != cursor.getString(0)) add(original)
-                    }
-                }
-                db.rawQuery(
-                    "SELECT photo_path FROM wishlist_item WHERE photo_path IS NOT NULL AND photo_path <> ''",
-                    null,
-                ).use { cursor ->
-                    while (cursor.moveToNext()) add(cursor.getString(0))
-                }
-            }.distinct()
-        }
+        SQLiteDatabase.openDatabase(snapshot.path, null, SQLiteDatabase.OPEN_READONLY)
+            .use(ReferencedImagePaths::read)
 
     /** `photo.path` é relativo a `filesDir` e sempre começa por `images/`. */
     private fun resolvePhoto(relativePath: String): File =
