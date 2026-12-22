@@ -1,0 +1,27 @@
+Sugestões em ordem de valor, com base no que apareceu nesta sessão:
+1. Validar no restore que toda foto citada pelo banco está no pacote
+- Hoje a validação só confere contagem de arquivos e hash do manifesto. Se um pacote antigo ou malformado omitir uma foto referenciada, ele passa como "Fotografias: OK".
+- Proposta: usar  ReferencedImagePaths  no banco extraído e exigir que todos os caminhos existam em  images/ .
+- Ganho: evita restaurar coleção com fotos quebradas; pouco esforço.
+2. Corrigir o rótulo "Fotografias" nos dois relatórios
+- "Fotografias restauradas: 1.296" e "Fotografias: 1.296" contam arquivos de imagem (inclui originais preservados e fotos de desejos), enquanto o banco tem 1.291 fotos.
+- Proposta: mostrar a contagem real de  photo  em "Fotografias" e, se quiserem manter o total, separar "Arquivos de imagem".
+- Ganho: remove a impressão de inconsistência que gerou esta investigação.
+3. Melhorar a contagem de inconsistências no diagnóstico
+- O cartão mostra "1 inconsistência" e logo abaixo "Órfãs: 5". Isso confunde:  issueCount  conta tipos de problema, não ocorrências.
+- Proposta: contar ocorrências (órfãs + ausentes + violações) ou mudar o texto para "1 tipo de inconsistência".
+- Ganho: o número conversa com os detalhes.
+4. Traduzir e detalhar os itens de integridade na tela
+- As mensagens técnicas ( fotos orfas=5 ,  ausentes=... ) são exibidas cruas em "Ver detalhes".
+- Proposta: texto pt-BR por tipo e lista resumida dos caminhos afetados (sem expor caminho completo).
+- Ganho: diagnóstico mais útil para o usuário e para suporte.
+5. Usar o relógio injetado nas verificações
+-  DatabaseIntegrityRepositoryImpl  usa  System.currentTimeMillis()  e  Instant.now()  em vez do  Clock  do projeto.
+- Proposta: injetar  Clock , como faz  PhotoIntegrityRepositoryImpl .
+- Ganho: testes determinísticos e duração coerente.
+6. Ferramenta opcional para limpar órfãos reais
+- Hoje órfãos são só contados. Depois de corrigir a auditoria, um arquivo sem referência pode ser lixo antigo ou recuperável.
+- Proposta: ação manual em Diagnóstico para listar e remover, com confirmação.
+- Ganho: libera espaço sem apagar nada sozinho; esforço maior.
+
+Recomendo começar pelos itens 1, 2 e 3: corrigem confusão real, são pequenos e podem ser cobertos por testes existentes.
