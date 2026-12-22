@@ -49,6 +49,7 @@ public data class ValuationUiState(
     val activeFilterCount: Int = filter.activeDimensionCount,
     val isFilterSheetOpen: Boolean = false,
     val expanded: Boolean = false,
+    val visibleCount: Int = REPORT_PAGE_SIZE,
     val expandedItems: Set<String> = emptySet(),
     val exclusionsExpanded: Boolean = false,
     val expandedExclusionGroups: Set<ValuationExclusion> = emptySet(),
@@ -81,7 +82,7 @@ public class ValuationViewModel @Inject constructor(
 
     private data class Presentation(
         val isFilterSheetOpen: Boolean = false,
-        val expanded: Boolean = false,
+        val visibleCount: Int = REPORT_PAGE_SIZE,
         val expandedItems: Set<String> = emptySet(),
         val exclusionsExpanded: Boolean = false,
         val expandedExclusionGroups: Set<ValuationExclusion> = emptySet(),
@@ -115,7 +116,7 @@ public class ValuationViewModel @Inject constructor(
                 filter = currentFilter,
                 activeFilterCount = currentFilter.activeDimensionCount,
                 isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
-                expanded = currentPresentation.expanded,
+                visibleCount = currentPresentation.visibleCount,
                 expandedItems = currentPresentation.expandedItems,
                 exclusionsExpanded = currentPresentation.exclusionsExpanded,
                 expandedExclusionGroups = currentPresentation.expandedExclusionGroups,
@@ -132,7 +133,7 @@ public class ValuationViewModel @Inject constructor(
                 filterErrorRes = currentInput.errorRes,
                 activeFilterCount = currentFilter.activeDimensionCount,
                 isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
-                expanded = currentPresentation.expanded,
+                visibleCount = currentPresentation.visibleCount,
                 expandedItems = currentPresentation.expandedItems,
                 exclusionsExpanded = currentPresentation.exclusionsExpanded,
                 expandedExclusionGroups = currentPresentation.expandedExclusionGroups,
@@ -165,7 +166,7 @@ public class ValuationViewModel @Inject constructor(
                     filterErrorRes = currentInput.errorRes,
                     activeFilterCount = currentFilter.activeDimensionCount,
                     isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
-                    expanded = currentPresentation.expanded,
+                    visibleCount = currentPresentation.visibleCount,
                     expandedItems = currentPresentation.expandedItems,
                     exclusionsExpanded = currentPresentation.exclusionsExpanded,
                     expandedExclusionGroups = currentPresentation.expandedExclusionGroups,
@@ -207,7 +208,17 @@ public class ValuationViewModel @Inject constructor(
     }
 
     public fun setExpanded(expanded: Boolean) {
-        presentation.value = presentation.value.copy(expanded = expanded)
+        presentation.value = presentation.value.copy(
+            visibleCount = if (expanded) {
+                reportNextVisibleCount(presentation.value.visibleCount)
+            } else {
+                REPORT_PAGE_SIZE
+            },
+        )
+    }
+
+    public fun loadMore() {
+        setExpanded(true)
     }
 
     public fun toggleItemExpanded(exemplarId: String) {
@@ -233,7 +244,7 @@ public class ValuationViewModel @Inject constructor(
 
     private fun collapsePresentation() {
         presentation.value = presentation.value.copy(
-            expanded = false,
+            visibleCount = REPORT_PAGE_SIZE,
             expandedItems = emptySet(),
             exclusionsExpanded = false,
             expandedExclusionGroups = emptySet(),

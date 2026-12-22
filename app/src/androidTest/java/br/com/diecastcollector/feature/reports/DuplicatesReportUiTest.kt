@@ -155,7 +155,7 @@ public class DuplicatesReportUiTest {
         composeRule.onNodeWithText("Variantes duplicadas").assertExists()
         composeRule.onNodeWithText("Exemplares adicionais").assertExists()
         composeRule.onNodeWithText("Exemplares disponíveis").assertExists()
-        composeRule.onNodeWithText("1 grupos · 0 com exemplar disponível").assertExists()
+        composeRule.onNodeWithText("1 grupo · 0 com exemplar disponível").assertExists()
         composeRule.onNodeWithTag(DuplicatesTags.metric("available")).assertIsDisplayed()
         composeRule.onNodeWithText("Com exemplar disponível").assertDoesNotExist()
         composeRule.onNodeWithText("Nenhum exemplar disponível").assertIsDisplayed()
@@ -351,7 +351,7 @@ public class DuplicatesReportUiTest {
         scrollToTag(DuplicatesTags.group("v2"))
         composeRule.onNodeWithTag(DuplicatesTags.group("v2")).assertIsDisplayed()
         scrollToTag(DuplicatesTags.metric("groups"))
-        composeRule.onNodeWithText("1 grupos · 0 com exemplar disponível").assertExists()
+        composeRule.onNodeWithText("1 grupo · 0 com exemplar disponível").assertExists()
         composeRule.onNodeWithTag(DuplicatesTags.EXPORT).assertIsEnabled()
 
         // Reabre: seleção preservada; limpar zera tudo e remove o badge.
@@ -543,7 +543,7 @@ public class DuplicatesReportUiTest {
         composeRule.onNodeWithText("2 exemplares · 0 disponíveis").assertIsDisplayed()
         composeRule.onNodeWithText("Nenhum exemplar disponível").assertIsDisplayed()
         scrollToTag(DuplicatesTags.metric("groups"))
-        composeRule.onNodeWithText("1 grupos · 0 com exemplar disponível").assertExists()
+        composeRule.onNodeWithText("1 grupo · 0 com exemplar disponível").assertExists()
     }
 
     @Test

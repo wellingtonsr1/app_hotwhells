@@ -57,6 +57,7 @@ public data class SpendingUiState(
     val activeTab: SpendingTab = SpendingTab.MONTH,
     val barScaleMode: BarScaleMode = BarScaleMode.PROPORTIONAL,
     val expandedTabs: Set<SpendingTab> = emptySet(),
+    val visibleCount: Int = REPORT_PAGE_SIZE,
     val selectedDetailKey: String? = null,
     val isFilterSheetOpen: Boolean = false,
     val isPeriodSheetOpen: Boolean = false,
@@ -131,7 +132,7 @@ public class SpendingViewModel @Inject constructor(
     private data class PresentationState(
         val activeTab: SpendingTab = SpendingTab.MONTH,
         val barScaleMode: BarScaleMode = BarScaleMode.PROPORTIONAL,
-        val expandedTabs: Set<SpendingTab> = emptySet(),
+        val visibleByTab: Map<SpendingTab, Int> = emptyMap(),
         val selectedDetailKey: String? = null,
         val isFilterSheetOpen: Boolean = false,
         val isPeriodSheetOpen: Boolean = false,
@@ -207,7 +208,8 @@ public class SpendingViewModel @Inject constructor(
         ui.copy(
             activeTab = p.activeTab,
             barScaleMode = p.barScaleMode,
-            expandedTabs = p.expandedTabs,
+            expandedTabs = p.visibleByTab.filterValues { it > REPORT_PAGE_SIZE }.keys,
+            visibleCount = p.visibleByTab[p.activeTab] ?: REPORT_PAGE_SIZE,
             selectedDetailKey = p.selectedDetailKey,
             isFilterSheetOpen = p.isFilterSheetOpen,
             isPeriodSheetOpen = p.isPeriodSheetOpen,
@@ -227,14 +229,29 @@ public class SpendingViewModel @Inject constructor(
     }
 
     public fun toggleExpanded(tab: SpendingTab) {
+        val total = spendingEntryCount(state.value.report, tab)
         presentation.update { state ->
-            val next = if (tab in state.expandedTabs) {
-                state.expandedTabs - tab
+            val current = state.visibleByTab[tab] ?: REPORT_PAGE_SIZE
+            val next = if (current < total) {
+                reportNextVisibleCount(current)
             } else {
-                state.expandedTabs + tab
+                REPORT_PAGE_SIZE
             }
-            state.copy(expandedTabs = next)
+            state.copy(visibleByTab = state.visibleByTab + (tab to next))
         }
+    }
+
+    public fun loadMore(tab: SpendingTab) {
+        if (state.value.activeTab == tab) toggleExpanded(tab)
+    }
+
+    private fun spendingEntryCount(
+        report: SpendingReport,
+        tab: SpendingTab,
+    ): Int = when (tab) {
+        SpendingTab.MONTH -> report.byMonth.size
+        SpendingTab.MANUFACTURER -> report.byManufacturer.size
+        SpendingTab.SERIES -> report.bySeries.size
     }
 
     public fun toggleDetail(kind: SpendingDrillDownKind, key: String) {
@@ -249,6 +266,7 @@ public class SpendingViewModel @Inject constructor(
     }
 
     public fun selectPreset(preset: SpendingPeriodPreset) {
+        presentation.update { it.copy(visibleByTab = emptyMap()) }
         if (preset == SpendingPeriodPreset.CUSTOM) {
             period.value = SpendingPeriod(SpendingPeriodPreset.CUSTOM)
             savedStateHandle[KEY_FROM_DATE] = null
@@ -308,11 +326,13 @@ public class SpendingViewModel @Inject constructor(
     /** Valida «De»/«Até» e aplica o período; em erro mantém o período anterior. */
     public fun applyCustomPeriod() {
         if (applyCustomDates()) {
+            presentation.update { it.copy(visibleByTab = emptyMap()) }
             setPeriodSheetOpen(false)
         }
     }
 
     public fun applyFilter(value: SpendingFilter) {
+        presentation.update { it.copy(visibleByTab = emptyMap()) }
         filter.value = value
         saveFilter(value)
         setInputError(null)
@@ -332,7 +352,7 @@ public class SpendingViewModel @Inject constructor(
         savedStateHandle[KEY_TO_TEXT] = ""
         savedStateHandle[KEY_MIN_TEXT] = ""
         savedStateHandle[KEY_MAX_TEXT] = ""
-        presentation.update { it.copy(isPeriodSheetOpen = false) }
+        presentation.update { it.copy(isPeriodSheetOpen = false, visibleByTab = emptyMap()) }
         clearDrill()
     }
 

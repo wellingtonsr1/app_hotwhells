@@ -61,6 +61,7 @@ public data class PriceRankingUiState(
     val activeFilterCount: Int = 0,
     val isFilterSheetOpen: Boolean = false,
     val expanded: Boolean = false,
+    val visibleCount: Int = REPORT_PAGE_SIZE,
     val isPendingSheetOpen: Boolean = false,
     val pendingError: String? = null,
     val pendingSavingIds: Set<String> = emptySet(),
@@ -103,7 +104,7 @@ public class PriceRankingViewModel @Inject constructor(
 
     private data class Presentation(
         val isFilterSheetOpen: Boolean = false,
-        val expanded: Boolean = false,
+        val visibleCount: Int = REPORT_PAGE_SIZE,
         val isPendingSheetOpen: Boolean = false,
         val pendingError: String? = null,
         val pendingSavingIds: Set<String> = emptySet(),
@@ -142,7 +143,7 @@ public class PriceRankingViewModel @Inject constructor(
             DataState.Loading -> PriceRankingUiState(
                 loading = true,
                 isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
-                expanded = currentPresentation.expanded,
+                visibleCount = currentPresentation.visibleCount,
                 isPendingSheetOpen = currentPresentation.isPendingSheetOpen,
                 pendingError = currentPresentation.pendingError,
                 pendingSavingIds = currentPresentation.pendingSavingIds,
@@ -160,7 +161,7 @@ public class PriceRankingViewModel @Inject constructor(
                 filterErrorRes = currentInput.errorRes,
                 activeFilterCount = activeFilterCount,
                 isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
-                expanded = currentPresentation.expanded,
+                visibleCount = currentPresentation.visibleCount,
                 isPendingSheetOpen = currentPresentation.isPendingSheetOpen,
                 pendingError = currentPresentation.pendingError,
                 pendingSavingIds = currentPresentation.pendingSavingIds,
@@ -196,7 +197,7 @@ public class PriceRankingViewModel @Inject constructor(
                     filterErrorRes = currentInput.errorRes,
                     activeFilterCount = activeFilterCount,
                     isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
-                    expanded = currentPresentation.expanded,
+                    visibleCount = currentPresentation.visibleCount,
                     isPendingSheetOpen = currentPresentation.isPendingSheetOpen,
                     pendingError = currentPresentation.pendingError,
                     pendingSavingIds = currentPresentation.pendingSavingIds,
@@ -236,7 +237,17 @@ public class PriceRankingViewModel @Inject constructor(
     }
 
     public fun setExpanded(value: Boolean) {
-        presentation.value = presentation.value.copy(expanded = value)
+        presentation.value = presentation.value.copy(
+            visibleCount = if (value) {
+                reportNextVisibleCount(presentation.value.visibleCount)
+            } else {
+                REPORT_PAGE_SIZE
+            },
+        )
+    }
+
+    public fun loadMore() {
+        setExpanded(true)
     }
 
     public fun setPendingSheetOpen(open: Boolean) {
@@ -350,7 +361,7 @@ public class PriceRankingViewModel @Inject constructor(
     }
 
     private fun collapseList() {
-        presentation.value = presentation.value.copy(expanded = false)
+        presentation.value = presentation.value.copy(visibleCount = REPORT_PAGE_SIZE)
     }
 
     public fun updateFromDate(raw: String) {

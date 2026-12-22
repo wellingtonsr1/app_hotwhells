@@ -123,8 +123,6 @@ internal object PriceRankingTags {
     fun seeAll(): String = SEE_ALL
 }
 
-private const val TOP_VISIBLE = 5
-
 @Composable
 public fun PriceRankingScreen(
     onBack: () -> Unit,
@@ -178,6 +176,13 @@ internal fun PriceRankingContent(
 ) {
     val exportSpec = priceRankingExportSpec(state, filterSummary(state))
     val export = rememberReportExportController { exportSpec }
+    val visibleLimit = reportVisibleLimit(
+        state.report.items.size,
+        state.visibleCount,
+        state.expanded,
+    )
+    val hasMoreItems = reportHasMore(state.report.items.size, state.visibleCount, state.expanded)
+    val canCollapseItems = reportCanCollapse(state.visibleCount, state.expanded)
     var expandedSections by rememberSaveable { mutableStateOf(listOf<String>()) }
     val clearFilters: () -> Unit = {
         expandedSections = emptyList()
@@ -305,7 +310,7 @@ internal fun PriceRankingContent(
                         item(key = "list-title") {
                             ReportSectionTitle(stringResource(R.string.report_priciest_result_title))
                         }
-                        val items = visibleItems(state)
+                        val items = state.report.items.take(visibleLimit)
                         itemsIndexed(items, key = { _, item -> item.exemplarId }) { index, item ->
                             PriceRankingRow(
                                 item = item,
@@ -314,23 +319,27 @@ internal fun PriceRankingContent(
                                 onClick = { onOpenExemplar(item.exemplarId) },
                             )
                         }
-                        if (state.report.items.size > TOP_VISIBLE) {
+                        if (hasMoreItems || canCollapseItems) {
                             item(key = "see-all") {
                                 TextButton(
-                                    onClick = { onExpandedChange(!state.expanded) },
+                                    onClick = { onExpandedChange(hasMoreItems) },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .heightIn(min = 48.dp)
                                         .testTag(PriceRankingTags.seeAll()),
                                 ) {
                                     Text(
-                                        if (state.expanded) {
-                                            stringResource(R.string.report_priciest_see_less)
-                                        } else {
-                                            stringResource(
+                                        when {
+                                            hasMoreItems && state.visibleCount > REPORT_PAGE_SIZE ->
+                                                stringResource(
+                                                    R.string.report_load_more_remaining,
+                                                    state.report.items.size - visibleLimit,
+                                                )
+                                            hasMoreItems -> stringResource(
                                                 R.string.report_priciest_see_all,
                                                 state.report.items.size,
                                             )
+                                            else -> stringResource(R.string.report_priciest_see_less)
                                         },
                                     )
                                 }
@@ -377,13 +386,6 @@ internal fun PriceRankingContent(
         )
     }
 }
-
-private fun visibleItems(state: PriceRankingUiState): List<PriceRankingItem> =
-    if (state.expanded || state.report.items.size <= TOP_VISIBLE) {
-        state.report.items
-    } else {
-        state.report.items.take(TOP_VISIBLE)
-    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

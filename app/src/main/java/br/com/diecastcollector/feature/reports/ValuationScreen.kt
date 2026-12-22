@@ -86,7 +86,6 @@ import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.isMediumOrWider
 import br.com.diecastcollector.ui.format.formatMoneyPtBr
 
-private const val TOP_VISIBLE = 5
 private const val EXCLUSION_GROUP_PREVIEW = 10
 
 /** Marcas de teste do RF05 (T030), preservadas e ampliadas na 030. */
@@ -212,12 +211,15 @@ internal fun ValuationContent(
             item.percentTenths?.takeIf { percent -> percent > 0L } ?: 0L
         } ?: 0L
     }
-    val visibleItems = remember(state.report.items, state.expanded) {
-        if (state.expanded || state.report.items.size <= TOP_VISIBLE) {
-            state.report.items
-        } else {
-            state.report.items.take(TOP_VISIBLE)
-        }
+    val visibleLimit = reportVisibleLimit(
+        state.report.items.size,
+        state.visibleCount,
+        state.expanded,
+    )
+    val hasMoreItems = reportHasMore(state.report.items.size, state.visibleCount, state.expanded)
+    val canCollapseItems = reportCanCollapse(state.visibleCount, state.expanded)
+    val visibleItems = remember(state.report.items, visibleLimit) {
+        state.report.items.take(visibleLimit)
     }
     Column(
         modifier = modifier
@@ -332,22 +334,29 @@ internal fun ValuationContent(
                                         onClick = { onOpenExemplar(item.exemplarId) },
                                     )
                                 }
-                                if (state.report.items.size > TOP_VISIBLE) {
+                                if (hasMoreItems || canCollapseItems) {
                                     item(key = "see-all") {
                                         TextButton(
-                                            onClick = { onExpandedChange(!state.expanded) },
+                                            onClick = { onExpandedChange(hasMoreItems) },
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .heightIn(min = 48.dp)
                                                 .testTag(ValuationTags.SEE_ALL),
                                         ) {
                                             Text(
-                                                if (state.expanded) {
-                                                    stringResource(R.string.report_valuations_see_less)
-                                                } else {
-                                                    stringResource(
+                                                when {
+                                                    hasMoreItems &&
+                                                        state.visibleCount > REPORT_PAGE_SIZE ->
+                                                        stringResource(
+                                                            R.string.report_load_more_remaining,
+                                                            state.report.items.size - visibleLimit,
+                                                        )
+                                                    hasMoreItems -> stringResource(
                                                         R.string.report_valuations_see_all,
                                                         state.report.items.size,
+                                                    )
+                                                    else -> stringResource(
+                                                        R.string.report_valuations_see_less,
                                                     )
                                                 },
                                             )

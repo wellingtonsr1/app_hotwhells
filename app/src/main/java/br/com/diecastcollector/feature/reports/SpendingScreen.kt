@@ -358,8 +358,14 @@ internal fun SpendingContent(
                             }
                             val entries = rankingEntries(state, state.activeTab)
                             if (entries.isNotEmpty()) {
-                                val expanded = state.activeTab in state.expandedTabs
-                                val visible = if (expanded) entries else entries.take(TOP_VISIBLE)
+                                val visibleLimit = reportVisibleLimit(
+                                    entries.size,
+                                    state.visibleCount,
+                                    legacyExpanded = false,
+                                )
+                                val visible = entries.take(visibleLimit)
+                                val hasMoreEntries = visibleLimit < entries.size
+                                val canCollapseEntries = state.visibleCount > REPORT_PAGE_SIZE
                                 val maxTotal = entries.maxOfOrNull { it.totalCents } ?: 0L
                                 itemsIndexed(
                                     visible,
@@ -378,9 +384,9 @@ internal fun SpendingContent(
                                         onOpenGroup = { onOpenGroup(entry.kind, entry.key) },
                                     )
                                 }
-                                if (entries.size > TOP_VISIBLE) {
+                                if (hasMoreEntries || canCollapseEntries) {
                                     item(key = "see-all") {
-                                        OutlinedButton(
+                                        TextButton(
                                             onClick = { onToggleExpanded(state.activeTab) },
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -388,12 +394,19 @@ internal fun SpendingContent(
                                                 .testTag(SpendingTags.seeAll(state.activeTab)),
                                         ) {
                                             Text(
-                                                if (expanded) {
-                                                    stringResource(R.string.report_spending_see_less)
-                                                } else {
-                                                    stringResource(
+                                                when {
+                                                    hasMoreEntries &&
+                                                        state.visibleCount > REPORT_PAGE_SIZE ->
+                                                        stringResource(
+                                                            R.string.report_load_more_remaining,
+                                                            entries.size - visibleLimit,
+                                                        )
+                                                    hasMoreEntries -> stringResource(
                                                         R.string.report_spending_see_all,
                                                         entries.size,
+                                                    )
+                                                    else -> stringResource(
+                                                        R.string.report_spending_see_less,
                                                     )
                                                 },
                                             )
@@ -463,8 +476,6 @@ internal fun SpendingContent(
         )
     }
 }
-
-private const val TOP_VISIBLE = 5
 
 private data class RankingEntry(
     val kind: SpendingDrillDownKind,

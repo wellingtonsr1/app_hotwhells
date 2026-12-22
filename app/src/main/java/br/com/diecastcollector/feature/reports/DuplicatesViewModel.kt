@@ -38,6 +38,7 @@ public data class DuplicatesUiState(
     val activeFilterCount: Int = filter.activeDimensionCount,
     val isFilterSheetOpen: Boolean = false,
     val expanded: Boolean = false,
+    val visibleCount: Int = REPORT_PAGE_SIZE,
 ) {
     public val filteredEmpty: Boolean
         get() = !loading && error == null && !baseIsEmpty && report.groups.isEmpty()
@@ -59,7 +60,7 @@ public class DuplicatesViewModel @Inject constructor(
 
     private data class Presentation(
         val isFilterSheetOpen: Boolean = false,
-        val expanded: Boolean = false,
+        val visibleCount: Int = REPORT_PAGE_SIZE,
     )
 
     private val filter = MutableStateFlow(readFilter())
@@ -85,7 +86,7 @@ public class DuplicatesViewModel @Inject constructor(
                 filter = currentFilter,
                 activeFilterCount = currentFilter.activeDimensionCount,
                 isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
-                expanded = currentPresentation.expanded,
+                visibleCount = currentPresentation.visibleCount,
             )
             is DataState.Error -> DuplicatesUiState(
                 loading = false,
@@ -93,7 +94,7 @@ public class DuplicatesViewModel @Inject constructor(
                 filter = currentFilter,
                 activeFilterCount = currentFilter.activeDimensionCount,
                 isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
-                expanded = currentPresentation.expanded,
+                visibleCount = currentPresentation.visibleCount,
             )
             is DataState.Ready -> {
                 val population = dataState.population
@@ -116,7 +117,7 @@ public class DuplicatesViewModel @Inject constructor(
                     report = report,
                     activeFilterCount = currentFilter.activeDimensionCount,
                     isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
-                    expanded = currentPresentation.expanded,
+                    visibleCount = currentPresentation.visibleCount,
                 )
             }
         }
@@ -127,7 +128,7 @@ public class DuplicatesViewModel @Inject constructor(
     )
 
     public fun applyFilter(value: DuplicatesFilter) {
-        presentation.value = presentation.value.copy(expanded = false)
+        presentation.value = presentation.value.copy(visibleCount = REPORT_PAGE_SIZE)
         filter.value = value
         savedStateHandle[KEY_MANUFACTURER] = value.manufacturerId
         savedStateHandle[KEY_SERIES] = value.seriesId
@@ -146,7 +147,17 @@ public class DuplicatesViewModel @Inject constructor(
     }
 
     public fun setExpanded(expanded: Boolean) {
-        presentation.value = presentation.value.copy(expanded = expanded)
+        presentation.value = presentation.value.copy(
+            visibleCount = if (expanded) {
+                reportNextVisibleCount(presentation.value.visibleCount)
+            } else {
+                REPORT_PAGE_SIZE
+            },
+        )
+    }
+
+    public fun loadMore() {
+        setExpanded(true)
     }
 
     public fun retry() {

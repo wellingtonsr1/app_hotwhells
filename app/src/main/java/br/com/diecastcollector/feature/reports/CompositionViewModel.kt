@@ -44,6 +44,7 @@ public data class CompositionUiState(
     val isFilterSheetOpen: Boolean = false,
     val barScaleMode: BarScaleMode = BarScaleMode.PROPORTIONAL,
     val expanded: Boolean = false,
+    val visibleCount: Int = REPORT_PAGE_SIZE,
 ) {
     /** Dimensões de filtro preenchidas (0..6). */
     public val activeFilterCount: Int
@@ -83,14 +84,14 @@ public class CompositionViewModel @Inject constructor(
     private data class PresentationState(
         val isFilterSheetOpen: Boolean = false,
         val barScaleMode: BarScaleMode = BarScaleMode.PROPORTIONAL,
-        val expanded: Boolean = false,
+        val visibleCount: Int = REPORT_PAGE_SIZE,
         val selectedDetailKey: String? = null,
     )
 
     private val grouping = MutableStateFlow(readGrouping())
     private val filter = MutableStateFlow(readFilter())
     private val selectedGroup = MutableStateFlow(savedStateHandle.get<String>(KEY_GROUP))
-    private val presentation = MutableStateFlow(PresentationState())
+    private val presentation = MutableStateFlow(PresentationState(visibleCount = readVisibleCount()))
     private val retry = MutableStateFlow(0)
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -115,7 +116,7 @@ public class CompositionViewModel @Inject constructor(
                 loading = true,
                 isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
                 barScaleMode = currentPresentation.barScaleMode,
-                expanded = currentPresentation.expanded,
+                visibleCount = currentPresentation.visibleCount,
                 selectedDetailKey = currentPresentation.selectedDetailKey,
             )
             is DataState.Error -> CompositionUiState(
@@ -125,7 +126,7 @@ public class CompositionViewModel @Inject constructor(
                 filter = currentFilter,
                 isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
                 barScaleMode = currentPresentation.barScaleMode,
-                expanded = currentPresentation.expanded,
+                visibleCount = currentPresentation.visibleCount,
                 selectedDetailKey = currentPresentation.selectedDetailKey,
             )
             is DataState.Ready -> {
@@ -159,7 +160,7 @@ public class CompositionViewModel @Inject constructor(
                     },
                     isFilterSheetOpen = currentPresentation.isFilterSheetOpen,
                     barScaleMode = currentPresentation.barScaleMode,
-                    expanded = currentPresentation.expanded,
+                    visibleCount = currentPresentation.visibleCount,
                 )
             }
         }
@@ -174,7 +175,11 @@ public class CompositionViewModel @Inject constructor(
         grouping.value = value
         savedStateHandle[KEY_GROUPING] = value.name
         clearSelectedGroup()
-        presentation.value = presentation.value.copy(expanded = false, selectedDetailKey = null)
+        presentation.value = presentation.value.copy(
+            visibleCount = REPORT_PAGE_SIZE,
+            selectedDetailKey = null,
+        )
+        savedStateHandle[KEY_VISIBLE_COUNT] = REPORT_PAGE_SIZE
     }
 
     public fun applyFilter(value: CompositionFilter) {
@@ -186,7 +191,11 @@ public class CompositionViewModel @Inject constructor(
         savedStateHandle[KEY_LOCATION] = value.locationId
         savedStateHandle[KEY_CONDITION] = value.condition
         clearSelectedGroup()
-        presentation.value = presentation.value.copy(expanded = false, selectedDetailKey = null)
+        presentation.value = presentation.value.copy(
+            visibleCount = REPORT_PAGE_SIZE,
+            selectedDetailKey = null,
+        )
+        savedStateHandle[KEY_VISIBLE_COUNT] = REPORT_PAGE_SIZE
     }
 
     public fun clearFilters() {
@@ -202,7 +211,17 @@ public class CompositionViewModel @Inject constructor(
     }
 
     public fun setExpanded(expanded: Boolean) {
-        presentation.value = presentation.value.copy(expanded = expanded)
+        val next = if (expanded) {
+            reportNextVisibleCount(presentation.value.visibleCount)
+        } else {
+            REPORT_PAGE_SIZE
+        }
+        presentation.value = presentation.value.copy(visibleCount = next)
+        savedStateHandle[KEY_VISIBLE_COUNT] = next
+    }
+
+    public fun loadMore() {
+        setExpanded(true)
     }
 
     public fun toggleDetail(key: String) {
@@ -216,6 +235,18 @@ public class CompositionViewModel @Inject constructor(
     public fun openGroup(key: String) {
         selectedGroup.value = key
         savedStateHandle[KEY_GROUP] = key
+        // Garante que o grupo aberto permaneça visível na lista ao voltar da ficha,
+        // mesmo quando ele está além do bloco inicial (Top 5) paginado.
+        val groups = state.value.report.groups
+        val index = groups.indexOfFirst { it.key == key }
+        if (index >= 0) {
+            val needed = ((index + 1 + REPORT_PAGE_SIZE - 1) / REPORT_PAGE_SIZE) * REPORT_PAGE_SIZE
+            val current = presentation.value.visibleCount
+            if (needed > current) {
+                presentation.value = presentation.value.copy(visibleCount = needed)
+                savedStateHandle[KEY_VISIBLE_COUNT] = needed
+            }
+        }
     }
 
     public fun closeGroup() {
@@ -230,6 +261,10 @@ public class CompositionViewModel @Inject constructor(
         selectedGroup.value = null
         savedStateHandle.remove<String>(KEY_GROUP)
     }
+
+    private fun readVisibleCount(): Int =
+        savedStateHandle.get<Int>(KEY_VISIBLE_COUNT)?.coerceAtLeast(REPORT_PAGE_SIZE)
+            ?: REPORT_PAGE_SIZE
 
     private fun readGrouping(): ReportGrouping =
         savedStateHandle.get<String>(KEY_GROUPING)
@@ -254,5 +289,6 @@ public class CompositionViewModel @Inject constructor(
         const val KEY_VARIANT = "report_composition_variant"
         const val KEY_LOCATION = "report_composition_location"
         const val KEY_CONDITION = "report_composition_condition"
+        const val KEY_VISIBLE_COUNT = "report_composition_visible_count"
     }
 }

@@ -127,8 +127,6 @@ internal object CompositionReportTags {
     fun seeAll(): String = SEE_ALL
 }
 
-private const val TOP_VISIBLE = 5
-
 @Composable
 public fun CompositionScreen(
     onBack: () -> Unit,
@@ -174,6 +172,13 @@ internal fun CompositionContent(
 ) {
     val exportSpec = compositionExportSpec(state, filterSummary(state))
     val export = rememberReportExportController { exportSpec }
+    val visibleLimit = reportVisibleLimit(
+        state.report.groups.size,
+        state.visibleCount,
+        state.expanded,
+    )
+    val hasMoreItems = reportHasMore(state.report.groups.size, state.visibleCount, state.expanded)
+    val canCollapseItems = reportCanCollapse(state.visibleCount, state.expanded)
     var expandedFilters by rememberSaveable { mutableStateOf(listOf<String>()) }
     val clearAll: () -> Unit = {
         expandedFilters = emptyList()
@@ -296,7 +301,7 @@ internal fun CompositionContent(
                                 onSelectScale = onSelectScale,
                             )
                         }
-                        val groups = visibleGroups(state)
+                        val groups = state.report.groups.take(visibleLimit)
                         items(groups, key = { group -> "group:${group.key}" }) { group ->
                             GroupRow(
                                 group = group,
@@ -309,22 +314,28 @@ internal fun CompositionContent(
                                 onOpenGroup = { onOpenGroup(group.key) },
                             )
                         }
-                        if (state.report.groups.size > TOP_VISIBLE) {
+                        if (hasMoreItems || canCollapseItems) {
                             item(key = "see-all") {
                                 TextButton(
-                                    onClick = { onExpandedChange(!state.expanded) },
+                                    onClick = { onExpandedChange(hasMoreItems) },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .heightIn(min = 48.dp)
                                         .testTag(CompositionReportTags.seeAll()),
                                 ) {
                                     Text(
-                                        if (state.expanded) {
-                                            stringResource(R.string.report_composition_see_less)
-                                        } else {
-                                            stringResource(
+                                        when {
+                                            hasMoreItems && state.visibleCount > REPORT_PAGE_SIZE ->
+                                                stringResource(
+                                                    R.string.report_load_more_remaining,
+                                                    state.report.groups.size - visibleLimit,
+                                                )
+                                            hasMoreItems -> stringResource(
                                                 R.string.report_composition_see_all,
                                                 state.report.groups.size,
+                                            )
+                                            else -> stringResource(
+                                                R.string.report_composition_see_less,
                                             )
                                         },
                                     )
@@ -366,13 +377,6 @@ internal fun CompositionContent(
         )
     }
 }
-
-private fun visibleGroups(state: CompositionUiState): List<CompositionGroup> =
-    if (state.expanded || state.report.groups.size <= TOP_VISIBLE) {
-        state.report.groups
-    } else {
-        state.report.groups.take(TOP_VISIBLE)
-    }
 
 @Composable
 private fun compositionExportSpec(

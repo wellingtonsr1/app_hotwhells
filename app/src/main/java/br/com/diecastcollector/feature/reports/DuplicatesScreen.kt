@@ -66,8 +66,6 @@ import br.com.diecastcollector.ui.components.MetricCard
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.format.formatMoneyPtBr
 
-private const val TOP_VISIBLE = 5
-
 /** Marcas de teste do RF04 (T026), preservadas e ampliadas na 029. */
 internal object DuplicatesTags {
     const val LIST = "report-duplicates-list"
@@ -135,6 +133,13 @@ internal fun DuplicatesContent(
 ) {
     val exportSpec = duplicatesExportSpec(state, filterSummary(state))
     val export = rememberReportExportController { exportSpec }
+    val visibleLimit = reportVisibleLimit(
+        state.report.groups.size,
+        state.visibleCount,
+        state.expanded,
+    )
+    val hasMoreItems = reportHasMore(state.report.groups.size, state.visibleCount, state.expanded)
+    val canCollapseItems = reportCanCollapse(state.visibleCount, state.expanded)
     var expandedFilters by rememberSaveable { mutableStateOf(listOf<String>()) }
     val clearAll: () -> Unit = {
         expandedFilters = emptyList()
@@ -245,30 +250,34 @@ internal fun DuplicatesContent(
                     item(key = "availability") {
                         AvailabilitySection(state = state)
                     }
-                    val groups = visibleGroups(state)
+                    val groups = state.report.groups.take(visibleLimit)
                     items(groups, key = { it.variantId }) { group ->
                         DuplicatesGroupCard(
                             group = group,
                             onOpenExemplar = onOpenExemplar,
                         )
                     }
-                    if (state.report.groups.size > TOP_VISIBLE) {
+                    if (hasMoreItems || canCollapseItems) {
                         item(key = "see-all") {
                             TextButton(
-                                onClick = { onExpandedChange(!state.expanded) },
+                                onClick = { onExpandedChange(hasMoreItems) },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
                                     .testTag(DuplicatesTags.SEE_ALL),
                             ) {
                                 Text(
-                                    if (state.expanded) {
-                                        stringResource(R.string.report_duplicates_see_less)
-                                    } else {
-                                        stringResource(
+                                    when {
+                                        hasMoreItems && state.visibleCount > REPORT_PAGE_SIZE ->
+                                            stringResource(
+                                                R.string.report_load_more_remaining,
+                                                state.report.groups.size - visibleLimit,
+                                            )
+                                        hasMoreItems -> stringResource(
                                             R.string.report_duplicates_see_all,
                                             state.report.groups.size,
                                         )
+                                        else -> stringResource(R.string.report_duplicates_see_less)
                                     },
                                 )
                             }
@@ -305,13 +314,6 @@ internal fun DuplicatesContent(
         )
     }
 }
-
-private fun visibleGroups(state: DuplicatesUiState): List<DuplicatesReportGroup> =
-    if (state.expanded || state.report.groups.size <= TOP_VISIBLE) {
-        state.report.groups
-    } else {
-        state.report.groups.take(TOP_VISIBLE)
-    }
 
 @Composable
 internal fun duplicatesExportSpec(

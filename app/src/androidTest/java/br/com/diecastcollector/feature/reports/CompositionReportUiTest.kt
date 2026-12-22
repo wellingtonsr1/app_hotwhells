@@ -703,6 +703,7 @@ public class CompositionReportUiTest {
         var selectedDetail by rememberSaveable { mutableStateOf<String?>(null) }
         var sheetOpen by rememberSaveable { mutableStateOf(false) }
         var expanded by rememberSaveable { mutableStateOf(false) }
+        var visibleCount by rememberSaveable { mutableStateOf(REPORT_PAGE_SIZE) }
         var scaleName by rememberSaveable { mutableStateOf(BarScaleMode.PROPORTIONAL.name) }
         val grouping = ReportGrouping.valueOf(groupingName)
         val report = remember(grouping, filter, exemplars) {
@@ -728,6 +729,7 @@ public class CompositionReportUiTest {
                 isFilterSheetOpen = sheetOpen,
                 barScaleMode = BarScaleMode.valueOf(scaleName),
                 expanded = expanded,
+                visibleCount = visibleCount,
             ),
             onBack = {},
             onSelectGrouping = {
@@ -735,27 +737,42 @@ public class CompositionReportUiTest {
                 selectedGroup = null
                 selectedDetail = null
                 expanded = false
+                visibleCount = REPORT_PAGE_SIZE
             },
             onFilterChange = {
                 filter = it
                 selectedGroup = null
                 selectedDetail = null
                 expanded = false
+                visibleCount = REPORT_PAGE_SIZE
             },
             onClearFilters = {
                 filter = CompositionFilter()
                 selectedGroup = null
                 selectedDetail = null
                 expanded = false
+                visibleCount = REPORT_PAGE_SIZE
             },
-            onOpenGroup = { selectedGroup = it },
+            onOpenGroup = { key ->
+                selectedGroup = key
+                // O grupo aberto (inclusive fora do Top 5) continua visível ao voltar.
+                expanded = true
+                val idx = report.groups.indexOfFirst { it.key == key }
+                if (idx >= 0) {
+                    val needed = ((idx + 1 + REPORT_PAGE_SIZE - 1) / REPORT_PAGE_SIZE) * REPORT_PAGE_SIZE
+                    if (needed > visibleCount) visibleCount = needed
+                }
+            },
             onCloseGroup = { selectedGroup = null },
             onToggleDetail = { key ->
                 selectedDetail = if (selectedDetail == key) null else key
             },
             onOpenExemplar = onOpenExemplar,
             onSelectScale = { scaleName = it.name },
-            onExpandedChange = { expanded = it },
+            onExpandedChange = { hasMore ->
+                expanded = hasMore
+                visibleCount = if (hasMore) reportNextVisibleCount(visibleCount) else REPORT_PAGE_SIZE
+            },
             onFilterSheetOpenChange = { sheetOpen = it },
         )
     }
