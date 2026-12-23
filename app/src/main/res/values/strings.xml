@@ -857,6 +857,10 @@
     <string name="backup_scheduled_change_folder">Trocar pasta</string>
     <string name="backup_scheduled_enable">Ativar backup automático</string>
     <string name="backup_scheduled_need_folder">Escolha uma pasta para ativar.</string>
+    <string name="backup_scheduled_folder_not_writable">Não foi possível gravar na pasta escolhida.</string>
+    <string name="backup_scheduled_folder_not_enough_space">Espaço insuficiente para o backup estimado.</string>
+    <string name="backup_scheduled_estimated_size">Tamanho estimado do pacote: %1$s</string>
+    <string name="backup_scheduled_space_not_verified">Não foi possível verificar o espaço livre nesta pasta.</string>
     <string name="backup_scheduled_interval">Frequência</string>
     <plurals name="backup_scheduled_every_days">
         <item quantity="one">A cada %1$d dia</item>

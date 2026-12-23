@@ -1,6 +1,9 @@
 package br.com.diecastcollector.feature.transfer
 
+import android.content.Context
 import android.net.Uri
+import android.os.storage.StorageManager
+import android.provider.DocumentsContract
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.ExistingWorkPolicy
@@ -8,12 +11,14 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import br.com.diecastcollector.R
 import br.com.diecastcollector.domain.backup.BackupFailure
 import br.com.diecastcollector.domain.backup.BackupSummary
 import br.com.diecastcollector.domain.backup.RestoreMode
 import br.com.diecastcollector.domain.backup.RestoreReport
 import br.com.diecastcollector.domain.backup.ValidatedBackup
 import dagger.hilt.android.lifecycle.HiltViewModel
+import android.text.format.Formatter
 import java.io.File
 import java.util.UUID
 import javax.inject.Inject
@@ -35,6 +40,7 @@ import kotlinx.coroutines.launch
  */
 @HiltViewModel
 public class BackupViewModel @Inject constructor(
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: Context,
     private val workManager: WorkManager,
     private val scheduledStore: ScheduledBackupStore,
     private val scheduledScheduler: ScheduledBackupScheduler,
@@ -56,6 +62,9 @@ public class BackupViewModel @Inject constructor(
         val failurePreserved: Boolean? = null,
         val scheduled: ScheduledBackupConfig = ScheduledBackupConfig(),
         val recent: RecentOperations = RecentOperations(),
+        val scheduledValidationMessage: String? = null,
+        val scheduledEstimatedSize: String? = null,
+        val scheduledSpaceWarning: String? = null,
     )
 
     private val _state: MutableStateFlow<State> = MutableStateFlow(State())
@@ -81,13 +90,56 @@ public class BackupViewModel @Inject constructor(
 
     /** Pasta escolhida no seletor de diretórios (SAF); a permissão já foi persistida na tela. */
     public fun setScheduledFolder(uri: Uri, displayName: String?) {
-        scheduledStore.setFolder(uri.toString(), displayName)
-        scheduledScheduler.sync()
+        viewModelScope.launch(Dispatchers.IO) {
+            val validation = validateScheduledFolder(uri)
+            scheduledStore.setFolder(uri.toString(), displayName)
+            scheduledScheduler.sync()
+            _state.update {
+                it.copy(
+                    scheduledValidationMessage = validation.message,
+                    scheduledEstimatedSize = validation.estimatedBytes?.let { bytes ->
+                        Formatter.formatFileSize(context, bytes)
+                    },
+                    scheduledSpaceWarning = validation.spaceWarning,
+                )
+            }
+        }
     }
 
     public fun setScheduledEnabled(enabled: Boolean) {
-        scheduledStore.setEnabled(enabled)
-        scheduledScheduler.sync()
+        if (!enabled) {
+            scheduledStore.setEnabled(false)
+            scheduledScheduler.sync()
+            _state.update { it.copy(scheduledValidationMessage = null, scheduledSpaceWarning = null) }
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val uri = _state.value.scheduled.folderUri?.let { Uri.parse(it) }
+            val validation = if (uri != null) validateScheduledFolder(uri) else null
+            if (validation?.message != null) {
+                _state.update {
+                    it.copy(
+                        scheduledValidationMessage = validation.message,
+                        scheduledEstimatedSize = validation.estimatedBytes?.let { bytes ->
+                            Formatter.formatFileSize(context, bytes)
+                        },
+                        scheduledSpaceWarning = validation.spaceWarning,
+                    )
+                }
+                return@launch
+            }
+            scheduledStore.setEnabled(true)
+            scheduledScheduler.sync()
+            _state.update {
+                it.copy(
+                    scheduledValidationMessage = null,
+                    scheduledEstimatedSize = validation?.estimatedBytes?.let { bytes ->
+                        Formatter.formatFileSize(context, bytes)
+                    },
+                    scheduledSpaceWarning = validation?.spaceWarning,
+                )
+            }
+        }
     }
 
     public fun setScheduledInterval(days: Int) {
@@ -98,6 +150,85 @@ public class BackupViewModel @Inject constructor(
     public fun setScheduledKeep(copies: Int) {
         scheduledStore.setKeepCopies(copies)
         scheduledScheduler.sync()
+    }
+
+    private data class FolderValidation(
+        val message: String?,
+        val estimatedBytes: Long?,
+        val spaceWarning: String? = null,
+    )
+
+    private fun validateScheduledFolder(uri: Uri): FolderValidation {
+        // Teste de gravação: cria e apaga um arquivo temporário na pasta escolhida.
+        val hasWritePermission = context.contentResolver.persistedUriPermissions.any { permission ->
+            permission.uri == uri && permission.isWritePermission
+        }
+        if (!hasWritePermission) {
+            return FolderValidation(
+                message = context.getString(R.string.backup_scheduled_folder_not_writable),
+                estimatedBytes = null,
+            )
+        }
+
+        // Teste de gravação best-effort: se o provedor não permitir criar o arquivo de teste,
+        // não bloqueamos a ativação; a permissão persistida e a execução real validam depois.
+        val testUri = runCatching {
+            DocumentsContract.createDocument(
+                context.contentResolver,
+                uri,
+                "text/plain",
+                ".diecast-write-test-${UUID.randomUUID()}",
+            )
+        }.getOrNull()
+        if (testUri != null) {
+            val writeOk = runCatching {
+                context.contentResolver.openOutputStream(testUri, "w")?.use { stream ->
+                    stream.write(1)
+                    stream.flush()
+                    true
+                } ?: false
+            }.getOrDefault(false)
+            runCatching { DocumentsContract.deleteDocument(context.contentResolver, testUri) }
+            if (!writeOk) {
+                return FolderValidation(
+                    message = context.getString(R.string.backup_scheduled_folder_not_writable),
+                    estimatedBytes = null,
+                )
+            }
+        }
+
+        // Estimativa do tamanho do pacote: banco + fotos + margem de 10%.
+        val database = context.getDatabasePath("diecast.db")
+        val databaseSize = if (database.exists()) database.length() else 0L
+        val photosSize = context.filesDir.walkTopDown()
+            .filter { it.isFile }
+            .sumOf { it.length() }
+        val estimated = (databaseSize + photosSize) * 11 / 10 + 1_048_576L
+
+        // Verificação best-effort de espaço livre no volume de destino.
+        val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as StorageManager
+        val available = runCatching {
+            val storageVolume = storageManager.getStorageVolume(uri)
+            val uuid = storageVolume?.uuid?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+                ?: StorageManager.UUID_DEFAULT
+            storageManager.getAllocatableBytes(uuid)
+        }.getOrNull()
+        if (available != null && available < estimated) {
+            return FolderValidation(
+                message = context.getString(R.string.backup_scheduled_folder_not_enough_space),
+                estimatedBytes = estimated,
+            )
+        }
+        val spaceWarning = if (available == null) {
+            context.getString(R.string.backup_scheduled_space_not_verified)
+        } else {
+            null
+        }
+        return FolderValidation(
+            message = null,
+            estimatedBytes = estimated,
+            spaceWarning = spaceWarning,
+        )
     }
 
     /** Escreve o pacote direto no destino escolhido no seletor de arquivos (SAF). */

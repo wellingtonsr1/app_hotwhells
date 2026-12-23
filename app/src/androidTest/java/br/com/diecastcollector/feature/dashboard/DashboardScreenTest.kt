@@ -3,6 +3,8 @@ package br.com.diecastcollector.feature.dashboard
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import br.com.diecastcollector.ContrastAssert
 import br.com.diecastcollector.domain.model.CollectionProgress
 import br.com.diecastcollector.domain.model.DashboardEntry
 import br.com.diecastcollector.domain.model.DashboardSnapshot
@@ -173,6 +176,58 @@ class DashboardScreenTest {
         composeRule.onNodeWithText("Minha coleção").assertIsDisplayed()
         composeRule.onNodeWithText("1 modelos · 1 variantes").assertIsDisplayed()
         composeRule.onNodeWithText("Lista de desejos").assertIsDisplayed()
+    }
+
+    @Test
+    fun cardEIndicadoresCabemNaPrimeiraTelaEm360x640() {
+        composeRule.setContent {
+            DiecastTheme {
+                WindowSizeFrame(width = 360.dp, height = 640.dp) {
+                    DashboardContent(state = DashboardUiState.Ready(snapshot()))
+                }
+            }
+        }
+
+        // SC-001: card principal e os 4 indicadores sem rolagem na janela compacta.
+        composeRule.onNodeWithText("Minha coleção").assertIsDisplayed()
+        composeRule.onNodeWithText("Exemplares cadastrados").assertIsDisplayed()
+        composeRule.onNodeWithText("Lista de desejos").assertIsDisplayed()
+        composeRule.onNodeWithText("Total investido").assertIsDisplayed()
+        composeRule.onNodeWithText("Variantes repetidas").assertIsDisplayed()
+        composeRule.onNodeWithText("Fabricantes").assertIsDisplayed()
+    }
+
+    @Test
+    fun contrasteDoPainelAtendeNosTemasClaroEEscuro() {
+        var mode by mutableStateOf(ThemeMode.LIGHT)
+        var light: ColorScheme? = null
+        var dark: ColorScheme? = null
+        composeRule.setContent {
+            DiecastTheme(mode = mode) {
+                if (mode == ThemeMode.DARK) dark = MaterialTheme.colorScheme else light = MaterialTheme.colorScheme
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { mode = ThemeMode.DARK }
+        composeRule.waitForIdle()
+
+        listOf("claro" to light, "escuro" to dark).forEach { (label, scheme) ->
+            val colors = requireNotNull(scheme) { "Tema $label não expôs o ColorScheme" }
+            // Pares usados no Painel: card principal, indicadores, textos e resumo.
+            ContrastAssert.assertContrast("$label onPrimary/primary", colors.onPrimary, colors.primary)
+            ContrastAssert.assertContrast("$label onSurface/surface", colors.onSurface, colors.surface)
+            ContrastAssert.assertContrast(
+                "$label onSurfaceVariant/surface",
+                colors.onSurfaceVariant,
+                colors.surface,
+            )
+            ContrastAssert.assertContrast("$label primary/surface", colors.primary, colors.surface)
+            ContrastAssert.assertContrast(
+                "$label onSecondaryContainer/secondaryContainer",
+                colors.onSecondaryContainer,
+                colors.secondaryContainer,
+            )
+        }
     }
 
     @Test

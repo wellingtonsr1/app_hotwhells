@@ -147,6 +147,9 @@ public fun BackupScreen(
         onDismissMessage = viewModel::clearMessage,
         onRestart = { restart(context) },
         scheduled = state.scheduled,
+        scheduledValidationMessage = state.scheduledValidationMessage,
+        scheduledEstimatedSize = state.scheduledEstimatedSize,
+        scheduledSpaceWarning = state.scheduledSpaceWarning,
         onChooseScheduledFolder = { folderLauncher.launch(null) },
         onScheduledEnabledChange = { enabled ->
             if (enabled) {
@@ -173,6 +176,9 @@ internal fun BackupContent(
     onDismissMessage: () -> Unit,
     onRestart: () -> Unit,
     scheduled: ScheduledBackupConfig = ScheduledBackupConfig(),
+    scheduledValidationMessage: String? = null,
+    scheduledEstimatedSize: String? = null,
+    scheduledSpaceWarning: String? = null,
     onChooseScheduledFolder: () -> Unit = {},
     onScheduledEnabledChange: (Boolean) -> Unit = {},
     onScheduledIntervalChange: (Int) -> Unit = {},
@@ -278,6 +284,9 @@ internal fun BackupContent(
 
             ScheduledBackupCard(
                 config = scheduled,
+                validationMessage = scheduledValidationMessage,
+                estimatedSize = scheduledEstimatedSize,
+                spaceWarning = scheduledSpaceWarning,
                 onChooseFolder = onChooseScheduledFolder,
                 onEnabledChange = onScheduledEnabledChange,
                 onIntervalChange = onScheduledIntervalChange,
@@ -461,6 +470,9 @@ private fun ManualBackupCard(
 @Composable
 private fun ScheduledBackupCard(
     config: ScheduledBackupConfig,
+    validationMessage: String? = null,
+    estimatedSize: String? = null,
+    spaceWarning: String? = null,
     onChooseFolder: () -> Unit,
     onEnabledChange: (Boolean) -> Unit,
     onIntervalChange: (Int) -> Unit,
@@ -539,6 +551,30 @@ private fun ScheduledBackupCard(
             if (!config.canEnable) {
                 Text(
                     text = stringResource(R.string.backup_scheduled_need_folder),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            validationMessage?.let { message ->
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            estimatedSize?.let { size ->
+                Text(
+                    text = stringResource(R.string.backup_scheduled_estimated_size, size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            spaceWarning?.let { message ->
+                Text(
+                    text = message,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp),
