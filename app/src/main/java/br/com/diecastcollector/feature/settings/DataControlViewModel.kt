@@ -46,9 +46,13 @@ public class DataControlViewModel @Inject constructor(
     /** Motivo da falha; a tela escolhe o texto, este estado não carrega apresentação. */
     public enum class Failure { EXPORT, DELETE }
 
+    /** Operação cujo progresso a tela mostra (a tela escolhe o texto). */
+    public enum class Operation { EXPORT, DELETE, RETRY_PHOTOS }
+
     public data class State(
         val counts: UserDataCounts = UserDataCounts(),
         val busy: Boolean = false,
+        val operation: Operation? = null,
         val exportedBytes: Long? = null,
         val deleted: Boolean = false,
         /** Fotos que restaram depois de o banco já ter sido apagado (spec 017, FR-013). */
@@ -86,6 +90,7 @@ public class DataControlViewModel @Inject constructor(
             _state.update {
                 it.copy(
                     busy = true,
+                    operation = Operation.DELETE,
                     deleted = false,
                     photosPending = null,
                     failure = null,
@@ -99,6 +104,7 @@ public class DataControlViewModel @Inject constructor(
                     _state.update { current ->
                         current.copy(
                             busy = false,
+                            operation = null,
                             deleted = true,
                             photosPending = when (outcome) {
                                 DeleteAllOutcome.Complete -> null
@@ -112,6 +118,7 @@ public class DataControlViewModel @Inject constructor(
                     _state.update { current ->
                         current.copy(
                             busy = false,
+                            operation = null,
                             failure = Failure.DELETE,
                             failureDetail = error.message,
                         )
@@ -129,7 +136,14 @@ public class DataControlViewModel @Inject constructor(
         if (_state.value.busy) return
         val operation = operations.start(OperationKind.DATA_DELETE, screen = "data_control")
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, failure = null, failureDetail = null) }
+            _state.update {
+                it.copy(
+                    busy = true,
+                    operation = Operation.RETRY_PHOTOS,
+                    failure = null,
+                    failureDetail = null,
+                )
+            }
             val result = withContext(Dispatchers.IO) {
                 dataControlRepository.deleteRemainingPhotos()
             }
@@ -137,7 +151,12 @@ public class DataControlViewModel @Inject constructor(
                 onSuccess = {
                     operation.finish()
                     _state.update { current ->
-                        current.copy(busy = false, deleted = true, photosPending = null)
+                        current.copy(
+                            busy = false,
+                            operation = null,
+                            deleted = true,
+                            photosPending = null,
+                        )
                     }
                 },
                 onFailure = { error ->
@@ -145,6 +164,7 @@ public class DataControlViewModel @Inject constructor(
                     _state.update { current ->
                         current.copy(
                             busy = false,
+                            operation = null,
                             failure = Failure.DELETE,
                             failureDetail = error.message,
                         )
@@ -171,7 +191,13 @@ public class DataControlViewModel @Inject constructor(
         val operation = operations.start(OperationKind.BACKUP, screen = "data_control")
         viewModelScope.launch {
             _state.update {
-                it.copy(busy = true, exportedBytes = null, failure = null, failureDetail = null)
+                it.copy(
+                    busy = true,
+                    operation = Operation.EXPORT,
+                    exportedBytes = null,
+                    failure = null,
+                    failureDetail = null,
+                )
             }
             val result = runCatching {
                 withContext(Dispatchers.IO) {
@@ -190,7 +216,11 @@ public class DataControlViewModel @Inject constructor(
                         ),
                     )
                     _state.update { current ->
-                        current.copy(busy = false, exportedBytes = summary.totalBytes)
+                        current.copy(
+                            busy = false,
+                            operation = null,
+                            exportedBytes = summary.totalBytes,
+                        )
                     }
                 },
                 onFailure = { error ->
@@ -198,6 +228,7 @@ public class DataControlViewModel @Inject constructor(
                     _state.update { current ->
                         current.copy(
                             busy = false,
+                            operation = null,
                             failure = Failure.EXPORT,
                             failureDetail = error.message,
                         )

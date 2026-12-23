@@ -3,6 +3,7 @@ package br.com.diecastcollector.feature.transfer
 import android.content.Context
 import android.content.Intent
 import android.provider.DocumentsContract
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -43,7 +44,6 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -84,6 +84,7 @@ import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.FormColumn
 import br.com.diecastcollector.ui.components.HelpTopBarAction
+import br.com.diecastcollector.ui.components.OperationProgress
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.theme.LocalStatusColors
 import java.time.ZoneId
@@ -183,6 +184,24 @@ internal fun BackupContent(
     // Tela empilhada, sem Scaffold: reserva a barra de status e a de navegação aqui; o
     // cabeçalho ocupa a largura toda, como em Coleções.
     var showHelp by remember { mutableStateOf(false) }
+    var showLeaveConfirm by remember { mutableStateOf(false) }
+    val tryBack = {
+        if (state.busy) showLeaveConfirm = true else onBack()
+    }
+    BackHandler(enabled = state.busy) { showLeaveConfirm = true }
+    val operation = state.operation
+    val busyLabel = stringResource(
+        when (operation) {
+            BackupViewModel.Operation.INSPECT -> R.string.backup_busy_inspect
+            BackupViewModel.Operation.RESTORE -> R.string.backup_busy_restore
+            else -> R.string.backup_busy
+        },
+    )
+    val busyNote = if (operation == BackupViewModel.Operation.RESTORE) {
+        stringResource(R.string.backup_busy_restore_note)
+    } else {
+        null
+    }
 
     Column(
         modifier = modifier
@@ -191,10 +210,17 @@ internal fun BackupContent(
     ) {
         SubscreenTopBar(
             title = stringResource(R.string.backup_title),
-            onBack = onBack,
+            onBack = tryBack,
             backContentDescription = stringResource(R.string.backup_back),
         ) {
             HelpTopBarAction()
+        }
+        if (state.busy) {
+            OperationProgress(
+                label = busyLabel,
+                note = busyNote,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
         }
         FormColumn(
             modifier = Modifier.weight(1f),
@@ -259,18 +285,6 @@ internal fun BackupContent(
             )
 
             RecentOperationsCard(recent = recent)
-
-            if (state.busy) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.padding(4.dp))
-                    Text(stringResource(R.string.backup_busy))
-                }
-            }
-
         }
     }
 
@@ -301,6 +315,29 @@ internal fun BackupContent(
 
     if (showHelp) {
         BackupHelpDialog(onDismiss = { showHelp = false })
+    }
+
+    if (showLeaveConfirm) {
+        AlertDialog(
+            onDismissRequest = { showLeaveConfirm = false },
+            title = { Text(stringResource(R.string.operation_leave_title)) },
+            text = { Text(stringResource(R.string.operation_leave_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLeaveConfirm = false
+                        onBack()
+                    },
+                ) {
+                    Text(stringResource(R.string.operation_leave_exit))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLeaveConfirm = false }) {
+                    Text(stringResource(R.string.operation_leave_stay))
+                }
+            },
+        )
     }
 }
 

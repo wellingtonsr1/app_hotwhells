@@ -41,8 +41,12 @@ public class BackupViewModel @Inject constructor(
     private val recentStore: RecentOperationsStore,
 ) : ViewModel() {
 
+    /** Operação cujo progresso a tela mostra (a tela escolhe o texto). */
+    public enum class Operation { BACKUP, INSPECT, RESTORE }
+
     public data class State(
         val busy: Boolean = false,
+        val operation: Operation? = null,
         val created: BackupSummary? = null,
         val pending: ValidatedBackup? = null,
         val restored: RestoreReport? = null,
@@ -100,7 +104,13 @@ public class BackupViewModel @Inject constructor(
     public fun create(target: Uri) {
         if (_state.value.busy) return
         _state.update {
-            it.copy(busy = true, created = null, failure = null, failureDetail = null)
+            it.copy(
+                busy = true,
+                operation = Operation.BACKUP,
+                created = null,
+                failure = null,
+                failureDetail = null,
+            )
         }
         val request = OneTimeWorkRequestBuilder<TransferWorker>().apply {
             setInputData(
@@ -123,6 +133,7 @@ public class BackupViewModel @Inject constructor(
         _state.update {
             it.copy(
                 busy = true,
+                operation = Operation.INSPECT,
                 pending = null,
                 restored = null,
                 merged = null,
@@ -155,7 +166,7 @@ public class BackupViewModel @Inject constructor(
         val pending = _state.value.pending ?: return
         if (_state.value.busy) return
         restoreMode = mode
-        _state.update { it.copy(busy = true, pending = null) }
+        _state.update { it.copy(busy = true, operation = Operation.RESTORE, pending = null) }
         val request = OneTimeWorkRequestBuilder<TransferWorker>().apply {
             setInputData(
                 workDataOf(
@@ -190,7 +201,7 @@ public class BackupViewModel @Inject constructor(
                 val info = infos.lastOrNull() ?: return@collect
                 if (info.state.isActive) {
                     active = info.id
-                    _state.update { it.copy(busy = true) }
+                    _state.update { it.copy(busy = true, operation = Operation.BACKUP) }
                     return@collect
                 }
                 if (info.id != active) return@collect
@@ -201,15 +212,16 @@ public class BackupViewModel @Inject constructor(
                         _state.update {
                             it.copy(
                                 busy = false,
+                                operation = null,
                                 created = summary,
                                 failure = if (summary == null) BackupFailure.WRITE_FAILED else null,
                             )
                         }
                     }
                     WorkInfo.State.FAILED -> _state.update {
-                        it.copy(busy = false).fail(info.outputData)
+                        it.copy(busy = false, operation = null).fail(info.outputData)
                     }
-                    else -> _state.update { it.copy(busy = false) }
+                    else -> _state.update { it.copy(busy = false, operation = null) }
                 }
             }
         }
@@ -222,7 +234,7 @@ public class BackupViewModel @Inject constructor(
                 val info = infos.lastOrNull() ?: return@collect
                 if (info.state.isActive) {
                     active = info.id
-                    _state.update { it.copy(busy = true) }
+                    _state.update { it.copy(busy = true, operation = Operation.INSPECT) }
                     return@collect
                 }
                 if (info.id != active) return@collect
@@ -234,15 +246,16 @@ public class BackupViewModel @Inject constructor(
                         if (summary != null && path != null) {
                             current.copy(
                                 busy = false,
+                                operation = null,
                                 pending = ValidatedBackup(File(path), summary, emptyList()),
                             )
                         } else {
-                            current.copy(busy = false, failure = BackupFailure.WRITE_FAILED)
+                            current.copy(busy = false, operation = null, failure = BackupFailure.WRITE_FAILED)
                         }
                     } else if (info.state == WorkInfo.State.FAILED) {
-                        current.copy(busy = false).fail(info.outputData)
+                        current.copy(busy = false, operation = null).fail(info.outputData)
                     } else {
-                        current.copy(busy = false)
+                        current.copy(busy = false, operation = null)
                     }
                 }
             }
@@ -258,7 +271,7 @@ public class BackupViewModel @Inject constructor(
                 if (info.state.isActive) {
                     active = info.id
                     mode = restoreMode
-                    _state.update { it.copy(busy = true) }
+                    _state.update { it.copy(busy = true, operation = Operation.RESTORE) }
                     return@collect
                 }
                 if (info.id != active) return@collect
@@ -267,14 +280,14 @@ public class BackupViewModel @Inject constructor(
                     if (info.state == WorkInfo.State.SUCCEEDED) {
                         val report = TransferOutput.readRestoreReport(info.outputData)
                         when {
-                            report == null -> current.copy(busy = false, failure = BackupFailure.WRITE_FAILED)
-                            mode == RestoreMode.MERGE -> current.copy(busy = false, merged = report)
-                            else -> current.copy(busy = false, restored = report)
+                            report == null -> current.copy(busy = false, operation = null, failure = BackupFailure.WRITE_FAILED)
+                            mode == RestoreMode.MERGE -> current.copy(busy = false, operation = null, merged = report)
+                            else -> current.copy(busy = false, operation = null, restored = report)
                         }
                     } else if (info.state == WorkInfo.State.FAILED) {
-                        current.copy(busy = false).fail(info.outputData)
+                        current.copy(busy = false, operation = null).fail(info.outputData)
                     } else {
-                        current.copy(busy = false)
+                        current.copy(busy = false, operation = null)
                     }
                 }
             }
@@ -283,6 +296,7 @@ public class BackupViewModel @Inject constructor(
 
     private fun State.fail(data: androidx.work.Data): State = copy(
         busy = false,
+        operation = null,
         failure = TransferOutput.readFailure(data) ?: BackupFailure.WRITE_FAILED,
         failureDetail = TransferOutput.readDetail(data),
         failurePreserved = TransferOutput.readPreserved(data),

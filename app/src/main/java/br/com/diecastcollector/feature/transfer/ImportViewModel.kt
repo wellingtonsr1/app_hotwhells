@@ -42,8 +42,12 @@ public class ImportViewModel @Inject constructor(
     private val operations: OperationTracker,
 ) : ViewModel() {
 
+    /** Operação cujo progresso a tela mostra (a tela escolhe o texto). */
+    public enum class Operation { LOAD, IMPORT }
+
     public data class State(
         val busy: Boolean = false,
+        val operation: Operation? = null,
         val preview: ImportPreview? = null,
         val imported: ImportApplyResult? = null,
         val failure: String? = null,
@@ -65,7 +69,7 @@ public class ImportViewModel @Inject constructor(
         if (_state.value.busy) return
         this.source = source
         viewModelScope.launch {
-            _state.value = State(busy = true)
+            _state.value = State(busy = true, operation = Operation.LOAD)
             val result = runCatching {
                 val text = readImportText(context, source)
                 importService.preview(text)
@@ -81,7 +85,12 @@ public class ImportViewModel @Inject constructor(
     public fun import() {
         val source = source ?: return
         if (_state.value.busy) return
-        _state.value = _state.value.copy(busy = true, imported = null, failure = null)
+        _state.value = _state.value.copy(
+            busy = true,
+            operation = Operation.IMPORT,
+            imported = null,
+            failure = null,
+        )
         activeOperation?.close()
         activeOperation = operations.start(OperationKind.IMPORT, screen = "import")
         val request = OneTimeWorkRequestBuilder<TransferWorker>().apply {
@@ -142,6 +151,7 @@ public class ImportViewModel @Inject constructor(
                         activeOperation = null
                         _state.value = _state.value.copy(
                             busy = false,
+                            operation = null,
                             imported = imported,
                             failure = if (imported == null) {
                                 "A importação terminou sem resultado."
@@ -156,12 +166,12 @@ public class ImportViewModel @Inject constructor(
                             errorCode = detail?.let(::errorCodeOf),
                         )
                         activeOperation = null
-                        _state.value = _state.value.copy(busy = false, failure = detail)
+                        _state.value = _state.value.copy(busy = false, operation = null, failure = detail)
                     }
                     else -> {
                         activeOperation?.cancel()
                         activeOperation = null
-                        _state.value = _state.value.copy(busy = false)
+                        _state.value = _state.value.copy(busy = false, operation = null)
                     }
                 }
             }

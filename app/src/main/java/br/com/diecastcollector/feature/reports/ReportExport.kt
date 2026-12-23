@@ -24,7 +24,6 @@ import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +57,7 @@ import br.com.diecastcollector.data.importexport.PdfReportWriter
 import br.com.diecastcollector.data.importexport.ReportFormat
 import br.com.diecastcollector.data.importexport.ReportTable
 import br.com.diecastcollector.data.importexport.ReportWriters
+import br.com.diecastcollector.ui.components.OperationProgress
 import java.time.Instant
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
@@ -286,14 +286,7 @@ private fun ExportFeedback(
         )
     }
     if (controller.busy) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CircularProgressIndicator(modifier = Modifier.padding(4.dp))
-            Text(stringResource(R.string.reports_busy))
-        }
+        OperationProgress(label = stringResource(R.string.report_export_busy))
     }
     controller.createdFile?.let { file ->
         Card(modifier = Modifier.fillMaxWidth()) {

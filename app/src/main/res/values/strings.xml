@@ -776,7 +776,14 @@
     <string name="backup_intro">O pacote guarda o banco, as fotos, um manifesto com o hash de cada arquivo e uma cópia em CSV/JSON legível sem o app. Guarde-o fora do aparelho: é o que permite reconstruir a coleção em outro celular.</string>
     <string name="backup_create">Criar backup</string>
     <string name="backup_restore">Restaurar backup</string>
-    <string name="backup_busy">Trabalhando…</string>
+    <string name="backup_busy">Criando backup…</string>
+    <string name="backup_busy_inspect">Verificando backup…</string>
+    <string name="backup_busy_restore">Restaurando backup…</string>
+    <string name="backup_busy_restore_note">Mantenha o app aberto até a restauração terminar.</string>
+    <string name="operation_leave_title">Operação em andamento</string>
+    <string name="operation_leave_body">Aguarde a operação terminar. Se sair agora, ela pode ser interrompida.</string>
+    <string name="operation_leave_exit">Sair mesmo assim</string>
+    <string name="operation_leave_stay">Continuar aqui</string>
     <string name="backup_created_title">Backup criado</string>
     <string name="backup_created_hint">Para maior segurança, copie o arquivo para fora do aparelho.</string>
     <plurals name="backup_counts_exemplars">
@@ -954,7 +961,9 @@
     <string name="data_control_exported_body">Pacote de %1$s gravado no local escolhido. Guarde-o fora do aparelho.</string>
     <string name="data_control_delete">Excluir todos os dados</string>
     <string name="data_control_delete_help">Remove do aparelho os registros e as fotos. Não há como desfazer.</string>
-    <string name="data_control_busy">Trabalhando…</string>
+    <string name="data_control_busy">Exportando dados…</string>
+    <string name="data_control_busy_delete">Excluindo dados…</string>
+    <string name="data_control_busy_retry">Excluindo fotos restantes…</string>
     <string name="data_control_confirm_title">Excluir todos os dados?</string>
     <string name="data_control_confirm_body">Isto apaga %1$s e %2$s deste aparelho, junto com modelos, coleções, desejos, finanças e localizações.</string>
     <string name="data_control_confirm_export">Exportar antes de excluir</string>
@@ -986,6 +995,7 @@
     <string name="reports_format_xlsx">XLSX</string>
     <string name="reports_generate">Gerar relatório</string>
     <string name="reports_busy">Gerando relatório…</string>
+    <string name="report_export_busy">Exportando relatório…</string>
     <string name="reports_created_title">Relatório gerado</string>
     <plurals name="reports_created_summary">
         <item quantity="one">%1$d exemplar · %2$d páginas</item>
@@ -1276,6 +1286,7 @@
     <string name="import_intro">Escolha um arquivo CSV. Você verá o resumo (válidas, inválidas e duplicatas) e o motivo de cada erro antes de qualquer gravação.</string>
     <string name="import_pick">Escolher arquivo CSV</string>
     <string name="import_busy">Lendo o arquivo…</string>
+    <string name="import_busy_apply">Importando dados…</string>
     <string name="import_preview_title">Pré-visualização</string>
     <string name="import_preview_summary">Total: %1$d · Válidas: %2$d · Inválidas: %3$d · Duplicatas: %4$d</string>
     <string name="import_preview_creations">Serão criados — fabricantes: %1$d · modelos: %2$d · variantes: %3$d · cores: %4$d</string>

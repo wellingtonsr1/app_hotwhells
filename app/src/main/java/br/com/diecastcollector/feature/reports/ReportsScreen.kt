@@ -19,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,6 +43,7 @@ import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.FormColumn
 import br.com.diecastcollector.ui.components.HelpTopBarAction
+import br.com.diecastcollector.ui.components.OperationProgress
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import java.time.Instant
 
@@ -286,14 +286,7 @@ private fun InventoryExportContent(
     }
 
     if (state.busy) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CircularProgressIndicator(modifier = Modifier.padding(4.dp))
-            Text(stringResource(R.string.reports_busy))
-        }
+        OperationProgress(label = stringResource(R.string.reports_busy))
     }
 
     state.created?.let { result -> CreatedCard(result = result, onDismiss = onDismissMessage) }

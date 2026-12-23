@@ -1,5 +1,6 @@
 package br.com.diecastcollector.feature.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -41,6 +41,7 @@ import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.FormColumn
+import br.com.diecastcollector.ui.components.OperationProgress
 import br.com.diecastcollector.feature.transfer.formatBytes
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -88,7 +89,19 @@ public fun DataControlContent(
 ) {
     var showFirstConfirm by remember { mutableStateOf(false) }
     var showFinalConfirm by remember { mutableStateOf(false) }
+    var showLeaveConfirm by remember { mutableStateOf(false) }
     val counts = state.counts
+    val tryBack = {
+        if (state.busy) showLeaveConfirm = true else onBack()
+    }
+    BackHandler(enabled = state.busy) { showLeaveConfirm = true }
+    val busyLabel = stringResource(
+        when (state.operation) {
+            DataControlViewModel.Operation.DELETE -> R.string.data_control_busy_delete
+            DataControlViewModel.Operation.RETRY_PHOTOS -> R.string.data_control_busy_retry
+            else -> R.string.data_control_busy
+        },
+    )
 
     // T369: largura de leitura e rolagem próprias em E. Tela empilhada, sem Scaffold:
     // reserva a barra de status e a de navegação aqui; o cabeçalho ocupa a largura toda.
@@ -99,10 +112,16 @@ public fun DataControlContent(
     ) {
         SubscreenTopBar(
             title = stringResource(R.string.data_control_title),
-            onBack = onBack,
+            onBack = tryBack,
             backContentDescription = stringResource(R.string.data_control_back),
         ) {
             HelpTopBarAction()
+        }
+        if (state.busy) {
+            OperationProgress(
+                label = busyLabel,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
         }
         FormColumn(
             modifier = Modifier.weight(1f),
@@ -173,17 +192,6 @@ public fun DataControlContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-
-            if (state.busy) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.padding(4.dp))
-                    Text(stringResource(R.string.data_control_busy))
-                }
-            }
 
             state.exportedBytes?.let { bytes ->
                 Card {
@@ -355,6 +363,29 @@ public fun DataControlContent(
             dismissButton = {
                 TextButton(onClick = { showFinalConfirm = false }) {
                     Text(stringResource(R.string.data_control_cancel))
+                }
+            },
+        )
+    }
+
+    if (showLeaveConfirm) {
+        AlertDialog(
+            onDismissRequest = { showLeaveConfirm = false },
+            title = { Text(stringResource(R.string.operation_leave_title)) },
+            text = { Text(stringResource(R.string.operation_leave_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLeaveConfirm = false
+                        onBack()
+                    },
+                ) {
+                    Text(stringResource(R.string.operation_leave_exit))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLeaveConfirm = false }) {
+                    Text(stringResource(R.string.operation_leave_stay))
                 }
             },
         )

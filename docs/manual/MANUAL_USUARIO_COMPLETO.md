@@ -3441,7 +3441,7 @@ excluídos. Desativar um tipo não apaga as classificações existentes.
 | Mensagem | Quando aparece | O que fazer |
 |---|---|---|
 | «Não há dados no aparelho.» | acervo vazio | — |
-| «Trabalhando…» | exportação/exclusão | aguarde |
+| «Exportando dados…», «Excluindo dados…», «Excluindo fotos restantes…» | exportação/exclusão | aguarde; mantenha o app aberto até terminar |
 | «Exportação concluída» | sucesso | guarde o arquivo |
 | «Dados excluídos» | exclusão concluída | — |
 | «Não foi possível gravar a exportação. Nada foi apagado.» | falha | tente outro destino |

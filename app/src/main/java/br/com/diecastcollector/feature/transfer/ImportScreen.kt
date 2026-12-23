@@ -1,5 +1,6 @@
 package br.com.diecastcollector.feature.transfer
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -14,9 +15,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -24,6 +25,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -34,6 +38,7 @@ import br.com.diecastcollector.R
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.FormColumn
+import br.com.diecastcollector.ui.components.OperationProgress
 import br.com.diecastcollector.data.importexport.ImportApplyResult
 import br.com.diecastcollector.data.importexport.ImportPreview
 
@@ -82,6 +87,18 @@ internal fun ImportContent(
     onDismissMessage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showLeaveConfirm by remember { mutableStateOf(false) }
+    val tryBack = {
+        if (state.busy) showLeaveConfirm = true else onBack()
+    }
+    BackHandler(enabled = state.busy) { showLeaveConfirm = true }
+    val busyLabel = stringResource(
+        if (state.operation == ImportViewModel.Operation.IMPORT) {
+            R.string.import_busy_apply
+        } else {
+            R.string.import_busy
+        },
+    )
     // T369: largura de leitura e rolagem próprias em E. Tela empilhada, sem Scaffold:
     // reserva a barra de status e a de navegação aqui; o cabeçalho ocupa a largura toda.
     Column(
@@ -91,10 +108,16 @@ internal fun ImportContent(
     ) {
         SubscreenTopBar(
             title = stringResource(R.string.import_title),
-            onBack = onBack,
+            onBack = tryBack,
             backContentDescription = stringResource(R.string.import_back),
         ) {
             HelpTopBarAction()
+        }
+        if (state.busy) {
+            OperationProgress(
+                label = busyLabel,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
         }
         FormColumn(
             modifier = Modifier.weight(1f),
@@ -113,17 +136,6 @@ internal fun ImportContent(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.import_pick))
-            }
-
-            if (state.busy) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.padding(4.dp))
-                    Text(stringResource(R.string.import_busy))
-                }
             }
 
             state.preview?.let { preview ->
@@ -162,6 +174,29 @@ internal fun ImportContent(
                 }
             }
         }
+    }
+
+    if (showLeaveConfirm) {
+        AlertDialog(
+            onDismissRequest = { showLeaveConfirm = false },
+            title = { Text(stringResource(R.string.operation_leave_title)) },
+            text = { Text(stringResource(R.string.operation_leave_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLeaveConfirm = false
+                        onBack()
+                    },
+                ) {
+                    Text(stringResource(R.string.operation_leave_exit))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLeaveConfirm = false }) {
+                    Text(stringResource(R.string.operation_leave_stay))
+                }
+            },
+        )
     }
 }
 
