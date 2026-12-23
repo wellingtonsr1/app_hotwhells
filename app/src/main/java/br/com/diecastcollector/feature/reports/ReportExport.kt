@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.GridOn
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.TableChart
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -219,8 +220,8 @@ internal fun rememberReportExportController(
 }
 
 /**
- * Barra inferior compacta de exportação: só o botão «Exportar relatório». Ao tocar, abre um
- * `ModalBottomSheet` com os formatos PDF/CSV/XLSX e «Continuar exportação».
+ * Barra inferior compacta de exportação: banner de feedback acima e botão «Exportar relatório».
+ * Ao tocar, abre um `ModalBottomSheet` com os formatos PDF/CSV/XLSX e «Continuar exportação».
  */
 @Composable
 internal fun ReportExportBottomBar(
@@ -238,6 +239,7 @@ internal fun ReportExportBottomBar(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        ExportFeedback(controller = controller, enabled = enabled)
         Button(
             onClick = { sheetOpen = true },
             enabled = enabled && !controller.busy,
@@ -254,7 +256,6 @@ internal fun ReportExportBottomBar(
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.report_export))
         }
-        ExportFeedback(controller = controller, enabled = enabled)
     }
     if (sheetOpen) {
         ExportFormatSheet(
@@ -289,44 +290,38 @@ private fun ExportFeedback(
         OperationProgress(label = stringResource(R.string.report_export_busy))
     }
     controller.createdFile?.let { file ->
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.reports_created_title),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(stringResource(R.string.reports_created_file, file))
+        AlertDialog(
+            onDismissRequest = controller.onDismiss,
+            title = { Text(stringResource(R.string.reports_created_title)) },
+            text = { Text(stringResource(R.string.reports_created_file, file)) },
+            confirmButton = {
                 TextButton(onClick = controller.onDismiss) {
                     Text(stringResource(R.string.reports_dismiss))
                 }
-            }
-        }
+            },
+        )
     }
-    controller.failure?.let { detail ->
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.reports_error_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
-                if (detail.isNotBlank()) {
+    if (controller.createdFile == null) {
+        controller.failure?.let { detail ->
+            AlertDialog(
+                onDismissRequest = controller.onDismiss,
+                title = {
                     Text(
-                        text = detail,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = stringResource(R.string.reports_error_title),
+                        color = MaterialTheme.colorScheme.error,
                     )
-                }
-                TextButton(onClick = controller.onDismiss) {
-                    Text(stringResource(R.string.reports_dismiss))
-                }
-            }
+                },
+                text = if (detail.isNotBlank()) {
+                    { Text(detail) }
+                } else {
+                    null
+                },
+                confirmButton = {
+                    TextButton(onClick = controller.onDismiss) {
+                        Text(stringResource(R.string.reports_dismiss))
+                    }
+                },
+            )
         }
     }
 }

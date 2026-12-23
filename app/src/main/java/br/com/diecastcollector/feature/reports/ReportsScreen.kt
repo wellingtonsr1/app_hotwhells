@@ -1,5 +1,6 @@
 package br.com.diecastcollector.feature.reports
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -27,6 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -105,6 +109,11 @@ internal fun ReportsHubContent(
     onDismissMessage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showLeaveConfirm by remember { mutableStateOf(false) }
+    val tryBack = {
+        if (state.busy) showLeaveConfirm = true else onBack()
+    }
+    BackHandler(enabled = state.busy) { showLeaveConfirm = true }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -112,10 +121,16 @@ internal fun ReportsHubContent(
     ) {
         SubscreenTopBar(
             title = stringResource(R.string.reports_title),
-            onBack = onBack,
+            onBack = tryBack,
             backContentDescription = stringResource(R.string.reports_back),
         ) {
             HelpTopBarAction()
+        }
+        if (state.busy) {
+            OperationProgress(
+                label = stringResource(R.string.reports_busy),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
         }
         FormColumn(
             modifier = Modifier.weight(1f),
@@ -144,6 +159,15 @@ internal fun ReportsHubContent(
                 onDismissMessage = onDismissMessage,
             )
         }
+    }
+    if (showLeaveConfirm) {
+        OperationLeaveDialog(
+            onExit = {
+                showLeaveConfirm = false
+                onBack()
+            },
+            onStay = { showLeaveConfirm = false },
+        )
     }
 }
 
@@ -208,6 +232,11 @@ internal fun ReportsContent(
     onDismissMessage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showLeaveConfirm by remember { mutableStateOf(false) }
+    val tryBack = {
+        if (state.busy) showLeaveConfirm = true else onBack()
+    }
+    BackHandler(enabled = state.busy) { showLeaveConfirm = true }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -215,10 +244,16 @@ internal fun ReportsContent(
     ) {
         SubscreenTopBar(
             title = stringResource(R.string.reports_title),
-            onBack = onBack,
+            onBack = tryBack,
             backContentDescription = stringResource(R.string.reports_back),
         ) {
             HelpTopBarAction()
+        }
+        if (state.busy) {
+            OperationProgress(
+                label = stringResource(R.string.reports_busy),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
         }
         FormColumn(
             modifier = Modifier.weight(1f),
@@ -239,6 +274,37 @@ internal fun ReportsContent(
             )
         }
     }
+    if (showLeaveConfirm) {
+        OperationLeaveDialog(
+            onExit = {
+                showLeaveConfirm = false
+                onBack()
+            },
+            onStay = { showLeaveConfirm = false },
+        )
+    }
+}
+
+@Composable
+private fun OperationLeaveDialog(
+    onExit: () -> Unit,
+    onStay: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onStay,
+        title = { Text(stringResource(R.string.operation_leave_title)) },
+        text = { Text(stringResource(R.string.operation_leave_body)) },
+        confirmButton = {
+            TextButton(onClick = onExit) {
+                Text(stringResource(R.string.operation_leave_exit))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onStay) {
+                Text(stringResource(R.string.operation_leave_stay))
+            }
+        },
+    )
 }
 
 @Composable
@@ -283,10 +349,6 @@ private fun InventoryExportContent(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(stringResource(R.string.reports_generate))
-    }
-
-    if (state.busy) {
-        OperationProgress(label = stringResource(R.string.reports_busy))
     }
 
     state.created?.let { result -> CreatedCard(result = result, onDismiss = onDismissMessage) }
