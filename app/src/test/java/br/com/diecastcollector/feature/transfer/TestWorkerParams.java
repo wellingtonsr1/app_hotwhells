@@ -32,6 +32,14 @@ public final class TestWorkerParams {
     private TestWorkerParams() {}
 
     public static WorkerParameters create(Data inputData, int runAttemptCount) {
+        return create(inputData, runAttemptCount, (context, id, foregroundInfo) -> completedVoidFuture());
+    }
+
+    public static WorkerParameters create(
+            Data inputData,
+            int runAttemptCount,
+            ForegroundUpdater foregroundUpdater
+    ) {
         Executor direct = Runnable::run;
         SerialExecutor serial = new SerialExecutor() {
             @Override
@@ -66,7 +74,6 @@ public final class TestWorkerParams {
             }
         };
         ProgressUpdater progressUpdater = (context, id, data) -> completedVoidFuture();
-        ForegroundUpdater foregroundUpdater = (context, id, foregroundInfo) -> completedVoidFuture();
         return new WorkerParameters(
                 UUID.randomUUID(),
                 inputData,

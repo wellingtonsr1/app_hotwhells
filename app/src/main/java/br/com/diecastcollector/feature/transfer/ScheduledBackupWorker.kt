@@ -1,5 +1,6 @@
 package br.com.diecastcollector.feature.transfer
 
+import android.app.ForegroundServiceStartNotAllowedException
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -213,17 +214,26 @@ public class ScheduledBackupWorker @AssistedInject constructor(
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .apply { pending?.let(::setContentIntent) }
             .build()
-        setForeground(
-            ForegroundInfo(
-                NOTIFICATION_ID,
-                notification,
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-                } else {
-                    0
-                },
-            ),
+        val foregroundInfo = ForegroundInfo(
+            NOTIFICATION_ID,
+            notification,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            } else {
+                0
+            },
         )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                setForeground(foregroundInfo)
+            } catch (_: ForegroundServiceStartNotAllowedException) {
+                // Android 12+ bloqueia o serviço em primeiro plano quando o backup
+                // automático parte do segundo plano. Segue como trabalho comum,
+                // sem notificação de progresso.
+            }
+        } else {
+            setForeground(foregroundInfo)
+        }
     }
 
     private companion object {

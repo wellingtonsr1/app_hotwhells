@@ -1,8 +1,10 @@
 package br.com.diecastcollector.feature.transfer
 
+import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Intent
 import android.content.pm.ProviderInfo
 import android.net.Uri
+import androidx.work.ForegroundUpdater
 import androidx.work.ListenableWorker.Result
 import androidx.work.workDataOf
 import br.com.diecastcollector.R
@@ -19,6 +21,7 @@ import br.com.diecastcollector.domain.backup.RestoreReport
 import br.com.diecastcollector.domain.backup.ValidatedBackup
 import br.com.diecastcollector.feature.settings.BackupReminderStore
 import com.google.common.truth.Truth.assertThat
+import com.google.common.util.concurrent.Futures
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -164,6 +167,46 @@ class ScheduledBackupWorkerTest {
     }
 
     @Test
+    fun notificacaoPermitidaConcluiBackup() = runBlocking<Unit> {
+        val calls = java.util.concurrent.atomic.AtomicInteger(0)
+        val store = newStore()
+
+        val result = newWorker(
+            store,
+            ForegroundUpdater { _, _, _ ->
+                calls.incrementAndGet()
+                Futures.immediateVoidFuture()
+            },
+        ).doWork()
+
+        assertThat(result).isInstanceOf(Result.Success::class.java)
+        assertThat(calls.get()).isEqualTo(1)
+        assertThat(FakeDocumentsProvider.names()).containsExactly(expectedName)
+        assertThat(store.config.value.lastRunSucceeded).isTrue()
+    }
+
+    @Test
+    fun notificacaoBloqueadaPeloSistemaNaoImpedeBackup() = runBlocking<Unit> {
+        val store = newStore()
+
+        val result = newWorker(
+            store,
+            ForegroundUpdater { _, _, _ ->
+                Futures.immediateFailedFuture<Void>(
+                    ForegroundServiceStartNotAllowedException(
+                        "startForegroundService() not allowed due to mAllowStartForeground false",
+                    ),
+                )
+            },
+        ).doWork()
+
+        assertThat(result).isInstanceOf(Result.Success::class.java)
+        assertThat(FakeDocumentsProvider.names()).containsExactly(expectedName)
+        assertThat(FakeDocumentsProvider.fileOf(expectedName)?.readText()).isEqualTo("PK")
+        assertThat(store.config.value.lastRunSucceeded).isTrue()
+    }
+
+    @Test
     fun retencaoApagaCopiasAutomaticasAntigasEPreservaArquivoManual() = runBlocking<Unit> {
         val oldest = "colecao-backup-auto-20260101-000000.zip"
         val middle = "colecao-backup-auto-20260201-000000.zip"
@@ -242,10 +285,17 @@ class ScheduledBackupWorkerTest {
         return store
     }
 
-    private fun newWorker(store: ScheduledBackupStore): ScheduledBackupWorker =
+    private fun newWorker(
+        store: ScheduledBackupStore,
+        foregroundUpdater: ForegroundUpdater? = null,
+    ): ScheduledBackupWorker =
         ScheduledBackupWorker(
             context = application,
-            params = TestWorkerParams.create(workDataOf(), 0),
+            params = if (foregroundUpdater == null) {
+                TestWorkerParams.create(workDataOf(), 0)
+            } else {
+                TestWorkerParams.create(workDataOf(), 0, foregroundUpdater)
+            },
             backupService = backupService,
             reminderStore = BackupReminderStore(application, clock),
             scheduledStore = store,
