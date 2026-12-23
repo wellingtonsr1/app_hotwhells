@@ -35,7 +35,8 @@ public fun OperationProgress(
         modifier = modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        color = MaterialTheme.colorScheme.secondaryContainer,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = MaterialTheme.colorScheme.primary,
         shape = MaterialTheme.shapes.medium,
         tonalElevation = 2.dp,
     ) {
@@ -47,6 +48,7 @@ public fun OperationProgress(
             CircularProgressIndicator(
                 modifier = Modifier.size(24.dp),
                 strokeWidth = 3.dp,
+                color = MaterialTheme.colorScheme.primary,
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -57,6 +59,7 @@ public fun OperationProgress(
                     Text(
                         text = note,
                         style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
