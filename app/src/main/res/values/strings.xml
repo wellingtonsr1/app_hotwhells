@@ -997,8 +997,10 @@
     <string name="reports_format_pdf">PDF</string>
     <string name="reports_format_csv">CSV</string>
     <string name="reports_format_xlsx">XLSX</string>
-    <string name="reports_generate">Gerar relatório</string>
-    <string name="reports_busy">Gerando relatório…</string>
+    <string name="reports_generate">Exportar inventário</string>
+    <string name="reports_busy">Gerando inventário…</string>
+    <string name="reports_inventory_created_title">Inventário gerado</string>
+    <string name="reports_inventory_error_title">Não foi possível gerar o inventário</string>
     <string name="report_export_busy">Exportando relatório…</string>
     <string name="reports_created_title">Relatório gerado</string>
     <plurals name="reports_created_summary">
@@ -1011,6 +1013,8 @@
     </plurals>
     <string name="reports_created_file">Arquivo: %1$s</string>
     <string name="reports_error_title">Não foi possível gerar o relatório</string>
+    <string name="reports_cancelled_title">Geração cancelada</string>
+    <string name="reports_cancelled_message">Nenhum arquivo foi gerado. Toque em «Exportar inventário» para escolher outro destino.</string>
     <string name="reports_dismiss">Fechar</string>
     <!-- Spec 021, T070: aviso do recorte de raridades e da regra de contagem. -->
     <string name="reports_rarity_note_pdf_xlsx">O PDF e o XLSX incluem o recorte de raridades (resumo, por variante e pendentes). Cada variante é contada uma vez por tipo; os totais gerais não somam tipos.</string>

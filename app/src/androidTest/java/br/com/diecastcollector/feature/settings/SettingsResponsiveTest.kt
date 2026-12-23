@@ -164,7 +164,7 @@ class SettingsResponsiveTest {
     @Test
     fun acoesPrincipaisContinuamVisiveisPorClasse() {
         render(360.dp) { Reports() }
-        composeRule.onNodeWithText("Gerar relatório").assertExists()
+        composeRule.onNodeWithText("Exportar inventário").assertExists()
     }
 
     @Test

@@ -3100,7 +3100,7 @@ Gerar o **inventário** do acervo no próprio aparelho, sem conexão, em PDF, CS
 
 ### Identificação visual
 
-Título **Relatórios**, texto explicativo, seletor **Formato**, botão **Gerar relatório** e
+Título **Relatórios**, texto explicativo, seletor **Formato**, botão **Exportar inventário** e
 mensagens de andamento/resultado.
 
 ### Elementos da tela
@@ -3108,22 +3108,17 @@ mensagens de andamento/resultado.
 | Elemento | Tipo | Onde fica | O que faz | Resultado |
 |---|---|---|---|---|
 | **Formato** | seletor | corpo | **PDF**, **CSV** ou **XLSX** | formato escolhido |
-| **Gerar relatório** | botão | corpo | abre o destino e gera | arquivo gravado |
+| **Exportar inventário** | botão | corpo | abre o destino e gera | arquivo gravado |
 | **Voltar** | botão | topo | retorna aos Ajustes | — |
-| **Relatório gerado** | cartão | corpo | mostra arquivo e resumo | — |
-| **Fechar** | botão | cartão | fecha | — |
+| **Inventário gerado** | diálogo | corpo | mostra o nome do arquivo | — |
+| **Fechar** | botão | diálogo | fecha | — |
 
 ### Como utilizar
 
 1. Escolha o **Formato**.
-2. Toque em **Gerar relatório**.
+2. Toque em **Exportar inventário**.
 3. Escolha onde salvar no seletor do sistema e confirme.
-4. Confira «Relatório gerado», o nome do arquivo e o resumo.
-
-### Exemplos
-
-PDF do exemplo: «Relatório gerado», «Arquivo: colecao-inventario-AAAAMMDD-HHMMSS.pdf»,
-«6 exemplares · 1 páginas». CSV e XLSX mostram apenas «6 exemplares».
+4. Confira o diálogo «Inventário gerado» com o nome do arquivo.
 
 O conteúdo dos três arquivos é o mesmo inventário, com as colunas **Código**, **Modelo**,
 **Variante**, **Condição** e **Fotos**:
@@ -3182,9 +3177,10 @@ Os três arquivos gerados nesta sessão estão preservados em `exemplos/inventar
 
 | Mensagem | Quando aparece | O que fazer |
 |---|---|---|
-| «Gerando relatório…» | durante a geração | aguarde |
-| «Não foi possível gerar o relatório» | falha | tente outro destino/formato |
-| «Relatório gerado» | sucesso | — |
+| «Gerando inventário…» | durante a geração | aguarde |
+| «Não foi possível gerar o inventário» | falha | tente outro destino/formato |
+| «Inventário gerado» | sucesso | — |
+| «Geração cancelada» | seletor fechado sem destino | toque em **Exportar inventário** de novo |
 
 ### Dicas
 

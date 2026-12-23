@@ -34,6 +34,7 @@ public class ReportsViewModel @Inject constructor(
         val busy: Boolean = false,
         val created: InventoryReport? = null,
         val failure: String? = null,
+        val cancelled: Boolean = false,
     )
 
     private val _state: MutableStateFlow<State> = MutableStateFlow(State())
@@ -60,7 +61,14 @@ public class ReportsViewModel @Inject constructor(
         }
     }
 
+    /** O usuário fechou o seletor de arquivo sem escolher destino: avisa que nada foi gerado. */
+    public fun cancel() {
+        if (_state.value.busy) return
+        _state.value = State(cancelled = true)
+    }
+
     public fun clearMessage() {
-        _state.value = _state.value.copy(created = null, failure = null)
+        if (_state.value.busy) return
+        _state.value = State()
     }
 }

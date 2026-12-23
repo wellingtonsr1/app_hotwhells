@@ -35,14 +35,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
 import br.com.diecastcollector.data.importexport.ReportFormat
 import br.com.diecastcollector.data.importexport.ReportWriters
-import br.com.diecastcollector.data.repository.InventoryReport
 import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.FormColumn
@@ -71,13 +69,19 @@ public fun ReportsScreen(
 
     val pdfLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(ReportFormat.PDF.mimeType),
-    ) { uri -> uri?.let { viewModel.generate(it, ReportFormat.PDF) } }
+    ) { uri ->
+        if (uri != null) viewModel.generate(uri, ReportFormat.PDF) else viewModel.cancel()
+    }
     val csvLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(ReportFormat.CSV.mimeType),
-    ) { uri -> uri?.let { viewModel.generate(it, ReportFormat.CSV) } }
+    ) { uri ->
+        if (uri != null) viewModel.generate(uri, ReportFormat.CSV) else viewModel.cancel()
+    }
     val xlsxLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(ReportFormat.XLSX.mimeType),
-    ) { uri -> uri?.let { viewModel.generate(it, ReportFormat.XLSX) } }
+    ) { uri ->
+        if (uri != null) viewModel.generate(uri, ReportFormat.XLSX) else viewModel.cancel()
+    }
 
     ReportsHubContent(
         state = state,
@@ -125,12 +129,6 @@ internal fun ReportsHubContent(
             backContentDescription = stringResource(R.string.reports_back),
         ) {
             HelpTopBarAction()
-        }
-        if (state.busy) {
-            OperationProgress(
-                label = stringResource(R.string.reports_busy),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
         }
         FormColumn(
             modifier = Modifier.weight(1f),
@@ -249,12 +247,6 @@ internal fun ReportsContent(
         ) {
             HelpTopBarAction()
         }
-        if (state.busy) {
-            OperationProgress(
-                label = stringResource(R.string.reports_busy),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-        }
         FormColumn(
             modifier = Modifier.weight(1f),
             scrollable = true,
@@ -343,6 +335,12 @@ private fun InventoryExportContent(
         }
     }
 
+    // Feedback perto do botão: progresso acima e resultado em diálogo, no mesmo padrão
+    // dos relatórios analíticos (ReportExport).
+    if (state.busy) {
+        OperationProgress(label = stringResource(R.string.reports_busy))
+    }
+
     Button(
         onClick = onGenerate,
         enabled = !state.busy,
@@ -351,31 +349,54 @@ private fun InventoryExportContent(
         Text(stringResource(R.string.reports_generate))
     }
 
-    state.created?.let { result -> CreatedCard(result = result, onDismiss = onDismissMessage) }
-
-    state.failure?.let { detail ->
-        Card {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.reports_error_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
-                if (detail.isNotBlank()) {
-                    Text(
-                        text = detail,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+    state.created?.let { result ->
+        AlertDialog(
+            onDismissRequest = onDismissMessage,
+            title = { Text(stringResource(R.string.reports_inventory_created_title)) },
+            text = { Text(stringResource(R.string.reports_created_file, result.fileName)) },
+            confirmButton = {
                 TextButton(onClick = onDismissMessage) {
                     Text(stringResource(R.string.reports_dismiss))
                 }
-            }
+            },
+        )
+    }
+
+    if (state.created == null) {
+        state.failure?.let { detail ->
+            AlertDialog(
+                onDismissRequest = onDismissMessage,
+                title = {
+                    Text(
+                        text = stringResource(R.string.reports_inventory_error_title),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                },
+                text = if (detail.isNotBlank()) {
+                    { Text(detail) }
+                } else {
+                    null
+                },
+                confirmButton = {
+                    TextButton(onClick = onDismissMessage) {
+                        Text(stringResource(R.string.reports_dismiss))
+                    }
+                },
+            )
         }
+    }
+
+    if (state.created == null && state.failure == null && state.cancelled) {
+        AlertDialog(
+            onDismissRequest = onDismissMessage,
+            title = { Text(stringResource(R.string.reports_cancelled_title)) },
+            text = { Text(stringResource(R.string.reports_cancelled_message)) },
+            confirmButton = {
+                TextButton(onClick = onDismissMessage) {
+                    Text(stringResource(R.string.reports_dismiss))
+                }
+            },
+        )
     }
 }
 
@@ -388,39 +409,3 @@ private fun formatLabel(format: ReportFormat): String = stringResource(
     },
 )
 
-@Composable
-private fun CreatedCard(result: InventoryReport, onDismiss: () -> Unit) {
-    Card {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.reports_created_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stringResource(R.string.reports_created_file, result.fileName),
-            )
-            Text(
-                text = if (result.pageCount > 0) {
-                    pluralStringResource(
-                        R.plurals.reports_created_summary,
-                        result.totalExemplares,
-                        result.totalExemplares,
-                        result.pageCount,
-                    )
-                } else {
-                    pluralStringResource(
-                        R.plurals.reports_created_summary_no_pages,
-                        result.totalExemplares,
-                        result.totalExemplares,
-                    )
-                },
-            )
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.reports_dismiss))
-            }
-        }
-    }
-}

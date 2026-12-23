@@ -502,13 +502,14 @@ Primeira passada gerada do código (rótulos literais de `strings.xml`), refinad
 | `reports_back` | Voltar |
 | `reports_intro` | Gere o inventário completo no próprio aparelho, sem conexão. Escolha o formato; o arquivo é escrito no local que você indicar. |
 | `reports_format_label` | Formato |
-| `reports_generate` | Gerar relatório |
-| `reports_busy` | Gerando relatório… |
-| `reports_error_title` | Não foi possível gerar o relatório |
+| `reports_generate` | Exportar inventário |
+| `reports_busy` | Gerando inventário… |
+| `reports_inventory_error_title` | Não foi possível gerar o inventário |
 | `reports_dismiss` | Fechar |
 | `reports_format_pdf` | PDF |
 | `reports_format_csv` | CSV |
 | `reports_format_xlsx` | XLSX |
+| `reports_inventory_created_title` | Inventário gerado |
 | `reports_created_title` | Relatório gerado |
 | `reports_created_file` | Arquivo: %1$s |
 | `reports_created_summary` | %1$d exemplares · %2$d páginas |
