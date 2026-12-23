@@ -1,5 +1,6 @@
 package br.com.diecastcollector.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,8 @@ public fun OperationProgress(
         contentColor = MaterialTheme.colorScheme.primary,
         shape = MaterialTheme.shapes.medium,
         tonalElevation = 2.dp,
+        // Borda visível nos dois temas: no claro o fundo da faixa coincide com o da tela.
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
