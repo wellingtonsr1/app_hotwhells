@@ -110,7 +110,13 @@ public class BackupViewModel @Inject constructor(
         if (!enabled) {
             scheduledStore.setEnabled(false)
             scheduledScheduler.sync()
-            _state.update { it.copy(scheduledValidationMessage = null, scheduledSpaceWarning = null) }
+            _state.update {
+                it.copy(
+                    scheduledValidationMessage = null,
+                    scheduledEstimatedSize = null,
+                    scheduledSpaceWarning = null,
+                )
+            }
             return
         }
         viewModelScope.launch(Dispatchers.IO) {
