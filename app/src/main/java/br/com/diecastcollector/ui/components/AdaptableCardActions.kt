@@ -110,9 +110,10 @@ public fun AdaptableCardActions(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 // 8 dp entre áreas de toque vizinhas (FR-4020, FR-4046).
+                // O grupo compacto fica alinhado ao início do bloco (FR-4054).
                 horizontalArrangement = Arrangement.spacedBy(
                     AppActionDefaults.Spacing,
-                    if (overflowActions.isEmpty()) Alignment.End else Alignment.Start,
+                    Alignment.Start,
                 ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

@@ -29,6 +29,7 @@ import br.com.diecastcollector.data.db.dao.ReportDao
 import br.com.diecastcollector.data.db.dao.SearchDao
 import br.com.diecastcollector.data.db.dao.SearchIndexDao
 import br.com.diecastcollector.data.db.dao.SeriesDao
+import br.com.diecastcollector.data.db.dao.ShowcaseDao
 import br.com.diecastcollector.data.db.dao.ValuationDao
 import br.com.diecastcollector.data.db.dao.VariantDao
 import br.com.diecastcollector.data.db.dao.VariantSecondaryColorDao
@@ -184,6 +185,9 @@ public abstract class AppDatabase : RoomDatabase() {
 
     /** População somente leitura dos relatórios avançados (spec 025, FR-6329). */
     public abstract fun reportDao(): ReportDao
+
+    /** Leitura da vitrine (spec 036): somente leitura, sem tabela nova. */
+    public abstract fun showcaseDao(): ShowcaseDao
 
     public companion object {
         public const val DATABASE_NAME: String = "diecast.db"

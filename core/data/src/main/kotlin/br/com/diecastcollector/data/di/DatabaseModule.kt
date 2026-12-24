@@ -25,6 +25,7 @@ import br.com.diecastcollector.data.recognition.MlKitBarcodeProvider
 import br.com.diecastcollector.data.repository.RealVehicleRepositoryImpl
 import br.com.diecastcollector.data.repository.RecognitionRepositoryImpl
 import br.com.diecastcollector.data.repository.SearchRepositoryImpl
+import br.com.diecastcollector.data.repository.ShowcaseRepositoryImpl
 import br.com.diecastcollector.data.repository.SeriesRepositoryImpl
 import br.com.diecastcollector.data.repository.ValuationRepositoryImpl
 import br.com.diecastcollector.data.repository.VariantRepositoryImpl
@@ -57,6 +58,7 @@ import br.com.diecastcollector.domain.repository.RealVehicleRepository
 import br.com.diecastcollector.domain.repository.RecognitionRepository
 import br.com.diecastcollector.domain.repository.ReportRepository
 import br.com.diecastcollector.domain.repository.SearchRepository
+import br.com.diecastcollector.domain.repository.ShowcaseRepository
 import br.com.diecastcollector.domain.repository.SeriesRepository
 import br.com.diecastcollector.domain.repository.ValuationRepository
 import br.com.diecastcollector.domain.repository.VariantRepository
@@ -271,6 +273,10 @@ public abstract class RepositoryModule {
     public abstract fun bindRecognitionRepository(
         impl: RecognitionRepositoryImpl,
     ): RecognitionRepository
+
+    @Binds
+    @Singleton
+    public abstract fun bindShowcaseRepository(impl: ShowcaseRepositoryImpl): ShowcaseRepository
 
     @Binds
     @Singleton

@@ -22,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.diecastcollector.domain.model.CollectionItemStatus
 import br.com.diecastcollector.domain.model.CollectionProgress
 import br.com.diecastcollector.testing.WindowSizeFrame
+import br.com.diecastcollector.testing.WindowSizeFrameTags
 import br.com.diecastcollector.ui.theme.DiecastTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -174,7 +175,7 @@ public class CollectionDetailTest {
         var editados = 0
         renderAt(width = 360.dp, onEdit = { editados++ })
 
-        listOf("Voltar", "Editar", "Arquivar").forEach { label ->
+        listOf("Vitrine", "Editar", "Arquivar").forEach { label ->
             compose.onNodeWithText(label).assertIsDisplayed()
         }
 
@@ -192,10 +193,14 @@ public class CollectionDetailTest {
     public fun cabecalhoEm700MantemAsTresAcoesNaLinha() {
         renderAt(width = 700.dp)
 
-        listOf("Voltar", "Editar", "Arquivar").forEach { label ->
+        // A moldura de 700 dp é maior que a tela e fica deslocada; medir relativo a ela.
+        val frame = compose.onNodeWithTag(WindowSizeFrameTags.FRAME).getUnclippedBoundsInRoot()
+        listOf("Vitrine", "Editar", "Arquivar").forEach { label ->
             val bounds = compose.onNodeWithText(label).getUnclippedBoundsInRoot()
-            assertTrue("$label saiu da moldura: ${bounds.left}..${bounds.right}", bounds.left.value >= 0f)
-            assertTrue("$label saiu da moldura: ${bounds.left}..${bounds.right}", bounds.right.value <= 700f)
+            val esquerda = bounds.left.value - frame.left.value
+            val direita = bounds.right.value - frame.left.value
+            assertTrue("$label saiu da moldura: $esquerda..$direita", esquerda >= -1f)
+            assertTrue("$label saiu da moldura: $esquerda..$direita", direita <= 700f)
         }
     }
 

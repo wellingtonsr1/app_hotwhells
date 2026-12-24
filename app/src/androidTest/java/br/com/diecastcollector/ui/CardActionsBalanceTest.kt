@@ -6,12 +6,14 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import br.com.diecastcollector.R
 import br.com.diecastcollector.testing.WindowSizeFrame
+import br.com.diecastcollector.testing.WindowSizeFrameTags
 import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.AdaptableCardActions
 import br.com.diecastcollector.ui.components.CardAction
@@ -69,19 +71,30 @@ class CardActionsBalanceTest {
     }
 
     private fun confereLinha(rotulos: List<String>, largura: Int) {
+        // A moldura maior que a tela fica deslocada; os limites são relativos a ela.
+        val frame = composeRule.onNodeWithTag(WindowSizeFrameTags.FRAME)
+            .getUnclippedBoundsInRoot()
         val botoes = rotulos.map { rotulo ->
             composeRule.onNode(hasText(rotulo) and hasClickAction()).getUnclippedBoundsInRoot()
         }
 
         botoes.forEachIndexed { indice, botao ->
+            val esquerda = botao.left.value - frame.left.value
+            val direita = botao.right.value - frame.left.value
             assertTrue(
                 "Botão ${rotulos[indice]} passou da borda direita",
-                botao.right.value <= largura + 1f,
+                direita <= largura + 1f,
             )
             assertTrue(
                 "Botão ${rotulos[indice]} saiu à esquerda",
-                botao.left.value >= -1f,
+                esquerda >= -1f,
             )
+            if (indice == 0) {
+                assertTrue(
+                    "Botão ${rotulos[indice]} não está alinhado ao início do bloco: $esquerda",
+                    kotlin.math.abs(esquerda) <= 1f,
+                )
+            }
             assertTrue(
                 "Botão ${rotulos[indice]} abaixo de 48 dp",
                 (botao.bottom - botao.top).value >= 48f,

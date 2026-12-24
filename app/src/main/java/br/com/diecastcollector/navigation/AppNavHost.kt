@@ -86,6 +86,7 @@ import br.com.diecastcollector.feature.organization.CollectionsScreen
 import br.com.diecastcollector.feature.organization.SeriesScreen
 import br.com.diecastcollector.feature.recognition.BarcodeScanScreen
 import br.com.diecastcollector.feature.settings.AboutScreen
+import br.com.diecastcollector.feature.showcase.ShowcaseScreen
 import br.com.diecastcollector.feature.settings.DataControlRoute
 import br.com.diecastcollector.feature.settings.DiagnosticsRoute
 import br.com.diecastcollector.feature.settings.RarityTypesRoute
@@ -226,6 +227,21 @@ public sealed class Destination(public val route: String) {
                 "collections/form"
             } else {
                 "collections/form?${RouteArgs.COLLECTION_ID}=$collectionId"
+            }
+    }
+
+    /**
+     * Vitrine em tela cheia (spec 036). `collectionId` opcional: ausente = acervo
+     * inteiro (aberto pelo Catálogo); presente = exemplares daquela coleção.
+     */
+    public data object Showcase :
+        Destination("showcase?${RouteArgs.COLLECTION_ID}={${RouteArgs.COLLECTION_ID}}") {
+
+        public fun routeFor(collectionId: String? = null): String =
+            if (collectionId.isNullOrBlank()) {
+                "showcase"
+            } else {
+                "showcase?${RouteArgs.COLLECTION_ID}=${Uri.encode(collectionId)}"
             }
     }
 
@@ -614,6 +630,7 @@ public fun AppNavHost(
                         onOpenDuplicates = { navController.navigate(Destination.Duplicates.route) },
                         onOpenBarcode = { navController.navigate(Destination.BarcodeScan.route) },
                         onOpenLabelScan = { navController.navigate(Destination.LabelScan.route) },
+                        onOpenShowcase = { navController.navigate(Destination.Showcase.routeFor()) },
                         // T046: etiquetar os resultados do filtro ativo (FR-4047).
                         onLabel = { preset -> navController.navigate(Destination.Labels.routeFor(preset)) },
                     )
@@ -666,7 +683,22 @@ public fun AppNavHost(
                         onEdit = { collectionId ->
                             navController.navigate(Destination.CollectionForm.routeFor(collectionId))
                         },
+                        onShowcase = { collectionId ->
+                            navController.navigate(Destination.Showcase.routeFor(collectionId))
+                        },
                     )
+                }
+                composable(
+                    route = Destination.Showcase.route,
+                    arguments = listOf(
+                        navArgument(RouteArgs.COLLECTION_ID) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+                ) {
+                    ShowcaseScreen(onExit = { navController.popBackStack() })
                 }
                 composable(
                     route = Destination.CollectionForm.route,

@@ -100,6 +100,8 @@ public fun CatalogScreen(
     onLabel: (preset: String) -> Unit = {},
     // Atalho para ler a etiqueta de qualquer registro (FR-4038).
     onOpenLabelScan: () -> Unit = {},
+    // Vitrine do acervo inteiro (spec 036, FR-001).
+    onOpenShowcase: () -> Unit = {},
     viewModel: CatalogViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -117,6 +119,7 @@ public fun CatalogScreen(
         onOpenDuplicates = onOpenDuplicates,
         onOpenBarcode = onOpenBarcode,
         onOpenLabelScan = onOpenLabelScan,
+        onOpenShowcase = onOpenShowcase,
         onCloseSearch = viewModel::onCloseSearch,
         onClearSearch = viewModel::onClearSearch,
         onQueryChange = viewModel::onQueryChange,
@@ -143,6 +146,7 @@ internal fun CatalogContent(
     onOpenDuplicates: () -> Unit = {},
     onOpenBarcode: () -> Unit = {},
     onOpenLabelScan: () -> Unit = {},
+    onOpenShowcase: () -> Unit = {},
     onCloseSearch: () -> Unit = {},
     onClearSearch: () -> Unit = {},
     onQueryChange: (String) -> Unit = {},
@@ -255,6 +259,14 @@ internal fun CatalogContent(
                             expanded = labelMenuOpen,
                             onDismissRequest = { labelMenuOpen = false },
                         ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.showcase_open)) },
+                                onClick = {
+                                    labelMenuOpen = false
+                                    onOpenShowcase()
+                                },
+                                modifier = Modifier.testTag("catalog_showcase"),
+                            )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.label_scan_title)) },
                                 onClick = {

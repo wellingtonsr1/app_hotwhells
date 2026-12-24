@@ -71,6 +71,7 @@ public fun CollectionDetailScreen(
     onBack: () -> Unit,
     onEdit: (collectionId: String) -> Unit,
     modifier: Modifier = Modifier,
+    onShowcase: (collectionId: String) -> Unit = {},
     viewModel: CollectionDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -83,6 +84,7 @@ public fun CollectionDetailScreen(
         state = state,
         onBack = onBack,
         onEdit = { onEdit(state.collectionId) },
+        onShowcase = { onShowcase(state.collectionId) },
         onAdd = viewModel::onAdd,
         onToggleNonCollectible = viewModel::onToggleNonCollectible,
         onRemoveItem = viewModel::onRemoveItem,
@@ -98,6 +100,7 @@ internal fun CollectionDetailContent(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onAdd: (CollectionOption) -> Unit,
+    onShowcase: () -> Unit = {},
     onToggleNonCollectible: (CollectionItemStatus) -> Unit,
     onRemoveItem: (CollectionItemStatus) -> Unit,
     onArchive: () -> Unit,
@@ -163,7 +166,13 @@ internal fun CollectionDetailContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Header(state, onBack, onEdit, onArchive = { confirmArchive = true })
+                    Header(
+                        state = state,
+                        onBack = onBack,
+                        onEdit = onEdit,
+                        onShowcase = onShowcase,
+                        onArchive = { confirmArchive = true },
+                    )
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) { ProgressCard(state) }
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -283,6 +292,7 @@ private fun Header(
     state: CollectionDetailUiState,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onShowcase: () -> Unit,
     onArchive: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -326,20 +336,25 @@ private fun Header(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-        // Três ações no cabeçalho: em 360 dp com fonte ampliada elas passam a menu em
+        // Até três ações no cabeçalho: em 360 dp com fonte ampliada elas passam a menu em
         // vez de sair da tela, e o título fica com a largura que sobra (T318, FR-309).
+        // Voltar é a seta do título; não há botão repetido aqui.
         AdaptableCardActions(
             modifier = Modifier.fillMaxWidth(),
-            actions = listOf(
-                CardAction(
-                    label = stringResource(R.string.collections_back),
-                    onClick = onBack,
-                    emphasis = ActionEmphasis.SECONDARY,
-                ),
+            actions = listOfNotNull(
+                if (state.progress != null) {
+                    CardAction(
+                        label = stringResource(R.string.showcase_open),
+                        onClick = onShowcase,
+                        emphasis = ActionEmphasis.CONTEXTUAL,
+                    )
+                } else {
+                    null
+                },
                 CardAction(
                     label = stringResource(R.string.collection_detail_edit),
                     onClick = onEdit,
-                    emphasis = ActionEmphasis.CONTEXTUAL,
+                    emphasis = ActionEmphasis.SECONDARY,
                 ),
                 CardAction(
                     label = stringResource(R.string.collection_detail_archive),

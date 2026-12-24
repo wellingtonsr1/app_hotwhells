@@ -1978,4 +1978,21 @@
     <string name="diagnostics_event_export_started">Exportação iniciada</string>
     <string name="diagnostics_event_export_succeeded">Exportação concluída</string>
     <string name="diagnostics_event_export_failed">Exportação falhou</string>
+
+    <!-- Vitrine / apresentação (spec 036) -->
+    <string name="showcase_title">Vitrine</string>
+    <string name="showcase_open">Vitrine</string>
+    <string name="showcase_pause">Pausar</string>
+    <string name="showcase_resume">Retomar</string>
+    <string name="showcase_paused">Pausada</string>
+    <string name="showcase_hide_legend">Ocultar legenda</string>
+    <string name="showcase_show_legend">Mostrar legenda</string>
+    <string name="showcase_exit">Sair</string>
+    <string name="showcase_loading">Carregando vitrine…</string>
+    <string name="showcase_empty_title">Nenhuma foto para mostrar</string>
+    <string name="showcase_empty_message">A vitrine mostra exemplares possuídos com foto principal.</string>
+    <string name="showcase_error_title">Não foi possível carregar a vitrine</string>
+    <string name="showcase_error_message">Tente novamente mais tarde.</string>
+    <string name="showcase_photo_description">%1$s</string>
+    <string name="showcase_counter">%1$d de %2$d</string>
 </resources>

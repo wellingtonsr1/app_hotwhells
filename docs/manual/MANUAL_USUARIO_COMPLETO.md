@@ -59,6 +59,7 @@ posteriores, registradas no fim do capítulo 35)
 36. [Tela do modelo](#36-tela-do-modelo)
 37. [Etiquetas e identificação](#37-etiquetas-e-identificacao)
 38. [Relatórios analíticos](#38-relatorios-analiticos)
+39. [Vitrine](#39-vitrine)
 
 # 1. Navegação principal
 
@@ -621,7 +622,8 @@ coleções, aos duplicados e à leitura de código de barras.
 
 ### Como acessar
 
-Toque na aba **Catálogo**.
+Toque na aba **Catálogo**. No menu de três pontos do cabeçalho, **Vitrine** abre a
+apresentação em tela cheia do acervo inteiro (capítulo 39).
 
 ### Identificação visual
 
@@ -1731,14 +1733,16 @@ adicionar/remover itens.
 
 ### Identificação visual
 
-Título com o nome da coleção, percentual à direita, **Voltar**, **Editar**, **Arquivar**,
-«N de M unidades», seção **Faltando** e **Itens da coleção**, **+ Item** no canto inferior.
+Título com o nome da coleção, percentual à direita, **Voltar**, **Vitrine**, **Editar**,
+**Arquivar**, «N de M unidades», seção **Faltando** e **Itens da coleção**, **+ Item** no canto
+inferior.
 
 ### Elementos da tela
 
 | Elemento | Tipo | Onde fica | O que faz | Resultado |
 |---|---|---|---|---|
 | **Voltar** | botão | topo | retorna | lista de coleções |
+| **Vitrine** | botão | topo | abre os exemplares possuídos com foto da coleção em tela cheia | tela Vitrine |
 | **Editar** | botão | topo | abre o formulário | tela Editar coleção |
 | **Arquivar** | botão | topo | arquiva a coleção | sai da lista e das contagens |
 | **+ Item** | botão | canto inferior direito | abre o seletor de itens | folha «Adicionar item» |
@@ -1754,6 +1758,8 @@ Título com o nome da coleção, percentual à direita, **Voltar**, **Editar**, 
 2. Toque em **+ Item**, escolha **Variante** ou **Modelo**, busque e toque no item.
 3. Ajuste itens com **Não colecionável** ou **Remover**, se necessário.
 4. Use **Editar** para nome/descrição e **Arquivar** para tirar a coleção das listas.
+5. Toque em **Vitrine** para apresentar os exemplares possuídos com foto da coleção em
+tela cheia (capítulo 39).
 
 ### Exemplos
 
@@ -3986,6 +3992,90 @@ Fabricantes com nomes diferentes só em maiúsculas/minúsculas (por exemplo, «
 «hotweels») continuam como registros separados: o banco identifica cada fabricante por
 `id` e o nome único diferencia maiúsculas de minúsculas. O relatório não funde registros
 automaticamente.
+
+# 39. Vitrine
+
+<!-- help
+tela: showcase
+-->
+
+> **Tela**: `showcase` (e `showcase?collectionId=...` quando aberta pela coleção) · **Arquivo**: `feature/showcase/ShowcaseScreen.kt` · **Acesso**: Catálogo → menu de três pontos → **Vitrine**; ou Detalhe de coleção → **Vitrine** · **Capturas**: nenhuma (tela posterior às capturas de 22/11/2026)
+
+### Finalidade
+
+Apresentar a coleção em tela cheia, uma foto principal por vez, em sequência automática,
+para mostrar a alguém ou gravar vídeo. A vitrine é somente leitura: nada é editado,
+movido ou apagado.
+
+### Como acessar
+
+- Pelo acervo inteiro: **Catálogo** → menu de três pontos → **Vitrine**.
+- Por uma coleção: **Catálogo** → **Coleções** → toque na coleção → **Vitrine**.
+
+### Identificação visual
+
+A foto ocupa a área livre com o fundo do tema ao redor. Embaixo ficam a legenda
+`fabricante · modelo · variante`, o contador «i de n» e os botões **Pausar**,
+**Ocultar legenda** e **Sair**. As barras do sistema ficam ocultas durante a apresentação.
+
+### Elementos da tela
+
+| Elemento | Tipo | Onde fica | O que faz | Resultado |
+|---|---|---|---|---|
+| foto principal | imagem inteira | centro | mostra o exemplar atual, sem corte | — |
+| legenda | texto | rodapé | `fabricante · modelo · variante` | pode ser ocultada |
+| **Pausar** / **Retomar** | botão | rodapé | para ou volta a sequência automática | «Pausada» aparece acima da legenda |
+| **Ocultar legenda** / **Mostrar legenda** | botão | rodapé | esconde ou mostra a legenda | só a foto fica |
+| **Sair** | botão | rodapé | encerra a vitrine | volta à tela de origem |
+
+### Como utilizar
+
+1. Abra a vitrine pela coleção ou pelo Catálogo.
+2. Espere 4 segundos para a próxima foto ou toque na foto para avançar.
+3. Arraste o dedo para a direita para voltar ao exemplar anterior.
+4. Use **Pausar** para segurar uma foto, **Ocultar legenda** para mostrar só a imagem e
+   **Sair** (ou o Voltar do sistema) para encerrar.
+
+### Exemplos
+
+Vitrine de uma coleção com 8 exemplares possuídos com foto: mostra «1 de 8» no primeiro e
+avança a cada 4 segundos; depois do oitavo, volta ao primeiro. Sem nenhum exemplar com
+foto, mostra «Nenhuma foto para mostrar» e **Sair**.
+
+### Regras e validações
+
+- Entram só exemplares possuídos (na estante) com foto principal: vendidos, trocados,
+arquivados e exemplares sem foto ficam fora.
+- A ordem é a da tela de origem (Catálogo ou itens da coleção).
+- A legenda não mostra valores, localização nem notas.
+- O intervalo é fixo em 4 segundos; pausar e despausar reinicia a espera.
+- A tela fica ligada e as barras ocultas enquanto a vitrine está ativa e em primeiro plano;
+ao ir para segundo plano ou sair, o aparelho volta ao comportamento normal.
+- Chamadas, bloqueio de tela e segundo plano pausam a sequência e retomam no mesmo
+exemplar; o app não bloqueia notificações nem chamadas.
+
+### Mensagens e situações especiais
+
+| Mensagem | Quando aparece | O que fazer |
+|---|---|---|
+| «Nenhuma foto para mostrar» | nenhum exemplar possuído com foto no escopo | volte e cadastre fotos ou escolha outra coleção |
+| «Não foi possível carregar a vitrine» | falha ao ler o banco | toque em **Sair** e abra de novo |
+| «Pausada» | sequência pausada ou interrompida pelo sistema | toque em **Retomar** |
+
+### Dicas
+
+- Ative o modo «Não perturbe» do aparelho para uma apresentação sem interrupções.
+- Para mostrar uma coleção específica, abra a vitrine pelo detalhe dela.
+
+### Problemas comuns
+
+| Sintoma | Causa provável | O que fazer |
+|---|---|---|
+| Um exemplar não aparece | não está possuído ou não tem foto | confira a ficha do exemplar e anexe uma foto |
+| A foto some e passa para a próxima | arquivo da foto não pôde ser carregado | verifique a foto na ficha do exemplar |
+| A sequência não avança | vitrine pausada ou app em segundo plano | toque em **Retomar** e mantenha o app aberto |
+
+---
 
 ## Apêndice A — Registro de evidências
 
