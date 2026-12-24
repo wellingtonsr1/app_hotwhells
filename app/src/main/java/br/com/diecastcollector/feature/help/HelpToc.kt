@@ -135,6 +135,9 @@ private fun TocGroupRow(
     onToggle: () -> Unit,
     testTag: String,
 ) {
+    val stateText = stringResource(
+        if (expanded) R.string.common_expanded else R.string.common_collapsed,
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -142,7 +145,7 @@ private fun TocGroupRow(
             .clickable(onClick = onToggle)
             .testTag(testTag)
             .semantics {
-                stateDescription = if (expanded) "Expandido" else "Recolhido"
+                stateDescription = stateText
             }
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

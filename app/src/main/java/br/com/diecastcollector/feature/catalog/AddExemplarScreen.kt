@@ -133,7 +133,7 @@ internal fun AddExemplarContent(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Voltar",
+                        contentDescription = stringResource(R.string.action_back),
                     )
                 }
                 Text(

@@ -297,7 +297,7 @@ private fun Header(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Voltar",
+                    contentDescription = stringResource(R.string.collections_back),
                 )
             }
             Column(
@@ -306,7 +306,7 @@ private fun Header(
                     .offset(x = (-8).dp),
             ) {
                 Text(
-                    text = "COLEÇÃO",
+                    text = stringResource(R.string.collection_detail_label),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

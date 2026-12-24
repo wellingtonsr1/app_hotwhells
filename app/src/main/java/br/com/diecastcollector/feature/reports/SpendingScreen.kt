@@ -1055,12 +1055,12 @@ private fun PeriodBottomSheet(
                     }
                     datePickerField = null
                 }) {
-                    Text("OK")
+                    Text(stringResource(R.string.common_ok))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { datePickerField = null }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
         ) {

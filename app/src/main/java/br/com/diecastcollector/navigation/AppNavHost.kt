@@ -96,7 +96,6 @@ import br.com.diecastcollector.feature.reports.DuplicatesScreen
 import br.com.diecastcollector.feature.reports.PriceRankingScreen
 import br.com.diecastcollector.feature.reports.ReportKind
 import br.com.diecastcollector.feature.reports.SpendingScreen
-import br.com.diecastcollector.feature.reports.ReportPlaceholderScreen
 import br.com.diecastcollector.feature.reports.CompletionScreen
 import br.com.diecastcollector.feature.reports.ReportsScreen
 import br.com.diecastcollector.feature.reports.ValuationScreen

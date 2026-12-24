@@ -411,6 +411,11 @@
     <string name="common_cancel">Cancelar</string>
     <string name="common_close">Fechar</string>
     <string name="common_more_actions">Mais ações</string>
+    <string name="common_ok">OK</string>
+    <string name="common_expanded">Expandido</string>
+    <string name="common_collapsed">Recolhido</string>
+    <string name="common_date_placeholder">dd/mm/aaaa</string>
+    <string name="collection_detail_label">COLEÇÃO</string>
     <string name="packaging_sealed">Lacrada</string>
     <string name="packaging_opened">Aberta</string>
     <string name="packaging_damaged">Danificada</string>

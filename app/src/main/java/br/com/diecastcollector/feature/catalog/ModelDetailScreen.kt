@@ -211,7 +211,7 @@ private fun ModelHeader(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Voltar",
+                    contentDescription = stringResource(R.string.model_detail_back),
                 )
             }
             Column(

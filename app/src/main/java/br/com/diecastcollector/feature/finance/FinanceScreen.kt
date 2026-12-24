@@ -277,7 +277,7 @@ internal fun FinanceContent(
                         value = state.fromText,
                         onValueChange = { onFromChange(formatDateMask(it)) },
                         label = { Text(stringResource(R.string.finance_period_from_label)) },
-                        placeholder = { Text("dd/mm/aaaa") },
+                        placeholder = { Text(stringResource(R.string.common_date_placeholder)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         trailingIcon = {
@@ -295,7 +295,7 @@ internal fun FinanceContent(
                         value = state.toText,
                         onValueChange = { onToChange(formatDateMask(it)) },
                         label = { Text(stringResource(R.string.finance_period_to_label)) },
-                        placeholder = { Text("dd/mm/aaaa") },
+                        placeholder = { Text(stringResource(R.string.common_date_placeholder)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         trailingIcon = {
@@ -351,12 +351,12 @@ internal fun FinanceContent(
                     }
                     datePickerField = null
                 }) {
-                    Text("OK")
+                    Text(stringResource(R.string.common_ok))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { datePickerField = null }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
         ) {

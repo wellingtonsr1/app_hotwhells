@@ -1068,7 +1068,7 @@ private fun DiagnosticsEventsCard(
                             value = customFrom,
                             onValueChange = { customFrom = formatDateMask(it) },
                             label = { Text(stringResource(R.string.diagnostics_period_from)) },
-                            placeholder = { Text("dd/mm/aaaa") },
+                            placeholder = { Text(stringResource(R.string.common_date_placeholder)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             trailingIcon = {
@@ -1082,7 +1082,7 @@ private fun DiagnosticsEventsCard(
                             value = customTo,
                             onValueChange = { customTo = formatDateMask(it) },
                             label = { Text(stringResource(R.string.diagnostics_period_to)) },
-                            placeholder = { Text("dd/mm/aaaa") },
+                            placeholder = { Text(stringResource(R.string.common_date_placeholder)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             trailingIcon = {

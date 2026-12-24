@@ -154,13 +154,16 @@ internal fun ReportCollapsibleFilterHeader(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val stateText = stringResource(
+        if (expanded) R.string.common_expanded else R.string.common_collapsed,
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable(onClick = onToggle)
             .semantics {
-                stateDescription = if (expanded) "Expandido" else "Recolhido"
+                stateDescription = stateText
             }
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
