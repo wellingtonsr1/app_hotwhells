@@ -84,8 +84,9 @@ private val DarkColors = darkColorScheme(
  *
  * O vermelho continua sendo a identidade de ação (Salvar, Excluir, Confirmar). Opções
  * marcadas — chips de condição, embalagem, fotos, filtros, categorias e seleção única —
- * usam laranja no tema claro e ciano no escuro, então a seleção nunca se confunde com um
- * botão principal. Opção não marcada segue o contorno/cinza do Material.
+ * usam o mesmo laranja nos dois temas, então a seleção nunca se confunde com um botão
+ * principal e a cor não muda entre claro e escuro. Opção não marcada segue o contorno/cinza
+ * do Material.
  */
 @Immutable
 public data class SelectionColors(
@@ -126,7 +127,7 @@ fun DiecastTheme(
 ) {
     val darkTheme = mode.isDark(isSystemInDarkTheme())
     val selection = if (darkTheme) {
-        SelectionColors(SelectionCyan, InkBlack, SelectionGrey)
+        SelectionColors(HotOrange, InkBlack, SelectionGrey)
     } else {
         SelectionColors(HotOrange, InkBlack, MutedGrey)
     }

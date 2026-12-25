@@ -15,7 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Regra de cor da opção selecionada: laranja no tema claro, ciano (#4DD0E1) no escuro.
+ * Regra de cor da opção selecionada: o mesmo laranja (#F26B21) nos dois temas.
  *
  * A cor é lida do bitmap renderizado do próprio chip, não do token: assim o teste falha se
  * o componente voltar a usar o papel de ação (vermelho) ou o cinza de container.
@@ -36,10 +36,10 @@ class SelectionColorTest {
     }
 
     @Test
-    fun opcaoSelecionadaFicaCianoNoTemaEscuro() {
+    fun opcaoSelecionadaFicaLaranjaNoTemaEscuro() {
         assertEquals(
             "chip selecionado no tema escuro",
-            0xFF4DD0E1.toInt(),
+            0xFFF26B21.toInt(),
             renderedChipColor(ThemeMode.DARK),
         )
     }

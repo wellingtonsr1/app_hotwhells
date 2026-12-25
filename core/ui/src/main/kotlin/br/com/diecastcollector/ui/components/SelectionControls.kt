@@ -21,7 +21,7 @@ import br.com.diecastcollector.ui.theme.LocalSelectionColors
  * Chip de **opção selecionada** com a cor de destaque do tema.
  *
  * O Material 3 usa o mesmo papel (`secondaryContainer`) para seleção e para cartões de
- * destaque; aqui a seleção tem cor própria: laranja no claro e ciano no escuro. O vermelho
+ * destaque; aqui a seleção tem cor própria: o mesmo laranja nos dois temas. O vermelho
  * fica reservado a ações principais, e a opção não marcada mantém o contorno/cinza padrão.
  */
 @Composable

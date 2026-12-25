@@ -30,9 +30,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * O indicador da aba ativa usa a mesma cor de opção selecionada do resto do app: laranja no
- * claro e #4DD0E1 no escuro, com ícone/rótulo escuros. Vale para a barra inferior e para o
- * trilho, que compartilham os helpers de cor com o shell real.
+ * O indicador da aba ativa usa a mesma cor de opção selecionada do resto do app: o mesmo
+ * laranja (#F26B21) nos dois temas, com ícone/rótulo escuros. Vale para a barra inferior e
+ * para o trilho, que compartilham os helpers de cor com o shell real.
  */
 @RunWith(AndroidJUnit4::class)
 class NavigationBarColorTest {
@@ -46,8 +46,8 @@ class NavigationBarColorTest {
     }
 
     @Test
-    fun barraNoTemaEscuroUsaCiano() {
-        assertIndicatorColor(ThemeMode.DARK, 0xFF4DD0E1.toInt(), useRail = false)
+    fun barraNoTemaEscuroUsaLaranja() {
+        assertIndicatorColor(ThemeMode.DARK, 0xFFF26B21.toInt(), useRail = false)
     }
 
     @Test
@@ -56,8 +56,8 @@ class NavigationBarColorTest {
     }
 
     @Test
-    fun trilhoNoTemaEscuroUsaCiano() {
-        assertIndicatorColor(ThemeMode.DARK, 0xFF4DD0E1.toInt(), useRail = true)
+    fun trilhoNoTemaEscuroUsaLaranja() {
+        assertIndicatorColor(ThemeMode.DARK, 0xFFF26B21.toInt(), useRail = true)
     }
 
     private fun assertIndicatorColor(mode: ThemeMode, expected: Int, useRail: Boolean) {
