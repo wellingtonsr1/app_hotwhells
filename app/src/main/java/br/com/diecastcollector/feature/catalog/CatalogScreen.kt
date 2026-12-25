@@ -6,6 +6,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,7 +32,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -497,13 +500,19 @@ private fun ShortcutButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AppActionButton(
-        label = text,
-        emphasis = ActionEmphasis.SECONDARY,
+    // Mantém o tamanho pelo conteúdo (padding 12/6) para os três atalhos caberem em
+    // uma linha; só a cor passa a ser a da secundária padrão (tinta).
+    OutlinedButton(
         onClick = onClick,
         modifier = modifier,
-        presentation = ActionPresentation.COMPACT,
-    )
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
+        Text(text)
+    }
 }
 
 @Composable
