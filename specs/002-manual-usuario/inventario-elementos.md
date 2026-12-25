@@ -407,11 +407,14 @@ Primeira passada gerada do código (rótulos literais de `strings.xml`), refinad
 | `common_cancel` | Cancelar |
 | `collections_percent` | %1$d%% |
 | `collection_detail_edit` | Editar |
-| `collections_progress` | %1$d de %2$d unidades |
+| `collections_progress` | %1$d de %2$d unidades possuídas |
+| `collection_detail_missing_progress` | %1$d de %2$d itens faltando |
 | `collection_detail_units` | %1$d de %2$d |
-| `collection_detail_unmark_non_collectible` | Colecionável |
-| `collection_detail_mark_non_collectible` | Não colecionável |
-| `collection_detail_remove` | Remover |
+| `collection_detail_in_progress` | No progresso (status do item) |
+| `collection_detail_ignored` | Ignorado (status do item fora do progresso) |
+| `collection_detail_unmark_non_collectible` | Incluir no progresso (item no menu ⋮) |
+| `collection_detail_mark_non_collectible` | Tirar do progresso (item no menu ⋮) |
+| `collection_detail_remove` | Remover (item no menu ⋮) |
 | `collection_detail_remove_title` | Remover este item da coleção? |
 | `collection_detail_remove_message` | Ele sai desta coleção e do progresso. Os exemplares continuam no acervo — nada é apagado. |
 
@@ -438,7 +441,7 @@ Primeira passada gerada do código (rótulos literais de `strings.xml`), refinad
 | `collections_back` | Voltar |
 | `collections_loading` | Carregando coleções… |
 | `collections_percent` | %1$d%% |
-| `collections_progress` | %1$d de %2$d unidades |
+| `collections_progress` | %1$d de %2$d unidades possuídas |
 | `collections_no_items` | Sem itens ainda |
 | `collections_empty_title` | Nenhuma coleção ainda |
 | `collections_empty_hint` | Crie uma coleção para acompanhar o que já tem e o que falta comprar. |

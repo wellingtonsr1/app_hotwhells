@@ -1674,7 +1674,7 @@ Acompanhar o que já existe e o que falta em cada coleção planejada, com perce
 ### Identificação visual
 
 Título **Coleções**, ação **Séries** no topo, lista de coleções com percentual e
-«N de M unidades», **+ Coleção** no canto inferior direito e **Voltar**.
+«N de M unidades possuídas», **+ Coleção** no canto inferior direito e **Voltar**.
 
 ### Elementos da tela
 
@@ -1685,7 +1685,7 @@ Título **Coleções**, ação **Séries** no topo, lista de coleções com perc
 | **+ Coleção** | botão | canto inferior direito | cria coleção | tela Nova coleção |
 | item da coleção | área tocável | corpo | abre o detalhe | tela da coleção |
 | **%** | indicador | item | progresso em unidades | — |
-| «N de M unidades» | texto | item | atendido/esperado | — |
+| «N de M unidades possuídas» | texto | item | atendido/esperado | — |
 | «Sem itens ainda» | texto | item | coleção vazia | — |
 
 ### Como utilizar
@@ -1763,8 +1763,8 @@ adicionar/remover itens.
 ### Identificação visual
 
 Título com o nome da coleção, percentual à direita, **Voltar**, **Vitrine**, **Editar**,
-**Arquivar**, «N de M unidades», seção **Faltando** e **Itens da coleção**, **+ Item** no canto
-inferior.
+**Arquivar**, «N de M unidades possuídas», «N de M itens faltando», seção **Faltando** e
+**Itens da coleção**, **+ Item** no canto inferior.
 
 ### Elementos da tela
 
@@ -1778,14 +1778,16 @@ inferior.
 | **Variante** / **Modelo** | opções | folha | tipo do item | busca correspondente |
 | **Buscar…** | campo | folha | procura variante/modelo | lista |
 | **Fechar** | botão | folha | fecha sem adicionar | — |
-| **Não colecionável** / **Colecionável** | botão | item | alterna se o item conta | recálculo |
-| **Remover** | botão | item | pede confirmação para remover o item | diálogo; se confirmar, recálculo |
+| **No progresso** / **Ignorado** | status | item | indica se o item entra no cálculo do progresso | — |
+| **⋮** | menu | canto superior direito do item | abre o menu de ações do item | menu com alternância e **Remover** |
+| **Tirar do progresso** / **Incluir no progresso** | opção do menu ⋮ | item | tira o item do progresso ou o inclui de volta | status **Ignorado** / **No progresso**; recálculo |
+| **Remover** | opção do menu ⋮ | item | pede confirmação para remover o item | diálogo; se confirmar, recálculo |
 
 ### Como utilizar
 
 1. Abra a coleção.
 2. Toque em **+ Item**, escolha **Variante** ou **Modelo**, busque e toque no item.
-3. Ajuste itens com **Não colecionável** ou **Remover**, se necessário.
+3. Ajuste itens no menu **⋮** com **Tirar do progresso**/**Incluir no progresso** ou **Remover**, se necessário.
 4. Use **Editar** para nome/descrição e **Arquivar** para tirar a coleção das listas.
 5. Toque em **Vitrine** para apresentar os exemplares possuídos com foto da coleção em
 tela cheia (capítulo 39).

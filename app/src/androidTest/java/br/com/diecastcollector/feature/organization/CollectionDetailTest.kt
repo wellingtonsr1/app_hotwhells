@@ -9,6 +9,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -62,7 +63,8 @@ public class CollectionDetailTest {
         }
 
         compose.onNodeWithText("60%").assertIsDisplayed()
-        compose.onNodeWithText("6 de 10 unidades").assertExists()
+        compose.onNodeWithText("6 de 10 unidades possuídas").assertExists()
+        compose.onNodeWithText("2 de 10 itens faltando").assertExists()
         compose.onNodeWithText("Faltando (2)").assertExists()
         // O item faltante aparece duas vezes de propósito: na lista de faltantes e na
         // lista completa, onde pode ser marcado como não colecionável ou removido.
@@ -94,6 +96,112 @@ public class CollectionDetailTest {
         compose.onNodeWithText("Nada faltando: todos os itens estão na estante.").assertExists()
     }
 
+    /**
+     * Coleção sem itens: o cabeçalho diz que ainda não há itens, em vez de «0%», e não
+     * aparece barra de progresso nem «Nada faltando».
+     */
+    @Test
+    public fun colecaoVaziaMostraSemItensAinda() {
+        compose.setContent {
+            DiecastTheme {
+                CollectionDetailContent(
+                    state = state(
+                        owned = 0,
+                        known = 0,
+                        itemCount = 0,
+                        missing = emptyList(),
+                        items = emptyList(),
+                    ),
+                    onBack = {},
+                    onEdit = {},
+                    onAdd = {},
+                    onToggleNonCollectible = {},
+                    onRemoveItem = {},
+                    onArchive = {},
+                    onMessageShown = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("Sem itens ainda").assertIsDisplayed()
+        compose.onNodeWithText("0%").assertDoesNotExist()
+        compose.onNodeWithText("Nada faltando: todos os itens estão na estante.").assertDoesNotExist()
+        compose.onNodeWithText("Faltando (0)").assertDoesNotExist()
+        compose.onNodeWithText(
+            "Nenhum item ainda. Toque em + Item para adicionar uma variante ou um modelo.",
+        ).assertExists()
+    }
+
+    /**
+     * O item mostra o status como texto neutro (leitura, não botão). As duas ações —
+     * alternar o progresso e remover — ficam escondidas no menu de três pontos.
+     */
+    @Test
+    public fun itemEmTelaCompactaMostraStatusNeutroEEscondeAcoesNoMenu() {
+        compose.setContent {
+            DiecastTheme {
+                WindowSizeFrame(width = 360.dp) {
+                    CollectionDetailContent(
+                        state = state(missing = emptyList(), items = listOf(ownedItem(1))),
+                        onBack = {},
+                        onEdit = {},
+                        onAdd = {},
+                        onToggleNonCollectible = {},
+                        onRemoveItem = {},
+                        onArchive = {},
+                        onMessageShown = {},
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithText("No progresso").assertIsDisplayed()
+        assertEquals(
+            "«Tirar do progresso» não deveria aparecer antes de abrir o menu",
+            0,
+            compose.onAllNodesWithText("Tirar do progresso").fetchSemanticsNodes().size,
+        )
+        assertEquals(
+            "«Remover» não deveria aparecer antes de abrir o menu",
+            0,
+            compose.onAllNodesWithText("Remover").fetchSemanticsNodes().size,
+        )
+
+        abrirMenuDoItem()
+
+        compose.onNodeWithText("Tirar do progresso").assertIsDisplayed()
+        compose.onNodeWithText("Remover").assertIsDisplayed()
+    }
+
+    /** Item fora do progresso mostra «Ignorado» e o menu oferece voltar ao progresso. */
+    @Test
+    public fun itemIgnoradoMostraStatusEOfertaIncluirNoProgresso() {
+        var toggled: CollectionItemStatus? = null
+        val ignorado = ownedItem(1).copy(nonCollectible = true)
+
+        compose.setContent {
+            DiecastTheme {
+                CollectionDetailContent(
+                    state = state(missing = emptyList(), items = listOf(ignorado)),
+                    onBack = {},
+                    onEdit = {},
+                    onAdd = {},
+                    onToggleNonCollectible = { toggled = it },
+                    onRemoveItem = {},
+                    onArchive = {},
+                    onMessageShown = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("Ignorado").assertIsDisplayed()
+
+        abrirMenuDoItem()
+        compose.onNodeWithText("Incluir no progresso").performClick()
+
+        assertEquals("i1", toggled?.itemId)
+    }
+
     @Test
     public fun marcarNaoColecionavelAvisaOItemTocado() {
         var toggled: CollectionItemStatus? = null
@@ -120,7 +228,10 @@ public class CollectionDetailTest {
             }
         }
 
-        compose.onAllNodesWithText("Não colecionável").onFirst().performClick()
+        compose.onNodeWithText("No progresso").assertIsDisplayed()
+
+        abrirMenuDoItem()
+        compose.onNodeWithText("Tirar do progresso").performClick()
 
         assertEquals("i1", toggled?.itemId)
     }
@@ -134,6 +245,7 @@ public class CollectionDetailTest {
         val removed = mutableListOf<String>()
         renderItems(onRemoveItem = { removed += it.itemId })
 
+        abrirMenuDoItem()
         compose.onNodeWithText("Remover").performClick()
 
         compose.onNodeWithText("Remover este item da coleção?").assertIsDisplayed()
@@ -145,6 +257,7 @@ public class CollectionDetailTest {
         val removed = mutableListOf<String>()
         renderItems(onRemoveItem = { removed += it.itemId })
 
+        abrirMenuDoItem()
         compose.onNodeWithText("Remover").performClick()
         compose.onNodeWithText("Cancelar").performClick()
 
@@ -158,6 +271,7 @@ public class CollectionDetailTest {
         val removed = mutableListOf<String>()
         renderItems(onRemoveItem = { removed += it.itemId })
 
+        abrirMenuDoItem()
         compose.onNodeWithText("Remover").performClick()
         compose.onNodeWithTag(CollectionDetailTags.CONFIRM_REMOVE).performClick()
 
@@ -213,14 +327,17 @@ public class CollectionDetailTest {
         var editados = 0
         renderAt(width = 360.dp, fontScale = 2f, onEdit = { editados++ })
 
-        compose.onNodeWithContentDescription("Mais ações").assertIsDisplayed()
+        // Há dois menus de três pontos: o do cabeçalho e o do item da lista. O do
+        // cabeçalho vem primeiro na árvore.
+        val menuDoCabecalho = compose.onAllNodesWithContentDescription("Mais ações").onFirst()
+        menuDoCabecalho.assertIsDisplayed()
         assertEquals(
             "Os rótulos deveriam estar no menu, não na linha",
             0,
             compose.onAllNodesWithText("Editar").fetchSemanticsNodes().size,
         )
 
-        compose.onNodeWithContentDescription("Mais ações").performClick()
+        menuDoCabecalho.performClick()
         compose.onNodeWithText("Editar").assertIsDisplayed()
         compose.onNodeWithText("Editar").performClick()
         assertEquals(1, editados)
@@ -324,6 +441,11 @@ public class CollectionDetailTest {
         }
     }
 
+    /** Abre o menu de três pontos do item (a lista de teste tem um item só). */
+    private fun abrirMenuDoItem() {
+        compose.onNodeWithContentDescription("Mais ações").performClick()
+    }
+
     private fun renderItems(onRemoveItem: (CollectionItemStatus) -> Unit) {
         compose.setContent {
             DiecastTheme {
@@ -351,6 +473,8 @@ public class CollectionDetailTest {
 
     private fun state(
         owned: Int = 6,
+        known: Int = 10,
+        itemCount: Int = 10,
         missing: List<CollectionItemStatus>,
         items: List<CollectionItemStatus> = missing,
     ): CollectionDetailUiState = CollectionDetailUiState(
@@ -361,8 +485,8 @@ public class CollectionDetailTest {
             id = "c1",
             name = "Car Culture",
             owned = owned,
-            known = 10,
-            itemCount = 10,
+            known = known,
+            itemCount = itemCount,
             missing = missing,
         ),
         items = items,

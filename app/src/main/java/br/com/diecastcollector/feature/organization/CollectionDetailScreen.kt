@@ -1,6 +1,8 @@
 package br.com.diecastcollector.feature.organization
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,14 +10,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,9 +41,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -47,7 +58,6 @@ import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.AdaptableCardActions
 import br.com.diecastcollector.ui.components.AdaptiveGrid
 import br.com.diecastcollector.ui.components.CardAction
-import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.ItemThumbnail
 import br.com.diecastcollector.ui.components.ProgressBar
 
@@ -174,28 +184,33 @@ internal fun CollectionDetailContent(
                         onArchive = { confirmArchive = true },
                     )
                 }
-                item(span = { GridItemSpan(maxLineSpan) }) { ProgressCard(state) }
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        text = stringResource(
-                            R.string.collection_detail_missing_title,
-                            state.missing.size,
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-                if (state.missing.isEmpty()) {
+                // Coleção sem itens não tem progresso nem faltantes: mostrar barra vazia,
+                // «0%» e «Nada faltando» confundia. O cabeçalho avisa que ainda não há itens.
+                val emptyCollection = state.progress?.itemCount == 0
+                if (!emptyCollection) {
+                    item(span = { GridItemSpan(maxLineSpan) }) { ProgressCard(state) }
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(
-                            text = stringResource(R.string.collection_detail_missing_empty),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = stringResource(
+                                R.string.collection_detail_missing_title,
+                                state.missing.size,
+                            ),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(top = 8.dp),
                         )
                     }
-                } else {
-                    items(state.missing, key = { "missing-${it.itemId}" }) { item ->
-                        MissingRow(item)
+                    if (state.missing.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Text(
+                                text = stringResource(R.string.collection_detail_missing_empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    } else {
+                        items(state.missing, key = { "missing-${it.itemId}" }) { item ->
+                            MissingRow(item)
+                        }
                     }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -327,14 +342,22 @@ private fun Header(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                text = stringResource(
-                    R.string.collections_percent,
-                    state.progress?.percent ?: 0,
-                ),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            if (state.progress?.itemCount == 0) {
+                Text(
+                    text = stringResource(R.string.collections_no_items),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text(
+                    text = stringResource(
+                        R.string.collections_percent,
+                        state.progress?.percent ?: 0,
+                    ),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
         // Até três ações no cabeçalho: em 360 dp com fonte ampliada elas passam a menu em
         // vez de sair da tela, e o título fica com a largura que sobra (T318, FR-309).
@@ -385,7 +408,12 @@ private fun ProgressCard(state: CollectionDetailUiState) {
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                text = stringResource(R.string.collection_detail_units, state.missing.size, progress.itemCount),
+                text = pluralStringResource(
+                    R.plurals.collection_detail_missing_progress,
+                    progress.itemCount,
+                    state.missing.size,
+                    progress.itemCount,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -430,12 +458,15 @@ private fun ItemRow(
     onToggleNonCollectible: () -> Unit,
     onRemove: () -> Unit,
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val menuDescription = stringResource(R.string.common_more_actions)
     Card(modifier = Modifier.fillMaxWidth().testTag(CollectionDetailTags.ITEM)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            // Topo: o menu de três pontos acompanha o título e o contador, não o centro.
+            verticalAlignment = Alignment.Top,
         ) {
             // A foto vem do exemplar possuído do item (o DAO pega a principal, senão a
             // primeira da variante/modelo). Item sem exemplar possuído mostra o marcador
@@ -450,48 +481,88 @@ private fun ItemRow(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = item.label,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.collection_detail_units,
-                            item.ownedUnits,
-                            item.expected,
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                // As duas ações quebram em linhas quando não cabem lado a lado: com fonte a
-                // 200% «Remover» ficava com uma letra por linha ao lado de «Marcar como não
-                // colecionável».
-                FlowChipGroup(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    TextButton(onClick = onToggleNonCollectible, enabled = enabled) {
-                        Text(
-                            text = stringResource(
-                                if (item.nonCollectible) {
-                                    R.string.collection_detail_unmark_non_collectible
-                                } else {
-                                    R.string.collection_detail_mark_non_collectible
-                                },
-                            ),
+                Text(
+                    text = item.label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                // Status de leitura, igual nos dois estados: não parece botão. As duas
+                // ações ficam no menu de três pontos à direita do cartão.
+                Text(
+                    text = stringResource(
+                        if (item.nonCollectible) {
+                            R.string.collection_detail_ignored
+                        } else {
+                            R.string.collection_detail_in_progress
+                        },
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            // Canto superior direito: contador e ⋮ na mesma linha, no topo do cartão.
+            Row(verticalAlignment = Alignment.Top) {
+                Text(
+                    text = stringResource(
+                        R.string.collection_detail_units,
+                        item.ownedUnits,
+                        item.expected,
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // Centraliza com o glifo do ⋮, que fica no topo da área de toque.
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Box {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .clickable(
+                                enabled = enabled,
+                                role = Role.Button,
+                                onClick = { menuOpen = true },
+                            )
+                            .semantics { contentDescription = menuDescription },
+                        contentAlignment = Alignment.TopCenter,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.MoreVert,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
                         )
                     }
-                    TextButton(onClick = onRemove, enabled = enabled) {
-                        Text(stringResource(R.string.collection_detail_remove))
+                    DropdownMenu(
+                        expanded = menuOpen,
+                        onDismissRequest = { menuOpen = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    stringResource(
+                                        if (item.nonCollectible) {
+                                            R.string.collection_detail_unmark_non_collectible
+                                        } else {
+                                            R.string.collection_detail_mark_non_collectible
+                                        },
+                                    ),
+                                )
+                            },
+                            onClick = {
+                                menuOpen = false
+                                onToggleNonCollectible()
+                            },
+                            enabled = enabled,
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.collection_detail_remove)) },
+                            onClick = {
+                                menuOpen = false
+                                onRemove()
+                            },
+                            enabled = enabled,
+                        )
                     }
                 }
             }

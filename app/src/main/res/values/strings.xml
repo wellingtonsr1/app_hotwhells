@@ -507,8 +507,12 @@
     <string name="collections_empty_title">Nenhuma coleção ainda</string>
     <string name="collections_empty_hint">Crie uma coleção para acompanhar o que já tem e o que falta comprar.</string>
     <plurals name="collections_progress">
-        <item quantity="one">%1$d de %2$d unidade</item>
-        <item quantity="other">%1$d de %2$d unidades</item>
+        <item quantity="one">%1$d de %2$d unidade possuída</item>
+        <item quantity="other">%1$d de %2$d unidades possuídas</item>
+    </plurals>
+    <plurals name="collection_detail_missing_progress">
+        <item quantity="one">%1$d de %2$d item faltando</item>
+        <item quantity="other">%1$d de %2$d itens faltando</item>
     </plurals>
     <string name="collections_percent">%1$d%%</string>
     <string name="collections_no_items">Sem itens ainda</string>
@@ -529,8 +533,10 @@
     <string name="collection_detail_archive_title">Arquivar coleção?</string>
     <string name="collection_detail_archive_message">Ela sai da lista e das contagens. Os itens continuam guardados e as variantes não são afetadas.</string>
     <string name="collection_detail_units">%1$d de %2$d</string>
-    <string name="collection_detail_mark_non_collectible">Não colecionável</string>
-    <string name="collection_detail_unmark_non_collectible">Colecionável</string>
+    <string name="collection_detail_in_progress">No progresso</string>
+    <string name="collection_detail_ignored">Ignorado</string>
+    <string name="collection_detail_mark_non_collectible">Tirar do progresso</string>
+    <string name="collection_detail_unmark_non_collectible">Incluir no progresso</string>
     <string name="collection_detail_remove">Remover</string>
     <string name="collection_detail_remove_title">Remover este item da coleção?</string>
     <string name="collection_detail_remove_message">Ele sai desta coleção e do progresso. Os exemplares continuam no acervo — nada é apagado.</string>
