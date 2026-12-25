@@ -1556,8 +1556,29 @@ movimentação** e as ações de arquivar/excluir.
 | **Mover** | botão | corpo | registra a movimentação | entrada no histórico |
 | **Disponibilidade** | botão | seção **Negociação** | define se a unidade está para venda, troca, ambas ou indisponível | estado mostrado na ficha e nas listas |
 | **Negociar** | botão | seção **Negociação** | abre a negociação desta unidade | tela **Negociação** (capítulo 22) |
+| **Compartilhar** | ação | barra superior | gera a ficha do exemplar em PDF ou imagem | folha de confirmação e seletor do Android |
 | **Arquivar exemplar** | ação | fim | tira do acervo sem apagar | badge «Arquivado — fora do acervo» |
 | **Excluir definitivamente** | ação | fim | exclui se não houver vínculos | mensagem de bloqueio quando há vínculos |
+
+### Compartilhar a ficha
+
+Toque em **Compartilhar** na barra superior para gerar uma ficha somente leitura do
+exemplar. A folha de confirmação mostra o que entra sempre e os campos opcionais que
+existem no exemplar.
+
+- **Sempre incluído**: fabricante, modelo, variante e ano, série, número na série,
+  número na coleção, código interno, condição, embalagem, situação (quando vendido,
+  trocado, arquivado ou em negociação), fotos e QR de identificação.
+- **Campos opcionais**: **Localização**, **Notas**, **Data de aquisição**, **Valor de
+  compra** e **Valor estimado**. Todos começam desmarcados em toda abertura; só entram
+  no arquivo, no nome e nos metadados se você marcar. O padrão seguro não inclui valores
+  financeiros, localização, notas nem data de aquisição.
+- **Formatos**: **PDF** (padrão, com todas as fotos, paginado) ou **Imagem** (PNG com a
+  foto principal em uma página). O QR usa o mesmo identificador das etiquetas e funciona
+  sem internet.
+- **Sem fotos**: a folha avisa que a ficha será gerada sem fotos e permite continuar.
+- O arquivo é temporário, fica fora da galeria e é apagado ao fechar ou cancelar. Nada
+  no acervo é alterado por compartilhar.
 
 ### Como utilizar
 
@@ -1569,7 +1590,10 @@ movimentação** e as ações de arquivar/excluir.
 5. Em **Localização atual**, escolha o destino em **Mover para** e toque em **Mover**.
 6. Em **Negociação**, use **Disponibilidade** para marcar venda/troca e **Negociar** para
    abrir a negociação (capítulo 22) — funciona mesmo quando esta é a única unidade da variante.
-7. Se precisar retirar do acervo, use **Arquivar exemplar**.
+7. Para compartilhar, toque em **Compartilhar**, confira o que entra na ficha, escolha
+   **PDF** ou **Imagem** e toque em **Gerar e compartilhar**. O seletor do Android abre
+   com o arquivo.
+8. Se precisar retirar do acervo, use **Arquivar exemplar**.
 
 ### Exemplos
 
@@ -1582,6 +1606,9 @@ fonte `colecionador` → «Valor estimado atual: R$ 45,00»; movimentação
 - Avaliações são **histórico**: cada registro é acrescentado; o valor atual é o mais recente.
 - A estimativa é do colecionador, não preço de mercado — o app declara isso na tela.
 - Exclusão é bloqueada quando há vínculos: «Exclusão bloqueada: este exemplar tem vínculos.»
+- Compartilhar a ficha é **somente leitura**: não altera exemplares, fotos, valores, locais
+  nem negociações. O campo opcional desligado não entra no arquivo, no nome nem nos
+  metadados.
 - Arquivar preserva fotos, aquisição, avaliações e histórico.
 - A aquisição sem valor é registrada, mas não entra no investido.
 - **Preço pago**, **Frete** e **Desconto** abrem teclado numérico com separador decimal.
@@ -1599,6 +1626,8 @@ fonte `colecionador` → «Valor estimado atual: R$ 45,00»; movimentação
 | «Aquisição registrada sem valor informado.» | preço em branco | informe o preço |
 | «Nenhuma avaliação registrada.» | sem estimativa | registre uma |
 | «Nenhuma movimentação registrada.» | sem mudança de local | use **Mover** |
+| «Não foi possível carregar a ficha deste exemplar.» | falha ao ler o exemplar | toque em **Tentar de novo** |
+| «Não foi possível gerar a ficha. Tente de novo.» | falha ao gravar o arquivo | toque em **Tentar de novo** |
 
 ### Dicas
 

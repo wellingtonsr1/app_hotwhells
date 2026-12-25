@@ -11,6 +11,9 @@ import br.com.diecastcollector.data.repository.DashboardRepositoryImpl
 import br.com.diecastcollector.data.repository.DataControlRepositoryImpl
 import br.com.diecastcollector.data.repository.DuplicateRepositoryImpl
 import br.com.diecastcollector.data.repository.ExemplarRepositoryImpl
+import br.com.diecastcollector.data.repository.FichaRepositoryImpl
+import br.com.diecastcollector.data.ficha.DefaultFichaRenderer
+import br.com.diecastcollector.data.ficha.FichaRenderer
 import br.com.diecastcollector.data.repository.FinanceRepositoryImpl
 import br.com.diecastcollector.data.repository.HistoryRepositoryImpl
 import br.com.diecastcollector.data.repository.ManufacturerRepositoryImpl
@@ -46,6 +49,7 @@ import br.com.diecastcollector.domain.repository.DashboardRepository
 import br.com.diecastcollector.domain.repository.DataControlRepository
 import br.com.diecastcollector.domain.repository.DuplicateRepository
 import br.com.diecastcollector.domain.repository.ExemplarRepository
+import br.com.diecastcollector.domain.repository.FichaRepository
 import br.com.diecastcollector.domain.repository.FinanceRepository
 import br.com.diecastcollector.domain.repository.HistoryRepository
 import br.com.diecastcollector.domain.repository.ManufacturerRepository
@@ -277,6 +281,14 @@ public abstract class RepositoryModule {
     @Binds
     @Singleton
     public abstract fun bindShowcaseRepository(impl: ShowcaseRepositoryImpl): ShowcaseRepository
+
+    @Binds
+    @Singleton
+    public abstract fun bindFichaRepository(impl: FichaRepositoryImpl): FichaRepository
+
+    @Binds
+    @Singleton
+    public abstract fun bindFichaRenderer(impl: DefaultFichaRenderer): FichaRenderer
 
     @Binds
     @Singleton

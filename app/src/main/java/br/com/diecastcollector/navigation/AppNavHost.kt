@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -58,6 +59,7 @@ import br.com.diecastcollector.feature.catalog.AddExemplarScreen
 import br.com.diecastcollector.feature.catalog.CatalogScreen
 import br.com.diecastcollector.feature.catalog.CreateCatalogEntryScreen
 import br.com.diecastcollector.feature.catalog.ExemplarDetailScreen
+import br.com.diecastcollector.feature.catalog.FichaShareLauncher
 import br.com.diecastcollector.feature.catalog.ExemplarEditScreen
 import br.com.diecastcollector.feature.catalog.ExemplarListScreen
 import br.com.diecastcollector.feature.catalog.IncompleteEntriesScreen
@@ -491,6 +493,7 @@ public fun AppNavHost(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val windowSizeClass = LocalWindowSizeClass.current
+    val context = LocalContext.current
     // Trilho a partir da classe média (600 dp); na compacta a barra inferior continua.
     val useRail = windowSizeClass.isMediumOrWider
     // Telas de detalhe não têm navegação principal, nas duas formas.
@@ -945,6 +948,7 @@ public fun AppNavHost(
                                 Destination.Labels.routeFor(preset, autoPreview = true),
                             )
                         },
+                        onShare = { file -> FichaShareLauncher.share(context, file) },
                     )
                 }
                 composable(

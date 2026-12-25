@@ -1,5 +1,6 @@
 package br.com.diecastcollector.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -37,6 +38,7 @@ public fun SubscreenTopBar(
     titleMaxLines: Int = Int.MAX_VALUE,
     subtitle: String? = null,
     fitTitle: Boolean = subtitle != null,
+    actionsOnSecondLine: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val baseTitleStyle = if (subtitle != null) {
@@ -53,21 +55,8 @@ public fun SubscreenTopBar(
     } else {
         baseTitleStyle
     }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = 4.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BackTopBarAction(
-            onClick = onBack,
-            contentDescription = backContentDescription,
-        )
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 4.dp),
-        ) {
+    val titleBlock: @Composable (Modifier) -> Unit = { blockModifier ->
+        Column(modifier = blockModifier) {
             Text(
                 text = title,
                 style = titleStyle,
@@ -92,6 +81,43 @@ public fun SubscreenTopBar(
                 )
             }
         }
-        actions()
+    }
+    if (actionsOnSecondLine) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(start = 4.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BackTopBarAction(
+                    onClick = onBack,
+                    contentDescription = backContentDescription,
+                )
+                titleBlock(Modifier.weight(1f).padding(start = 4.dp))
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions,
+            )
+        }
+    } else {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(start = 4.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BackTopBarAction(
+                onClick = onBack,
+                contentDescription = backContentDescription,
+            )
+            titleBlock(Modifier.weight(1f).padding(start = 4.dp))
+            actions()
+        }
     }
 }

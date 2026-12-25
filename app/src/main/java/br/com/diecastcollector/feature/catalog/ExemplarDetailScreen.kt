@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
 import br.com.diecastcollector.domain.model.Condition
+import br.com.diecastcollector.domain.model.FichaFile
 import br.com.diecastcollector.domain.model.Location
 import br.com.diecastcollector.domain.model.Movement
 import br.com.diecastcollector.domain.model.PackagingCondition
@@ -90,9 +91,12 @@ public fun ExemplarDetailScreen(
     onEdit: () -> Unit = {},
     onOpenNegotiation: (exemplarId: String) -> Unit = {},
     onLabel: (preset: String) -> Unit = {},
+    onShare: (FichaFile) -> Unit = {},
     viewModel: ExemplarDetailViewModel = hiltViewModel(),
+    shareViewModel: FichaShareViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val shareState by shareViewModel.state.collectAsState()
 
     // Recriação da janela: o aviso pendente não volta (SC-505) e o exemplar é relido do
     // repositório (FR-506), porque o status pode ter mudado na edição ou na negociação.
@@ -128,6 +132,7 @@ public fun ExemplarDetailScreen(
             onDone = onDone,
             onEdit = onEdit,
             onOpenLabel = { onLabel(LabelPreset.forExemplar(state.exemplarId)) },
+            onOpenShare = shareViewModel::open,
             state = state,
             contentPadding = padding,
             onAcquisitionPriceChange = viewModel::onAcquisitionPriceChange,
@@ -162,6 +167,17 @@ public fun ExemplarDetailScreen(
             onSaveSpinFrames = viewModel::onSaveSpinFrames,
         )
     }
+
+    FichaShareSheet(
+        state = shareState,
+        onToggleField = shareViewModel::toggleField,
+        onSelectFormat = shareViewModel::selectFormat,
+        onGenerate = shareViewModel::generate,
+        onCancel = shareViewModel::onDismiss,
+        onRetry = shareViewModel::retry,
+        onShareHandled = shareViewModel::onShareHandled,
+        onShare = onShare,
+    )
 }
 
 /**
@@ -173,6 +189,7 @@ internal fun ExemplarDetailContent(
     onDone: () -> Unit = {},
     onEdit: () -> Unit = {},
     onOpenLabel: () -> Unit = {},
+    onOpenShare: () -> Unit = {},
     state: ExemplarDetailUiState,
     contentPadding: PaddingValues,
     onConditionChange: (Condition) -> Unit = {},
@@ -259,7 +276,16 @@ internal fun ExemplarDetailContent(
                     title = state.internalCode,
                     onBack = onDone,
                     backContentDescription = stringResource(R.string.exemplar_back),
+                    actionsOnSecondLine = true,
                 ) {
+                    AppActionButton(
+                        label = stringResource(R.string.ficha_share),
+                        emphasis = ActionEmphasis.SECONDARY,
+                        onClick = onOpenShare,
+                        presentation = ActionPresentation.COMPACT,
+                        contentDescription = stringResource(R.string.ficha_share),
+                        modifier = Modifier.testTag(FichaTags.SHARE_ACTION),
+                    )
                     AppActionButton(
                         label = stringResource(R.string.labels_action_exemplar),
                         emphasis = ActionEmphasis.TERTIARY,

@@ -15,6 +15,7 @@ import br.com.diecastcollector.data.db.dao.DashboardDao
 import br.com.diecastcollector.data.db.dao.DataControlDao
 import br.com.diecastcollector.data.db.dao.DuplicateDao
 import br.com.diecastcollector.data.db.dao.ExemplarDao
+import br.com.diecastcollector.data.db.dao.FichaDao
 import br.com.diecastcollector.data.db.dao.FinanceDao
 import br.com.diecastcollector.data.db.dao.HistoryDao
 import br.com.diecastcollector.data.db.dao.LocationDao
@@ -188,6 +189,9 @@ public abstract class AppDatabase : RoomDatabase() {
 
     /** Leitura da vitrine (spec 036): somente leitura, sem tabela nova. */
     public abstract fun showcaseDao(): ShowcaseDao
+
+    /** Leitura da ficha do exemplar (spec 037): somente leitura, sem tabela nova. */
+    public abstract fun fichaDao(): FichaDao
 
     public companion object {
         public const val DATABASE_NAME: String = "diecast.db"
