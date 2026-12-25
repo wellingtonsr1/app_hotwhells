@@ -187,7 +187,7 @@ public fun SettingsScreen(
                 modifier = Modifier.weight(1f),
                 scrollable = true,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
         // Spec 006, FR-402: seção dentro de Ajustes, sem rota nova. Fica na mesma
         // FormColumn das demais opções, herdando o limite de 720 dp e a rolagem (Spec 005).

@@ -149,7 +149,7 @@ internal fun WishlistFormContent(
             modifier = Modifier.weight(1f),
             scrollable = true,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             OutlinedTextField(
                 value = state.title,

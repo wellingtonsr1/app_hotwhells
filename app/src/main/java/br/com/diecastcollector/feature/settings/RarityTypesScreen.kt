@@ -76,7 +76,7 @@ public fun RarityTypesRoute(
             modifier = Modifier.padding(padding),
             scrollable = true,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 text = stringResource(R.string.rarity_types_subtitle),

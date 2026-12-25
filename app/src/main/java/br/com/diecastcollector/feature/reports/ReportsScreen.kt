@@ -134,7 +134,7 @@ internal fun ReportsHubContent(
             modifier = Modifier.weight(1f),
             scrollable = true,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 text = stringResource(R.string.reports_hub_intro),
@@ -251,7 +251,7 @@ internal fun ReportsContent(
             modifier = Modifier.weight(1f),
             scrollable = true,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 text = stringResource(R.string.reports_intro),

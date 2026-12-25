@@ -242,7 +242,7 @@ internal fun VariantFormContent(
             modifier = Modifier.padding(padding),
             scrollable = true,
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(

@@ -126,7 +126,7 @@ public fun DataControlContent(
             modifier = Modifier.weight(1f),
             scrollable = true,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
 
             Text(

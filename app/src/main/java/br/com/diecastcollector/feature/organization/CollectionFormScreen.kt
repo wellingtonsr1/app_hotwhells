@@ -165,7 +165,7 @@ internal fun CollectionFormContent(
                 scrollable = true,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
                 // 12 dp é o espaço entre campos dos outros formulários (desejo, ajustes).
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
                 imeInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
             ) {
                 // O nome é obrigatório: o rótulo diz isso e explica o botão salvar desativado.

@@ -96,7 +96,7 @@ public fun NegotiationScreen(
                 modifier = Modifier.weight(1f),
                 scrollable = true,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
 
                 Text(

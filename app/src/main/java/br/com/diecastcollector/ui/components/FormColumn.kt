@@ -39,7 +39,7 @@ public fun FormColumn(
     modifier: Modifier = Modifier,
     scrollable: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(0.dp),
-    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(16.dp),
     imeInsets: WindowInsets = WindowInsets.ime,
     content: @Composable ColumnScope.() -> Unit,
 ) {

@@ -124,7 +124,7 @@ internal fun AddExemplarContent(
             modifier = Modifier.padding(contentPadding),
             scrollable = true,
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(

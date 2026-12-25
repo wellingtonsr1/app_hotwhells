@@ -228,7 +228,7 @@ internal fun ExemplarEditContent(
                         scrollable = true,
                         imeInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.exemplar_condition),

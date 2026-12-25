@@ -70,7 +70,7 @@ public fun AboutScreen(
             modifier = Modifier.weight(1f),
             scrollable = true,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 text = stringResource(R.string.settings_about_body),

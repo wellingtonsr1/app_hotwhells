@@ -187,7 +187,7 @@ internal fun BarcodeScanContent(
         modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing),
         scrollable = true,
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Mesmo recuo de Coleções e Séries: 4 dp mais os 12 dp do alvo põem a seta a
         // 16 dp da borda. O padding de 4 dp do FormColumn vale para a linha toda; o
