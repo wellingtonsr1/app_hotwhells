@@ -21,8 +21,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.SelectionRadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -240,13 +241,13 @@ internal fun BarcodeScanContent(
                 ) {
                     Text(stringResource(R.string.recognition_barcode_read))
                 }
-                OutlinedButton(
+                AppActionButton(
+                    label = stringResource(R.string.recognition_barcode_camera),
+                    emphasis = ActionEmphasis.SECONDARY,
                     onClick = onUseCamera,
                     enabled = !state.busy && !reading,
                     modifier = Modifier.weight(1f),
-                ) {
-                    Text(stringResource(R.string.recognition_barcode_camera))
-                }
+                )
             }
 
             if (reading) {
@@ -342,12 +343,18 @@ internal fun BarcodeScanContent(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Button(onClick = onReview, modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.recognition_barcode_review))
-                        }
-                        OutlinedButton(onClick = onSaveReading, modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.recognition_barcode_save))
-                        }
+                        AppActionButton(
+                            label = stringResource(R.string.recognition_barcode_review),
+                            emphasis = ActionEmphasis.SECONDARY,
+                            onClick = onReview,
+                            modifier = Modifier.weight(1f),
+                        )
+                        AppActionButton(
+                            label = stringResource(R.string.recognition_barcode_save),
+                            emphasis = ActionEmphasis.PRIMARY,
+                            onClick = onSaveReading,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
 
@@ -383,12 +390,12 @@ internal fun BarcodeScanContent(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    OutlinedButton(
+                    AppActionButton(
+                        label = stringResource(R.string.recognition_barcode_create_manual),
+                        emphasis = ActionEmphasis.SECONDARY,
                         onClick = { onCreateManual(state.rawCode) },
                         modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringResource(R.string.recognition_barcode_create_manual))
-                    }
+                    )
                 }
             }
 

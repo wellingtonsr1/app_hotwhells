@@ -35,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -378,9 +377,11 @@ internal fun CatalogContent(
                                     .padding(vertical = 8.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                OutlinedButton(onClick = onLoadMore) {
-                                    Text(stringResource(R.string.catalog_load_more))
-                                }
+                                AppActionButton(
+                                    label = stringResource(R.string.catalog_load_more),
+                                    emphasis = ActionEmphasis.SECONDARY,
+                                    onClick = onLoadMore,
+                                )
                             }
                         }
                     }
@@ -496,13 +497,13 @@ private fun ShortcutButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedButton(
+    AppActionButton(
+        label = text,
+        emphasis = ActionEmphasis.SECONDARY,
         onClick = onClick,
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-    ) {
-        Text(text)
-    }
+        presentation = ActionPresentation.COMPACT,
+    )
 }
 
 @Composable

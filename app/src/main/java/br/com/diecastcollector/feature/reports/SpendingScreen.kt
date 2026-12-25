@@ -1,5 +1,6 @@
 package br.com.diecastcollector.feature.reports
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -900,9 +902,15 @@ private fun PeriodButton(
     state: SpendingUiState,
     onClick: () -> Unit,
 ) {
+    // Mesma cor de secundária do padrão (tinta no rótulo e na borda). O rótulo aqui é
+    // composto (título, valor e seta), então não usa o AppActionButton, que aceita um texto.
     OutlinedButton(
         onClick = onClick,
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)

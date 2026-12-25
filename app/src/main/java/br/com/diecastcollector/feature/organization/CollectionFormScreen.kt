@@ -20,7 +20,6 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -42,6 +41,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.FormColumn
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.MenuMaxHeight
@@ -119,19 +120,20 @@ internal fun CollectionFormContent(
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    OutlinedButton(
+                    AppActionButton(
+                        label = stringResource(R.string.common_cancel),
+                        emphasis = ActionEmphasis.SECONDARY,
                         onClick = requestExit,
                         modifier = Modifier.weight(1f),
-                    ) {
-                        Text(stringResource(R.string.common_cancel))
-                    }
-                    Button(
+                    )
+                    AppActionButton(
+                        label = stringResource(R.string.collection_form_save),
+                        emphasis = ActionEmphasis.PRIMARY,
                         onClick = onSave,
                         enabled = !state.saving && state.name.isNotBlank(),
+                        loading = state.saving,
                         modifier = Modifier.weight(1f),
-                    ) {
-                        Text(stringResource(R.string.collection_form_save))
-                    }
+                    )
                 }
             }
         },
@@ -162,7 +164,8 @@ internal fun CollectionFormContent(
                 modifier = Modifier.weight(1f),
                 scrollable = true,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                // 12 dp é o espaço entre campos dos outros formulários (desejo, ajustes).
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 imeInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
             ) {
                 // O nome é obrigatório: o rótulo diz isso e explica o botão salvar desativado.

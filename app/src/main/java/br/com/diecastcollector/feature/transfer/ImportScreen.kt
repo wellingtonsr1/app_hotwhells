@@ -19,7 +19,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +34,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.FormColumn
@@ -251,20 +252,20 @@ private fun PreviewCard(
                 )
             }
             if (preview.problems.isNotEmpty()) {
-                OutlinedButton(
+                AppActionButton(
+                    label = stringResource(R.string.import_save_errors),
+                    emphasis = ActionEmphasis.SECONDARY,
                     onClick = onSaveErrors,
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.import_save_errors))
-                }
+                )
             }
-            Button(
+            AppActionButton(
+                label = stringResource(R.string.import_apply),
+                emphasis = ActionEmphasis.PRIMARY,
                 onClick = onImport,
                 enabled = canImport,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.import_apply))
-            }
+            )
         }
     }
 }

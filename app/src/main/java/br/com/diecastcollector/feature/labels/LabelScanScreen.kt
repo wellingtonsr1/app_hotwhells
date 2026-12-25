@@ -19,7 +19,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -43,6 +42,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
 import br.com.diecastcollector.domain.label.LabelResolution
 import br.com.diecastcollector.feature.media.readImageBytes
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
 import java.io.File
 
 /**
@@ -101,13 +102,13 @@ public fun LabelScanContent(
                 ) {
                     Text(stringResource(R.string.label_scan_action))
                 }
-                OutlinedButton(
+                AppActionButton(
+                    label = stringResource(R.string.label_scan_camera),
+                    emphasis = ActionEmphasis.SECONDARY,
                     onClick = onUseCamera,
                     enabled = !state.reading,
                     modifier = Modifier.testTag("scan_camera"),
-                ) {
-                    Text(stringResource(R.string.label_scan_camera))
-                }
+                )
             }
             if (state.reading) {
                 Text(

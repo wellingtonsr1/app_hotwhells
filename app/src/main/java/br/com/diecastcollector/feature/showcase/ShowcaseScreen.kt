@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.WindowManager
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -27,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -224,6 +226,8 @@ private fun ShowcaseMessage(
         if (onExit != null) {
             OutlinedButton(
                 onClick = onExit,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
                 modifier = Modifier
                     .padding(top = 16.dp)
                     .heightIn(min = 48.dp)
@@ -364,6 +368,8 @@ private fun ShowcaseStage(
             ) {
                 OutlinedButton(
                     onClick = onTogglePause,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag(ShowcaseTags.PAUSE),
@@ -377,6 +383,8 @@ private fun ShowcaseStage(
                 }
                 OutlinedButton(
                     onClick = onToggleLegend,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag(ShowcaseTags.LEGEND_TOGGLE),

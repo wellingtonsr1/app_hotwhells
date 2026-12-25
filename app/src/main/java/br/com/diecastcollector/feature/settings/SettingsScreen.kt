@@ -23,7 +23,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.SelectionRadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -468,29 +469,28 @@ private fun DiagnosticsSection(
                 text = diagnosticsStatus(state),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            OutlinedButton(
+            AppActionButton(
+                label = stringResource(R.string.diagnostics_open),
+                emphasis = ActionEmphasis.SECONDARY,
                 onClick = onOpen,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp),
-            ) {
-                Text(text = stringResource(R.string.diagnostics_open))
-            }
-            OutlinedButton(
+            )
+            AppActionButton(
+                label = if (state.exporting) {
+                    stringResource(R.string.settings_diagnostics_exporting)
+                } else {
+                    stringResource(R.string.settings_diagnostics_export)
+                },
+                emphasis = ActionEmphasis.SECONDARY,
                 onClick = onExport,
                 enabled = !state.exporting,
+                loading = state.exporting,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp),
-            ) {
-                Text(
-                    text = if (state.exporting) {
-                        stringResource(R.string.settings_diagnostics_exporting)
-                    } else {
-                        stringResource(R.string.settings_diagnostics_export)
-                    },
-                )
-            }
+            )
             diagnosticsMessage(state)?.let { message ->
                 Text(
                     text = message.text,

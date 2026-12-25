@@ -34,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -75,6 +74,8 @@ import br.com.diecastcollector.domain.model.PriceRankingItem
 import br.com.diecastcollector.domain.model.PriceRankingPendingItem
 import br.com.diecastcollector.domain.model.PriceSortOrder
 import br.com.diecastcollector.feature.catalog.labelRes
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.ItemThumbnail
@@ -1030,19 +1031,16 @@ private fun PendingExemplarRow(
                 Text(stringResource(R.string.report_priciest_pending_save))
             }
             if (showCourtesy) {
-                OutlinedButton(
+                AppActionButton(
+                    label = stringResource(R.string.report_priciest_pending_courtesy),
+                    emphasis = ActionEmphasis.SECONDARY,
                     onClick = { onCourtesy(item.exemplarId) },
                     enabled = !isSaving,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
                         .testTag(PriceRankingTags.pendingCourtesy(item.exemplarId)),
-                ) {
-                    Text(
-                        text = stringResource(R.string.report_priciest_pending_courtesy),
-                        textAlign = TextAlign.Center,
-                    )
-                }
+                )
             }
         }
     }

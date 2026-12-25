@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +19,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -155,7 +155,9 @@ internal fun ExemplarEditContent(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
+        // Só o topo é reservado: o rodapé fixo já trata barra de navegação e teclado.
+        // Sem isso o título ficava debaixo da barra de status.
+        contentWindowInsets = WindowInsets.statusBars,
         bottomBar = {
             Surface(tonalElevation = 3.dp) {
                 Row(
@@ -166,14 +168,14 @@ internal fun ExemplarEditContent(
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    OutlinedButton(
+                    AppActionButton(
+                        label = stringResource(R.string.common_cancel),
+                        emphasis = ActionEmphasis.SECONDARY,
                         onClick = requestExit,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("exemplar_edit_cancel"),
-                    ) {
-                        Text(stringResource(R.string.common_cancel))
-                    }
+                    )
                     AppActionButton(
                         label = stringResource(R.string.exemplar_save),
                         emphasis = ActionEmphasis.PRIMARY,

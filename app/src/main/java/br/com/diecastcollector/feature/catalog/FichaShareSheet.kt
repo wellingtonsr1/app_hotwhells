@@ -29,7 +29,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -49,6 +48,8 @@ import br.com.diecastcollector.domain.model.FichaField
 import br.com.diecastcollector.domain.model.FichaFile
 import br.com.diecastcollector.domain.model.FichaFormat
 import br.com.diecastcollector.domain.model.PackagingCondition
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
 
 /**
  * Folha de confirmação do compartilhamento da ficha (spec 037, ui-contract.md).
@@ -135,14 +136,14 @@ internal fun FichaShareSheetBody(
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                OutlinedButton(
+                AppActionButton(
+                    label = stringResource(R.string.ficha_retry),
+                    emphasis = ActionEmphasis.SECONDARY,
                     onClick = onRetry,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag(FichaTags.RETRY),
-                ) {
-                    Text(stringResource(R.string.ficha_retry))
-                }
+                )
             }
 
             val ficha = state.ficha
@@ -396,14 +397,14 @@ private fun FichaSheetActions(
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        OutlinedButton(
+        AppActionButton(
+            label = stringResource(R.string.ficha_cancel),
+            emphasis = ActionEmphasis.SECONDARY,
             onClick = onCancel,
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .testTag(FichaTags.CANCEL),
-        ) {
-            Text(stringResource(R.string.ficha_cancel))
-        }
+        )
         Button(
             onClick = onGenerate,
             enabled = canGenerate,

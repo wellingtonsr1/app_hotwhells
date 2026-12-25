@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -44,6 +45,7 @@ import br.com.diecastcollector.ui.components.HorizontalScrollHintBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
@@ -538,7 +540,11 @@ private fun OrientPanel(
         horizontalArrangement = Arrangement.spacedBy(AppActionDefaults.Spacing),
         verticalArrangement = Arrangement.spacedBy(AppActionDefaults.Spacing),
     ) {
-        OutlinedButton(onClick = onRotateLeft) {
+        OutlinedButton(
+            onClick = onRotateLeft,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+        ) {
             Icon(
                 imageVector = Icons.Filled.RotateLeft,
                 contentDescription = null,
@@ -551,7 +557,11 @@ private fun OrientPanel(
                 softWrap = false,
             )
         }
-        OutlinedButton(onClick = onRotateRight) {
+        OutlinedButton(
+            onClick = onRotateRight,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+        ) {
             Icon(
                 imageVector = Icons.Filled.RotateRight,
                 contentDescription = null,
@@ -564,7 +574,11 @@ private fun OrientPanel(
                 softWrap = false,
             )
         }
-        OutlinedButton(onClick = onFlip) {
+        OutlinedButton(
+            onClick = onFlip,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+        ) {
             Icon(
                 imageVector = Icons.Filled.Flip,
                 contentDescription = null,

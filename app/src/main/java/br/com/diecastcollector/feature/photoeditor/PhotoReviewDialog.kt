@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,6 +22,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import br.com.diecastcollector.R
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.AppActionDefaults
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -76,20 +77,20 @@ public fun PhotoReviewDialog(
                             .clip(RoundedCornerShape(10.dp)),
                     )
 
-                    Button(
+                    AppActionButton(
+                        label = stringResource(R.string.photo_review_edit),
+                        emphasis = ActionEmphasis.SECONDARY,
                         onClick = onEdit,
                         modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringResource(R.string.photo_review_edit))
-                    }
-                    OutlinedButton(
+                    )
+                    AppActionButton(
+                        label = stringResource(R.string.photo_review_save),
+                        emphasis = ActionEmphasis.PRIMARY,
                         onClick = onSave,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 4.dp),
-                    ) {
-                        Text(stringResource(R.string.photo_review_save))
-                    }
+                    )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
