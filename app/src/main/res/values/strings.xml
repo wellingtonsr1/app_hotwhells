@@ -370,7 +370,15 @@
     <string name="exemplar_packaging">Embalagem</string>
     <string name="exemplar_notes">Observações</string>
     <string name="exemplar_save">Salvar alterações</string>
-    <string name="exemplar_location">Localização atual</string>
+    <string name="exemplar_location">Localização</string>
+    <string name="exemplar_info_section">Informações do exemplar</string>
+    <string name="exemplar_registry_section">Dados de registro</string>
+    <string name="exemplar_management_section">Gerenciamento do exemplar</string>
+    <string name="exemplar_location_position">Posição</string>
+    <string name="exemplar_created_at">Criado em %1$s</string>
+    <string name="exemplar_updated_at">Alterado em %1$s</string>
+    <string name="exemplar_archive_description">Remove o exemplar das listas e contagens, mantendo o histórico.</string>
+    <string name="exemplar_delete_description">Apaga o exemplar e os dados vinculados quando não há vínculos.</string>
     <string name="exemplar_move_target">Mover para</string>
     <string name="exemplar_move">Mover</string>
     <string name="exemplar_move_note">Observação da movimentação (opcional)</string>
@@ -1587,7 +1595,7 @@
     <string name="rarity_exemplar_action">Registrar erro</string>
     <string name="rarity_exemplar_empty">Nenhum Error Car registrado nos exemplares.</string>
     <!-- Spec 021, T030: raridades na ficha do exemplar. -->
-    <string name="rarity_exemplar_section_title">Raridades deste exemplar</string>
+    <string name="rarity_exemplar_section_title">Raridades</string>
     <string name="rarity_exemplar_none_here">Nenhum Error Car registrado neste exemplar.</string>
     <!-- Spec 021, T062: evidências e histórico na seção de classificação. -->
     <string name="rarity_evidence_count">Fontes: %1$d · Fotos: %2$d</string>

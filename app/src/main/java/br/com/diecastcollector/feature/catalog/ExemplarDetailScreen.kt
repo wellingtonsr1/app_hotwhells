@@ -1,9 +1,11 @@
 package br.com.diecastcollector.feature.catalog
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -49,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.diecastcollector.R
@@ -67,12 +70,10 @@ import br.com.diecastcollector.feature.duplicates.labelRes
 import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.ActionPresentation
 import br.com.diecastcollector.ui.components.AppActionButton
-import br.com.diecastcollector.ui.components.CardAction
-import br.com.diecastcollector.ui.components.CompactActionRow
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.ItemThumbnail
 import br.com.diecastcollector.ui.components.SubscreenTopBar
-import br.com.diecastcollector.ui.components.FlowChipGroup
+import br.com.diecastcollector.ui.theme.LocalStatusColors
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -276,23 +277,7 @@ internal fun ExemplarDetailContent(
                     title = state.internalCode,
                     onBack = onDone,
                     backContentDescription = stringResource(R.string.exemplar_back),
-                    actionsOnSecondLine = true,
                 ) {
-                    AppActionButton(
-                        label = stringResource(R.string.ficha_share),
-                        emphasis = ActionEmphasis.SECONDARY,
-                        onClick = onOpenShare,
-                        presentation = ActionPresentation.COMPACT,
-                        contentDescription = stringResource(R.string.ficha_share),
-                        modifier = Modifier.testTag(FichaTags.SHARE_ACTION),
-                    )
-                    AppActionButton(
-                        label = stringResource(R.string.labels_action_exemplar),
-                        emphasis = ActionEmphasis.TERTIARY,
-                        onClick = onOpenLabel,
-                        presentation = ActionPresentation.COMPACT,
-                        modifier = Modifier.testTag("exemplar_label"),
-                    )
                     IconButton(
                         onClick = onEdit,
                         modifier = Modifier
@@ -310,24 +295,72 @@ internal fun ExemplarDetailContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
-                    Text(
-                        text = stringResource(R.string.negotiation_exemplar_unknown).uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (state.createdAt != null && state.updatedAt != null) {
-                        Text(
-                            text = stringResource(
-                                R.string.exemplar_dates,
-                                MOVEMENT_FORMAT.format(state.createdAt),
-                                MOVEMENT_FORMAT.format(state.updatedAt),
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    // ---- Resumo da variante + ações principais ----------------------
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val summary = state.variantSummary
+                        if (summary != null) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("exemplar_variant_card"),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    ItemThumbnail(
+                                        photoPath = summary.primaryPhotoPath,
+                                        contentDescription = summary.modelName,
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = summary.modelName,
+                                            style = MaterialTheme.typography.titleMedium,
+                                        )
+                                        Text(
+                                            text = listOfNotNull(
+                                                summary.colorName,
+                                                summary.releaseYear?.toString(),
+                                            ).joinToString(" · ").ifBlank {
+                                                stringResource(R.string.exemplar_value_not_informed)
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            AppActionButton(
+                                label = stringResource(R.string.ficha_share),
+                                emphasis = ActionEmphasis.SECONDARY,
+                                onClick = onOpenShare,
+                                presentation = ActionPresentation.CONVENTIONAL,
+                                contentDescription = stringResource(R.string.ficha_share),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag(FichaTags.SHARE_ACTION),
+                            )
+                            AppActionButton(
+                                label = stringResource(R.string.labels_action_exemplar),
+                                emphasis = ActionEmphasis.SECONDARY,
+                                onClick = onOpenLabel,
+                                presentation = ActionPresentation.CONVENTIONAL,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("exemplar_label"),
+                            )
+                        }
                     }
                     if (state.isArchived) {
                         Text(
@@ -337,100 +370,74 @@ internal fun ExemplarDetailContent(
                         )
                     }
 
-                    // ---- Resumo da variante (somente leitura) -----------------------
-                    val summary = state.variantSummary
-                    if (summary != null) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("exemplar_variant_card"),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                ItemThumbnail(
-                                    photoPath = summary.primaryPhotoPath,
-                                    contentDescription = summary.modelName,
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = summary.modelName,
-                                        style = MaterialTheme.typography.titleMedium,
-                                    )
-                                    Text(
-                                        text = listOfNotNull(
-                                            summary.colorName,
-                                            summary.releaseYear?.toString(),
-                                        ).joinToString(" · ").ifBlank {
-                                            stringResource(R.string.exemplar_value_not_informed)
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
+                    // ---- Informações do exemplar ------------------------------------
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DetailSectionTitle(stringResource(R.string.exemplar_info_section))
+                        OutlinedInfoCard {
+                            DetailInfoRow(
+                                label = stringResource(R.string.exemplar_condition),
+                                value = stringResource(state.condition.labelRes()),
+                            )
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp))
+                            DetailInfoRow(
+                                label = stringResource(R.string.exemplar_packaging),
+                                value = state.packagingCondition?.let { stringResource(it.labelRes()) }
+                                    ?: stringResource(R.string.packaging_unknown),
+                            )
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp))
+                            DetailInfoRow(
+                                label = stringResource(R.string.exemplar_notes),
+                                value = state.notes.ifBlank {
+                                    stringResource(R.string.exemplar_value_not_informed)
+                                },
+                            )
                         }
                     }
-
-                    ReadOnlyField(
-                        label = stringResource(R.string.exemplar_condition),
-                        value = stringResource(state.condition.labelRes()),
-                    )
-                    ReadOnlyField(
-                        label = stringResource(R.string.exemplar_packaging),
-                        value = state.packagingCondition?.let { stringResource(it.labelRes()) }
-                            ?: stringResource(R.string.packaging_unknown),
-                    )
-                    ReadOnlyField(
-                        label = stringResource(R.string.exemplar_notes),
-                        value = state.notes.ifBlank { stringResource(R.string.exemplar_value_not_informed) },
-                    )
-
-                    HorizontalDivider()
 
                     // ---- Classificações em leitura + ações explícitas ---------------
-                    Text(
-                        text = stringResource(R.string.rarity_exemplar_section_title),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    if (state.exemplarRarities.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.rarity_exemplar_none_here),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else {
-                        state.exemplarRarities.forEach { classification ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DetailSectionTitle(stringResource(R.string.rarity_exemplar_section_title))
+                        if (state.exemplarRarities.isEmpty()) {
+                            OutlinedInfoCard {
                                 Text(
-                                    text = "${classification.typeName} · ${classification.status.label()}",
+                                    text = stringResource(R.string.rarity_exemplar_none_here),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.weight(1f),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(14.dp),
                                 )
-                                TextButton(onClick = { rarityToRemove = classification }) {
-                                    Text(
-                                        text = stringResource(R.string.rarity_remove),
-                                        color = MaterialTheme.colorScheme.error,
-                                    )
+                            }
+                        } else {
+                            OutlinedInfoCard {
+                                state.exemplarRarities.forEachIndexed { index, classification ->
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(start = 14.dp, end = 4.dp),
+                                    ) {
+                                        Text(
+                                            text = "${classification.typeName} · ${classification.status.label()}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        TextButton(onClick = { rarityToRemove = classification }) {
+                                            Text(
+                                                text = stringResource(R.string.rarity_remove),
+                                                color = MaterialTheme.colorScheme.error,
+                                            )
+                                        }
+                                    }
+                                    if (index < state.exemplarRarities.lastIndex) {
+                                        HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp))
+                                    }
                                 }
                             }
                         }
+                        FullWidthAction(
+                            label = stringResource(R.string.rarity_exemplar_action),
+                            onClick = { rarityEditorOpen = true },
+                            enabled = !state.raritySaving &&
+                                state.exemplarRarities.none { it.typeCode == "ERROR_CAR" },
+                        )
                     }
-                    CompactActionRow(
-                        actions = listOf(
-                            CardAction(
-                                label = stringResource(R.string.rarity_exemplar_action),
-                                onClick = { rarityEditorOpen = true },
-                                emphasis = ActionEmphasis.SECONDARY,
-                                enabled = !state.raritySaving &&
-                                    state.exemplarRarities.none { it.typeCode == "ERROR_CAR" },
-                            ),
-                        ),
-                    )
                     if (rarityEditorOpen) {
                         RarityEditorSheet(
                             types = state.rarityTypes,
@@ -480,217 +487,220 @@ internal fun ExemplarDetailContent(
                         onEditPhoto = null,
                         readOnly = true,
                     )
-                    CompactActionRow(
-                        actions = listOf(
-                            CardAction(
-                                label = stringResource(R.string.spin360_action),
-                                onClick = { spinOpen = true },
-                                emphasis = ActionEmphasis.SECONDARY,
-                            ),
-                        ),
+                    FullWidthAction(
+                        label = stringResource(R.string.spin360_action),
+                        onClick = { spinOpen = true },
                     )
-
-                    HorizontalDivider()
 
                     // ---- Disponibilidade e negociação ------------------------------
-                    Text(
-                        text = stringResource(R.string.exemplar_negotiation_section),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    val availability = state.offer?.availability
-                    if (availability != null) {
-                        Text(
-                            text = stringResource(
-                                R.string.exemplar_negotiation_offer_now,
-                                stringResource(availability.labelRes()),
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DetailSectionTitle(stringResource(R.string.exemplar_negotiation_section))
+                        val availability = state.offer?.availability
+                        if (availability != null) {
+                            Text(
+                                text = stringResource(
+                                    R.string.exemplar_negotiation_offer_now,
+                                    stringResource(availability.labelRes()),
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                        if (state.activeNegotiation != null) {
+                            Text(
+                                text = stringResource(R.string.duplicates_reserved),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                        if (state.status != br.com.diecastcollector.domain.model.ExemplarStatus.OWNED) {
+                            Text(
+                                text = stringResource(R.string.exemplar_negotiation_blocked),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        FullWidthAction(
+                            label = stringResource(R.string.duplicates_offer_action),
+                            onClick = onOpenOfferSheet,
+                            enabled = state.status == br.com.diecastcollector.domain.model.ExemplarStatus.OWNED && !state.savingOffer,
+                        )
+                        FullWidthAction(
+                            label = stringResource(R.string.duplicates_negotiate_action),
+                            onClick = onNegotiate,
+                            enabled = state.status == br.com.diecastcollector.domain.model.ExemplarStatus.OWNED,
                         )
                     }
-                    if (state.activeNegotiation != null) {
-                        Text(
-                            text = stringResource(R.string.duplicates_reserved),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                    if (state.status != br.com.diecastcollector.domain.model.ExemplarStatus.OWNED) {
-                        Text(
-                            text = stringResource(R.string.exemplar_negotiation_blocked),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    CompactActionRow(
-                        actions = listOf(
-                            CardAction(
-                                label = stringResource(R.string.duplicates_offer_action),
-                                onClick = onOpenOfferSheet,
-                                emphasis = ActionEmphasis.SECONDARY,
-                                enabled = state.status == br.com.diecastcollector.domain.model.ExemplarStatus.OWNED && !state.savingOffer,
-                            ),
-                            CardAction(
-                                label = stringResource(R.string.duplicates_negotiate_action),
-                                onClick = onNegotiate,
-                                emphasis = ActionEmphasis.SECONDARY,
-                                enabled = state.status == br.com.diecastcollector.domain.model.ExemplarStatus.OWNED,
-                            ),
-                        ),
-                    )
-
-                    HorizontalDivider()
 
                     // ---- Aquisição (leitura + sheet) --------------------------------
-                    Text(
-                        text = stringResource(R.string.acquisition_section),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    val totalCost = state.acquisition?.totalCost()
-                    Text(
-                        text = when {
-                            state.acquisition == null -> stringResource(R.string.acquisition_none)
-                            totalCost == null -> stringResource(R.string.acquisition_without_value)
-                            else -> stringResource(R.string.acquisition_total, totalCost.formatPtBr())
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    CompactActionRow(
-                        actions = listOf(
-                            CardAction(
-                                label = stringResource(
-                                    if (state.acquisition == null) {
-                                        R.string.exemplar_acquisition_add
-                                    } else {
-                                        R.string.exemplar_acquisition_edit
-                                    },
-                                ),
-                                onClick = { acquisitionSheetOpen = true },
-                                emphasis = ActionEmphasis.SECONDARY,
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DetailSectionTitle(stringResource(R.string.acquisition_section))
+                        val totalCost = state.acquisition?.totalCost()
+                        OutlinedInfoCard {
+                            Text(
+                                text = when {
+                                    state.acquisition == null -> stringResource(R.string.acquisition_none)
+                                    totalCost == null -> stringResource(R.string.acquisition_without_value)
+                                    else -> stringResource(R.string.acquisition_total, totalCost.formatPtBr())
+                                },
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (totalCost != null) {
+                                    LocalStatusColors.current.success
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.padding(14.dp),
+                            )
+                        }
+                        FullWidthAction(
+                            label = stringResource(
+                                if (state.acquisition == null) {
+                                    R.string.exemplar_acquisition_add
+                                } else {
+                                    R.string.exemplar_acquisition_edit
+                                },
                             ),
-                        ),
-                    )
-
-                    HorizontalDivider()
+                            onClick = { acquisitionSheetOpen = true },
+                        )
+                    }
 
                     // ---- Avaliação (leitura + sheet) --------------------------------
-                    Text(
-                        text = stringResource(R.string.valuation_section),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        text = stringResource(R.string.valuation_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    val currentValuation = state.currentValuation
-                    if (currentValuation == null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DetailSectionTitle(stringResource(R.string.valuation_section))
                         Text(
-                            text = stringResource(R.string.valuation_none),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(
-                                R.string.valuation_current_value,
-                                currentValuation.value.formatPtBr(),
-                            ),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Text(
-                            text = listOfNotNull(
-                                stringResource(R.string.valuation_on_date, currentValuation.date.formatPtBr()),
-                                currentValuation.source,
-                            ).joinToString(" · "),
+                            text = stringResource(R.string.valuation_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        OutlinedInfoCard {
+                            val currentValuation = state.currentValuation
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                if (currentValuation == null) {
+                                    Text(
+                                        text = stringResource(R.string.valuation_none),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                } else {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.valuation_current_value,
+                                            currentValuation.value.formatPtBr(),
+                                        ),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                    )
+                                    Text(
+                                        text = listOfNotNull(
+                                            stringResource(R.string.valuation_on_date, currentValuation.date.formatPtBr()),
+                                            currentValuation.source,
+                                        ).joinToString(" · "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                if (state.valuations.size > 1) {
+                                    state.valuations.drop(1).forEach { valuation ->
+                                        Text(
+                                            text = listOfNotNull(
+                                                valuation.date.formatPtBr(),
+                                                "R$ ${valuation.value.formatPtBr()}",
+                                                valuation.source,
+                                            ).joinToString(" · "),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        FullWidthAction(
+                            label = stringResource(R.string.valuation_add),
+                            onClick = { valuationSheetOpen = true },
+                            enabled = !state.savingValuation,
+                        )
                     }
-                    if (state.valuations.size > 1) {
-                        state.valuations.drop(1).forEach { valuation ->
+
+                    // ---- Localização e movimentação (leitura + sheet) ---------------
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DetailSectionTitle(stringResource(R.string.exemplar_location))
+                        OutlinedInfoCard {
+                            DetailInfoRow(
+                                label = stringResource(R.string.exemplar_location_position),
+                                value = locationLabel(state.currentLocationId, state.locations),
+                            )
+                        }
+                        FullWidthAction(
+                            label = stringResource(R.string.exemplar_move),
+                            onClick = { moveSheetOpen = true },
+                            enabled = !state.saving,
+                        )
+                        Text(
+                            text = stringResource(R.string.exemplar_history_title),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        if (state.movements.isEmpty()) {
                             Text(
-                                text = listOfNotNull(
-                                    valuation.date.formatPtBr(),
-                                    "R$ ${valuation.value.formatPtBr()}",
-                                    valuation.source,
-                                ).joinToString(" · "),
+                                text = stringResource(R.string.exemplar_history_empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            state.movements.forEach { movement ->
+                                MovementRow(movement = movement, locations = state.locations)
+                            }
+                        }
+                    }
+
+                    // ---- Dados de registro ------------------------------------------
+                    if (state.createdAt != null && state.updatedAt != null) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            DetailSectionTitle(stringResource(R.string.exemplar_registry_section))
+                            Text(
+                                text = stringResource(
+                                    R.string.exemplar_created_at,
+                                    MOVEMENT_FORMAT.format(state.createdAt),
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.exemplar_updated_at,
+                                    MOVEMENT_FORMAT.format(state.updatedAt),
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
-                    CompactActionRow(
-                        actions = listOf(
-                            CardAction(
-                                label = stringResource(R.string.valuation_add),
-                                onClick = { valuationSheetOpen = true },
-                                emphasis = ActionEmphasis.SECONDARY,
-                                enabled = !state.savingValuation,
-                            ),
-                        ),
-                    )
 
-                    HorizontalDivider()
-
-                    // ---- Localização e movimentação (leitura + sheet) ---------------
-                    Text(
-                        text = stringResource(R.string.exemplar_location),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                    Text(
-                        text = locationLabel(state.currentLocationId, state.locations),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    CompactActionRow(
-                        actions = listOf(
-                            CardAction(
-                                label = stringResource(R.string.exemplar_move),
-                                onClick = { moveSheetOpen = true },
-                                emphasis = ActionEmphasis.SECONDARY,
-                                enabled = !state.saving,
-                            ),
-                        ),
-                    )
-                    Text(
-                        text = stringResource(R.string.exemplar_history_title),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                    if (state.movements.isEmpty()) {
+                    // ---- Gerenciamento do exemplar ----------------------------------
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DetailSectionTitle(stringResource(R.string.exemplar_management_section))
+                        FullWidthAction(
+                            label = stringResource(R.string.exemplar_archive),
+                            onClick = { showArchiveDialog = true },
+                            emphasis = ActionEmphasis.DESTRUCTIVE,
+                            enabled = !state.saving && !state.isArchived,
+                        )
                         Text(
-                            text = stringResource(R.string.exemplar_history_empty),
+                            text = stringResource(R.string.exemplar_archive_description),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    } else {
-                        state.movements.forEach { movement ->
-                            MovementRow(movement = movement, locations = state.locations)
+                        FullWidthAction(
+                            label = stringResource(R.string.exemplar_delete),
+                            onClick = { showDeleteDialog = true },
+                            emphasis = ActionEmphasis.DESTRUCTIVE,
+                            enabled = !state.saving && state.canDelete,
+                        )
+                        if (!state.canDelete) {
+                            Text(
+                                text = stringResource(R.string.exemplar_delete_blocked_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
-                    }
-
-                    HorizontalDivider()
-
-                    // ---- Arquivar / Excluir (posição e padrão atuais) -----------------
-                    CompactActionRow(
-                        actions = listOf(
-                            CardAction(
-                                label = stringResource(R.string.exemplar_archive),
-                                onClick = { showArchiveDialog = true },
-                                emphasis = ActionEmphasis.DESTRUCTIVE,
-                                enabled = !state.saving && !state.isArchived,
-                            ),
-                            CardAction(
-                                label = stringResource(R.string.exemplar_delete),
-                                onClick = { showDeleteDialog = true },
-                                emphasis = ActionEmphasis.DESTRUCTIVE,
-                                enabled = !state.saving && state.canDelete,
-                            ),
-                        ),
-                    )
-                    if (!state.canDelete) {
-                        Text(
-                            text = stringResource(R.string.exemplar_delete_blocked_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 }
             }
@@ -806,17 +816,68 @@ internal fun ExemplarDetailContent(
 }
 
 @Composable
-private fun ReadOnlyField(label: String, value: String) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+private fun DetailSectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+    )
+}
+
+@Composable
+private fun OutlinedInfoCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(content = content)
+    }
+}
+
+@Composable
+private fun DetailInfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
         )
+        Spacer(Modifier.width(12.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
         )
     }
+}
+
+@Composable
+private fun FullWidthAction(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    emphasis: ActionEmphasis = ActionEmphasis.SECONDARY,
+    enabled: Boolean = true,
+) {
+    AppActionButton(
+        label = label,
+        emphasis = emphasis,
+        onClick = onClick,
+        enabled = enabled,
+        presentation = ActionPresentation.CONVENTIONAL,
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
 private fun Photo.toTile(filesDir: File): PhotoTile = PhotoTile(

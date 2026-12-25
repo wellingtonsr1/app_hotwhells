@@ -44,7 +44,8 @@ O bloco de dados opcionais só é desenhado se pelo menos um opcional marcado ti
 ## PDF
 
 - Página A4 retrato (595 × 842 pt), margem de 36 pt; fundo branco, texto preto/cinza escuro; fontes base Helvetica (WinAnsi) — igual aos PDFs de relatório e etiqueta.
-- Título da seção em negrito, linhas de rótulo/valor em 10–11 pt, altura de linha 1,35.
+- Layout: cabeçalho com app + «Ficha do exemplar» à esquerda e código + modelo à direita; foto principal em cartão à esquerda com cartão do QR à direita («Escaneie p/ abrir ficha»); «Identificação» em duas sub-colunas e «Condição e situação» ao lado, linhas no formato «Rótulo: valor»; «Dados opcionais»; «Registro fotográfico» em grade de 3 colunas com cartões de tamanho igual e legenda dentro do cartão.
+- Título da seção em negrito, linhas de rótulo/valor em 9–9,5 pt.
 - Foto: proporção preservada, largura útil total (523 pt) ou limitada para não sobrar página em branco; se a foto não couber no espaço restante, abre página nova. Foto mais alta que uma página é reduzida até caber na área útil.
 - Rodapé em todas as páginas: «Gerado por Diecast Collector em <dd/MM/aaaa HH:mm>» e «página X de Y»; código interno no cabeçalho.
 - QR vetorial (módulos como retângulos preenchidos), nunca bitmap.
@@ -55,7 +56,7 @@ O bloco de dados opcionais só é desenhado se pelo menos um opcional marcado ti
 ## Imagem (PNG)
 
 - Largura fixa 1080 px; altura pelo conteúdo, mínimo 1080 px e máximo 2400 px. Se o conteúdo passar do máximo, a foto e os espaçamentos são reduzidos primeiro; se ainda passar (notas muito longas), as notas são truncadas com reticências e a ficha continua válida.
-- Fundo branco `#FFFFFF`, texto escuro, mesmo cabeçalho, blocos fixos, foto principal (largura útil, sem corte), opcionais confirmados, QR ≥ 200 px e rodapé com app + data/hora + código.
+- Fundo branco `#FFFFFF`, texto escuro. Layout: cabeçalho com ícone e nome do app + «Ficha do exemplar»; título do modelo com a condição em destaque e subtítulo «Variante · Ano»; foto principal em cartão com legenda centralizada do ângulo; «Identificação» em duas colunas; «Condição e situação» com rótulo à esquerda e valor à direita; opcionais confirmados; rodapé com QR ≥ 200 px ao lado do código interno + «Identificação do exemplar» e «Gerado por <app>» + data/hora.
 - Visual fixo de documento, independente do tema do app; a confirmação segue o tema do app.
 - `FichaImageWriter` em `:core:data` com `Bitmap`/`Canvas` do Android.
 

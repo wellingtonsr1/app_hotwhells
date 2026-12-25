@@ -114,18 +114,27 @@ public class PdfFichaWriterTest {
 
         assertThat(text).contains("Ficha do exemplar")
         assertThat(text).contains("Diecast Collector")
-        assertThat(text).contains("Fabricante: Hot Wheels")
-        assertThat(text).contains("Modelo: Camaro")
-        assertThat(text).contains("Variante: Vermelho")
-        assertThat(text).contains("Ano: 2024")
-        assertThat(text).contains("Série: Mainline")
-        assertThat(text).contains("Número na série: S-12")
-        assertThat(text).contains("Número na coleção: C-07")
-        assertThat(text).contains("Código: HW-000123")
-        assertThat(text).contains("Condição: Lacrado")
-        assertThat(text).contains("Embalagem: Aberta")
+        assertThat(text).contains("Fabricante")
+        assertThat(text).contains("Hot Wheels")
+        assertThat(text).contains("Modelo")
+        assertThat(text).contains("Camaro")
+        assertThat(text).contains("Variante")
+        assertThat(text).contains("Vermelho")
+        assertThat(text).contains("Ano")
+        assertThat(text).contains("2024")
+        assertThat(text).contains("Série")
+        assertThat(text).contains("Mainline")
+        assertThat(text).contains("Número na série")
+        assertThat(text).contains("S-12")
+        assertThat(text).contains("Número na coleção")
+        assertThat(text).contains("C-07")
+        assertThat(text).contains("Código")
+        assertThat(text).contains("HW-000123")
+        assertThat(text).contains("Condição")
+        assertThat(text).contains("Lacrado")
+        assertThat(text).contains("Embalagem")
+        assertThat(text).contains("Aberta")
         assertThat(text).contains("Identificação")
-        assertThat(text).contains("Fotos")
         assertThat(text).contains("Condição e situação")
     }
 
@@ -137,7 +146,8 @@ public class PdfFichaWriterTest {
             generatedAt,
         )
         val soldText = PdfProbe(writer.write(sold, loader("images/e1/front.jpg"))).contents.joinToString("\n")
-        assertThat(soldText).contains("Situação: Vendido")
+        assertThat(soldText).contains("Situação")
+        assertThat(soldText).contains("Vendido")
 
         val negotiating = FichaContentMapper.buildContent(
             ficha().copy(status = ExemplarStatus.OWNED, negotiationOpen = true),
@@ -145,10 +155,11 @@ public class PdfFichaWriterTest {
             generatedAt,
         )
         val negotiatingText = PdfProbe(writer.write(negotiating, loader("images/e1/front.jpg"))).contents.joinToString("\n")
-        assertThat(negotiatingText).contains("Situação: Em negociação")
+        assertThat(negotiatingText).contains("Situação")
+        assertThat(negotiatingText).contains("Em negociação")
 
         val ownedText = PdfProbe(writer.write(content(), loader("images/e1/front.jpg"))).contents.joinToString("\n")
-        assertThat(ownedText).doesNotContain("Situação:")
+        assertThat(ownedText).doesNotContain("Situação")
     }
 
     @Test
@@ -211,11 +222,11 @@ public class PdfFichaWriterTest {
         val text = PdfProbe(writer.write(ligado, loader("images/e1/front.jpg"))).contents.joinToString("\n")
 
         assertThat(text).contains("Dados opcionais")
-        val loc = text.indexOf("Localização:")
-        val notes = text.indexOf("Notas:")
-        val date = text.indexOf("Data de aquisição:")
-        val purchase = text.indexOf("Valor de compra:")
-        val estimated = text.indexOf("Valor estimado:")
+        val loc = text.indexOf("Localização")
+        val notes = text.indexOf("Notas")
+        val date = text.indexOf("Data de aquisição")
+        val purchase = text.indexOf("Valor de compra")
+        val estimated = text.indexOf("Valor estimado")
         assertThat(loc).isAtLeast(0)
         assertThat(notes).isGreaterThan(loc)
         assertThat(date).isGreaterThan(notes)

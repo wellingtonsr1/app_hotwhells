@@ -12,9 +12,14 @@ import java.util.zip.Deflater
 /**
  * PDF 1.4 da ficha do exemplar (spec 037, T016, R-003, contrato `ficha-format.md`).
  *
+ * Layout: cabeçalho com app/título à esquerda e código/modelo à direita; foto principal
+ * em cartão à esquerda com cartão de QR à direita; identificação (duas sub-colunas) e
+ * condição em duas colunas; dados opcionais; registro fotográfico em grade de três
+ * colunas com legenda dentro do cartão; rodapé.
+ *
  * Escrito em Kotlin puro, como `PdfReportWriter` e `PdfLabelWriter`: texto Helvetica
  * WinAnsi, QR vetorial módulo a módulo e fotos JPEG embutidas via `/DCTDecode` com os
- * bytes originais do carregador. A4 retrato 595×842 pt, margem 36 pt.
+ * bytes originais do carregador. A4 retrato 595×842 pt, margem 45 pt.
  *
  * O escritor só recebe o [FichaContent] já confirmado: não consulta banco e não decide
  * privacidade. Foto ausente/ilegível devolve `null` no carregador e é omitida.
@@ -39,8 +44,10 @@ public class PdfFichaWriter(
 
     private var pages = mutableListOf<PageBody>()
     private var current = PageBody()
-    private var y = BODY_TOP
+    private var y = 0f
     private var imageCounter = 0
+
+    private enum class Align { LEFT, CENTER, RIGHT }
 
     /** Gera o PDF completo. [photoLoader] recebe o caminho relativo da foto. */
     public fun write(
@@ -49,14 +56,14 @@ public class PdfFichaWriter(
     ): ByteArray {
         pages = mutableListOf()
         current = PageBody()
-        y = BODY_TOP
+        y = MARGIN
         imageCounter = 0
 
-        drawIdentification(content)
-        drawPhotos(content, photoLoader)
-        drawCondition(content)
+        drawHeader(content)
+        drawTopSection(content, photoLoader)
+        drawIdentificationAndCondition(content)
         drawOptional(content)
-        drawQr(content)
+        drawPhotos(content, photoLoader)
 
         pages.add(current)
         return assemble(content, pages)
@@ -64,135 +71,281 @@ public class PdfFichaWriter(
 
     // ---- Blocos do documento --------------------------------------------------------
 
-    private fun drawIdentification(content: FichaContent) {
-        drawSectionTitle(FichaTexts.SECTION_IDENTIFICATION)
-        FichaTexts.identificationRows(content).forEach { (label, value) ->
-            drawRow(label, value)
-        }
+    private fun drawHeader(content: FichaContent) {
+        drawText(content.appName.uppercase(Locale("pt", "BR")), MARGIN, y, 9f, bold = true, gray = true)
+        drawText("Ficha do exemplar", MARGIN, y + 13f, 15f, bold = true)
+
+        drawText(content.internalCode, PAGE_WIDTH - MARGIN, y, 18f, bold = true, align = Align.RIGHT)
+        drawText(content.modelName, PAGE_WIDTH - MARGIN, y + 22f, 10f, bold = true, align = Align.RIGHT)
+
+        y += 40f
+        drawLine(MARGIN, y, PAGE_WIDTH - MARGIN, y, gray = true)
+        y += 12f
     }
 
-    private fun drawPhotos(content: FichaContent, photoLoader: (String) -> ByteArray?) {
-        val loaded = content.photos.mapNotNull { photo ->
-            val bytes = runCatching { photoLoader(photo.path) }.getOrNull()
-            if (bytes == null || bytes.isEmpty()) null else photo to bytes
-        }
-        if (loaded.isEmpty()) return
-        drawSectionTitle(FichaTexts.SECTION_PHOTOS)
-        loaded.forEach { (photo, bytes) ->
-            drawPhoto(photo, bytes)
-        }
-    }
+    private fun drawTopSection(content: FichaContent, photoLoader: (String) -> ByteArray?) {
+        val primary = content.photos.firstOrNull { it.isPrimary } ?: content.photos.firstOrNull()
+        val primaryBytes = primary?.let { runCatching { photoLoader(it.path) }.getOrNull() }
+        val hasPhoto = primary != null && primaryBytes != null && primaryBytes.isNotEmpty()
 
-    private fun drawPhoto(photo: FichaPhoto, bytes: ByteArray) {
-        val dimensions = jpegDimensions(bytes)
-            ?: dimensionsOrFallback(photo.width, photo.height)
-        val ratio = dimensions.first.toFloat() / dimensions.second.toFloat().coerceAtLeast(1f)
-        val maxWidth = USABLE_WIDTH
-        val maxHeight = PHOTO_MAX_HEIGHT
-        var drawWidth = maxWidth
-        var drawHeight = drawWidth / ratio
-        if (drawHeight > maxHeight) {
-            drawHeight = maxHeight
-            drawWidth = drawHeight * ratio
+        val photoWidth = PHOTO_CARD_WIDTH
+        var photoHeight = 0f
+        var dims: Pair<Int, Int>? = null
+        if (hasPhoto && primary != null && primaryBytes != null) {
+            dims = jpegDimensions(primaryBytes) ?: dimensionsOrFallback(primary.width, primary.height)
+            val ratio = dims.first.toFloat() / dims.second.toFloat().coerceAtLeast(1f)
+            photoHeight = photoWidth / ratio
+            if (photoHeight > PHOTO_MAX_HEIGHT) photoHeight = PHOTO_MAX_HEIGHT
         }
-        val usableHeight = BODY_BOTTOM - BODY_TOP
-        if (drawHeight > usableHeight) {
-            drawHeight = usableHeight
-            drawWidth = drawHeight * ratio
-        }
-        val labelHeight = 14f
-        val needed = labelHeight + drawHeight + 14f
-        ensureSpace(needed)
 
+        val qrTop = y
+        val qrCardW = QR_CARD_WIDTH
+        val qrCardH = QR_CARD_HEIGHT
+        val qrCardX = PAGE_WIDTH - MARGIN - qrCardW
+
+        var captionBottom = y
+
+        if (hasPhoto && primary != null && primaryBytes != null && dims != null) {
+            val ratio = dims.first.toFloat() / dims.second.toFloat().coerceAtLeast(1f)
+            val drawHeight = if (photoHeight == PHOTO_MAX_HEIGHT) PHOTO_MAX_HEIGHT else photoHeight
+            var drawWidth = if (photoHeight == PHOTO_MAX_HEIGHT) drawHeight * ratio else photoWidth
+            if (drawWidth > photoWidth) {
+                drawWidth = photoWidth
+            }
+            val imgLeft = MARGIN + (photoWidth - drawWidth) / 2f
+            drawCard(MARGIN, y, photoWidth, drawHeight + 6f)
+            imageCounter++
+            val image = EmbeddedImage(
+                id = imageCounter,
+                name = "Im$imageCounter",
+                bytes = primaryBytes,
+                width = dims.first,
+                height = dims.second,
+            )
+            current.images.add(image)
+            val top = y + 3f
+            val bottom = PAGE_HEIGHT - (top + drawHeight)
+            current.content.append(
+                "q ${fmt(drawWidth)} 0 0 ${fmt(drawHeight)} ${fmt(imgLeft)} ${fmt(bottom)} cm /${image.name} Do Q\n",
+            )
+            val angle = FichaTexts.angleLabel(primary.angle)
+            drawText(
+                text = "$angle (vista principal)",
+                x = MARGIN + photoWidth / 2f,
+                top = y + drawHeight + 10f,
+                size = 9f,
+                gray = true,
+                align = Align.CENTER,
+            )
+            captionBottom = y + drawHeight + 24f
+        }
+
+        // Cartão do QR, alinhado à direita.
+        val matrix = qrEncoder.encode(content.qrPayload, 1)
+        val qrSide = QR_SIDE
+        val qrX = qrCardX + (qrCardW - qrSide) / 2f
+        val qrY = qrTop + 10f
+        drawCard(qrCardX, qrTop, qrCardW, qrCardH)
+        val module = qrSide / matrix.size
+        current.content.append("q 0 g\n")
+        for (linha in 0 until matrix.size) {
+            val bottom = PAGE_HEIGHT - (qrY + (linha + 1) * module)
+            for (coluna in 0 until matrix.size) {
+                if (!matrix.isDark(coluna, linha)) continue
+                val x = qrX + coluna * module
+                current.content.append("${fmt(x)} ${fmt(bottom)} ${fmt(module)} ${fmt(module)} re f\n")
+            }
+        }
+        current.content.append("Q\n")
         drawText(
-            text = FichaTexts.angleLabel(photo.angle),
-            x = MARGIN,
-            top = y,
-            size = 9f,
-            bold = false,
+            text = "Escaneie p/ abrir ficha",
+            x = qrCardX + qrCardW / 2f,
+            top = qrY + qrSide + 8f,
+            size = 8f,
+            gray = true,
+            align = Align.CENTER,
         )
-        y += labelHeight
 
-        imageCounter++
-        val image = EmbeddedImage(
-            id = imageCounter,
-            name = "Im$imageCounter",
-            bytes = bytes,
-            width = dimensions.first,
-            height = dimensions.second,
-        )
-        current.images.add(image)
-        val left = MARGIN
-        val bottom = PAGE_HEIGHT - (y + drawHeight)
-        current.content.append("q ")
-            .append(fmt(drawWidth)).append(" 0 0 ")
-            .append(fmt(drawHeight)).append(' ')
-            .append(fmt(left)).append(' ').append(fmt(bottom))
-            .append(" cm /").append(image.name).append(" Do Q\n")
-        y += drawHeight + 14f
+        y = maxOf(captionBottom, qrTop + qrCardH) + 12f
     }
 
-    private fun drawCondition(content: FichaContent) {
-        drawSectionTitle(FichaTexts.SECTION_CONDITION)
-        FichaTexts.conditionRows(content).forEach { (label, value) -> drawRow(label, value) }
+    private fun drawIdentificationAndCondition(content: FichaContent) {
+        ensureSpace(24f)
+        drawText(FichaTexts.SECTION_IDENTIFICATION, MARGIN, y, 11f, bold = true)
+        val condX = MARGIN + 310f
+        drawText(FichaTexts.SECTION_CONDITION, condX, y, 11f, bold = true)
+        y += 16f
+
+        val idRows = FichaTexts.identificationRows(content)
+        val condRows = FichaTexts.conditionRows(content)
+
+        val subColX = listOf(MARGIN, MARGIN + 155f)
+        val subColWidth = 148f
+        val startY = y
+
+        var yLeft = startY
+        idRows.chunked(2).forEach { pair ->
+            pair.forEachIndexed { index, (label, value) ->
+                drawInlineRow(subColX[index], yLeft, label, value, subColWidth)
+            }
+            yLeft += 16f
+        }
+
+        var yCond = startY
+        condRows.forEach { (label, value) ->
+            yCond = drawInlineRow(condX, yCond, label, value, PAGE_WIDTH - MARGIN - condX)
+            yCond += 4f
+        }
+        y = maxOf(yLeft, yCond) + 10f
     }
 
     private fun drawOptional(content: FichaContent) {
         val rows = FichaTexts.optionalRows(content)
         if (rows.isEmpty()) return
-        drawSectionTitle(FichaTexts.SECTION_OPTIONAL)
-        rows.forEach { (label, value) -> drawRow(label, value) }
+        ensureSpace(24f)
+        drawText(FichaTexts.SECTION_OPTIONAL, MARGIN, y, 11f, bold = true)
+        y += 16f
+        rows.forEach { (label, value) ->
+            y = drawInlineRow(MARGIN, y, label, value, USABLE_WIDTH)
+            y += 4f
+        }
+        y += 6f
     }
 
-    private fun drawQr(content: FichaContent) {
-        val matrix = qrEncoder.encode(content.qrPayload, 1)
-        val side = QR_SIDE
-        val needed = side + 30f
-        ensureSpace(needed)
-        val module = side / matrix.size
-        val top = y
-        current.content.append("q 0 g\n")
-        for (linha in 0 until matrix.size) {
-            val bottom = PAGE_HEIGHT - (top + (linha + 1) * module)
-            for (coluna in 0 until matrix.size) {
-                if (!matrix.isDark(coluna, linha)) continue
-                val x = MARGIN + coluna * module
-                current.content.append(fmt(x)).append(' ').append(fmt(bottom)).append(' ')
-                    .append(fmt(module)).append(' ').append(fmt(module)).append(" re f\n")
-            }
+    private fun drawPhotos(content: FichaContent, photoLoader: (String) -> ByteArray?) {
+        val primary = content.photos.firstOrNull { it.isPrimary } ?: content.photos.firstOrNull()
+        val gridPhotos = content.photos.filter { it !== primary }
+        val loaded = gridPhotos.mapNotNull { photo ->
+            val bytes = runCatching { photoLoader(photo.path) }.getOrNull()
+            if (bytes == null || bytes.isEmpty()) null else photo to bytes
         }
-        current.content.append("Q\n")
-        y = top + side + 4f
-        drawText(
-            text = content.internalCode,
-            x = MARGIN,
-            top = y,
-            size = 10f,
-            bold = true,
-        )
+        if (loaded.isEmpty()) return
+        ensureSpace(CARD_HEIGHT + 24f)
+        drawText("Registro fotográfico", MARGIN, y, 11f, bold = true)
         y += 16f
+
+        val cols = 3
+        val gap = 10f
+        val colWidth = (USABLE_WIDTH - gap * (cols - 1)) / cols
+        val captionHeight = 16f
+        val innerPad = 4f
+        val imageMaxHeight = CARD_HEIGHT - captionHeight - innerPad * 2
+
+        loaded.chunked(cols).forEach { row ->
+            val rowInfo = row.map { (photo, bytes) ->
+                val dimensions = jpegDimensions(bytes)
+                    ?: dimensionsOrFallback(photo.width, photo.height)
+                val ratio = dimensions.first.toFloat() / dimensions.second.toFloat().coerceAtLeast(1f)
+                var drawWidth = colWidth - innerPad * 2
+                var drawHeight = drawWidth / ratio
+                if (drawHeight > imageMaxHeight) {
+                    drawHeight = imageMaxHeight
+                    drawWidth = drawHeight * ratio
+                }
+                Tuple5(photo, bytes, dimensions, drawWidth, drawHeight)
+            }
+            ensureSpace(CARD_HEIGHT + 8f)
+            val rowTop = y
+            rowInfo.forEachIndexed { index, info ->
+                val cardLeft = MARGIN + index * (colWidth + gap)
+                drawCard(cardLeft, rowTop, colWidth, CARD_HEIGHT)
+                val imgLeft = cardLeft + (colWidth - info.drawWidth) / 2f
+                val imgTop = rowTop + innerPad + (imageMaxHeight - info.drawHeight) / 2f
+                imageCounter++
+                val image = EmbeddedImage(
+                    id = imageCounter,
+                    name = "Im$imageCounter",
+                    bytes = info.bytes,
+                    width = info.dimensions.first,
+                    height = info.dimensions.second,
+                )
+                current.images.add(image)
+                val bottom = PAGE_HEIGHT - (imgTop + info.drawHeight)
+                current.content.append(
+                    "q ${fmt(info.drawWidth)} 0 0 ${fmt(info.drawHeight)} ${fmt(imgLeft)} ${fmt(bottom)} cm /${image.name} Do Q\n",
+                )
+                drawText(
+                    text = FichaTexts.angleLabel(info.photo.angle),
+                    x = cardLeft + colWidth / 2f,
+                    top = rowTop + CARD_HEIGHT - captionHeight + 2f,
+                    size = 8f,
+                    gray = true,
+                    align = Align.CENTER,
+                )
+            }
+            y = rowTop + CARD_HEIGHT + 8f
+        }
     }
 
     // ---- Desenho de texto -----------------------------------------------------------
 
-    private fun drawSectionTitle(text: String) {
-        ensureSpace(26f)
-        y += 12f
-        drawText(text, MARGIN, y, size = 13f, bold = true)
-        y += 20f
+    /** Linha «Rótulo: valor» com quebra de linha do valor na largura [maxWidth]. */
+    private fun drawInlineRow(
+        x: Float,
+        top: Float,
+        label: String,
+        value: String,
+        maxWidth: Float,
+        labelSize: Float = 9f,
+        valueSize: Float = 9.5f,
+    ): Float {
+        val labelText = "$label: "
+        val labelWidth = textWidth(labelText, labelSize)
+        drawText(labelText, x, top, labelSize, gray = true)
+        val lineHeight = 12f
+        val paragraphs = value.split("\n")
+        var cursor = top
+        var first = true
+        paragraphs.forEach { paragraph ->
+            val available = if (first) (maxWidth - labelWidth).coerceAtLeast(40f) else maxWidth
+            val lines = wrapText(paragraph, valueSize, available)
+            lines.forEachIndexed { lineIndex, line ->
+                val lineX = if (first && lineIndex == 0) x + labelWidth else x
+                drawText(truncate(line, valueSize, available), lineX, cursor, valueSize, bold = true)
+                cursor += lineHeight
+            }
+            first = false
+        }
+        return cursor
     }
 
-    private fun drawRow(label: String, value: String) {
-        val line = "$label: $value"
-        val size = 10.5f
-        val maxChars = ((USABLE_WIDTH / (size * CHAR_WIDTH_FACTOR)).toInt()).coerceAtLeast(10)
-        val lines = wrap(line, maxChars)
-        ensureSpace(lines.size * LINE_HEIGHT + 2f)
-        lines.forEach { part ->
-            drawText(part, MARGIN, y, size, bold = false)
-            y += LINE_HEIGHT
+    private fun wrapText(text: String, size: Float, maxWidth: Float): List<String> {
+        if (text.isEmpty()) return listOf("")
+        if (textWidth(text, size) <= maxWidth) return listOf(text)
+        val words = text.split(" ")
+        val lines = mutableListOf<String>()
+        var line = StringBuilder()
+        words.forEach { word ->
+            val candidate = if (line.isEmpty()) word else "$line $word"
+            if (line.isNotEmpty() && textWidth(candidate, size) > maxWidth) {
+                lines += line.toString()
+                line = StringBuilder(word)
+            } else {
+                line = StringBuilder(candidate)
+            }
         }
-        y += 2f
+        if (line.isNotEmpty()) lines += line.toString()
+        return lines.ifEmpty { listOf("") }
+    }
+
+    private fun truncate(text: String, size: Float, maxWidth: Float): String {
+        if (textWidth(text, size) <= maxWidth) return text
+        var cut = text.length
+        while (cut > 1 && textWidth(text.substring(0, cut) + "...", size) > maxWidth) cut--
+        return text.substring(0, cut).trimEnd() + "..."
+    }
+
+    private fun drawCard(x: Float, top: Float, w: Float, h: Float) {
+        current.content.append(
+            "0.85 g 0.6 w ${fmt(x)} ${fmt(PAGE_HEIGHT - top - h)} ${fmt(w)} ${fmt(h)} re S 0 g\n",
+        )
+    }
+
+    private fun drawLine(x1: Float, y1: Float, x2: Float, y2: Float, gray: Boolean = false) {
+        val color = if (gray) "0.7 g" else "0.4 g"
+        current.content.append(
+            "$color 0.5 w ${fmt(x1)} ${fmt(PAGE_HEIGHT - y1)} m ${fmt(x2)} ${fmt(PAGE_HEIGHT - y2)} l S 0 g\n",
+        )
     }
 
     private fun drawText(
@@ -200,40 +353,29 @@ public class PdfFichaWriter(
         x: Float,
         top: Float,
         size: Float,
-        bold: Boolean,
+        bold: Boolean = false,
+        gray: Boolean = false,
+        align: Align = Align.LEFT,
     ) {
         val font = if (bold) "F2" else "F1"
+        val ax = when (align) {
+            Align.CENTER -> x - textWidth(text, size, bold) / 2f
+            Align.RIGHT -> x - textWidth(text, size, bold)
+            Align.LEFT -> x
+        }
+        val color = if (gray) "0.45 g" else "0 g"
         val baseline = PAGE_HEIGHT - (top + size)
-        current.content.append("BT /").append(font).append(' ').append(fmt(size))
-            .append(" Tf 1 0 0 1 ").append(fmt(x)).append(' ').append(fmt(baseline))
-            .append(" Tm (").append(escape(text)).append(") Tj ET\n")
+        current.content.append(
+            "$color\nBT /$font ${fmt(size)} Tf 1 0 0 1 ${fmt(ax)} ${fmt(baseline)} Tm (${escape(text)}) Tj ET\n",
+        )
     }
 
     private fun ensureSpace(needed: Float) {
         if (y + needed > BODY_BOTTOM) {
             pages.add(current)
             current = PageBody()
-            y = BODY_TOP
+            y = MARGIN
         }
-    }
-
-    private fun wrap(text: String, maxChars: Int): List<String> {
-        val out = mutableListOf<String>()
-        text.split('\n').forEach { paragraph ->
-            if (paragraph.isEmpty()) {
-                out.add("")
-                return@forEach
-            }
-            var rest = paragraph
-            while (rest.length > maxChars) {
-                var cut = rest.lastIndexOf(' ', maxChars)
-                if (cut <= 0) cut = maxChars
-                out.add(rest.substring(0, cut).trimEnd())
-                rest = rest.substring(cut).trimStart()
-            }
-            out.add(rest)
-        }
-        return out.ifEmpty { listOf("") }
     }
 
     // ---- Montagem do arquivo PDF ----------------------------------------------------
@@ -274,7 +416,6 @@ public class PdfFichaWriter(
             objects.add(compress(stream))
         }
 
-        // Imagens na mesma ordem em que os números de objeto foram atribuídos.
         pages.forEach { page ->
             page.images.forEach { image ->
                 objects.add(
@@ -323,25 +464,10 @@ public class PdfFichaWriter(
         totalPages: Int,
     ): String {
         val out = StringBuilder()
-        // Cabeçalho: título, app, código e data/hora.
-        out.append("BT /F2 15 Tf 1 0 0 1 ${fmt(MARGIN)} ${fmt(PAGE_HEIGHT - 46f)} Tm (")
-            .append(escape(FichaTexts.DOCUMENT_TITLE)).append(") Tj ET\n")
-        val appWidth = textWidth(content.appName, 10f)
-        out.append("BT /F1 10 Tf 1 0 0 1 ${fmt(PAGE_WIDTH - MARGIN - appWidth)} ${fmt(PAGE_HEIGHT - 44f)} Tm (")
-            .append(escape(content.appName)).append(") Tj ET\n")
-        out.append("BT /F1 10 Tf 1 0 0 1 ${fmt(MARGIN)} ${fmt(PAGE_HEIGHT - 62f)} Tm (")
-            .append(escape("${FichaTexts.LABEL_CODE}: ${content.internalCode}")).append(") Tj ET\n")
-        val dateText = FichaTexts.generatedAt(content.generatedAt, zone)
-        val dateWidth = textWidth(dateText, 10f)
-        out.append("BT /F1 10 Tf 1 0 0 1 ${fmt(PAGE_WIDTH - MARGIN - dateWidth)} ${fmt(PAGE_HEIGHT - 62f)} Tm (")
-            .append(escape(dateText)).append(") Tj ET\n")
-        out.append("0.6 g 0.5 w ${fmt(MARGIN)} ${fmt(PAGE_HEIGHT - 72f)} m ")
-            .append("${fmt(PAGE_WIDTH - MARGIN)} ${fmt(PAGE_HEIGHT - 72f)} l S 0 g\n")
-
         out.append(page.content)
 
         // Rodapé em todas as páginas.
-        out.append("0.6 g 0.5 w ${fmt(MARGIN)} ${fmt(PAGE_HEIGHT - 800f)} m ")
+        out.append("0.7 g 0.5 w ${fmt(MARGIN)} ${fmt(PAGE_HEIGHT - 800f)} m ")
             .append("${fmt(PAGE_WIDTH - MARGIN)} ${fmt(PAGE_HEIGHT - 800f)} l S 0 g\n")
         val footer = FichaTexts.footerText(content, zone)
         out.append("BT /F1 8 Tf 1 0 0 1 ${fmt(MARGIN)} ${fmt(PAGE_HEIGHT - 814f)} Tm (")
@@ -353,7 +479,8 @@ public class PdfFichaWriter(
         return out.toString()
     }
 
-    private fun textWidth(text: String, size: Float): Float = text.length * size * CHAR_WIDTH_FACTOR
+    private fun textWidth(text: String, size: Float, bold: Boolean = false): Float =
+        text.length * size * (if (bold) BOLD_CHAR_WIDTH_FACTOR else CHAR_WIDTH_FACTOR)
 
     private fun compress(content: String): ByteArray {
         val input = content.toByteArray(Charsets.ISO_8859_1)
@@ -431,16 +558,28 @@ public class PdfFichaWriter(
 
     private fun String.toIso(): ByteArray = toByteArray(Charsets.ISO_8859_1)
 
+    // Helper data class for photo row info.
+    private data class Tuple5(
+        val photo: FichaPhoto,
+        val bytes: ByteArray,
+        val dimensions: Pair<Int, Int>,
+        val drawWidth: Float,
+        val drawHeight: Float,
+    )
+
     private companion object {
         const val PAGE_WIDTH = 595f
         const val PAGE_HEIGHT = 842f
-        const val MARGIN = 36f
+        const val MARGIN = 45f
         const val USABLE_WIDTH = PAGE_WIDTH - MARGIN * 2
-        const val BODY_TOP = 92f
         const val BODY_BOTTOM = 790f
-        const val LINE_HEIGHT = 14.2f
-        const val CHAR_WIDTH_FACTOR = 0.5f
-        const val PHOTO_MAX_HEIGHT = 360f
-        const val QR_SIDE = 140f
+        const val CHAR_WIDTH_FACTOR = 0.54f
+        const val BOLD_CHAR_WIDTH_FACTOR = 0.56f
+        const val PHOTO_CARD_WIDTH = 350f
+        const val PHOTO_MAX_HEIGHT = 210f
+        const val QR_SIDE = 96f
+        const val QR_CARD_WIDTH = 135f
+        const val QR_CARD_HEIGHT = 140f
+        const val CARD_HEIGHT = 110f
     }
 }

@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Typeface
 import br.com.diecastcollector.data.label.ZxingQrEncoder
 import br.com.diecastcollector.domain.model.FichaContent
@@ -17,21 +18,40 @@ import java.time.ZoneId
  * Imagem PNG de página única da ficha (spec 037, T017, R-004, contrato `ficha-format.md`).
  *
  * Largura fixa de 1080 px, altura pelo conteúdo entre 1080 e 2400 px. Fundo branco e texto
- * escuro fixos: o visual do documento não segue o tema do app. Usa só a foto principal;
- * o QR é desenhado módulo a módulo a partir do `QrEncoder`, com lado ≥ 200 px.
+ * escuro fixos: o visual do documento não segue o tema do app e imprime bem. Usa só a foto
+ * principal; o QR é desenhado módulo a módulo a partir do `QrEncoder`, com lado ≥ 200 px.
+ *
+ * Layout: cabeçalho com o app, título do modelo com a condição em destaque, foto em cartão
+ * com o ângulo, identificação em duas colunas, condição e situação, opcionais confirmados
+ * e rodapé com QR, código e data/hora.
  */
 public class FichaImageWriter(
     private val qrEncoder: ZxingQrEncoder = ZxingQrEncoder(),
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) {
 
+    private enum class Align { LEFT, CENTER, RIGHT }
+
     private data class TextOp(
         val text: String,
-        val left: Float,
+        val x: Float,
         val top: Float,
         val size: Float,
         val bold: Boolean,
         val gray: Boolean,
+        val color: Int? = null,
+        val align: Align = Align.LEFT,
+    )
+
+    private data class RectOp(
+        val left: Float,
+        val top: Float,
+        val width: Float,
+        val height: Float,
+        val radius: Float,
+        val fill: Int,
+        val stroke: Int? = null,
+        val strokeWidth: Float = 0f,
     )
 
     private data class ImageOp(
@@ -53,6 +73,14 @@ public class FichaImageWriter(
         val ops: MutableList<Any> = mutableListOf(),
         var height: Float = 0f,
     )
+
+    private val measurePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private fun widthOf(text: String, size: Float, bold: Boolean): Float {
+        measurePaint.textSize = size
+        measurePaint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        return measurePaint.measureText(text)
+    }
 
     /** Gera o PNG. [photoLoader] devolve os bytes da foto principal; `null` é omitido. */
     public fun write(
@@ -88,7 +116,7 @@ public class FichaImageWriter(
         try {
             val canvas = Canvas(bitmap)
             canvas.drawColor(Color.WHITE)
-            drawPlan(canvas, plan.ops, content, height)
+            drawPlan(canvas, plan.ops)
             val out = ByteArrayOutputStream()
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
             return out.toByteArray()
@@ -110,101 +138,191 @@ public class FichaImageWriter(
         val maxWidth = WIDTH - PADDING * 2
         var y = PADDING
 
-        fun text(
+        fun drawText(
             value: String,
+            x: Float,
+            top: Float,
             size: Float,
             bold: Boolean = false,
             gray: Boolean = false,
-            lineHeight: Float = size * 1.35f,
-            maxLines: Int? = null,
-            x: Float = left,
+            color: Int? = null,
+            align: Align = Align.LEFT,
             width: Float = maxWidth,
-        ): Int {
-            var lines = wrap(value, size, width)
+            maxLines: Int? = null,
+            lineHeight: Float = size * 1.35f,
+        ): Float {
+            var lines = wrap(value, size, bold, width)
             if (maxLines != null && lines.size > maxLines) {
-                lines = lines.take(maxLines)
-                val lastIndex = lines.lastIndex
-                lines = lines.toMutableList().also { list ->
-                    list[lastIndex] = list[lastIndex].trimEnd() + "…"
+                lines = lines.take(maxLines).toMutableList().also { list ->
+                    list[list.lastIndex] = list.last().trimEnd() + "…"
                 }
             }
-            lines.forEach { line ->
-                plan.ops.add(TextOp(line, x, y, size, bold, gray))
-                y += lineHeight
+            lines.forEachIndexed { index, line ->
+                plan.ops.add(TextOp(line, x, top + index * lineHeight, size, bold, gray, color, align))
             }
-            return lines.size
+            return top + lines.size * lineHeight
+        }
+
+        fun divider() {
+            plan.ops.add(RectOp(left, y, maxWidth, 2f, 0f, LINE))
+            y += 2f
         }
 
         fun section(title: String) {
-            y += 18f
-            text(title, SECTION_SIZE, bold = true, lineHeight = SECTION_SIZE * 1.35f)
-            y += 4f
+            y += 26f
+            divider()
+            y += 24f
+            y = drawText(title, left, y, SECTION_SIZE, bold = true)
+            y += 14f
         }
 
-        fun row(label: String, value: String, maxLines: Int? = null) {
-            text("$label: $value", BODY_SIZE, bold = false, maxLines = maxLines)
-            y += 4f
+        fun labelValue(label: String, value: String, valueBold: Boolean = true) {
+            val lineHeight = BODY_SIZE * 1.35f
+            val labelWidth = widthOf(label, BODY_SIZE, false)
+            val valueWidth = (maxWidth - labelWidth - 40f).coerceAtLeast(120f)
+            val lines = wrap(value, BODY_SIZE, valueBold, valueWidth).take(2)
+            plan.ops.add(TextOp(label, left, y, BODY_SIZE, false, true))
+            lines.forEachIndexed { index, line ->
+                plan.ops.add(
+                    TextOp(line, left + maxWidth, y + index * lineHeight, BODY_SIZE, valueBold, false, null, Align.RIGHT),
+                )
+            }
+            y += maxOf(lineHeight, lines.size * lineHeight) + 16f
         }
 
-        // Cabeçalho.
-        text(FichaTexts.DOCUMENT_TITLE, TITLE_SIZE, bold = true, lineHeight = TITLE_SIZE * 1.25f)
-        text("${FichaTexts.LABEL_CODE}: ${content.internalCode}", SUBTITLE_SIZE, bold = true,
-            lineHeight = SUBTITLE_SIZE * 1.3f)
-        text(FichaTexts.generatedAt(content.generatedAt, zone), SMALL_SIZE, gray = true)
+        // Cabeçalho: ícone, nome do app e nome do documento.
+        plan.ops.add(RectOp(left, y, 64f, 64f, 16f, BRAND))
+        plan.ops.add(TextOp("DC", left + 32f, y + 16f, 24f, true, false, WHITE, Align.CENTER))
+        plan.ops.add(TextOp(content.appName, left + 88f, y + 2f, 30f, true, false))
+        plan.ops.add(TextOp(FichaTexts.DOCUMENT_TITLE, left + 88f, y + 40f, 22f, false, true))
+        y += 64f + 24f
+        divider()
+        y += 28f
 
-        section(FichaTexts.SECTION_IDENTIFICATION)
-        FichaTexts.identificationRows(content).forEach { (label, value) -> row(label, value) }
+        // Título do modelo, subtítulo e condição em destaque.
+        val titleTop = y
+        y = drawText(
+            value = content.modelName,
+            x = left,
+            top = y,
+            size = TITLE_SIZE,
+            bold = true,
+            width = maxWidth - 220f,
+            maxLines = 2,
+            lineHeight = TITLE_SIZE * 1.2f,
+        )
+        val subtitle = listOfNotNull(
+            content.variantName?.takeIf { it.isNotBlank() },
+            content.releaseYear?.toString(),
+        ).joinToString(" · ")
+        if (subtitle.isNotBlank()) {
+            y += 2f
+            y = drawText(subtitle, left, y, 28f, gray = true, width = maxWidth - 220f)
+        }
+        val badgeText = FichaTexts.conditionLabel(content.condition)
+        val badgeH = 44f
+        val badgeW = widthOf(badgeText, 24f, true) + 44f
+        val badgeTop = titleTop + 4f
+        plan.ops.add(
+            RectOp(WIDTH - PADDING - badgeW, badgeTop, badgeW, badgeH, badgeH / 2f, SUCCESS_BG, SUCCESS_STROKE, 2f),
+        )
+        plan.ops.add(
+            TextOp(
+                text = badgeText,
+                x = WIDTH - PADDING - badgeW / 2f,
+                top = badgeTop + (badgeH - 24f * 1.35f) / 2f,
+                size = 24f,
+                bold = true,
+                gray = false,
+                color = SUCCESS_TEXT,
+                align = Align.CENTER,
+            ),
+        )
+        y += 22f
 
+        // Foto principal em cartão, com a legenda do ângulo centralizada abaixo.
         if (primaryPhoto != null && photoBitmap != null) {
-            section(FichaTexts.SECTION_PHOTOS)
+            val inner = 28f
             val ratio = photoBitmap.width.toFloat() / photoBitmap.height.toFloat().coerceAtLeast(1f)
-            var drawWidth = maxWidth
+            val availableWidth = maxWidth - inner * 2
+            var drawWidth = availableWidth
             var drawHeight = drawWidth / ratio
             if (drawHeight > photoMaxHeight) {
                 drawHeight = photoMaxHeight
                 drawWidth = drawHeight * ratio
             }
-            val imgLeft = left + (maxWidth - drawWidth) / 2f
+            val cardHeight = drawHeight + inner * 2
+            plan.ops.add(RectOp(left, y, maxWidth, cardHeight, 18f, CARD_FILL, CARD_STROKE, 2f))
             plan.ops.add(
                 ImageOp(
                     bitmap = photoBitmap,
-                    left = imgLeft,
-                    top = y,
+                    left = left + (maxWidth - drawWidth) / 2f,
+                    top = y + inner,
                     width = drawWidth,
                     height = drawHeight,
                 ),
             )
-            y += drawHeight + 6f
-            text(FichaTexts.angleLabel(primaryPhoto.angle), SMALL_SIZE, gray = true)
+            val angle = FichaTexts.angleLabel(primaryPhoto.angle)
+            y += cardHeight + 14f
+            y = drawText(angle, WIDTH / 2f, y, 24f, gray = true, align = Align.CENTER)
             y += 6f
         }
 
-        section(FichaTexts.SECTION_CONDITION)
-        FichaTexts.conditionRows(content).forEach { (label, value) -> row(label, value) }
+        // Identificação em duas colunas.
+        section(FichaTexts.SECTION_IDENTIFICATION)
+        val colGap = 36f
+        val colWidth = (maxWidth - colGap) / 2f
+        FichaTexts.identificationRows(content).chunked(2).forEach { pair ->
+            var bottom = y
+            pair.forEachIndexed { index, (label, value) ->
+                val cx = left + index * (colWidth + colGap)
+                var cy = drawText(label, cx, y, SMALL_SIZE, gray = true, width = colWidth)
+                cy = drawText(value, cx, cy + 2f, 27f, bold = true, width = colWidth, maxLines = 2)
+                if (cy > bottom) bottom = cy
+            }
+            y = bottom + 22f
+        }
 
+        // Condição e situação.
+        section(FichaTexts.SECTION_CONDITION)
+        FichaTexts.conditionRows(content).forEach { (label, value) -> labelValue(label, value) }
+        y += 6f
+
+        // Dados opcionais confirmados.
         val optional = FichaTexts.optionalRows(content)
         if (optional.isNotEmpty()) {
             section(FichaTexts.SECTION_OPTIONAL)
             optional.forEach { (label, value) ->
-                val isNotes = label == FichaTexts.LABEL_NOTES
-                if (isNotes) {
-                    row(label, value, maxLines = notesMaxLines)
+                if (label == FichaTexts.LABEL_NOTES) {
+                    plan.ops.add(TextOp(label, left, y, BODY_SIZE, false, true))
+                    y += BODY_SIZE * 1.35f + 2f
+                    y = drawText(value, left, y, BODY_SIZE, width = maxWidth, maxLines = notesMaxLines)
+                    y += 18f
                 } else {
-                    row(label, value)
+                    labelValue(label, value)
                 }
             }
+            y += 6f
         }
 
-        // QR de identificação, com o código interno embaixo.
-        y += 16f
+        // Rodapé com QR, código e data/hora.
+        y += 20f
+        divider()
+        y += 28f
+        val qrTop = y
         val matrix = qrEncoder.encode(content.qrPayload, 1)
-        plan.ops.add(QrOp(matrix, left, y, QR_SIDE))
-        y += QR_SIDE + 6f
-        text(content.internalCode, BODY_SIZE, bold = true)
-        y += 14f
-
-        // Rodapé.
-        text(FichaTexts.footerText(content, zone), FOOTER_SIZE, gray = true)
+        plan.ops.add(QrOp(matrix, left, qrTop, QR_SIDE))
+        val textX = left + QR_SIDE + 36f
+        val textWidth = maxWidth - QR_SIDE - 36f
+        val blockHeight = 30f * 1.35f + 4f + 24f * 1.35f
+        var ty = qrTop + (QR_SIDE - blockHeight) / 2f
+        ty = drawText(content.internalCode, textX, ty, 30f, bold = true, width = textWidth)
+        ty = drawText("Identificação do exemplar", textX, ty + 4f, 24f, gray = true, width = textWidth)
+        y = maxOf(qrTop + QR_SIDE, ty) + 28f
+        divider()
+        y += 18f
+        y = drawText("Gerado por ${content.appName}", left, y, 24f, gray = true)
+        y = drawText(FichaTexts.generatedAt(content.generatedAt, zone), left, y, 22f, gray = true)
         y += PADDING
 
         plan.height = y
@@ -214,27 +332,41 @@ public class FichaImageWriter(
     private fun drawPlan(
         canvas: Canvas,
         ops: List<Any>,
-        content: FichaContent,
-        height: Int,
     ) {
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = BODY_SIZE }
-        val dark = Color.rgb(33, 33, 33)
-        val gray = Color.rgb(97, 97, 97)
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
         ops.forEach { op ->
             when (op) {
                 is TextOp -> {
                     textPaint.textSize = op.size
                     textPaint.typeface = if (op.bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                    textPaint.color = if (op.gray) gray else dark
-                    canvas.drawText(op.text, op.left, op.top + op.size, textPaint)
+                    textPaint.color = op.color ?: if (op.gray) GRAY else DARK
+                    val measured = textPaint.measureText(op.text)
+                    val x = when (op.align) {
+                        Align.LEFT -> op.x
+                        Align.CENTER -> op.x - measured / 2f
+                        Align.RIGHT -> op.x - measured
+                    }
+                    canvas.drawText(op.text, x, op.top + op.size, textPaint)
+                }
+
+                is RectOp -> {
+                    val rect = RectF(op.left, op.top, op.left + op.width, op.top + op.height)
+                    fillPaint.color = op.fill
+                    canvas.drawRoundRect(rect, op.radius, op.radius, fillPaint)
+                    val stroke = op.stroke
+                    if (stroke != null && op.strokeWidth > 0f) {
+                        strokePaint.color = stroke
+                        strokePaint.strokeWidth = op.strokeWidth
+                        canvas.drawRoundRect(rect, op.radius, op.radius, strokePaint)
+                    }
                 }
 
                 is ImageOp -> {
                     val dest = Rect(
-                        op.left.toInt(),
-                        op.top.toInt(),
-                        (op.left + op.width).toInt(),
-                        (op.top + op.height).toInt(),
+                        op.left.toInt(), op.top.toInt(),
+                        (op.left + op.width).toInt(), (op.top + op.height).toInt(),
                     )
                     canvas.drawBitmap(op.bitmap, null, dest, null)
                 }
@@ -255,8 +387,7 @@ public class FichaImageWriter(
         }
     }
 
-    private fun wrap(text: String, size: Float, maxWidth: Float): List<String> {
-        val maxChars = (maxWidth / (size * CHAR_WIDTH_FACTOR)).toInt().coerceAtLeast(10)
+    private fun wrap(text: String, size: Float, bold: Boolean, maxWidth: Float): List<String> {
         val out = mutableListOf<String>()
         text.split('\n').forEach { paragraph ->
             if (paragraph.isEmpty()) {
@@ -264,11 +395,13 @@ public class FichaImageWriter(
                 return@forEach
             }
             var rest = paragraph
-            while (rest.length > maxChars) {
-                var cut = rest.lastIndexOf(' ', maxChars)
-                if (cut <= 0) cut = maxChars
-                out.add(rest.substring(0, cut).trimEnd())
-                rest = rest.substring(cut).trimStart()
+            while (widthOf(rest, size, bold) > maxWidth && rest.isNotEmpty()) {
+                var cut = rest.length
+                while (cut > 1 && widthOf(rest.substring(0, cut), size, bold) > maxWidth) cut--
+                val space = rest.lastIndexOf(' ', cut - 1)
+                val breakAt = if (space > 0) space else cut
+                out.add(rest.substring(0, breakAt).trimEnd())
+                rest = rest.substring(breakAt).trimStart()
             }
             out.add(rest)
         }
@@ -279,16 +412,24 @@ public class FichaImageWriter(
         const val WIDTH = 1080
         const val MIN_HEIGHT = 1080
         const val MAX_HEIGHT = 2400
-        const val PADDING = 48f
+        const val PADDING = 56f
         const val TITLE_SIZE = 46f
-        const val SUBTITLE_SIZE = 30f
         const val SECTION_SIZE = 32f
-        const val BODY_SIZE = 27f
+        const val BODY_SIZE = 26f
         const val SMALL_SIZE = 22f
-        const val FOOTER_SIZE = 22f
-        const val CHAR_WIDTH_FACTOR = 0.55f
-        const val PHOTO_MAX_HEIGHT = 560f
-        const val PHOTO_MIN_HEIGHT = 180f
+        const val PHOTO_MAX_HEIGHT = 600f
+        const val PHOTO_MIN_HEIGHT = 200f
         const val QR_SIDE = 240f
+
+        val WHITE = Color.WHITE
+        val DARK = Color.rgb(33, 33, 33)
+        val GRAY = Color.rgb(97, 97, 97)
+        val LINE = Color.rgb(224, 224, 224)
+        val CARD_FILL = Color.rgb(250, 250, 250)
+        val CARD_STROKE = Color.rgb(224, 224, 224)
+        val BRAND = Color.rgb(211, 47, 47)
+        val SUCCESS_BG = Color.rgb(232, 245, 233)
+        val SUCCESS_STROKE = Color.rgb(46, 125, 50)
+        val SUCCESS_TEXT = Color.rgb(27, 94, 32)
     }
 }
