@@ -1,7 +1,7 @@
 package br.com.diecastcollector.feature.organization
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,12 +12,16 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -30,6 +34,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -45,6 +50,7 @@ import br.com.diecastcollector.ui.components.MenuMaxHeight
 /** Marcas de teste do formulário de coleção (T366). */
 public object CollectionFormTags {
     public const val PARENT_MENU: String = "collection-form-parent-menu"
+    public const val PARENT_FIELD: String = "collection-form-parent-field"
 }
 
 @Composable
@@ -83,6 +89,12 @@ internal fun CollectionFormContent(
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    // Padrão do app (edição de exemplar): rota de saída com dados digitados pede confirmação.
+    var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
+    val requestExit: () -> Unit = {
+        if (state.hasPendingChanges) showDiscardDialog = true else onCancel()
+    }
+    BackHandler(enabled = state.hasPendingChanges) { showDiscardDialog = true }
 
     val messageText = state.message?.text()
 
@@ -106,7 +118,7 @@ internal fun CollectionFormContent(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
-                    onClick = onCancel,
+                    onClick = requestExit,
                     modifier = Modifier.offset(x = (-12).dp),
                 ) {
                     Icon(
@@ -130,6 +142,7 @@ internal fun CollectionFormContent(
                 HelpTopBarAction()
             }
 
+            // O nome é obrigatório: o rótulo diz isso e explica o botão salvar desativado.
             OutlinedTextField(
                 value = state.name,
                 onValueChange = onNameChange,
@@ -161,14 +174,41 @@ internal fun CollectionFormContent(
                 ) {
                     Text(stringResource(R.string.collection_form_save))
                 }
-                TextButton(onClick = onCancel) {
+                TextButton(onClick = requestExit) {
                     Text(stringResource(R.string.common_cancel))
                 }
             }
         }
     }
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            title = { Text(stringResource(R.string.collection_form_discard_title)) },
+            text = { Text(stringResource(R.string.collection_form_discard_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDiscardDialog = false
+                        onCancel()
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.collection_form_discard_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardDialog = false }) {
+                    Text(stringResource(R.string.collection_form_discard_keep))
+                }
+            },
+        )
+    }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ParentPicker(
     state: CollectionFormUiState,
@@ -178,37 +218,47 @@ private fun ParentPicker(
     val selectedName = state.parents.firstOrNull { it.id == state.parentId }?.name
         ?: stringResource(R.string.collection_form_no_parent)
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = stringResource(R.string.collection_form_parent),
-            style = MaterialTheme.typography.labelLarge,
+    // Campo de lista suspensa com seta: o texto solto em vermelho parecia link ou erro.
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+    ) {
+        OutlinedTextField(
+            value = selectedName,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(stringResource(R.string.collection_form_parent)) },
+            trailingIcon = {
+                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                .testTag(CollectionFormTags.PARENT_FIELD),
         )
-        Box {
-            TextButton(onClick = { expanded = true }) { Text(selectedName) }
-            // T366/FR-319: coleção superior com muitas opções rola dentro do menu.
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier
-                    .heightIn(max = MenuMaxHeight)
-                    .testTag(CollectionFormTags.PARENT_MENU),
-            ) {
+        // T366/FR-319: coleção superior com muitas opções rola dentro do menu.
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier
+                .heightIn(max = MenuMaxHeight)
+                .testTag(CollectionFormTags.PARENT_MENU),
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.collection_form_no_parent)) },
+                onClick = {
+                    onParentChange(null)
+                    expanded = false
+                },
+            )
+            state.parents.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.collection_form_no_parent)) },
+                    text = { Text(option.name) },
                     onClick = {
-                        onParentChange(null)
+                        onParentChange(option.id)
                         expanded = false
                     },
                 )
-                state.parents.forEach { option ->
-                    DropdownMenuItem(
-                        text = { Text(option.name) },
-                        onClick = {
-                            onParentChange(option.id)
-                            expanded = false
-                        },
-                    )
-                }
             }
         }
     }

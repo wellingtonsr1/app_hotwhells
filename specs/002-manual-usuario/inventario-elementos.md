@@ -424,7 +424,7 @@ Primeira passada gerada do código (rótulos literais de `strings.xml`), refinad
 |---|---|
 | `collection_form_edit_title` | Editar coleção |
 | `collection_form_title` | Nova coleção |
-| `collection_form_name` | Nome da coleção |
+| `collection_form_name` | Nome da coleção (obrigatório) |
 | `collection_form_description` | Descrição (opcional) |
 | `collection_form_save` | Salvar coleção |
 | `common_cancel` | Cancelar |

@@ -29,6 +29,8 @@ public data class CollectionFormUiState(
     val saving: Boolean = false,
     val message: UiMessage? = null,
     val saved: Boolean = false,
+    /** Nome, descrição ou coleção superior diferem do valor inicial. */
+    val hasPendingChanges: Boolean = false,
 )
 
 /**
@@ -48,6 +50,7 @@ public class CollectionFormViewModel @Inject constructor(
         ?.takeIf { it.isNotBlank() }
 
     private val draft = MutableStateFlow(Draft())
+    private val baseline = MutableStateFlow(Draft())
     private val status = MutableStateFlow(Status())
 
     public val state: StateFlow<CollectionFormUiState> = combine(
@@ -66,6 +69,7 @@ public class CollectionFormViewModel @Inject constructor(
             saving = feedback.saving,
             message = feedback.message,
             saved = feedback.saved,
+            hasPendingChanges = current != baseline.value,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -77,11 +81,13 @@ public class CollectionFormViewModel @Inject constructor(
         collectionId?.let { id ->
             viewModelScope.launch {
                 collections.findById(id)?.let { collection ->
-                    draft.value = Draft(
+                    val loaded = Draft(
                         name = collection.name,
                         description = collection.description.orEmpty(),
                         parentId = collection.parentId,
                     )
+                    draft.value = loaded
+                    baseline.value = loaded
                 }
             }
         }

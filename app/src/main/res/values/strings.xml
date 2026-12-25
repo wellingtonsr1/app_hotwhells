@@ -518,11 +518,15 @@
     <string name="collections_no_items">Sem itens ainda</string>
     <string name="collection_form_title">Nova coleção</string>
     <string name="collection_form_edit_title">Editar coleção</string>
-    <string name="collection_form_name">Nome da coleção</string>
+    <string name="collection_form_name">Nome da coleção (obrigatório)</string>
     <string name="collection_form_description">Descrição (opcional)</string>
     <string name="collection_form_parent">Coleção superior</string>
     <string name="collection_form_no_parent">Sem coleção superior</string>
     <string name="collection_form_save">Salvar coleção</string>
+    <string name="collection_form_discard_title">Descartar alterações?</string>
+    <string name="collection_form_discard_message">Os dados digitados nesta coleção serão perdidos.</string>
+    <string name="collection_form_discard_confirm">Descartar</string>
+    <string name="collection_form_discard_keep">Continuar editando</string>
     <string name="collection_detail_missing_title">Faltando (%1$d)</string>
     <string name="collection_detail_missing_empty">Nada faltando: todos os itens estão na estante.</string>
     <string name="collection_detail_items_title">Itens da coleção</string>
