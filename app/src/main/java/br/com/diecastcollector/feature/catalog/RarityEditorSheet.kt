@@ -1,6 +1,8 @@
 package br.com.diecastcollector.feature.catalog
 
 import androidx.compose.foundation.layout.Arrangement
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -469,9 +470,11 @@ internal fun RarityEditorSheet(
                 TextButton(onClick = onDismiss) {
                     Text(stringResource(R.string.common_cancel))
                 }
-                Button(
+                AppActionButton(
+                    label = stringResource(R.string.rarity_editor_save),
+                    emphasis = ActionEmphasis.PRIMARY,
                     onClick = {
-                        val chosen = typeId ?: return@Button
+                        val chosen = typeId ?: return@AppActionButton
                         onSave(
                             RarityClassificationDraft(
                                 id = initial?.id,
@@ -502,9 +505,7 @@ internal fun RarityEditorSheet(
                         )
                     },
                     enabled = typeId != null && !confirmationBlocked,
-                ) {
-                    Text(stringResource(R.string.rarity_editor_save))
-                }
+                )
             }
         }
     }

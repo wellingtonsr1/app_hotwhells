@@ -1,6 +1,8 @@
 package br.com.diecastcollector.feature.catalog
 
 import androidx.compose.foundation.layout.Arrangement
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -307,19 +308,18 @@ internal fun ModelFormContent(
                 )
             }
 
-            Button(
+            AppActionButton(
+                label = if (state.saving) {
+                    stringResource(R.string.model_form_saving)
+                } else {
+                    stringResource(R.string.model_form_save)
+                },
+                emphasis = ActionEmphasis.PRIMARY,
                 onClick = onSave,
                 enabled = !state.saving,
+                loading = state.saving,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    if (state.saving) {
-                        stringResource(R.string.model_form_saving)
-                    } else {
-                        stringResource(R.string.model_form_save)
-                    },
-                )
-            }
+            )
         }
     }
 }

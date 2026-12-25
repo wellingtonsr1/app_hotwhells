@@ -27,7 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -1020,16 +1019,17 @@ private fun PendingExemplarRow(
                     .fillMaxWidth()
                     .testTag(PriceRankingTags.pendingInput(item.exemplarId)),
             )
-            Button(
+            AppActionButton(
+                label = stringResource(R.string.report_priciest_pending_save),
+                emphasis = ActionEmphasis.PRIMARY,
                 onClick = { onSave(item.exemplarId, valueText) },
                 enabled = valueText.isNotBlank() && !isSaving,
+                loading = isSaving,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .testTag(PriceRankingTags.pendingSave(item.exemplarId)),
-            ) {
-                Text(stringResource(R.string.report_priciest_pending_save))
-            }
+            )
             if (showCourtesy) {
                 AppActionButton(
                     label = stringResource(R.string.report_priciest_pending_courtesy),

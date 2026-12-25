@@ -1,6 +1,8 @@
 package br.com.diecastcollector.feature.labels
 
 import androidx.compose.foundation.border
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -26,7 +28,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -135,15 +136,15 @@ public fun LabelSelectionContent(
                             .testTag("labels_total"),
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    Button(
+                    AppActionButton(
+                        label = stringResource(R.string.labels_preview),
+                        emphasis = ActionEmphasis.PRIMARY,
                         onClick = onPreview,
                         enabled = state.hasSelection && configError == null,
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .testTag("labels_preview"),
-                    ) {
-                        Text(stringResource(R.string.labels_preview))
-                    }
+                    )
                 }
             }
         },

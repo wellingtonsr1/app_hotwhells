@@ -1,13 +1,15 @@
 package br.com.diecastcollector.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import br.com.diecastcollector.ui.components.ActionPresentation
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -78,12 +80,12 @@ public fun BackupWarningCard(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            Button(
+            AppActionButton(
+                label = stringResource(R.string.settings_backup_warning_action),
+                emphasis = ActionEmphasis.PRIMARY,
                 onClick = onCreateBackup,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                Text(stringResource(R.string.settings_backup_warning_action))
-            }
+                presentation = ActionPresentation.COMPACT,
+            )
         }
     }
 }

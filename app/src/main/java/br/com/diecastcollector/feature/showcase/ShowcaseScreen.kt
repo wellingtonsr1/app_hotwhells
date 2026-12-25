@@ -1,6 +1,8 @@
 package br.com.diecastcollector.feature.showcase
 
 import android.app.Activity
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.WindowManager
@@ -26,7 +28,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -396,14 +397,14 @@ private fun ShowcaseStage(
                         ),
                     )
                 }
-                Button(
+                AppActionButton(
+                    label = stringResource(R.string.showcase_exit),
+                    emphasis = ActionEmphasis.PRIMARY,
                     onClick = onExit,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag(ShowcaseTags.EXIT),
-                ) {
-                    Text(stringResource(R.string.showcase_exit))
-                }
+                )
             }
         }
     }

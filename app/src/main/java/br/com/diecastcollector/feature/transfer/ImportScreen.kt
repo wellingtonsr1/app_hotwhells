@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -131,13 +130,13 @@ internal fun ImportContent(
                 style = MaterialTheme.typography.bodyMedium,
             )
 
-            Button(
+            AppActionButton(
+                label = stringResource(R.string.import_pick),
+                emphasis = ActionEmphasis.PRIMARY,
                 onClick = onPick,
                 enabled = !state.busy,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.import_pick))
-            }
+            )
 
             state.preview?.let { preview ->
                 PreviewCard(

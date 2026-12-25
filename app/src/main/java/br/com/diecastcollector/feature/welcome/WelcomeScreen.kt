@@ -1,6 +1,8 @@
 package br.com.diecastcollector.feature.welcome
 
 import androidx.compose.foundation.Image
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -262,17 +263,14 @@ private fun WelcomeCopy(
             },
             color = Color.White.copy(alpha = 0.85f),
         )
-        Button(
+        AppActionButton(
+            label = stringResource(R.string.welcome_start),
+            emphasis = ActionEmphasis.PRIMARY,
             onClick = onStart,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
                 .padding(top = 4.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.welcome_start),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
+        )
     }
 }

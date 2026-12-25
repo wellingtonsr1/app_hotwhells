@@ -1,6 +1,8 @@
 package br.com.diecastcollector.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -99,14 +100,16 @@ public fun RarityTypesRoute(
                     )
                 }
             }
-            Button(
+            AppActionButton(
+                label = stringResource(R.string.rarity_type_new),
+                emphasis = ActionEmphasis.PRIMARY,
                 onClick = {
                     viewModel.onCreate(newName, newFamily)
                     newName = ""
                 },
                 enabled = newName.isNotBlank() && !state.busy,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.rarity_type_new)) }
+            )
 
             RarityFamily.entries.forEach { family ->
                 val types = state.types.filter { it.family == family }

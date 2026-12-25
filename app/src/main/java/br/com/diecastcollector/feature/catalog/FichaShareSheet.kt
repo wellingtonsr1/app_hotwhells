@@ -22,11 +22,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
@@ -405,27 +402,20 @@ private fun FichaSheetActions(
                 .heightIn(min = 48.dp)
                 .testTag(FichaTags.CANCEL),
         )
-        Button(
+        AppActionButton(
+            label = if (state.generating) {
+                stringResource(R.string.ficha_generating)
+            } else {
+                stringResource(R.string.ficha_generate)
+            },
+            emphasis = ActionEmphasis.PRIMARY,
             onClick = onGenerate,
             enabled = canGenerate,
+            loading = state.generating,
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .testTag(FichaTags.GENERATE),
-        ) {
-            if (state.generating) {
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .size(18.dp)
-                        .testTag(FichaTags.PROGRESS),
-                    strokeWidth = 2.dp,
-                    color = LocalContentColor.current,
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.ficha_generating))
-            } else {
-                Text(stringResource(R.string.ficha_generate))
-            }
-        }
+        )
     }
 }
 

@@ -1,6 +1,8 @@
 package br.com.diecastcollector.feature.finance
 
 import androidx.compose.foundation.BorderStroke
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -909,15 +911,15 @@ private fun SpendingMonthSection(
             }
         }
 
-        TextButton(
+        AppActionButton(
+            label = stringResource(R.string.finance_open_full_report),
+            emphasis = ActionEmphasis.TERTIARY,
             onClick = onOpenSpendingReport,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .testTag("finance-open-report"),
-        ) {
-            Text(stringResource(R.string.finance_open_full_report))
-        }
+        )
     }
 }
 

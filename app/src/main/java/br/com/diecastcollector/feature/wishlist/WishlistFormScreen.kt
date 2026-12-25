@@ -1,6 +1,7 @@
 package br.com.diecastcollector.feature.wishlist
 
 import androidx.compose.foundation.clickable
+import br.com.diecastcollector.ui.components.AppActionButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -321,13 +321,14 @@ internal fun WishlistFormContent(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Button(
+            AppActionButton(
+                label = stringResource(R.string.wishlist_form_save),
+                emphasis = ActionEmphasis.PRIMARY,
                 onClick = actions.onSave,
                 enabled = !state.saving,
+                loading = state.saving,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.wishlist_form_save))
-            }
+            )
 
             if (confirmRemovePhoto) {
                 AlertDialog(

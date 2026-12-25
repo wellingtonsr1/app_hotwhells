@@ -1,6 +1,8 @@
 package br.com.diecastcollector.feature.reports
 
 import androidx.compose.foundation.BorderStroke
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +34,6 @@ import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.DatePicker
@@ -578,15 +579,15 @@ private fun FilterBottomSheet(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-            TextButton(
+            AppActionButton(
+                label = stringResource(R.string.report_spending_filters_close),
+                emphasis = ActionEmphasis.TERTIARY,
                 onClick = onDismiss,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .testTag(SpendingTags.FILTERS_DONE),
-            ) {
-                Text(stringResource(R.string.report_spending_filters_close))
-            }
+            )
         }
     }
 }
@@ -1031,15 +1032,15 @@ private fun PeriodBottomSheet(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-            Button(
+            AppActionButton(
+                label = stringResource(R.string.report_spending_period_apply),
+                emphasis = ActionEmphasis.PRIMARY,
                 onClick = onApply,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .testTag(SpendingTags.PERIOD_APPLY),
-            ) {
-                Text(stringResource(R.string.report_spending_period_apply))
-            }
+            )
         }
     }
 

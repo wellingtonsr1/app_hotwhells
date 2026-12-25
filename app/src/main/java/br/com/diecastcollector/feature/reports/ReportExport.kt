@@ -1,13 +1,14 @@
 package br.com.diecastcollector.feature.reports
 
 import android.net.Uri
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -23,7 +24,6 @@ import androidx.compose.material.icons.outlined.GridOn
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -240,22 +240,18 @@ internal fun ReportExportBottomBar(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ExportFeedback(controller = controller, enabled = enabled)
-        Button(
+        AppActionButton(
+            label = stringResource(R.string.report_export),
+            emphasis = ActionEmphasis.PRIMARY,
+            icon = Icons.Outlined.Description,
             onClick = { sheetOpen = true },
             enabled = enabled && !controller.busy,
+            loading = controller.busy,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .testTag(testTag),
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Description,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.report_export))
-        }
+        )
     }
     if (sheetOpen) {
         ExportFormatSheet(
@@ -433,16 +429,17 @@ private fun ExportFormatSheet(
                     }
                 }
             }
-            Button(
+            AppActionButton(
+                label = stringResource(R.string.report_export_continue),
+                emphasis = ActionEmphasis.PRIMARY,
                 onClick = onConfirm,
                 enabled = enabled && !controller.busy,
+                loading = controller.busy,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .testTag(confirmTag),
-            ) {
-                Text(stringResource(R.string.report_export_continue))
-            }
+            )
         }
     }
 }

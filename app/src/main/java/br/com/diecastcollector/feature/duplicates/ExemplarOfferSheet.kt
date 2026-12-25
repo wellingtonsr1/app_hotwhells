@@ -1,13 +1,14 @@
 package br.com.diecastcollector.feature.duplicates
 
 import androidx.compose.foundation.layout.Arrangement
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import br.com.diecastcollector.ui.components.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -178,12 +179,13 @@ public fun ExemplarOfferSheet(
                 TextButton(onClick = onDismiss) {
                     Text(stringResource(R.string.duplicates_sheet_cancel))
                 }
-                Button(
+                AppActionButton(
+                    label = stringResource(R.string.duplicates_sheet_save),
+                    emphasis = ActionEmphasis.PRIMARY,
                     onClick = { onSave(availability, condition, priceText, notes) },
                     enabled = !saving,
-                ) {
-                    Text(stringResource(R.string.duplicates_sheet_save))
-                }
+                    loading = saving,
+                )
             }
         }
     }

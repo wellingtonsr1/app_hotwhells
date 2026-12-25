@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -236,21 +235,27 @@ public fun DataControlContent(
                                     pending,
                                 ),
                             )
-                            Button(
+                            AppActionButton(
+                                label = stringResource(R.string.data_control_photos_pending_action),
+                                emphasis = ActionEmphasis.PRIMARY,
                                 onClick = onRetryPhotos,
                                 enabled = !state.busy,
                                 modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(stringResource(R.string.data_control_photos_pending_action))
-                            }
-                            TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-                                Text(stringResource(R.string.data_control_deleted_back))
-                            }
+                            )
+                            AppActionButton(
+                                label = stringResource(R.string.data_control_deleted_back),
+                                emphasis = ActionEmphasis.TERTIARY,
+                                onClick = onBack,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         } else {
                             Text(stringResource(R.string.data_control_deleted_body))
-                            Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-                                Text(stringResource(R.string.data_control_deleted_back))
-                            }
+                            AppActionButton(
+                                label = stringResource(R.string.data_control_deleted_back),
+                                emphasis = ActionEmphasis.PRIMARY,
+                                onClick = onBack,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
                 }

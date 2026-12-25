@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -95,13 +94,14 @@ public fun LabelScanContent(
                     .testTag("scan_field"),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
+                AppActionButton(
+                    label = stringResource(R.string.label_scan_action),
+                    emphasis = ActionEmphasis.PRIMARY,
                     onClick = onRead,
                     enabled = state.text.isNotBlank() && !state.reading,
+                    loading = state.reading,
                     modifier = Modifier.testTag("scan_action"),
-                ) {
-                    Text(stringResource(R.string.label_scan_action))
-                }
+                )
                 AppActionButton(
                     label = stringResource(R.string.label_scan_camera),
                     emphasis = ActionEmphasis.SECONDARY,
@@ -152,22 +152,22 @@ public fun LabelScanContent(
                     )
                 }
                 when (resolucao) {
-                    is LabelResolution.Exemplar -> Button(
+                    is LabelResolution.Exemplar -> AppActionButton(
+                        label = stringResource(R.string.label_scan_open_exemplar),
+                        emphasis = ActionEmphasis.PRIMARY,
                         onClick = { onOpenExemplar(resolucao.id) },
                         modifier = Modifier.testTag("scan_open_exemplar"),
-                    ) {
-                        Text(stringResource(R.string.label_scan_open_exemplar))
-                    }
+                    )
 
                     is LabelResolution.Location, is LabelResolution.LocationArchived -> {
                         val id = (resolucao as? LabelResolution.Location)?.id
                             ?: (resolucao as LabelResolution.LocationArchived).id
-                        Button(
+                        AppActionButton(
+                            label = stringResource(R.string.label_scan_open_location),
+                            emphasis = ActionEmphasis.PRIMARY,
                             onClick = { onOpenLocation(id) },
                             modifier = Modifier.testTag("scan_open_location"),
-                        ) {
-                            Text(stringResource(R.string.label_scan_open_location))
-                        }
+                        )
                     }
 
                     else -> Unit

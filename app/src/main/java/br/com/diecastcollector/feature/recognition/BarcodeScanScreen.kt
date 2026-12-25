@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -234,13 +233,13 @@ internal fun BarcodeScanContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Button(
+                AppActionButton(
+                    label = stringResource(R.string.recognition_barcode_read),
+                    emphasis = ActionEmphasis.PRIMARY,
                     onClick = onReadTypedCode,
                     enabled = !state.busy && !reading && state.typedCode.isNotBlank(),
                     modifier = Modifier.weight(1f),
-                ) {
-                    Text(stringResource(R.string.recognition_barcode_read))
-                }
+                )
                 AppActionButton(
                     label = stringResource(R.string.recognition_barcode_camera),
                     emphasis = ActionEmphasis.SECONDARY,
@@ -373,13 +372,13 @@ internal fun BarcodeScanContent(
                     }
                     val selectedMatch = state.matches
                         .firstOrNull { it.exemplarId == state.selectedExemplarId }
-                    Button(
+                    AppActionButton(
+                        label = stringResource(R.string.recognition_barcode_use_variant),
+                        emphasis = ActionEmphasis.PRIMARY,
                         onClick = { selectedMatch?.let { onUseVariant(it.variantId) } },
                         enabled = selectedMatch != null,
                         modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringResource(R.string.recognition_barcode_use_variant))
-                    }
+                    )
                 } else {
                     Text(
                         text = stringResource(R.string.recognition_barcode_no_match),

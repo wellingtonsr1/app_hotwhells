@@ -1,13 +1,14 @@
 package br.com.diecastcollector.feature.catalog
 
 import androidx.annotation.StringRes
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -345,13 +346,14 @@ internal fun AddExemplarContent(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Button(
+            AppActionButton(
+                label = stringResource(R.string.add_exemplar_save),
+                emphasis = ActionEmphasis.PRIMARY,
                 onClick = onSave,
                 enabled = !state.saving,
+                loading = state.saving,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.add_exemplar_save))
-            }
+            )
 
             if (state.variantId.isBlank()) {
                 Text(

@@ -1,6 +1,8 @@
 package br.com.diecastcollector.feature.reports
 
 import androidx.activity.compose.BackHandler
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -341,13 +342,14 @@ private fun InventoryExportContent(
         OperationProgress(label = stringResource(R.string.reports_busy))
     }
 
-    Button(
+    AppActionButton(
+        label = stringResource(R.string.reports_generate),
+        emphasis = ActionEmphasis.PRIMARY,
         onClick = onGenerate,
         enabled = !state.busy,
+        loading = state.busy,
         modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(stringResource(R.string.reports_generate))
-    }
+    )
 
     state.created?.let { result ->
         AlertDialog(

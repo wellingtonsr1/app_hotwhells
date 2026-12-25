@@ -1,6 +1,8 @@
 package br.com.diecastcollector.feature.reports
 
 import androidx.compose.foundation.clickable
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -446,15 +448,15 @@ private fun CompletionFiltersSheet(
             ) {
                 Text(stringResource(R.string.report_clear_filters))
             }
-            TextButton(
+            AppActionButton(
+                label = stringResource(R.string.report_completion_filters_done),
+                emphasis = ActionEmphasis.TERTIARY,
                 onClick = onDismiss,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .testTag(CompletionTags.FILTERS_DONE),
-            ) {
-                Text(stringResource(R.string.report_completion_filters_done))
-            }
+            )
         }
     }
 }

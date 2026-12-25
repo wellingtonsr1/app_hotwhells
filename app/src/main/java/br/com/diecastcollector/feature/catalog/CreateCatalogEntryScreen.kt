@@ -1,12 +1,13 @@
 package br.com.diecastcollector.feature.catalog
 
 import androidx.compose.foundation.layout.Arrangement
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.ActionEmphasis
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -153,13 +154,14 @@ public fun CreateCatalogEntryScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Button(
+                AppActionButton(
+                    label = stringResource(R.string.create_entry_save),
+                    emphasis = ActionEmphasis.PRIMARY,
                     onClick = viewModel::onSave,
                     enabled = !state.saving,
+                    loading = state.saving,
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.create_entry_save))
-                }
+                )
             }
         }
     }
