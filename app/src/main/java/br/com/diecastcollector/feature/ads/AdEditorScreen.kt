@@ -25,8 +25,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -67,6 +65,7 @@ import br.com.diecastcollector.domain.model.DuplicateAvailability
 import br.com.diecastcollector.domain.usecase.AdvertisementRules
 import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.LocalWindowSizeClass
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -599,7 +598,7 @@ private fun ExemplarReadOnly(
                 } else {
                     stringResource(R.string.ad_photo_n, index + 1)
                 }
-                AdFilterChip(
+                FilterChip(
                     selected = photo.photoId == activePhotoId,
                     onClick = { onSelectPhoto(exemplar.exemplarId, photo.photoId) },
                     label = { Text(label) },
@@ -700,7 +699,7 @@ private fun StepPriceAndPayment(
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AdPriceMode.entries.forEach { mode ->
-            AdFilterChip(
+            FilterChip(
                 selected = draft.priceMode == mode,
                 onClick = { onUpdateDraft { it.copy(priceMode = mode) } },
                 label = {
@@ -725,7 +724,7 @@ private fun StepPriceAndPayment(
     ) {
         AdPaymentMethod.entries.forEach { method ->
             val selected = method in draft.paymentMethods
-            AdFilterChip(
+            FilterChip(
                 selected = selected,
                 onClick = {
                     onUpdateDraft { current ->
@@ -881,7 +880,7 @@ private fun StepPickupContactText(
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AdPickupPhrase.entries.forEach { phrase ->
-                AdFilterChip(
+                FilterChip(
                     selected = (draft.pickupPhrase ?: AdvertisementRules.suggestPickupPhrase(
                         hasCity = draft.pickupCity.isNotBlank(),
                         hasReference = draft.pickupReference.isNotBlank(),
@@ -954,7 +953,7 @@ private fun StepPickupContactText(
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AdvertisementRules.suggestions(hasSale, hasTrade).forEach { suggestion ->
-            AdFilterChip(
+            FilterChip(
                 selected = draft.promoText == suggestion,
                 onClick = { onUpdateDraft { it.copy(promoText = suggestion) } },
                 label = { Text(suggestion) },
@@ -989,7 +988,7 @@ private fun StepPreviewAndActions(
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AdvertisementRules.availableTemplates(state.kind).forEach { template ->
-                AdFilterChip(
+                FilterChip(
                     selected = draft.template == template,
                     onClick = { onUpdateDraft { it.copy(template = template) } },
                     label = { Text(templateLabel(template)) },
@@ -1010,7 +1009,7 @@ private fun StepPreviewAndActions(
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AdsFormat.entries.forEach { format ->
-            AdFilterChip(
+            FilterChip(
                 selected = draft.format == format,
                 onClick = { onUpdateDraft { it.copy(format = format) } },
                 label = {
@@ -1028,27 +1027,6 @@ private fun StepPreviewAndActions(
     Text(
         text = stringResource(R.string.ad_preview_title),
         style = MaterialTheme.typography.labelLarge,
-    )
-}
-
-/** Chip de seleção com a mesma cor de destaque das ações primárias (radio, Continuar). */
-@Composable
-private fun AdFilterChip(
-    selected: Boolean,
-    onClick: () -> Unit,
-    label: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = label,
-        modifier = modifier,
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primary,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
-        ),
     )
 }
 

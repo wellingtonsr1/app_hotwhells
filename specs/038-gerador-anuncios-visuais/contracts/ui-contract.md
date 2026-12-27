@@ -47,7 +47,7 @@ Regras:
 
 ## Acessibilidade e strings
 
-- Chips de seleção do editor (`FilterChip` via `AdFilterChip`) usam `primary`/`onPrimary` no estado selecionado, a mesma cor do radio e das ações primárias.
+- Chips de seleção do editor usam o `FilterChip` compartilhado de `core/ui` (laranja de seleção do tema, canto reto e borda mais grossa quando selecionados), igual à tela de fotos do exemplar.
 - Rótulos semânticos em todos os campos e botões; `contentDescription` nas imagens ("Pré-visualização do anúncio"); ordem de foco = visual; alvos ≥ 48 dp; contraste ≥ 4.5:1; suporte a fonte do sistema 200%.
 - Strings pt-BR em `strings.xml` (prefixo `ad_`): títulos, etapas, rótulos, erros (`ad_error_price`, `ad_error_payment`, `ad_error_other_payment`, `ad_error_contact`, `ad_error_pickup`, `ad_error_save`, `ad_error_render`), sugestões, frases de retirada, estados, confirmações.
 - Marcas de teste (`AdTags`): `ad_action_generate`, `ad_list`, `ad_editor`, `ad_step`, `ad_price`, `ad_payment_chips`, `ad_pickup`, `ad_pickup_toggle`, `ad_contact_toggle`, `ad_promo`, `ad_template`, `ad_format`, `ad_preview_image`, `ad_viewer`, `ad_viewer_close`, `ad_save`, `ad_share`, `ad_status`.
