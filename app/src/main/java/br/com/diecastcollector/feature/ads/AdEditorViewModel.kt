@@ -21,6 +21,7 @@ import br.com.diecastcollector.domain.model.AdsTemplate
 import br.com.diecastcollector.domain.model.Advertisement
 import br.com.diecastcollector.domain.model.AdvertisementItem
 import br.com.diecastcollector.domain.model.AdvertisementKind
+import br.com.diecastcollector.domain.model.AdvertisementStatus
 import br.com.diecastcollector.domain.repository.AdvertisementRepository
 import br.com.diecastcollector.domain.usecase.AdvertisementRules
 import br.com.diecastcollector.ui.UiMessage
@@ -455,6 +456,12 @@ public class AdEditorViewModel @Inject constructor(
     private fun runFinal(share: Boolean) {
         val current = _state.value
         if (current.busy) return
+        if (share && current.existing?.status == AdvertisementStatus.WITHDRAWN) {
+            _state.update {
+                it.copy(message = UiMessage(R.string.ads_withdrawn_block_text))
+            }
+            return
+        }
         val errors = AdvertisementRules.validate(current.draft)
         if (errors.isNotEmpty()) {
             _state.update {

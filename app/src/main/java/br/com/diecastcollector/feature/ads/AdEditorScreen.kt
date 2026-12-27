@@ -61,6 +61,7 @@ import br.com.diecastcollector.domain.model.AdValidationError
 import br.com.diecastcollector.domain.model.AdsFormat
 import br.com.diecastcollector.domain.model.AdsTemplate
 import br.com.diecastcollector.domain.model.AdvertisementKind
+import br.com.diecastcollector.domain.model.AdvertisementStatus
 import br.com.diecastcollector.domain.model.DuplicateAvailability
 import br.com.diecastcollector.domain.usecase.AdvertisementRules
 import br.com.diecastcollector.ui.components.ActionEmphasis
@@ -386,16 +387,24 @@ internal fun AdEditorContent(
                                         .testTag(AdTags.SAVE),
                                 )
                             }
-                            AppActionButton(
-                                label = stringResource(R.string.ad_share),
-                                emphasis = ActionEmphasis.SECONDARY,
-                                onClick = onShare,
-                                enabled = !state.busy && !state.previewing,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .testTag(AdTags.SHARE),
-                            )
+                            if (state.existing?.status == AdvertisementStatus.WITHDRAWN) {
+                                Text(
+                                    text = stringResource(R.string.ads_withdrawn_block_text),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            } else {
+                                AppActionButton(
+                                    label = stringResource(R.string.ad_share),
+                                    emphasis = ActionEmphasis.SECONDARY,
+                                    onClick = onShare,
+                                    enabled = !state.busy && !state.previewing,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag(AdTags.SHARE),
+                                )
+                            }
                         }
                     }
                 }

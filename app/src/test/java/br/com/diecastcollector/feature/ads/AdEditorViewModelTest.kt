@@ -7,6 +7,7 @@ import br.com.diecastcollector.data.ads.AdsRenderer
 import br.com.diecastcollector.domain.error.DomainResult
 import br.com.diecastcollector.domain.model.AdAvailableExemplar
 import br.com.diecastcollector.domain.model.AdDraft
+import br.com.diecastcollector.domain.model.AdDraftItem
 import br.com.diecastcollector.domain.model.AdPaymentMethod
 import br.com.diecastcollector.domain.model.AdPreferences
 import br.com.diecastcollector.domain.model.AdPriceMode
@@ -222,6 +223,35 @@ public class AdEditorViewModelTest {
         assertThat(file.parentFile).isEqualTo(adsDir)
         assertThat(file.name).startsWith("anuncio-")
         assertThat(file.name).endsWith(".jpg")
+    }
+
+    @Test
+    public fun `anuncio retirado nao compartilha pelo editor`(): Unit = runBlocking {
+        val ad = AdvertisementRules.buildAdvertisement(
+            draft = AdDraft(
+                kind = AdvertisementKind.INDIVIDUAL,
+                template = AdsTemplate.SPORT,
+                format = AdsFormat.VERTICAL,
+                priceInput = "120,00",
+                priceMode = AdPriceMode.FIXED,
+                paymentMethods = setOf(AdPaymentMethod.PIX),
+                items = listOf(AdDraftItem(exemplarId = EXEMPLAR_ID)),
+            ),
+            id = "ad-withdrawn",
+            createdAt = Instant.parse("2026-12-26T12:00:00Z"),
+            status = AdvertisementStatus.WITHDRAWN,
+        )
+        repository.saved = ad
+        val vm = viewModel(RouteArgs.AD_ID to ad.id)
+        val loaded = withTimeout(5_000) { vm.state.first { !it.loading } }
+        assertThat(loaded.existing?.status).isEqualTo(AdvertisementStatus.WITHDRAWN)
+
+        vm.onShare()
+        val state = withTimeout(5_000) { vm.state.first { it.message != null } }
+
+        assertThat(state.message?.resId).isEqualTo(R.string.ads_withdrawn_block_text)
+        assertThat(state.shareEvent).isNull()
+        assertThat(repository.savedDrafts).isEmpty()
     }
 
     @Test
