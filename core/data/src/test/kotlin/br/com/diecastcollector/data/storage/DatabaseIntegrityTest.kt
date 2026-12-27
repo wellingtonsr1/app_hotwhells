@@ -98,7 +98,7 @@ class DatabaseIntegrityTest {
 
         assertThat(result.state).isEqualTo(IntegrityState.FAILED)
         assertThat(result.schemaVersion).isEqualTo(4)
-        assertThat(result.expectedSchemaVersion).isEqualTo(5)
+        assertThat(result.expectedSchemaVersion).isEqualTo(AppDatabase.VERSION)
         val schema = result.items.first { it.kind == IntegrityCheckKind.SCHEMA_VERSION }
         assertThat(schema.passed).isFalse()
     }

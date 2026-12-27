@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import br.com.diecastcollector.data.db.dao.AcquisitionDao
+import br.com.diecastcollector.data.db.dao.AdvertisementDao
 import br.com.diecastcollector.data.db.dao.AppSettingDao
 import br.com.diecastcollector.data.db.dao.BrandDao
 import br.com.diecastcollector.data.db.dao.CarModelDao
@@ -36,6 +37,9 @@ import br.com.diecastcollector.data.db.dao.VariantDao
 import br.com.diecastcollector.data.db.dao.VariantSecondaryColorDao
 import br.com.diecastcollector.data.db.dao.WishlistDao
 import br.com.diecastcollector.data.db.entity.AcquisitionEntity
+import br.com.diecastcollector.data.db.entity.AdvertisementEntity
+import br.com.diecastcollector.data.db.entity.AdvertisementItemEntity
+import br.com.diecastcollector.data.db.entity.AdvertisementPaymentEntity
 import br.com.diecastcollector.data.db.entity.AppSettingEntity
 import br.com.diecastcollector.data.db.entity.BrandEntity
 import br.com.diecastcollector.data.db.entity.CarModelEntity
@@ -74,6 +78,8 @@ import br.com.diecastcollector.data.db.entity.WishlistItemEntity
  * A v3 acrescenta a foto do item de desejo. A v4 acrescenta a edição não destrutiva de
  * fotografia (`original_path`, `edit_params`, `edited_at`) — tudo nulo por padrão.
  * A v5 acrescenta as cinco tabelas de classificação de raridade (spec 021).
+ * A v6 acrescenta as três tabelas de anúncio (spec 038): `advertisement`,
+ * `advertisement_item` e `advertisement_payment`.
  *
  * Regras que valem para toda abertura:
  * - `PRAGMA foreign_keys = ON` — sem isso o SQLite ignora as FKs declaradas (Art. I.5);
@@ -115,6 +121,9 @@ import br.com.diecastcollector.data.db.entity.WishlistItemEntity
         RarityClassificationEntity::class,
         RaritySourceEntity::class,
         RarityClassificationPhotoEntity::class,
+        AdvertisementEntity::class,
+        AdvertisementItemEntity::class,
+        AdvertisementPaymentEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -193,9 +202,12 @@ public abstract class AppDatabase : RoomDatabase() {
     /** Leitura da ficha do exemplar (spec 037): somente leitura, sem tabela nova. */
     public abstract fun fichaDao(): FichaDao
 
+    /** Anúncios comerciais (spec 038): nunca escreve no acervo. */
+    public abstract fun advertisementDao(): AdvertisementDao
+
     public companion object {
         public const val DATABASE_NAME: String = "diecast.db"
-        public const val VERSION: Int = 5
+        public const val VERSION: Int = 6
 
         /**
          * v1 → v2: nova tabela de disponibilidade e o vínculo do exemplar recebido.
@@ -374,6 +386,81 @@ public abstract class AppDatabase : RoomDatabase() {
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS `index_rarity_classification_photo_photo_id` " +
                         "ON `rarity_classification_photo` (`photo_id`)",
+                )
+            }
+        }
+
+        /**
+         * v5 → v6: tabelas de anúncio (spec 038). Aditivo: nenhuma coluna ou linha existente
+         * muda. O índice parcial de `variant` sai antes da validação e volta no callback,
+         * como nas migrações anteriores.
+         */
+        public val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX IF EXISTS `index_variant_fingerprint_active`")
+                // Índices parciais de raridade não existem no schema do Room: saem antes da
+                // validação da migração e voltam em `CALLBACK.onOpen`.
+                db.execSQL("DROP INDEX IF EXISTS `index_rarity_variant_type`")
+                db.execSQL("DROP INDEX IF EXISTS `index_rarity_exemplar_type`")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `advertisement` (" +
+                        "`id` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+                        "`status` TEXT NOT NULL DEFAULT 'AVAILABLE', " +
+                        "`template` TEXT NOT NULL, " +
+                        "`format` TEXT NOT NULL DEFAULT 'VERTICAL', " +
+                        "`promo_text` TEXT, `price_mode` TEXT NOT NULL, " +
+                        "`batch_price_cents` INTEGER, `payment_condition` TEXT, " +
+                        "`payment_condition_text` TEXT, `payment_other_text` TEXT, " +
+                        "`pickup_phrase` TEXT, `pickup_city` TEXT, `pickup_state` TEXT, " +
+                        "`pickup_neighborhood` TEXT, `pickup_reference` TEXT, " +
+                        "`contact_enabled` INTEGER NOT NULL DEFAULT 0, " +
+                        "`contact_text` TEXT, `created_at` INTEGER NOT NULL, " +
+                        "`updated_at` INTEGER NOT NULL, " +
+                        "`row_version` INTEGER NOT NULL DEFAULT 0, " +
+                        "PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_advertisement_status` " +
+                        "ON `advertisement` (`status`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_advertisement_updated_at` " +
+                        "ON `advertisement` (`updated_at`)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `advertisement_item` (" +
+                        "`id` TEXT NOT NULL, `ad_id` TEXT NOT NULL, " +
+                        "`exemplar_id` TEXT NOT NULL, `photo_id` TEXT, " +
+                        "`unit_price_cents` INTEGER, " +
+                        "`quantity` INTEGER NOT NULL DEFAULT 1, " +
+                        "`sort_order` INTEGER NOT NULL DEFAULT 0, " +
+                        "PRIMARY KEY(`id`), " +
+                        "FOREIGN KEY(`ad_id`) REFERENCES `advertisement`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE, " +
+                        "FOREIGN KEY(`exemplar_id`) REFERENCES `exemplar`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE RESTRICT, " +
+                        "FOREIGN KEY(`photo_id`) REFERENCES `photo`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE SET NULL)",
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                        "`index_advertisement_item_ad_id_exemplar_id` " +
+                        "ON `advertisement_item` (`ad_id`, `exemplar_id`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_advertisement_item_exemplar_id` " +
+                        "ON `advertisement_item` (`exemplar_id`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_advertisement_item_photo_id` " +
+                        "ON `advertisement_item` (`photo_id`)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `advertisement_payment` (" +
+                        "`ad_id` TEXT NOT NULL, `method` TEXT NOT NULL, " +
+                        "PRIMARY KEY(`ad_id`, `method`), " +
+                        "FOREIGN KEY(`ad_id`) REFERENCES `advertisement`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE)",
                 )
             }
         }

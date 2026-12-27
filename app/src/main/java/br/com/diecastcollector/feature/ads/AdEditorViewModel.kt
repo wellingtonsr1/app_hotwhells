@@ -1,0 +1,606 @@
+package br.com.diecastcollector.feature.ads
+
+import android.content.Context
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import br.com.diecastcollector.R
+import br.com.diecastcollector.data.ads.AdsContentMapper
+import br.com.diecastcollector.data.ads.AdsRenderer
+import br.com.diecastcollector.domain.model.AdAvailableExemplar
+import br.com.diecastcollector.domain.model.AdDraft
+import br.com.diecastcollector.domain.model.AdDraftItem
+import br.com.diecastcollector.domain.model.AdFile
+import br.com.diecastcollector.domain.model.AdPaymentCondition
+import br.com.diecastcollector.domain.model.AdPaymentMethod
+import br.com.diecastcollector.domain.model.AdPreferences
+import br.com.diecastcollector.domain.model.AdValidationError
+import br.com.diecastcollector.domain.model.AdPriceMode
+import br.com.diecastcollector.domain.model.AdsFormat
+import br.com.diecastcollector.domain.model.AdsTemplate
+import br.com.diecastcollector.domain.model.Advertisement
+import br.com.diecastcollector.domain.model.AdvertisementItem
+import br.com.diecastcollector.domain.model.AdvertisementKind
+import br.com.diecastcollector.domain.repository.AdvertisementRepository
+import br.com.diecastcollector.domain.usecase.AdvertisementRules
+import br.com.diecastcollector.ui.UiMessage
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import java.time.Clock
+import java.time.Instant
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+public data class AdEditorUiState(
+    val loading: Boolean = true,
+    val adId: String? = null,
+    val existing: Advertisement? = null,
+    val kind: AdvertisementKind = AdvertisementKind.INDIVIDUAL,
+    val draft: AdDraft = AdDraft(),
+    val step: Int = 0,
+    val errors: Set<AdValidationError> = emptySet(),
+    val exemplar: AdAvailableExemplar? = null,
+    val availableExemplars: List<AdAvailableExemplar> = emptyList(),
+    val previewBytes: ByteArray? = null,
+    val previewing: Boolean = false,
+    val busy: Boolean = false,
+    val message: UiMessage? = null,
+    val error: UiMessage? = null,
+    val shareEvent: AdFile? = null,
+    val saved: Boolean = false,
+    val finished: Boolean = false,
+    val noPhotoWarning: Boolean = false,
+    val preferencesOpen: Boolean = false,
+    val unavailable: Boolean = false,
+)
+
+/**
+ * Estado e geração do anúncio (spec 038, US1–US6).
+ *
+ * Nunca escreve no acervo: só grava anúncio (em «Salvar»/«Compartilhar»), preferências
+ * e arquivos temporários em `cacheDir/anuncios`. O anúncio só é persistido ao tocar em
+ * «Salvar» ou «Compartilhar» a arte (FR-035A).
+ */
+@HiltViewModel
+public class AdEditorViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val repository: AdvertisementRepository,
+    private val renderer: AdsRenderer,
+    private val clock: Clock,
+    @ApplicationContext private val context: Context,
+) : ViewModel() {
+
+    private val requestedAdId: String? = savedStateHandle.get<String>("adId")?.takeIf { it.isNotBlank() }
+    private val requestedExemplarId: String? =
+        savedStateHandle.get<String>("exemplarId")?.takeIf { it.isNotBlank() }
+    private val requestedKind: AdvertisementKind =
+        runCatching { AdvertisementKind.valueOf(savedStateHandle.get<String>("kind").orEmpty()) }
+            .getOrDefault(AdvertisementKind.INDIVIDUAL)
+    private val requestedExemplarIds: List<String> =
+        savedStateHandle.get<String>("exemplarIds").orEmpty()
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+
+    private val _state = MutableStateFlow(AdEditorUiState())
+    public val state: StateFlow<AdEditorUiState> = _state.asStateFlow()
+
+    private var previewJob: Job? = null
+    private var lastFailedShare: Boolean = false
+
+    private val adsDir: File get() = File(context.cacheDir, "anuncios")
+
+    init {
+        cleanCache()
+        viewModelScope.launch {
+            repository.observeAvailableExemplars().collect { list ->
+                _state.update { it.copy(availableExemplars = list) }
+            }
+        }
+        load()
+    }
+
+    private fun load() {
+        viewModelScope.launch {
+            try {
+                if (requestedAdId != null) {
+                    val ad = withContext(Dispatchers.IO) { repository.getById(requestedAdId) }
+                    if (ad == null) {
+                        _state.update {
+                            it.copy(loading = false, error = UiMessage(R.string.ad_error_load))
+                        }
+                        return@launch
+                    }
+                    val exemplars = withContext(Dispatchers.IO) {
+                        ad.items.mapNotNull { item ->
+                            repository.getExemplar(item.exemplarId)?.let { item.exemplarId to it }
+                        }.toMap()
+                    }
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            adId = ad.id,
+                            existing = ad,
+                            kind = ad.kind,
+                            draft = ad.toDraft(),
+                            exemplar = ad.items.firstOrNull()?.let { item -> exemplars[item.exemplarId] },
+                        )
+                    }
+                    schedulePreview()
+                    return@launch
+                }
+                val prefs = withContext(Dispatchers.IO) { repository.loadPreferences() }
+                when {
+                    requestedExemplarIds.isNotEmpty() -> {
+                        val available = withContext(Dispatchers.IO) {
+                            repository.getAvailableExemplars(requestedExemplarIds)
+                        }
+                        if (available.size < AdvertisementRules.MIN_BATCH_ITEMS) {
+                            _state.update {
+                                it.copy(loading = false, unavailable = true)
+                            }
+                            return@launch
+                        }
+                        val draft = AdvertisementRules.applyPreferences(
+                            draftForBatch(available),
+                            prefs,
+                        )
+                        _state.update {
+                            it.copy(
+                                loading = false,
+                                kind = AdvertisementKind.BATCH,
+                                draft = draft,
+                                availableExemplars = chooseAvailable(it.availableExemplars, available),
+                            )
+                        }
+                    }
+                    requestedExemplarId != null -> {
+                        val available = withContext(Dispatchers.IO) {
+                            repository.getAvailableExemplars(listOf(requestedExemplarId))
+                        }
+                        val exemplar = available.firstOrNull()
+                        if (exemplar == null) {
+                            _state.update { it.copy(loading = false, unavailable = true) }
+                            return@launch
+                        }
+                        val draft = AdvertisementRules.applyPreferences(
+                            draftForIndividual(exemplar),
+                            prefs,
+                        )
+                        _state.update {
+                            it.copy(
+                                loading = false,
+                                kind = AdvertisementKind.INDIVIDUAL,
+                                draft = draft,
+                                exemplar = exemplar,
+                                availableExemplars = chooseAvailable(it.availableExemplars, listOf(exemplar)),
+                                noPhotoWarning = exemplar.photos.isEmpty(),
+                            )
+                        }
+                    }
+                    else -> {
+                        val available = emptyList<AdAvailableExemplar>()
+                        _state.update {
+                            it.copy(
+                                loading = false,
+                                kind = requestedKind,
+                                draft = AdvertisementRules.applyPreferences(
+                                    draftForEmpty(requestedKind),
+                                    prefs,
+                                ),
+                                availableExemplars = chooseAvailable(it.availableExemplars, available),
+                            )
+                        }
+                    }
+                }
+                updateErrors()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                _state.update {
+                    it.copy(loading = false, error = UiMessage(R.string.ad_error_load))
+                }
+            }
+        }
+    }
+
+    private fun chooseAvailable(
+        current: List<AdAvailableExemplar>,
+        requested: List<AdAvailableExemplar>,
+    ): List<AdAvailableExemplar> {
+        if (current.isNotEmpty()) return current
+        return requested
+    }
+
+    private fun draftForIndividual(exemplar: AdAvailableExemplar): AdDraft = AdDraft(
+        kind = AdvertisementKind.INDIVIDUAL,
+        template = AdsTemplate.SPORT,
+        format = AdsFormat.VERTICAL,
+        priceMode = null,
+        items = listOf(
+            AdDraftItem(
+                exemplarId = exemplar.exemplarId,
+                photoId = exemplar.defaultPhoto()?.photoId,
+                sortOrder = 0,
+            ),
+        ),
+    )
+
+    private fun draftForBatch(exemplars: List<AdAvailableExemplar>): AdDraft = AdDraft(
+        kind = AdvertisementKind.BATCH,
+        template = AdsTemplate.BATCH,
+        format = AdsFormat.VERTICAL,
+        items = exemplars.mapIndexed { index, exemplar ->
+            AdDraftItem(
+                exemplarId = exemplar.exemplarId,
+                photoId = exemplar.defaultPhoto()?.photoId,
+                sortOrder = index,
+            )
+        },
+    )
+
+    private fun draftForEmpty(kind: AdvertisementKind): AdDraft = AdDraft(
+        kind = kind,
+        template = if (kind == AdvertisementKind.BATCH) AdsTemplate.BATCH else AdsTemplate.SPORT,
+        format = AdsFormat.VERTICAL,
+    )
+
+    public fun updateDraft(transform: (AdDraft) -> AdDraft) {
+        _state.update { current ->
+            val updated = transform(current.draft).let { draft ->
+                if (draft.kind == AdvertisementKind.BATCH) {
+                    draft.copy(template = AdsTemplate.BATCH)
+                } else if (draft.template == AdsTemplate.BATCH) {
+                    draft.copy(template = AdsTemplate.SPORT)
+                } else {
+                    draft
+                }
+            }
+            current.copy(draft = updated, errors = AdvertisementRules.validate(updated))
+        }
+        schedulePreview()
+    }
+
+    public fun setStep(step: Int) {
+        if (step !in 0..3) return
+        if (step > _state.value.step) {
+            if (!canAdvanceFrom(_state.value.step)) {
+                _state.update {
+                    it.copy(message = UiMessage(R.string.ad_error_step))
+                }
+                return
+            }
+        }
+        _state.update { it.copy(step = step, message = null) }
+        if (step == 3) schedulePreview(immediate = true)
+    }
+
+    public fun nextStep() = setStep((_state.value.step + 1).coerceAtMost(3))
+
+    public fun backStep() = setStep((_state.value.step - 1).coerceAtLeast(0))
+
+    private fun canAdvanceFrom(step: Int): Boolean {
+        val errors = AdvertisementRules.validate(_state.value.draft)
+        return errors.none { it in errorsForStep(step) }
+    }
+
+    private fun errorsForStep(step: Int): Set<AdValidationError> = when (step) {
+        0 -> setOf(
+            AdValidationError.ITEMS_INVALID,
+            AdValidationError.BATCH_MIN_ITEMS,
+            AdValidationError.TEMPLATE_INVALID,
+        )
+        1 -> setOf(
+            AdValidationError.PRICE_REQUIRED,
+            AdValidationError.PRICE_INVALID,
+            AdValidationError.PRICE_MODE_REQUIRED,
+            AdValidationError.BATCH_PRICE_REQUIRED,
+            AdValidationError.BATCH_PRICE_INVALID,
+            AdValidationError.ITEM_PRICE_INVALID,
+            AdValidationError.ITEM_QUANTITY_INVALID,
+            AdValidationError.PAYMENT_REQUIRED,
+            AdValidationError.PAYMENT_OTHER_REQUIRED,
+            AdValidationError.PAYMENT_OTHER_TOO_LONG,
+            AdValidationError.PAYMENT_CONDITION_REQUIRED,
+            AdValidationError.PAYMENT_CONDITION_TOO_LONG,
+        )
+        2 -> setOf(
+            AdValidationError.PICKUP_CITY_REQUIRED,
+            AdValidationError.PICKUP_STATE_REQUIRED,
+            AdValidationError.PICKUP_TEXT_TOO_LONG,
+            AdValidationError.CONTACT_REQUIRED,
+            AdValidationError.CONTACT_TOO_LONG,
+            AdValidationError.PROMO_TOO_LONG,
+        )
+        else -> AdValidationError.entries.toSet()
+    }
+
+    public fun selectPhoto(exemplarId: String, photoId: String?) {
+        updateDraft { draft ->
+            draft.copy(
+                items = draft.items.map { item ->
+                    if (item.exemplarId == exemplarId) item.copy(photoId = photoId) else item
+                },
+            )
+        }
+    }
+
+    /**
+     * Escolhe o exemplar no anúncio individual aberto sem exemplar (pelo menu «Meus
+     * anúncios»). Só aceita exemplares disponíveis: a mesma lista que o lote mostra.
+     */
+    public fun selectExemplar(exemplarId: String) {
+        val current = _state.value
+        if (current.kind != AdvertisementKind.INDIVIDUAL) return
+        val exemplar = current.availableExemplars.firstOrNull { it.exemplarId == exemplarId } ?: return
+        updateDraft { draft ->
+            draft.copy(
+                items = listOf(
+                    AdDraftItem(
+                        exemplarId = exemplar.exemplarId,
+                        photoId = exemplar.defaultPhoto()?.photoId,
+                        sortOrder = 0,
+                    ),
+                ),
+            )
+        }
+        _state.update {
+            it.copy(
+                exemplar = exemplar,
+                noPhotoWarning = exemplar.photos.isEmpty(),
+            )
+        }
+    }
+
+    public fun toggleExemplarSelection(exemplarId: String) {
+        val current = _state.value
+        if (current.kind != AdvertisementKind.BATCH) return
+        val exists = current.draft.items.any { it.exemplarId == exemplarId }
+        if (exists) {
+            updateDraft { draft ->
+                draft.copy(
+                    items = draft.items.filterNot { it.exemplarId == exemplarId }
+                        .mapIndexed { index, item -> item.copy(sortOrder = index) },
+                )
+            }
+            return
+        }
+        val exemplar = current.availableExemplars.firstOrNull { it.exemplarId == exemplarId } ?: return
+        updateDraft { draft ->
+            draft.copy(
+                items = draft.items + AdDraftItem(
+                    exemplarId = exemplarId,
+                    photoId = exemplar.defaultPhoto()?.photoId,
+                    sortOrder = draft.items.size,
+                ),
+            )
+        }
+    }
+
+    public fun acknowledgeNoPhoto() = _state.update { it.copy(noPhotoWarning = false) }
+
+    public fun onPreferencesOpen() = _state.update { it.copy(preferencesOpen = true) }
+
+    public fun onPreferencesClose() = _state.update { it.copy(preferencesOpen = false) }
+
+    public fun saveCurrentPreferences() {
+        val draft = _state.value.draft
+        val prefs = AdPreferences(
+            paymentMethods = draft.paymentMethods,
+            paymentOtherText = draft.paymentOtherText.trim().takeIf { it.isNotEmpty() },
+            paymentCondition = draft.paymentCondition,
+            paymentConditionText = draft.paymentConditionText.trim().takeIf { it.isNotEmpty() },
+            pickupCity = draft.pickupCity.trim().takeIf { it.isNotEmpty() },
+            pickupState = draft.pickupState.trim().uppercase().takeIf { it.isNotEmpty() },
+            pickupNeighborhood = draft.pickupNeighborhood.trim().takeIf { it.isNotEmpty() },
+            promoText = draft.promoText.trim().takeIf { it.isNotEmpty() },
+            contact = if (draft.contactEnabled) draft.contactText.trim().takeIf { it.isNotEmpty() } else null,
+        )
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { repository.savePreferences(prefs) }
+            _state.update {
+                it.copy(preferencesOpen = false, message = UiMessage(R.string.ad_prefs_saved))
+            }
+        }
+    }
+
+    public fun clearPreferences() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { repository.clearPreferences() }
+            _state.update {
+                it.copy(preferencesOpen = false, message = UiMessage(R.string.ad_prefs_cleared))
+            }
+        }
+    }
+
+    public fun onSave() = runFinal(share = false)
+
+    public fun onShare() = runFinal(share = true)
+
+    public fun onSavePermissionDenied() {
+        _state.update {
+            it.copy(message = UiMessage(R.string.ad_error_permission))
+        }
+    }
+
+    public fun retry() {
+        val current = _state.value
+        if (current.error == null || current.busy) return
+        if (current.unavailable) {
+            _state.update { it.copy(error = null) }
+            load()
+        } else {
+            runFinal(share = lastFailedShare)
+        }
+    }
+
+    public fun onPermissionDenied() {
+        _state.update { it.copy(message = UiMessage(R.string.ad_error_permission)) }
+    }
+
+    public fun onMessageShown() = _state.update { it.copy(message = null) }
+
+    public fun onShareHandled() = _state.update { it.copy(shareEvent = null) }
+
+    private fun runFinal(share: Boolean) {
+        val current = _state.value
+        if (current.busy) return
+        val errors = AdvertisementRules.validate(current.draft)
+        if (errors.isNotEmpty()) {
+            _state.update {
+                it.copy(
+                    errors = errors,
+                    message = UiMessage(R.string.ad_error_validation),
+                )
+            }
+            return
+        }
+        _state.update { it.copy(busy = true, error = null, message = null) }
+        viewModelScope.launch {
+            try {
+                val saved = withContext(Dispatchers.IO) {
+                    repository.save(current.draft, current.existing).getOrThrow()
+                }
+                val bytes = withContext(Dispatchers.IO) {
+                    val content = repository.buildContent(saved)
+                    renderer.render(content, saved.template, saved.format)
+                }
+                val fileName = AdsContentMapper.fileName(saved.id)
+                if (share) {
+                    val file = withContext(Dispatchers.IO) {
+                        adsDir.mkdirs()
+                        File(adsDir, fileName).apply { writeBytes(bytes) }
+                    }
+                    _state.update {
+                        it.copy(
+                            busy = false,
+                            adId = saved.id,
+                            existing = saved,
+                            saved = true,
+                            shareEvent = AdFile(file = file, displayName = fileName),
+                        )
+                    }
+                } else {
+                    withContext(Dispatchers.IO) {
+                        AdImageSaver.save(context, bytes, fileName).getOrThrow()
+                    }
+                    _state.update {
+                        it.copy(
+                            busy = false,
+                            adId = saved.id,
+                            existing = saved,
+                            saved = true,
+                            message = UiMessage(R.string.ad_saved),
+                        )
+                    }
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                lastFailedShare = share
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        error = UiMessage(R.string.ad_error_render),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun updateErrors() {
+        _state.update { it.copy(errors = AdvertisementRules.validate(it.draft)) }
+    }
+
+    private fun schedulePreview(immediate: Boolean = false) {
+        previewJob?.cancel()
+        previewJob = viewModelScope.launch {
+            if (!immediate) delay(PREVIEW_DEBOUNCE_MS)
+            renderPreview()
+        }
+    }
+
+    private suspend fun renderPreview() {
+        val current = _state.value
+        val draft = current.draft
+        if (draft.items.isEmpty() || AdvertisementRules.validate(draft).isNotEmpty()) {
+            _state.update { it.copy(previewBytes = null, previewing = false) }
+            return
+        }
+        _state.update { it.copy(previewing = true) }
+        try {
+            val ad = AdvertisementRules.buildAdvertisement(
+                draft = draft,
+                id = current.adId ?: "preview",
+                createdAt = Instant.ofEpochMilli(clock.millis()),
+            )
+            val bytes = withContext(Dispatchers.IO) {
+                val content = repository.buildContent(ad)
+                renderer.render(content, ad.template, ad.format)
+            }
+            _state.update { it.copy(previewBytes = bytes, previewing = false) }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            _state.update { it.copy(previewBytes = null, previewing = false) }
+        }
+    }
+
+    private fun cleanCache() {
+        runCatching {
+            if (adsDir.exists()) adsDir.listFiles()?.forEach { it.delete() }
+        }
+    }
+
+    private fun Advertisement.toDraft(): AdDraft = AdDraft(
+        kind = kind,
+        template = template,
+        format = format,
+        promoText = promoText.orEmpty(),
+        priceInput = when (kind) {
+            AdvertisementKind.INDIVIDUAL -> items.firstOrNull()?.unitPrice?.formatPtBr().orEmpty()
+            AdvertisementKind.BATCH -> ""
+        },
+        priceMode = priceMode,
+        batchPriceInput = batchPrice?.formatPtBr().orEmpty(),
+        paymentMethods = paymentMethods,
+        paymentOtherText = paymentOtherText.orEmpty(),
+        paymentCondition = paymentCondition,
+        paymentConditionText = paymentConditionText.orEmpty(),
+        pickupEnabled = !pickupCity.isNullOrBlank(),
+        pickupPhrase = pickupPhrase,
+        pickupCity = pickupCity.orEmpty(),
+        pickupState = pickupState.orEmpty(),
+        pickupNeighborhood = pickupNeighborhood.orEmpty(),
+        pickupReference = pickupReference.orEmpty(),
+        contactEnabled = contactEnabled,
+        contactText = contactText.orEmpty(),
+        items = items.sortedBy { it.sortOrder }.mapIndexed { index, item ->
+            AdDraftItem(
+                exemplarId = item.exemplarId,
+                photoId = item.photoId,
+                unitPriceInput = if (kind == AdvertisementKind.BATCH) {
+                    item.unitPrice?.formatPtBr().orEmpty()
+                } else {
+                    ""
+                },
+                quantityInput = item.quantity.toString(),
+                sortOrder = index,
+            )
+        },
+    )
+
+    private companion object {
+        const val PREVIEW_DEBOUNCE_MS = 150L
+    }
+}

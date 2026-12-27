@@ -1,0 +1,1102 @@
+package br.com.diecastcollector.feature.ads
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.diecastcollector.R
+import br.com.diecastcollector.domain.model.AdAvailableExemplar
+import br.com.diecastcollector.domain.model.AdPaymentCondition
+import br.com.diecastcollector.domain.model.AdPaymentMethod
+import br.com.diecastcollector.domain.model.AdPickupPhrase
+import br.com.diecastcollector.domain.model.AdPriceMode
+import br.com.diecastcollector.domain.model.AdValidationError
+import br.com.diecastcollector.domain.model.AdsFormat
+import br.com.diecastcollector.domain.model.AdsTemplate
+import br.com.diecastcollector.domain.model.AdvertisementKind
+import br.com.diecastcollector.domain.model.DuplicateAvailability
+import br.com.diecastcollector.domain.usecase.AdvertisementRules
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.LocalWindowSizeClass
+import br.com.diecastcollector.ui.components.SubscreenTopBar
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import java.io.File
+
+@Composable
+public fun AdEditorScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenAds: () -> Unit = {},
+    viewModel: AdEditorViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val messageText = state.message?.text()
+
+    LaunchedEffect(state.message) {
+        messageText?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            viewModel.onMessageShown()
+        }
+    }
+    LaunchedEffect(state.shareEvent) {
+        state.shareEvent?.let { event ->
+            AdShareLauncher.share(context, event.file, event.displayName, event.mimeType)
+            viewModel.onShareHandled()
+        }
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) viewModel.onSave() else viewModel.onSavePermissionDenied()
+    }
+    val saveWithPermission: () -> Unit = {
+        val allowed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE,
+            ) == PackageManager.PERMISSION_GRANTED
+        if (allowed) {
+            viewModel.onSave()
+        } else {
+            permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            when {
+                state.loading -> Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    CircularProgressIndicator()
+                    Text(
+                        text = stringResource(R.string.ad_loading),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                state.unavailable -> UnavailableContent(
+                    onBack = onBack,
+                    onRetry = viewModel::retry,
+                )
+                else -> AdEditorContent(
+                    state = state,
+                    onBack = onBack,
+                    onNext = viewModel::nextStep,
+                    onBackStep = viewModel::backStep,
+                    onUpdateDraft = viewModel::updateDraft,
+                    onSelectPhoto = viewModel::selectPhoto,
+                    onToggleExemplar = viewModel::toggleExemplarSelection,
+                    onRetry = viewModel::retry,
+                    onSave = saveWithPermission,
+                    onShare = viewModel::onShare,
+                    onOpenPreferences = viewModel::onPreferencesOpen,
+                    onAcknowledgeNoPhoto = viewModel::acknowledgeNoPhoto,
+                    onSelectExemplar = viewModel::selectExemplar,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(Modifier.widthIn(max = 1100.dp)),
+                )
+            }
+        }
+    }
+
+    if (state.noPhotoWarning) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.ad_no_photo_warning_title)) },
+            text = { Text(stringResource(R.string.ad_no_photo_warning_text)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::acknowledgeNoPhoto) {
+                    Text(stringResource(R.string.ad_continue))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onBack) {
+                    Text(stringResource(R.string.ad_cancel))
+                }
+            },
+        )
+    }
+    if (state.preferencesOpen) {
+        AdPreferencesSheet(
+            onSaveCurrent = viewModel::saveCurrentPreferences,
+            onClear = viewModel::clearPreferences,
+            onDismiss = viewModel::onPreferencesClose,
+        )
+    }
+}
+
+@Composable
+private fun UnavailableContent(
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.ad_not_available),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppActionButton(
+                label = stringResource(R.string.ad_back),
+                emphasis = ActionEmphasis.SECONDARY,
+                onClick = onBack,
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
+            AppActionButton(
+                label = stringResource(R.string.ad_retry),
+                emphasis = ActionEmphasis.PRIMARY,
+                onClick = onRetry,
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+internal fun AdEditorContent(
+    state: AdEditorUiState,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+    onBackStep: () -> Unit,
+    onUpdateDraft: ((br.com.diecastcollector.domain.model.AdDraft) -> br.com.diecastcollector.domain.model.AdDraft) -> Unit,
+    onSelectPhoto: (String, String?) -> Unit,
+    onToggleExemplar: (String) -> Unit,
+    onRetry: () -> Unit,
+    onSave: () -> Unit,
+    onShare: () -> Unit,
+    onOpenPreferences: () -> Unit,
+    onAcknowledgeNoPhoto: () -> Unit,
+    onSelectExemplar: (String) -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    val widthClass = LocalWindowSizeClass.current.widthSizeClass
+    val expanded = widthClass == WindowWidthSizeClass.Expanded
+    val draft = state.draft
+    val context = LocalContext.current
+
+    Column(modifier = modifier.fillMaxSize()) {
+        SubscreenTopBar(
+            title = stringResource(
+                if (state.adId == null) R.string.ad_title_generate else R.string.ad_title_edit,
+            ),
+            onBack = if (state.step > 0) onBackStep else onBack,
+            backContentDescription = stringResource(R.string.ad_back),
+            modifier = Modifier.testTag(AdTags.EDITOR),
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.ad_step_indicator, state.step + 1),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.testTag(AdTags.STEP),
+            )
+            LinearProgressIndicator(
+                progress = { (state.step + 1) / 4f },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                text = stringResource(
+                    when (state.step) {
+                        0 -> R.string.ad_step_1_title
+                        1 -> R.string.ad_step_2_title
+                        2 -> R.string.ad_step_3_title
+                        else -> R.string.ad_step_4_title
+                    },
+                ),
+                style = MaterialTheme.typography.titleLarge,
+            )
+
+            state.error?.let { error ->
+                Text(
+                    text = error.text(),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                AppActionButton(
+                    label = stringResource(R.string.ad_retry),
+                    emphasis = ActionEmphasis.SECONDARY,
+                    onClick = onRetry,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag(AdTags.RETRY),
+                )
+            }
+
+            val form: @Composable () -> Unit = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    when (state.step) {
+                        0 -> StepPhotoAndExemplars(
+                            state = state,
+                            context = context,
+                            onSelectPhoto = onSelectPhoto,
+                            onToggleExemplar = onToggleExemplar,
+                            onSelectExemplar = onSelectExemplar,
+                            onAcknowledgeNoPhoto = onAcknowledgeNoPhoto,
+                        )
+                        1 -> StepPriceAndPayment(
+                            state = state,
+                            onUpdateDraft = onUpdateDraft,
+                        )
+                        2 -> StepPickupContactText(
+                            state = state,
+                            onUpdateDraft = onUpdateDraft,
+                            onOpenPreferences = onOpenPreferences,
+                        )
+                        else -> StepPreviewAndActions(
+                            state = state,
+                            onUpdateDraft = onUpdateDraft,
+                            onSave = onSave,
+                            onShare = onShare,
+                        )
+                    }
+
+                    if (state.step < 3) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (state.step > 0) {
+                                AppActionButton(
+                                    label = stringResource(R.string.ad_back),
+                                    emphasis = ActionEmphasis.SECONDARY,
+                                    onClick = onBackStep,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .testTag(AdTags.BACK_STEP),
+                                )
+                            }
+                            AppActionButton(
+                                label = stringResource(R.string.ad_next),
+                                emphasis = ActionEmphasis.PRIMARY,
+                                onClick = onNext,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag(AdTags.NEXT),
+                            )
+                        }
+                    } else {
+                        if (state.errors.isNotEmpty()) {
+                            ErrorsBlock(state.errors)
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            AppActionButton(
+                                label = stringResource(R.string.ad_back),
+                                emphasis = ActionEmphasis.SECONDARY,
+                                onClick = onBackStep,
+                                enabled = !state.busy,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag(AdTags.BACK_STEP),
+                            )
+                            AppActionButton(
+                                label = stringResource(R.string.ad_save),
+                                emphasis = ActionEmphasis.PRIMARY,
+                                onClick = onSave,
+                                enabled = !state.busy && !state.previewing,
+                                loading = state.busy,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag(AdTags.SAVE),
+                            )
+                            AppActionButton(
+                                label = stringResource(R.string.ad_share),
+                                emphasis = ActionEmphasis.SECONDARY,
+                                onClick = onShare,
+                                enabled = !state.busy && !state.previewing,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag(AdTags.SHARE),
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (expanded && state.step == 3) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) { form() }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        AdPreview(
+                            bytes = state.previewBytes,
+                            format = draft.format,
+                            previewing = state.previewing,
+                        )
+                    }
+                }
+            } else {
+                form()
+                if (state.step == 3) {
+                    AdPreview(
+                        bytes = state.previewBytes,
+                        format = draft.format,
+                        previewing = state.previewing,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StepPhotoAndExemplars(
+    state: AdEditorUiState,
+    context: android.content.Context,
+    onSelectPhoto: (String, String?) -> Unit,
+    onToggleExemplar: (String) -> Unit,
+    onSelectExemplar: (String) -> Unit,
+    onAcknowledgeNoPhoto: () -> Unit,
+) {
+    val draft = state.draft
+    if (state.kind == AdvertisementKind.INDIVIDUAL) {
+        val exemplar = state.exemplar
+        if (exemplar != null) {
+            ExemplarReadOnly(
+                exemplar = exemplar,
+                context = context,
+                onSelectPhoto = onSelectPhoto,
+            )
+            if (exemplar.photos.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.ad_no_photo_warning_text),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = onAcknowledgeNoPhoto) {
+                    Text(stringResource(R.string.ad_continue))
+                }
+            }
+        } else if (state.availableExemplars.isEmpty()) {
+            Text(
+                text = stringResource(R.string.ad_select_exemplar_hint),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        } else {
+            // Aberto pelo menu «Meus anúncios», sem exemplar definido: mostra os mesmos
+            // disponíveis do lote para o usuário escolher um.
+            Text(
+                text = stringResource(R.string.ad_select_one_exemplar),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            state.availableExemplars.forEach { exemplar ->
+                val selected = draft.items.any { it.exemplarId == exemplar.exemplarId }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .selectable(
+                            selected = selected,
+                            onClick = { onSelectExemplar(exemplar.exemplarId) },
+                            role = Role.RadioButton,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    RadioButton(selected = selected, onClick = null)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = exemplar.modelName,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            text = "${exemplar.internalCode} • ${exemplar.manufacturerName} • ${exemplar.scale}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    Text(
+        text = stringResource(R.string.ad_select_exemplars),
+        style = MaterialTheme.typography.labelLarge,
+    )
+    if (state.draft.items.size < AdvertisementRules.MIN_BATCH_ITEMS) {
+        Text(
+            text = stringResource(R.string.ad_error_batch_min),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+    state.availableExemplars.forEach { exemplar ->
+        val selected = draft.items.any { it.exemplarId == exemplar.exemplarId }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .toggleable(
+                    value = selected,
+                    onValueChange = { onToggleExemplar(exemplar.exemplarId) },
+                    role = Role.Checkbox,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Checkbox(checked = selected, onCheckedChange = null)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = exemplar.modelName,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = "${exemplar.internalCode} • ${exemplar.manufacturerName} • ${exemplar.scale}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+    val selectedItems = draft.items.mapNotNull { item ->
+        state.availableExemplars.firstOrNull { it.exemplarId == item.exemplarId }
+            ?.let { item to it }
+    }
+    selectedItems.forEach { (item, exemplar) ->
+        Text(
+            text = stringResource(R.string.ad_batch_selected, exemplar.modelName),
+            style = MaterialTheme.typography.labelLarge,
+        )
+        ExemplarReadOnly(
+            exemplar = exemplar,
+            context = context,
+            selectedPhotoId = item.photoId,
+            onSelectPhoto = onSelectPhoto,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ExemplarReadOnly(
+    exemplar: AdAvailableExemplar,
+    context: android.content.Context,
+    onSelectPhoto: (String, String?) -> Unit,
+    selectedPhotoId: String? = null,
+) {
+    Text(
+        text = stringResource(R.string.ad_label_model) + ": " + exemplar.modelName,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    Text(
+        text = stringResource(R.string.ad_label_manufacturer) + ": " + exemplar.manufacturerName,
+        style = MaterialTheme.typography.bodySmall,
+    )
+    Text(
+        text = stringResource(R.string.ad_label_scale) + ": " + exemplar.scale,
+        style = MaterialTheme.typography.bodySmall,
+    )
+    val activePhotoId = selectedPhotoId ?: exemplar.defaultPhoto()?.photoId
+    if (exemplar.photos.isNotEmpty()) {
+        Text(
+            text = stringResource(R.string.ad_label_photo),
+            style = MaterialTheme.typography.labelMedium,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            exemplar.photos.forEachIndexed { index, photo ->
+                val label = if (photo.isPrimary) {
+                    stringResource(R.string.ad_photo_primary)
+                } else {
+                    stringResource(R.string.ad_photo_n, index + 1)
+                }
+                AdFilterChip(
+                    selected = photo.photoId == activePhotoId,
+                    onClick = { onSelectPhoto(exemplar.exemplarId, photo.photoId) },
+                    label = { Text(label) },
+                )
+            }
+        }
+        val thumbBytes = runCatching {
+            exemplar.photos.firstOrNull { it.photoId == activePhotoId }?.let { photo ->
+                File(context.filesDir, photo.path).takeIf { it.isFile }?.readBytes()
+            }
+        }.getOrNull()
+        AdPhotoThumb(
+            photoBytes = thumbBytes,
+            contentDescription = exemplar.modelName,
+            modifier = Modifier
+                .fillMaxWidth(0.4f)
+                .heightIn(min = 72.dp),
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StepPriceAndPayment(
+    state: AdEditorUiState,
+    onUpdateDraft: ((br.com.diecastcollector.domain.model.AdDraft) -> br.com.diecastcollector.domain.model.AdDraft) -> Unit,
+) {
+    val draft = state.draft
+    if (state.kind == AdvertisementKind.INDIVIDUAL) {
+        OutlinedTextField(
+            value = draft.priceInput,
+            onValueChange = { value -> onUpdateDraft { it.copy(priceInput = value) } },
+            label = { Text(stringResource(R.string.ad_price_label)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(AdTags.PRICE),
+        )
+    } else {
+        draft.items.forEachIndexed { index, item ->
+            val exemplar = state.availableExemplars.firstOrNull { it.exemplarId == item.exemplarId }
+            Text(
+                text = exemplar?.modelName ?: item.exemplarId,
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    value = item.unitPriceInput,
+                    onValueChange = { value ->
+                        onUpdateDraft { current ->
+                            current.copy(
+                                items = current.items.mapIndexed { i, old ->
+                                    if (i == index) old.copy(unitPriceInput = value) else old
+                                },
+                            )
+                        }
+                    },
+                    label = { Text(stringResource(R.string.ad_unit_price_label)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedTextField(
+                    value = item.quantityInput,
+                    onValueChange = { value ->
+                        onUpdateDraft { current ->
+                            current.copy(
+                                items = current.items.mapIndexed { i, old ->
+                                    if (i == index) old.copy(quantityInput = value) else old
+                                },
+                            )
+                        }
+                    },
+                    label = { Text(stringResource(R.string.ad_quantity_label)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(0.7f),
+                )
+            }
+        }
+        OutlinedTextField(
+            value = draft.batchPriceInput,
+            onValueChange = { value -> onUpdateDraft { it.copy(batchPriceInput = value) } },
+            label = { Text(stringResource(R.string.ad_batch_price_label)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+
+    Text(
+        text = stringResource(R.string.ad_price_mode),
+        style = MaterialTheme.typography.labelLarge,
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AdPriceMode.entries.forEach { mode ->
+            AdFilterChip(
+                selected = draft.priceMode == mode,
+                onClick = { onUpdateDraft { it.copy(priceMode = mode) } },
+                label = {
+                    Text(
+                        stringResource(
+                            if (mode == AdPriceMode.FIXED) R.string.ad_price_fixed
+                            else R.string.ad_price_negotiable,
+                        ),
+                    )
+                },
+            )
+        }
+    }
+
+    Text(
+        text = stringResource(R.string.ad_payment_methods),
+        style = MaterialTheme.typography.labelLarge,
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.testTag(AdTags.PAYMENT_CHIPS),
+    ) {
+        AdPaymentMethod.entries.forEach { method ->
+            val selected = method in draft.paymentMethods
+            AdFilterChip(
+                selected = selected,
+                onClick = {
+                    onUpdateDraft { current ->
+                        val methods = current.paymentMethods.toMutableSet()
+                        if (selected) methods.remove(method) else methods.add(method)
+                        current.copy(paymentMethods = methods)
+                    }
+                },
+                label = { Text(paymentMethodLabel(method)) },
+            )
+        }
+    }
+    if (AdPaymentMethod.OTHER in draft.paymentMethods) {
+        OutlinedTextField(
+            value = draft.paymentOtherText,
+            onValueChange = { value -> onUpdateDraft { it.copy(paymentOtherText = value) } },
+            label = { Text(stringResource(R.string.ad_other_payment_label)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+
+    Text(
+        text = stringResource(R.string.ad_payment_condition),
+        style = MaterialTheme.typography.labelLarge,
+    )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        ConditionRow(
+            label = stringResource(R.string.ad_condition_none),
+            selected = draft.paymentCondition == null,
+            onClick = { onUpdateDraft { it.copy(paymentCondition = null) } },
+        )
+        ConditionRow(
+            label = stringResource(R.string.ad_condition_reservation),
+            selected = draft.paymentCondition == AdPaymentCondition.ON_RESERVATION,
+            onClick = { onUpdateDraft { it.copy(paymentCondition = AdPaymentCondition.ON_RESERVATION) } },
+        )
+        ConditionRow(
+            label = stringResource(R.string.ad_condition_pickup),
+            selected = draft.paymentCondition == AdPaymentCondition.ON_PICKUP,
+            onClick = { onUpdateDraft { it.copy(paymentCondition = AdPaymentCondition.ON_PICKUP) } },
+        )
+        ConditionRow(
+            label = stringResource(R.string.ad_condition_other),
+            selected = draft.paymentCondition == AdPaymentCondition.OTHER,
+            onClick = { onUpdateDraft { it.copy(paymentCondition = AdPaymentCondition.OTHER) } },
+        )
+    }
+    if (draft.paymentCondition == AdPaymentCondition.OTHER) {
+        OutlinedTextField(
+            value = draft.paymentConditionText,
+            onValueChange = { value -> onUpdateDraft { it.copy(paymentConditionText = value) } },
+            label = { Text(stringResource(R.string.ad_condition_other_label)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun ConditionRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(text = label, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun paymentMethodLabel(method: AdPaymentMethod): String = stringResource(
+    when (method) {
+        AdPaymentMethod.PIX -> R.string.ad_method_pix
+        AdPaymentMethod.CASH -> R.string.ad_method_cash
+        AdPaymentMethod.CREDIT_CARD -> R.string.ad_method_credit
+        AdPaymentMethod.DEBIT_CARD -> R.string.ad_method_debit
+        AdPaymentMethod.BANK_TRANSFER -> R.string.ad_method_transfer
+        AdPaymentMethod.OTHER -> R.string.ad_method_other
+    },
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StepPickupContactText(
+    state: AdEditorUiState,
+    onUpdateDraft: ((br.com.diecastcollector.domain.model.AdDraft) -> br.com.diecastcollector.domain.model.AdDraft) -> Unit,
+    onOpenPreferences: () -> Unit,
+) {
+    val draft = state.draft
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = draft.pickupEnabled,
+                onValueChange = { checked -> onUpdateDraft { it.copy(pickupEnabled = checked) } },
+                role = Role.Switch,
+            )
+            .testTag(AdTags.PICKUP_TOGGLE),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = stringResource(R.string.ad_pickup_toggle),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Switch(checked = draft.pickupEnabled, onCheckedChange = null)
+    }
+    if (draft.pickupEnabled) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedTextField(
+                value = draft.pickupCity,
+                onValueChange = { value -> onUpdateDraft { it.copy(pickupCity = value) } },
+                label = { Text(stringResource(R.string.ad_pickup_city)) },
+                singleLine = true,
+                modifier = Modifier.weight(1.4f),
+            )
+            OutlinedTextField(
+                value = draft.pickupState,
+                onValueChange = { value ->
+                    onUpdateDraft { it.copy(pickupState = value.uppercase().take(2)) }
+                },
+                label = { Text(stringResource(R.string.ad_pickup_state)) },
+                singleLine = true,
+                modifier = Modifier.weight(0.6f),
+            )
+        }
+        OutlinedTextField(
+            value = draft.pickupNeighborhood,
+            onValueChange = { value -> onUpdateDraft { it.copy(pickupNeighborhood = value) } },
+            label = { Text(stringResource(R.string.ad_pickup_neighborhood)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = draft.pickupReference,
+            onValueChange = { value -> onUpdateDraft { it.copy(pickupReference = value) } },
+            label = { Text(stringResource(R.string.ad_pickup_reference)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = stringResource(R.string.ad_pickup_phrase),
+            style = MaterialTheme.typography.labelLarge,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AdPickupPhrase.entries.forEach { phrase ->
+                AdFilterChip(
+                    selected = (draft.pickupPhrase ?: AdvertisementRules.suggestPickupPhrase(
+                        hasCity = draft.pickupCity.isNotBlank(),
+                        hasReference = draft.pickupReference.isNotBlank(),
+                        hasNeighborhood = draft.pickupNeighborhood.isNotBlank(),
+                    )) == phrase,
+                    onClick = { onUpdateDraft { it.copy(pickupPhrase = phrase) } },
+                    label = {
+                        Text(
+                            stringResource(
+                                when (phrase) {
+                                    AdPickupPhrase.HANDS_ON -> R.string.ad_phrase_hands_on
+                                    AdPickupPhrase.AGREED_LOCATION -> R.string.ad_phrase_agreed
+                                    AdPickupPhrase.INFORMED_CITY -> R.string.ad_phrase_city
+                                },
+                            ),
+                        )
+                    },
+                )
+            }
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = draft.contactEnabled,
+                onValueChange = { checked -> onUpdateDraft { it.copy(contactEnabled = checked) } },
+                role = Role.Switch,
+            )
+            .testTag(AdTags.CONTACT_TOGGLE),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = stringResource(R.string.ad_contact_toggle),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Switch(checked = draft.contactEnabled, onCheckedChange = null)
+    }
+    if (draft.contactEnabled) {
+        OutlinedTextField(
+            value = draft.contactText,
+            onValueChange = { value -> onUpdateDraft { it.copy(contactText = value) } },
+            label = { Text(stringResource(R.string.ad_contact_label)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+
+    OutlinedTextField(
+        value = draft.promoText,
+        onValueChange = { value -> onUpdateDraft { it.copy(promoText = value) } },
+        label = { Text(stringResource(R.string.ad_promo_label)) },
+        singleLine = true,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(AdTags.PROMO),
+    )
+    val availability = state.exemplar?.availability
+        ?: state.availableExemplars.firstOrNull()?.availability
+    val hasSale = availability == null || availability == DuplicateAvailability.SALE ||
+        availability == DuplicateAvailability.BOTH
+    val hasTrade = availability == null || availability == DuplicateAvailability.TRADE ||
+        availability == DuplicateAvailability.BOTH
+    Text(
+        text = stringResource(R.string.ad_promo_suggestions),
+        style = MaterialTheme.typography.labelMedium,
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AdvertisementRules.suggestions(hasSale, hasTrade).forEach { suggestion ->
+            AdFilterChip(
+                selected = draft.promoText == suggestion,
+                onClick = { onUpdateDraft { it.copy(promoText = suggestion) } },
+                label = { Text(suggestion) },
+            )
+        }
+    }
+
+    AppActionButton(
+        label = stringResource(R.string.ad_prefs_save),
+        emphasis = ActionEmphasis.SECONDARY,
+        onClick = onOpenPreferences,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .testTag(AdTags.PREFERENCES),
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StepPreviewAndActions(
+    state: AdEditorUiState,
+    onUpdateDraft: ((br.com.diecastcollector.domain.model.AdDraft) -> br.com.diecastcollector.domain.model.AdDraft) -> Unit,
+    onSave: () -> Unit,
+    onShare: () -> Unit,
+) {
+    val draft = state.draft
+    if (state.kind == AdvertisementKind.INDIVIDUAL) {
+        Text(
+            text = stringResource(R.string.ad_template),
+            style = MaterialTheme.typography.labelLarge,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AdvertisementRules.availableTemplates(state.kind).forEach { template ->
+                AdFilterChip(
+                    selected = draft.template == template,
+                    onClick = { onUpdateDraft { it.copy(template = template) } },
+                    label = { Text(templateLabel(template)) },
+                    modifier = Modifier.testTag(AdTags.TEMPLATE),
+                )
+            }
+        }
+    } else {
+        Text(
+            text = stringResource(R.string.ad_template) + ": " +
+                templateLabel(AdsTemplate.BATCH),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+    Text(
+        text = stringResource(R.string.ad_format),
+        style = MaterialTheme.typography.labelLarge,
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AdsFormat.entries.forEach { format ->
+            AdFilterChip(
+                selected = draft.format == format,
+                onClick = { onUpdateDraft { it.copy(format = format) } },
+                label = {
+                    Text(
+                        stringResource(
+                            if (format == AdsFormat.VERTICAL) R.string.ad_format_vertical
+                            else R.string.ad_format_square,
+                        ),
+                    )
+                },
+                modifier = Modifier.testTag(AdTags.FORMAT),
+            )
+        }
+    }
+    Text(
+        text = stringResource(R.string.ad_preview_title),
+        style = MaterialTheme.typography.labelLarge,
+    )
+}
+
+/** Chip de seleção com a mesma cor de destaque das ações primárias (radio, Continuar). */
+@Composable
+private fun AdFilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = label,
+        modifier = modifier,
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+    )
+}
+
+@Composable
+private fun templateLabel(template: AdsTemplate): String = stringResource(
+    when (template) {
+        AdsTemplate.SPORT -> R.string.ad_tpl_sport
+        AdsTemplate.PREMIUM -> R.string.ad_tpl_premium
+        AdsTemplate.PROMO -> R.string.ad_tpl_promo
+        AdsTemplate.BATCH -> R.string.ad_tpl_batch
+    },
+)
+
+@Composable
+private fun ErrorsBlock(errors: Set<AdValidationError>) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = stringResource(R.string.ad_errors_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.error,
+        )
+        errors.forEach { error ->
+            Text(
+                text = "• " + validationLabel(error),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun validationLabel(error: AdValidationError): String = stringResource(
+    when (error) {
+        AdValidationError.PRICE_REQUIRED -> R.string.ad_error_price_required
+        AdValidationError.PRICE_INVALID -> R.string.ad_error_price_invalid
+        AdValidationError.PRICE_MODE_REQUIRED -> R.string.ad_error_price_mode
+        AdValidationError.PAYMENT_REQUIRED -> R.string.ad_error_payment
+        AdValidationError.PAYMENT_OTHER_REQUIRED -> R.string.ad_error_other_payment
+        AdValidationError.PAYMENT_OTHER_TOO_LONG -> R.string.ad_error_payment_other_long
+        AdValidationError.PAYMENT_CONDITION_REQUIRED -> R.string.ad_error_condition
+        AdValidationError.PAYMENT_CONDITION_TOO_LONG -> R.string.ad_error_condition_long
+        AdValidationError.CONTACT_REQUIRED -> R.string.ad_error_contact_required
+        AdValidationError.CONTACT_TOO_LONG -> R.string.ad_error_contact_long
+        AdValidationError.PROMO_TOO_LONG -> R.string.ad_error_promo_long
+        AdValidationError.PICKUP_CITY_REQUIRED -> R.string.ad_error_pickup_city
+        AdValidationError.PICKUP_STATE_REQUIRED -> R.string.ad_error_pickup_state
+        AdValidationError.PICKUP_TEXT_TOO_LONG -> R.string.ad_error_pickup_long
+        AdValidationError.TEMPLATE_INVALID -> R.string.ad_error_template
+        AdValidationError.ITEMS_INVALID -> R.string.ad_error_items
+        AdValidationError.BATCH_MIN_ITEMS -> R.string.ad_error_batch_min
+        AdValidationError.BATCH_PRICE_REQUIRED -> R.string.ad_error_batch_price
+        AdValidationError.BATCH_PRICE_INVALID -> R.string.ad_error_batch_price_invalid
+        AdValidationError.ITEM_PRICE_INVALID -> R.string.ad_error_item_price
+        AdValidationError.ITEM_QUANTITY_INVALID -> R.string.ad_error_item_quantity
+    },
+)

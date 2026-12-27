@@ -1,0 +1,280 @@
+package br.com.diecastcollector.domain.usecase
+
+import br.com.diecastcollector.domain.model.AdDraft
+import br.com.diecastcollector.domain.model.AdDraftItem
+import br.com.diecastcollector.domain.model.AdPaymentCondition
+import br.com.diecastcollector.domain.model.AdPickupPhrase
+import br.com.diecastcollector.domain.model.AdPreferences
+import br.com.diecastcollector.domain.model.AdPriceMode
+import br.com.diecastcollector.domain.model.AdsTemplate
+import br.com.diecastcollector.domain.model.Advertisement
+import br.com.diecastcollector.domain.model.AdvertisementItem
+import br.com.diecastcollector.domain.model.AdvertisementKind
+import br.com.diecastcollector.domain.model.AdPickupContent
+import br.com.diecastcollector.domain.model.AdAvailableExemplar
+import br.com.diecastcollector.domain.model.AdItemContent
+import br.com.diecastcollector.domain.model.AdvertisementContent
+import br.com.diecastcollector.domain.model.AdValidationError
+import br.com.diecastcollector.domain.model.AdvertisementStatus
+import br.com.diecastcollector.domain.model.MoneyCents
+import java.time.Instant
+
+/** Regras puras do anúncio (validação, preço, textos e sugestões). */
+public object AdvertisementRules {
+
+    public const val MAX_PRICE_CENTS: Long = 100_000_000L
+    public const val MAX_PROMO: Int = 80
+    public const val MAX_CONTACT: Int = 80
+    public const val MAX_OTHER_PAYMENT: Int = 40
+    public const val MAX_CONDITION_TEXT: Int = 60
+    public const val MAX_PICKUP_TEXT: Int = 60
+    public const val MIN_BATCH_ITEMS: Int = 2
+    public const val MIN_QUANTITY: Int = 1
+    public const val MAX_QUANTITY: Int = 99
+    public const val MAX_VISIBLE_PHOTOS: Int = 6
+
+    public fun availableTemplates(kind: AdvertisementKind): List<AdsTemplate> = when (kind) {
+        AdvertisementKind.INDIVIDUAL -> listOf(AdsTemplate.SPORT, AdsTemplate.PREMIUM, AdsTemplate.PROMO)
+        AdvertisementKind.BATCH -> listOf(AdsTemplate.BATCH)
+    }
+
+    /** Preço informado: maior que zero e até R$ 1.000.000,00. `null` quando inválido. */
+    public fun parsePrice(input: String): MoneyCents? {
+        val parsed = MoneyCents.parsePtBrOrNull(input) ?: return null
+        if (parsed.cents <= 0L || parsed.cents > MAX_PRICE_CENTS) return null
+        return parsed
+    }
+
+    public fun parseQuantity(input: String): Int? {
+        val value = input.trim().toIntOrNull() ?: return null
+        return value.takeIf { it in MIN_QUANTITY..MAX_QUANTITY }
+    }
+
+    public fun formatPrice(value: MoneyCents): String = "R$ ${value.formatPtBr()}"
+
+    public fun suggestions(hasSale: Boolean, hasTrade: Boolean): List<String> = buildList {
+        add("Garanta já o seu!")
+        if (hasSale) add("Disponível para venda!")
+        if (hasTrade) add("Aceito propostas de troca!")
+        add("Consulte disponibilidade!")
+    }
+
+    public fun suggestPickupPhrase(
+        hasCity: Boolean,
+        hasReference: Boolean,
+        hasNeighborhood: Boolean = false,
+    ): AdPickupPhrase = when {
+        hasReference || hasNeighborhood -> AdPickupPhrase.AGREED_LOCATION
+        hasCity -> AdPickupPhrase.INFORMED_CITY
+        else -> AdPickupPhrase.HANDS_ON
+    }
+
+    public fun validate(draft: AdDraft): Set<AdValidationError> {
+        val errors = mutableSetOf<AdValidationError>()
+        when (draft.kind) {
+            AdvertisementKind.INDIVIDUAL -> {
+                if (draft.template == AdsTemplate.BATCH) errors += AdValidationError.TEMPLATE_INVALID
+                if (draft.items.size != 1) errors += AdValidationError.ITEMS_INVALID
+                if (draft.priceInput.isNotBlank() && parsePrice(draft.priceInput) == null) {
+                    errors += AdValidationError.PRICE_INVALID
+                }
+                if (draft.priceInput.isBlank()) errors += AdValidationError.PRICE_REQUIRED
+                if (draft.priceMode == null) errors += AdValidationError.PRICE_MODE_REQUIRED
+            }
+            AdvertisementKind.BATCH -> {
+                if (draft.items.size < MIN_BATCH_ITEMS) errors += AdValidationError.BATCH_MIN_ITEMS
+                if (draft.template != AdsTemplate.BATCH) errors += AdValidationError.TEMPLATE_INVALID
+                draft.items.forEach { item ->
+                    if (item.unitPriceInput.isNotBlank() && parsePrice(item.unitPriceInput) == null) {
+                        errors += AdValidationError.ITEM_PRICE_INVALID
+                    }
+                    if (parseQuantity(item.quantityInput) == null) {
+                        errors += AdValidationError.ITEM_QUANTITY_INVALID
+                    }
+                }
+                if (draft.batchPriceInput.isNotBlank() && parsePrice(draft.batchPriceInput) == null) {
+                    errors += AdValidationError.BATCH_PRICE_INVALID
+                }
+                val hasAny = draft.batchPriceInput.isNotBlank() ||
+                    draft.items.any { it.unitPriceInput.isNotBlank() }
+                if (!hasAny) errors += AdValidationError.BATCH_PRICE_REQUIRED
+                if (draft.priceMode == null) errors += AdValidationError.PRICE_MODE_REQUIRED
+            }
+        }
+        if (draft.paymentMethods.isEmpty()) errors += AdValidationError.PAYMENT_REQUIRED
+        if (br.com.diecastcollector.domain.model.AdPaymentMethod.OTHER in draft.paymentMethods) {
+            val other = draft.paymentOtherText.trim()
+            if (other.isEmpty()) errors += AdValidationError.PAYMENT_OTHER_REQUIRED
+            if (other.length > MAX_OTHER_PAYMENT) errors += AdValidationError.PAYMENT_OTHER_TOO_LONG
+        }
+        if (draft.paymentCondition == AdPaymentCondition.OTHER) {
+            val text = draft.paymentConditionText.trim()
+            if (text.isEmpty()) errors += AdValidationError.PAYMENT_CONDITION_REQUIRED
+            if (text.length > MAX_CONDITION_TEXT) errors += AdValidationError.PAYMENT_CONDITION_TOO_LONG
+        }
+        if (draft.pickupEnabled) {
+            if (draft.pickupCity.trim().isEmpty()) errors += AdValidationError.PICKUP_CITY_REQUIRED
+            val uf = draft.pickupState.trim().uppercase()
+            if (uf.length != 2 || !uf.all { it.isLetter() }) {
+                errors += AdValidationError.PICKUP_STATE_REQUIRED
+            }
+            if (draft.pickupNeighborhood.trim().length > MAX_PICKUP_TEXT ||
+                draft.pickupReference.trim().length > MAX_PICKUP_TEXT
+            ) {
+                errors += AdValidationError.PICKUP_TEXT_TOO_LONG
+            }
+        }
+        if (draft.contactEnabled) {
+            if (draft.contactText.trim().isEmpty()) errors += AdValidationError.CONTACT_REQUIRED
+            if (draft.contactText.trim().length > MAX_CONTACT) {
+                errors += AdValidationError.CONTACT_TOO_LONG
+            }
+        }
+        if (draft.promoText.trim().length > MAX_PROMO) errors += AdValidationError.PROMO_TOO_LONG
+        return errors
+    }
+
+    /** Monta o anúncio a partir do rascunho validado. */
+    public fun buildAdvertisement(
+        draft: AdDraft,
+        id: String,
+        createdAt: Instant,
+        updatedAt: Instant = createdAt,
+        status: AdvertisementStatus = AdvertisementStatus.AVAILABLE,
+        rowVersion: Long = 0L,
+    ): Advertisement {
+        val errors = validate(draft)
+        require(errors.isEmpty()) { "Rascunho inválido: $errors" }
+        val items = draft.items.mapIndexed { index, item ->
+            AdvertisementItem(
+                exemplarId = item.exemplarId,
+                photoId = item.photoId,
+                unitPrice = when (draft.kind) {
+                    AdvertisementKind.INDIVIDUAL -> parsePrice(draft.priceInput)
+                    AdvertisementKind.BATCH -> item.unitPriceInput.takeIf { it.isNotBlank() }
+                        ?.let(::parsePrice)
+                },
+                quantity = parseQuantity(item.quantityInput) ?: 1,
+                sortOrder = index,
+            )
+        }
+        val pickupPhrase = if (draft.pickupEnabled) {
+            draft.pickupPhrase ?: suggestPickupPhrase(
+                hasCity = draft.pickupCity.isNotBlank(),
+                hasReference = draft.pickupReference.isNotBlank(),
+                hasNeighborhood = draft.pickupNeighborhood.isNotBlank(),
+            )
+        } else {
+            null
+        }
+        return Advertisement(
+            id = id,
+            kind = draft.kind,
+            status = status,
+            template = draft.template,
+            format = draft.format,
+            promoText = draft.promoText.trim().takeIf { it.isNotEmpty() },
+            priceMode = draft.priceMode
+                ?: throw IllegalArgumentException("Condição do preço obrigatória."),
+            batchPrice = if (draft.kind == AdvertisementKind.BATCH) {
+                draft.batchPriceInput.takeIf { it.isNotBlank() }?.let(::parsePrice)
+            } else {
+                null
+            },
+            paymentMethods = draft.paymentMethods,
+            paymentOtherText = draft.paymentOtherText.trim().takeIf { it.isNotEmpty() },
+            paymentCondition = draft.paymentCondition,
+            paymentConditionText = draft.paymentConditionText.trim().takeIf { it.isNotEmpty() },
+            pickupPhrase = pickupPhrase,
+            pickupCity = draft.pickupCity.trim().takeIf { it.isNotEmpty() && draft.pickupEnabled },
+            pickupState = draft.pickupState.trim().uppercase()
+                .takeIf { it.isNotEmpty() && draft.pickupEnabled },
+            pickupNeighborhood = draft.pickupNeighborhood.trim()
+                .takeIf { it.isNotEmpty() && draft.pickupEnabled },
+            pickupReference = draft.pickupReference.trim()
+                .takeIf { it.isNotEmpty() && draft.pickupEnabled },
+            contactEnabled = draft.contactEnabled,
+            contactText = draft.contactText.trim().takeIf { it.isNotEmpty() && draft.contactEnabled },
+            items = items,
+            createdAt = createdAt,
+            updatedAt = updatedAt,
+            rowVersion = rowVersion,
+        )
+    }
+
+    /** Preenche o rascunho com as preferências salvas; o contato só preenche o campo. */
+    public fun applyPreferences(draft: AdDraft, prefs: AdPreferences): AdDraft = draft.copy(
+        paymentMethods = if (draft.paymentMethods.isEmpty()) prefs.paymentMethods else draft.paymentMethods,
+        paymentOtherText = if (draft.paymentOtherText.isBlank()) prefs.paymentOtherText.orEmpty() else draft.paymentOtherText,
+        paymentCondition = draft.paymentCondition ?: prefs.paymentCondition,
+        paymentConditionText = if (draft.paymentConditionText.isBlank()) {
+            prefs.paymentConditionText.orEmpty()
+        } else {
+            draft.paymentConditionText
+        },
+        pickupCity = if (draft.pickupCity.isBlank()) prefs.pickupCity.orEmpty() else draft.pickupCity,
+        pickupState = if (draft.pickupState.isBlank()) prefs.pickupState.orEmpty() else draft.pickupState,
+        pickupNeighborhood = if (draft.pickupNeighborhood.isBlank()) prefs.pickupNeighborhood.orEmpty() else draft.pickupNeighborhood,
+        promoText = if (draft.promoText.isBlank()) prefs.promoText.orEmpty() else draft.promoText,
+        contactText = if (draft.contactText.isBlank()) prefs.contact.orEmpty() else draft.contactText,
+    )
+
+    /** Monta o conteúdo fechado de renderização (só o permitido; sem campos proibidos). */
+    public fun buildContent(
+        ad: Advertisement,
+        exemplars: Map<String, AdAvailableExemplar>,
+        photoLoader: (String) -> ByteArray?,
+        generatedAt: Instant,
+    ): AdvertisementContent {
+        val items = ad.items.sortedBy { it.sortOrder }.map { item ->
+            val exemplar = exemplars[item.exemplarId]
+                ?: throw IllegalArgumentException("Exemplar do anúncio não encontrado.")
+            val photo = if (item.photoId == null) {
+                exemplar.defaultPhoto()
+            } else {
+                exemplar.photos.firstOrNull { it.photoId == item.photoId }
+            }
+            val bytes = photo?.path?.let(photoLoader)
+            AdItemContent(
+                exemplarId = item.exemplarId,
+                modelName = exemplar.modelName,
+                manufacturerName = exemplar.manufacturerName,
+                scale = exemplar.scale,
+                photoBytes = bytes,
+                unitPrice = item.unitPrice,
+                quantity = item.quantity,
+            )
+        }
+        val pickup = if (!ad.pickupCity.isNullOrBlank() && !ad.pickupState.isNullOrBlank()) {
+            AdPickupContent(
+                phrase = ad.pickupPhrase ?: suggestPickupPhrase(
+                    hasCity = true,
+                    hasReference = !ad.pickupReference.isNullOrBlank(),
+                    hasNeighborhood = !ad.pickupNeighborhood.isNullOrBlank(),
+                ),
+                city = ad.pickupCity.trim(),
+                state = ad.pickupState.trim().uppercase(),
+                neighborhood = ad.pickupNeighborhood?.trim()?.takeIf { it.isNotEmpty() },
+                reference = ad.pickupReference?.trim()?.takeIf { it.isNotEmpty() },
+            )
+        } else {
+            null
+        }
+        return AdvertisementContent(
+            kind = ad.kind,
+            template = ad.template,
+            format = ad.format,
+            promoText = ad.promoText?.trim()?.takeIf { it.isNotEmpty() },
+            priceMode = ad.priceMode,
+            items = items,
+            batchPrice = ad.batchPrice,
+            paymentMethods = ad.paymentMethods.sortedBy { it.ordinal },
+            paymentOtherText = ad.paymentOtherText,
+            paymentCondition = ad.paymentCondition,
+            paymentConditionText = ad.paymentConditionText,
+            pickup = pickup,
+            contactText = if (ad.contactEnabled) ad.contactText?.trim()?.takeIf { it.isNotEmpty() } else null,
+            generatedAt = generatedAt,
+        )
+    }
+}

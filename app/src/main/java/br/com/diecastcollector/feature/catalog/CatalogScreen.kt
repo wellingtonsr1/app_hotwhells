@@ -6,7 +6,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,15 +25,15 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -70,7 +69,6 @@ import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.ActionPresentation
 import br.com.diecastcollector.ui.components.AdaptiveGrid
 import br.com.diecastcollector.ui.components.AppActionButton
-import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.ItemThumbnail
 import br.com.diecastcollector.ui.theme.DiecastTheme
@@ -104,6 +102,8 @@ public fun CatalogScreen(
     onOpenLabelScan: () -> Unit = {},
     // Vitrine do acervo inteiro (spec 036, FR-001).
     onOpenShowcase: () -> Unit = {},
+    // Meus anúncios (spec 038, R-003).
+    onOpenAds: () -> Unit = {},
     viewModel: CatalogViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -122,6 +122,7 @@ public fun CatalogScreen(
         onOpenBarcode = onOpenBarcode,
         onOpenLabelScan = onOpenLabelScan,
         onOpenShowcase = onOpenShowcase,
+        onOpenAds = onOpenAds,
         onCloseSearch = viewModel::onCloseSearch,
         onClearSearch = viewModel::onClearSearch,
         onQueryChange = viewModel::onQueryChange,
@@ -149,6 +150,7 @@ internal fun CatalogContent(
     onOpenBarcode: () -> Unit = {},
     onOpenLabelScan: () -> Unit = {},
     onOpenShowcase: () -> Unit = {},
+    onOpenAds: () -> Unit = {},
     onCloseSearch: () -> Unit = {},
     onClearSearch: () -> Unit = {},
     onQueryChange: (String) -> Unit = {},
@@ -284,6 +286,17 @@ internal fun CatalogContent(
                                 },
                                 modifier = Modifier.testTag("catalog_label"),
                             )
+                            // «Código de barras» saiu da linha de atalhos: na linha ele
+                            // empurrava o grupo para duas linhas no telefone. Continua aqui,
+                            // a um toque, sem gastar altura da lista.
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.recognition_barcode_title)) },
+                                onClick = {
+                                    labelMenuOpen = false
+                                    onOpenBarcode()
+                                },
+                                modifier = Modifier.testTag("catalog_barcode"),
+                            )
                         }
                     }
                 }
@@ -292,14 +305,17 @@ internal fun CatalogContent(
             // quebrava uma letra por linha em telas estreitas. O grupo quebra em linhas
             // em todas as larguras (FR-4033, FR-4048): a rolagem horizontal escondia
             // botões sem nenhum aviso.
-            FlowChipGroup {
+            FlowChipGroup(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
                 CatalogShortcuts(
                     hasIncomplete = state.hasIncomplete,
                     incompleteCount = state.incompleteCount,
                     onOpenIncomplete = onOpenIncomplete,
                     onOpenCollections = onOpenCollections,
                     onOpenDuplicates = onOpenDuplicates,
-                    onOpenBarcode = onOpenBarcode,
+                    onOpenAds = onOpenAds,
                 )
             }
 
@@ -311,30 +327,51 @@ internal fun CatalogContent(
                     onRarityFilterOpened()
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FilterChip(
-                    selected = !state.rarityFilter.isEmpty,
-                    onClick = { rarityFilterOpen = true },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.FilterList,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
-                    label = {
-                        Text(
-                            if (state.rarityFilterCount > 0) {
-                                stringResource(R.string.rarity_filter_active_count, state.rarityFilterCount)
-                            } else {
-                                stringResource(R.string.rarity_filter)
-                            },
-                        )
-                    },
+            // Barra de ações abaixo dos atalhos, como na imagem de referência: a contagem
+            // à esquerda e o filtro como ícone à direita. O filtro deixa de gastar uma
+            // linha só para ele (FR-4033: nada de altura desperdiçada).
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CatalogSummaryText(
+                    count = state.variants.size,
+                    hasMore = state.hasMore,
+                    modifier = Modifier.weight(1f),
                 )
                 if (!state.rarityFilter.isEmpty) {
                     TextButton(onClick = onClearRarityFilter) {
                         Text(stringResource(R.string.rarity_filter_clear))
+                    }
+                }
+                val filterActive = state.rarityFilterCount > 0
+                val filterDescription = if (filterActive) {
+                    stringResource(R.string.rarity_filter_active_count, state.rarityFilterCount)
+                } else {
+                    stringResource(R.string.rarity_filter)
+                }
+                IconButton(
+                    onClick = { rarityFilterOpen = true },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("catalog_filter"),
+                ) {
+                    BadgedBox(
+                        badge = {
+                            if (filterActive) {
+                                Badge { Text(state.rarityFilterCount.toString()) }
+                            }
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.FilterList,
+                            contentDescription = filterDescription,
+                            tint = if (filterActive) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
                     }
                 }
             }
@@ -472,7 +509,7 @@ private fun CatalogShortcuts(
     onOpenIncomplete: () -> Unit,
     onOpenCollections: () -> Unit,
     onOpenDuplicates: () -> Unit,
-    onOpenBarcode: () -> Unit,
+    onOpenAds: () -> Unit,
 ) {
     if (hasIncomplete) {
         ShortcutButton(
@@ -489,30 +526,53 @@ private fun CatalogShortcuts(
         onClick = onOpenDuplicates,
     )
     ShortcutButton(
-        text = stringResource(R.string.recognition_barcode_title),
-        onClick = onOpenBarcode,
+        text = stringResource(R.string.ads_open),
+        onClick = onOpenAds,
+        modifier = Modifier.testTag("catalog_ads"),
     )
 }
 
+/** Contagem do acervo na barra de ações: «N miniaturas»; com mais páginas, «N+ miniaturas». */
+@Composable
+private fun CatalogSummaryText(
+    count: Int,
+    hasMore: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val text = if (hasMore) {
+        stringResource(R.string.catalog_summary_count_more, count)
+    } else {
+        pluralStringResource(R.plurals.catalog_summary_count, count, count)
+    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
+/**
+ * Atalho em cápsula tonal compacta, como na imagem de referência: fundo do tema, rótulo
+ * curto e uma linha só. Sem ícone: em telas estreitas (e com fonte ampliada no aparelho) o
+ * ícone empurrava «Anúncios» para uma segunda linha. A área de toque de 48 dp fica no
+ * componente compacto.
+ */
 @Composable
 private fun ShortcutButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Mantém o tamanho pelo conteúdo (padding 12/6) para os três atalhos caberem em
-    // uma linha; só a cor passa a ser a da secundária padrão (tinta).
-    OutlinedButton(
+    AppActionButton(
+        label = text,
+        emphasis = ActionEmphasis.CONTEXTUAL,
+        presentation = ActionPresentation.COMPACT,
         onClick = onClick,
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
-        colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-    ) {
-        Text(text)
-    }
+    )
 }
 
 @Composable

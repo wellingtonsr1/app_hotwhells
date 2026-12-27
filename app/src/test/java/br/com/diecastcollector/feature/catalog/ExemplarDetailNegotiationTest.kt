@@ -65,6 +65,7 @@ class ExemplarDetailNegotiationTest {
             removeRarity = RemoveRarityClassification(rarities),
             clock = clock,
             variants = FakeVariantRepository(),
+            advertisements = FakeAdvertisements(),
         )
     }
 

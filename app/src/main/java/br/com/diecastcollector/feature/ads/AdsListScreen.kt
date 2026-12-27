@@ -1,0 +1,515 @@
+package br.com.diecastcollector.feature.ads
+
+import android.graphics.BitmapFactory
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.diecastcollector.R
+import br.com.diecastcollector.data.ads.AdsContentMapper
+import br.com.diecastcollector.domain.model.Advertisement
+import br.com.diecastcollector.domain.model.AdvertisementKind
+import br.com.diecastcollector.domain.model.AdvertisementStatus
+import br.com.diecastcollector.ui.components.AdaptiveGrid
+import br.com.diecastcollector.ui.components.SubscreenTopBar
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+/** Área «Meus anúncios» (spec 038, US5, ui-contract.md). */
+@Composable
+public fun AdsListScreen(
+    onBack: () -> Unit,
+    onOpenEditor: (adId: String) -> Unit,
+    onCreateIndividual: () -> Unit,
+    onCreateBatch: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: AdsListViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val messageText = state.message?.text()
+    var viewingId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(state.message) {
+        messageText?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            viewModel.onMessageShown()
+        }
+    }
+    LaunchedEffect(state.shareEvent) {
+        state.shareEvent?.let { event ->
+            AdShareLauncher.share(context, event.file, event.displayName, event.mimeType)
+            viewModel.onShareHandled()
+        }
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+        ) {
+            SubscreenTopBar(
+                title = stringResource(R.string.ads_title),
+                onBack = onBack,
+                backContentDescription = stringResource(R.string.ads_back),
+            )
+            when {
+                state.loading -> Text(
+                    text = stringResource(R.string.ads_loading),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+                state.ads.isEmpty() -> Column(
+                    modifier = Modifier.padding(vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    NewAdTypeSelector(
+                        onCreateIndividual = onCreateIndividual,
+                        onCreateBatch = onCreateBatch,
+                    )
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ads_empty_title),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = stringResource(R.string.ads_empty_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                else -> Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    NewAdTypeSelector(
+                        modifier = Modifier.padding(top = 8.dp),
+                        onCreateIndividual = onCreateIndividual,
+                        onCreateBatch = onCreateBatch,
+                    )
+                    AdaptiveGrid(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag(AdTags.LIST),
+                        minItemSize = 320.dp,
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 4.dp,
+                            bottom = 24.dp,
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        items(state.ads.size, key = { index -> state.ads[index].id }) { index ->
+                            val ad = state.ads[index]
+                            AdCard(
+                                ad = ad,
+                                title = state.titles[ad.id] ?: stringResource(R.string.ads_untitled),
+                                previewBytes = state.previews[ad.id],
+                                busy = state.busyId == ad.id,
+                                onView = {
+                                    viewingId = ad.id
+                                    viewModel.onView(ad)
+                                },
+                                onShare = { viewModel.onShare(ad) },
+                                onEdit = { onOpenEditor(ad.id) },
+                                onStatus = { status -> viewModel.onRequestStatus(ad, status) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    state.ads.firstOrNull { it.id == viewingId }?.let { ad ->
+        AdViewerDialog(
+            bytes = state.previews[ad.id],
+            onDismiss = { viewingId = null },
+        )
+    }
+
+    state.confirmClosed?.let {
+        AlertDialog(
+            onDismissRequest = viewModel::onDismissConfirm,
+            title = { Text(stringResource(R.string.ads_confirm_closed_title)) },
+            text = { Text(stringResource(R.string.ads_confirm_closed_text)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::onConfirmClosed) {
+                    Text(stringResource(R.string.ads_confirm_yes))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::onDismissConfirm) {
+                    Text(stringResource(R.string.ad_cancel))
+                }
+            },
+        )
+    }
+}
+
+/** Visualizador em tela cheia da arte; fecha pelo X, pelo botão Voltar ou pelo gesto de voltar. */
+@Composable
+private fun AdViewerDialog(
+    bytes: ByteArray?,
+    onDismiss: () -> Unit,
+) {
+    val description = stringResource(R.string.ad_preview_description)
+    val bitmap = remember(bytes) {
+        bytes?.let { data ->
+            runCatching { BitmapFactory.decodeByteArray(data, 0, data.size) }.getOrNull()
+        }
+    }
+    BackHandler(onBack = onDismiss)
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag(AdTags.VIEWER),
+            color = Color.Black,
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = description,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(8.dp),
+                    )
+                } else {
+                    CircularProgressIndicator(
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                }
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(8.dp)
+                        .size(48.dp)
+                        .testTag(AdTags.VIEWER_CLOSE),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.common_close),
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Seletor segmentado MD3 do tipo de anúncio a criar (individual ou lote). */
+@Composable
+private fun NewAdTypeSelector(
+    onCreateIndividual: () -> Unit,
+    onCreateBatch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var selected by rememberSaveable { mutableIntStateOf(0) }
+    SingleChoiceSegmentedButtonRow(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+    ) {
+        SegmentedButton(
+            selected = selected == 0,
+            onClick = {
+                selected = 0
+                onCreateIndividual()
+            },
+            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+            icon = {},
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .testTag(AdTags.NEW_INDIVIDUAL),
+        ) {
+            Text(stringResource(R.string.ads_new_individual))
+        }
+        SegmentedButton(
+            selected = selected == 1,
+            onClick = {
+                selected = 1
+                onCreateBatch()
+            },
+            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+            icon = {},
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .testTag(AdTags.NEW_BATCH),
+        ) {
+            Text(stringResource(R.string.ads_new_batch))
+        }
+    }
+}
+
+@Composable
+private fun AdCard(
+    ad: Advertisement,
+    title: String,
+    previewBytes: ByteArray?,
+    busy: Boolean,
+    onView: () -> Unit,
+    onShare: () -> Unit,
+    onEdit: () -> Unit,
+    onStatus: (AdvertisementStatus) -> Unit,
+) {
+    val withdrawn = ad.status == AdvertisementStatus.WITHDRAWN
+    val transitions = statusTransitions(ad.status)
+    val menuStatuses = transitions.filterNot { withdrawn && it == AdvertisementStatus.AVAILABLE }
+    val hasMenu = !withdrawn || menuStatuses.isNotEmpty()
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(text = title, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = priceLine(ad),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = statusLabel(ad.status) + " • " +
+                            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+                                .withZone(ZoneId.systemDefault())
+                                .format(ad.updatedAt),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag(AdTags.STATUS),
+                    )
+                }
+                if (hasMenu) {
+                    CardOverflowMenu(
+                        busy = busy,
+                        withdrawn = withdrawn,
+                        status = ad.status,
+                        menuStatuses = menuStatuses,
+                        onShare = onShare,
+                        onStatus = onStatus,
+                    )
+                }
+            }
+            if (previewBytes != null) {
+                AdPreview(bytes = previewBytes, format = ad.format, previewing = false)
+            }
+            HorizontalDivider()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (withdrawn) {
+                    FilledTonalButton(
+                        onClick = { onStatus(AdvertisementStatus.AVAILABLE) },
+                        enabled = !busy,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.ads_status_reactivate))
+                    }
+                } else {
+                    FilledTonalButton(
+                        onClick = onView,
+                        enabled = !busy,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.ads_action_view))
+                    }
+                }
+                OutlinedButton(
+                    onClick = onEdit,
+                    enabled = !busy,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.ads_action_edit))
+                }
+            }
+        }
+    }
+}
+
+/** Ações secundárias do cartão: Compartilhar e as transições de estado válidas. */
+@Composable
+private fun CardOverflowMenu(
+    busy: Boolean,
+    withdrawn: Boolean,
+    status: AdvertisementStatus,
+    menuStatuses: List<AdvertisementStatus>,
+    onShare: () -> Unit,
+    onStatus: (AdvertisementStatus) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(
+            onClick = { expanded = true },
+            enabled = !busy,
+            modifier = Modifier.size(48.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.common_more_actions),
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (!withdrawn) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.ads_action_share)) },
+                    enabled = !busy,
+                    onClick = {
+                        expanded = false
+                        onShare()
+                    },
+                )
+            }
+            menuStatuses.forEach { target ->
+                DropdownMenuItem(
+                    text = { Text(statusActionLabel(status, target)) },
+                    enabled = !busy,
+                    modifier = if (target == AdvertisementStatus.WITHDRAWN) {
+                        Modifier.testTag(AdTags.WITHDRAW)
+                    } else {
+                        Modifier
+                    },
+                    onClick = {
+                        expanded = false
+                        onStatus(target)
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Transições válidas por estado: Retirado só oferece Reativar. */
+private fun statusTransitions(status: AdvertisementStatus): List<AdvertisementStatus> = when (status) {
+    AdvertisementStatus.AVAILABLE -> listOf(
+        AdvertisementStatus.RESERVED,
+        AdvertisementStatus.CLOSED,
+        AdvertisementStatus.WITHDRAWN,
+    )
+    AdvertisementStatus.RESERVED -> listOf(
+        AdvertisementStatus.AVAILABLE,
+        AdvertisementStatus.CLOSED,
+        AdvertisementStatus.WITHDRAWN,
+    )
+    AdvertisementStatus.CLOSED -> listOf(AdvertisementStatus.AVAILABLE)
+    AdvertisementStatus.WITHDRAWN -> listOf(AdvertisementStatus.AVAILABLE)
+}
+
+@Composable
+private fun statusActionLabel(
+    current: AdvertisementStatus,
+    target: AdvertisementStatus,
+): String = stringResource(
+    when (target) {
+        AdvertisementStatus.AVAILABLE -> if (current == AdvertisementStatus.WITHDRAWN) {
+            R.string.ads_status_reactivate
+        } else {
+            R.string.ads_status_set_available
+        }
+        AdvertisementStatus.RESERVED -> R.string.ads_status_set_reserved
+        AdvertisementStatus.CLOSED -> R.string.ads_status_set_closed
+        AdvertisementStatus.WITHDRAWN -> R.string.ads_status_set_withdrawn
+    },
+)
+
+private fun priceLine(ad: Advertisement): String = when (ad.kind) {
+    AdvertisementKind.INDIVIDUAL -> AdsContentMapper.priceText(ad.items.firstOrNull()?.unitPrice).orEmpty()
+    AdvertisementKind.BATCH -> {
+        if (ad.batchPrice != null) {
+            AdsContentMapper.priceText(ad.batchPrice).orEmpty()
+        } else {
+            val lowest = ad.items.mapNotNull { it.unitPrice }.minByOrNull { it.cents }
+            if (lowest != null) "a partir de ${AdsContentMapper.priceText(lowest)}" else ""
+        }
+    }
+}
+
+@Composable
+private fun statusLabel(status: AdvertisementStatus): String = stringResource(
+    when (status) {
+        AdvertisementStatus.AVAILABLE -> R.string.ads_status_available
+        AdvertisementStatus.RESERVED -> R.string.ads_status_reserved
+        AdvertisementStatus.CLOSED -> R.string.ads_status_closed
+        AdvertisementStatus.WITHDRAWN -> R.string.ads_status_withdrawn
+    },
+)

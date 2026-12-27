@@ -55,6 +55,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import br.com.diecastcollector.R
+import br.com.diecastcollector.feature.ads.AdEditorScreen
+import br.com.diecastcollector.feature.ads.AdsListScreen
 import br.com.diecastcollector.feature.catalog.AddExemplarScreen
 import br.com.diecastcollector.feature.catalog.CatalogScreen
 import br.com.diecastcollector.feature.catalog.CreateCatalogEntryScreen
@@ -256,6 +258,34 @@ public sealed class Destination(public val route: String) {
     /** Duplicados por variante, com disponibilidade e negociação (US7). */
     public data object Duplicates : Destination("duplicates")
 
+    /** Meus anúncios (spec 038, US5). */
+    public data object Ads : Destination("ads")
+
+    /** Editor de anúncio individual ou em lote (spec 038, US1–US4). */
+    public data object AdEditor : Destination(
+        "ads/edit?${RouteArgs.AD_ID}={${RouteArgs.AD_ID}}" +
+            "&${RouteArgs.EXEMPLAR_ID}={${RouteArgs.EXEMPLAR_ID}}" +
+            "&${RouteArgs.KIND}={${RouteArgs.KIND}}" +
+            "&${RouteArgs.EXEMPLAR_IDS}={${RouteArgs.EXEMPLAR_IDS}}",
+    ) {
+        public fun routeFor(
+            adId: String? = null,
+            exemplarId: String? = null,
+            kind: String? = null,
+            exemplarIds: List<String> = emptyList(),
+        ): String {
+            val query = buildList {
+                adId?.let { add("${RouteArgs.AD_ID}=$it") }
+                exemplarId?.let { add("${RouteArgs.EXEMPLAR_ID}=$it") }
+                kind?.let { add("${RouteArgs.KIND}=$it") }
+                if (exemplarIds.isNotEmpty()) {
+                    add("${RouteArgs.EXEMPLAR_IDS}=${exemplarIds.joinToString(",")}")
+                }
+            }
+            return if (query.isEmpty()) "ads/edit" else "ads/edit?" + query.joinToString("&")
+        }
+    }
+
     /** Negociação e histórico de um exemplar duplicado (US7). */
     public data object Negotiation :
         Destination("duplicates/{${RouteArgs.EXEMPLAR_ID}}/negotiation") {
@@ -405,6 +435,9 @@ public sealed class Destination(public val route: String) {
 /** Nomes dos argumentos de navegação, iguais às chaves lidas do `SavedStateHandle`. */
 public object RouteArgs {
     public const val EXEMPLAR_ID: String = "exemplarId"
+    public const val AD_ID: String = "adId"
+    public const val KIND: String = "kind"
+    public const val EXEMPLAR_IDS: String = "exemplarIds"
     public const val VARIANT_ID: String = "variantId"
     public const val MODEL_ID: String = "modelId"
     public const val PHOTO_ID: String = "photoId"
@@ -634,8 +667,53 @@ public fun AppNavHost(
                         onOpenBarcode = { navController.navigate(Destination.BarcodeScan.route) },
                         onOpenLabelScan = { navController.navigate(Destination.LabelScan.route) },
                         onOpenShowcase = { navController.navigate(Destination.Showcase.routeFor()) },
+                        onOpenAds = { navController.navigate(Destination.Ads.route) },
                         // T046: etiquetar os resultados do filtro ativo (FR-4047).
                         onLabel = { preset -> navController.navigate(Destination.Labels.routeFor(preset)) },
+                    )
+                }
+                composable(Destination.Ads.route) {
+                    AdsListScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenEditor = { adId ->
+                            navController.navigate(Destination.AdEditor.routeFor(adId = adId))
+                        },
+                        onCreateIndividual = {
+                            navController.navigate(Destination.AdEditor.routeFor(kind = "INDIVIDUAL"))
+                        },
+                        onCreateBatch = {
+                            navController.navigate(Destination.AdEditor.routeFor(kind = "BATCH"))
+                        },
+                    )
+                }
+                composable(
+                    route = Destination.AdEditor.route,
+                    arguments = listOf(
+                        navArgument(RouteArgs.AD_ID) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = ""
+                        },
+                        navArgument(RouteArgs.EXEMPLAR_ID) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = ""
+                        },
+                        navArgument(RouteArgs.KIND) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = ""
+                        },
+                        navArgument(RouteArgs.EXEMPLAR_IDS) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = ""
+                        },
+                    ),
+                ) {
+                    AdEditorScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenAds = { navController.navigate(Destination.Ads.route) },
                     )
                 }
                 composable(Destination.BarcodeScan.route) {
@@ -654,6 +732,17 @@ public fun AppNavHost(
                         onBack = { navController.popBackStack() },
                         onOpenNegotiation = { exemplarId ->
                             navController.navigate(Destination.Negotiation.routeFor(exemplarId))
+                        },
+                        onCreateAd = { exemplarId ->
+                            navController.navigate(Destination.AdEditor.routeFor(exemplarId = exemplarId))
+                        },
+                        onCreateBatchAd = { exemplarIds ->
+                            navController.navigate(
+                                Destination.AdEditor.routeFor(
+                                    kind = "BATCH",
+                                    exemplarIds = exemplarIds,
+                                ),
+                            )
                         },
                     )
                 }
@@ -949,6 +1038,9 @@ public fun AppNavHost(
                             )
                         },
                         onShare = { file -> FichaShareLauncher.share(context, file) },
+                        onGenerateAd = {
+                            navController.navigate(Destination.AdEditor.routeFor(exemplarId = exemplarId))
+                        },
                     )
                 }
                 composable(

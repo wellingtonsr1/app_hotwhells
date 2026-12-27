@@ -1,0 +1,30 @@
+package br.com.diecastcollector.feature.ads
+
+/** Marcas de teste do fluxo de anúncios (spec 038, ui-contract.md). */
+public object AdTags {
+    public const val ACTION_GENERATE: String = "ad_action_generate"
+    public const val LIST: String = "ad_list"
+    public const val EDITOR: String = "ad_editor"
+    public const val STEP: String = "ad_step"
+    public const val PRICE: String = "ad_price"
+    public const val PAYMENT_CHIPS: String = "ad_payment_chips"
+    public const val PICKUP: String = "ad_pickup"
+    public const val PICKUP_TOGGLE: String = "ad_pickup_toggle"
+    public const val CONTACT_TOGGLE: String = "ad_contact_toggle"
+    public const val PROMO: String = "ad_promo"
+    public const val TEMPLATE: String = "ad_template"
+    public const val FORMAT: String = "ad_format"
+    public const val PREVIEW_IMAGE: String = "ad_preview_image"
+    public const val VIEWER: String = "ad_viewer"
+    public const val VIEWER_CLOSE: String = "ad_viewer_close"
+    public const val SAVE: String = "ad_save"
+    public const val SHARE: String = "ad_share"
+    public const val STATUS: String = "ad_status"
+    public const val PREFERENCES: String = "ad_preferences"
+    public const val WITHDRAW: String = "ad_withdraw"
+    public const val NEW_INDIVIDUAL: String = "ad_new_individual"
+    public const val NEW_BATCH: String = "ad_new_batch"
+    public const val RETRY: String = "ad_retry"
+    public const val NEXT: String = "ad_next"
+    public const val BACK_STEP: String = "ad_back_step"
+}

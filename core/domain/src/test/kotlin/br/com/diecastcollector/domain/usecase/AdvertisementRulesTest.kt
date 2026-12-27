@@ -1,0 +1,299 @@
+package br.com.diecastcollector.domain.usecase
+
+import br.com.diecastcollector.domain.model.AdAvailableExemplar
+import br.com.diecastcollector.domain.model.AdDraft
+import br.com.diecastcollector.domain.model.AdDraftItem
+import br.com.diecastcollector.domain.model.AdPaymentCondition
+import br.com.diecastcollector.domain.model.AdPaymentMethod
+import br.com.diecastcollector.domain.model.AdPhotoRef
+import br.com.diecastcollector.domain.model.AdPickupPhrase
+import br.com.diecastcollector.domain.model.AdPreferences
+import br.com.diecastcollector.domain.model.AdPriceMode
+import br.com.diecastcollector.domain.model.AdValidationError
+import br.com.diecastcollector.domain.model.AdsFormat
+import br.com.diecastcollector.domain.model.AdsTemplate
+import br.com.diecastcollector.domain.model.AdvertisementKind
+import br.com.diecastcollector.domain.model.DuplicateAvailability
+import br.com.diecastcollector.domain.model.MoneyCents
+import com.google.common.truth.Truth.assertThat
+import java.time.Instant
+import org.junit.Test
+
+/** Regras puras do anúncio (spec 038, R-005/R-006). */
+public class AdvertisementRulesTest {
+
+    private fun individual(
+        price: String = "120,00",
+        priceMode: AdPriceMode? = AdPriceMode.FIXED,
+    ): AdDraft = AdDraft(
+        kind = AdvertisementKind.INDIVIDUAL,
+        template = AdsTemplate.SPORT,
+        priceInput = price,
+        priceMode = priceMode,
+        paymentMethods = setOf(AdPaymentMethod.PIX),
+        items = listOf(AdDraftItem(exemplarId = "e1")),
+    )
+
+    private fun batch(
+        batchPrice: String = "",
+        unitPrice: String = "",
+        quantity: String = "1",
+    ): AdDraft = AdDraft(
+        kind = AdvertisementKind.BATCH,
+        template = AdsTemplate.BATCH,
+        priceMode = AdPriceMode.FIXED,
+        batchPriceInput = batchPrice,
+        paymentMethods = setOf(AdPaymentMethod.PIX),
+        items = listOf(
+            AdDraftItem(exemplarId = "e1", unitPriceInput = unitPrice, quantityInput = quantity),
+            AdDraftItem(exemplarId = "e2", unitPriceInput = unitPrice, quantityInput = quantity),
+        ),
+    )
+
+    @Test
+    public fun `preco aceita valores positivos ate o limite e recusa zero e acima`(): Unit {
+        assertThat(AdvertisementRules.parsePrice("0,01")?.cents).isEqualTo(1L)
+        assertThat(AdvertisementRules.parsePrice("1.000.000,00")?.cents).isEqualTo(100_000_000L)
+        assertThat(AdvertisementRules.parsePrice("0,00")).isNull()
+        assertThat(AdvertisementRules.parsePrice("1.000.000,01")).isNull()
+        assertThat(AdvertisementRules.parsePrice("abc")).isNull()
+        assertThat(AdvertisementRules.parsePrice("-5,00")).isNull()
+    }
+
+    @Test
+    public fun `quantidade fica entre 1 e 99`(): Unit {
+        assertThat(AdvertisementRules.parseQuantity("1")).isEqualTo(1)
+        assertThat(AdvertisementRules.parseQuantity("99")).isEqualTo(99)
+        assertThat(AdvertisementRules.parseQuantity("0")).isNull()
+        assertThat(AdvertisementRules.parseQuantity("100")).isNull()
+    }
+
+    @Test
+    public fun `individual valido nao gera erros`(): Unit {
+        assertThat(AdvertisementRules.validate(individual())).isEmpty()
+    }
+
+    @Test
+    public fun `individual exige preco, condicao e pagamento`(): Unit {
+        val errors = AdvertisementRules.validate(
+            AdDraft(
+                items = listOf(AdDraftItem(exemplarId = "e1")),
+            ),
+        )
+        assertThat(errors).containsExactly(
+            AdValidationError.PRICE_REQUIRED,
+            AdValidationError.PRICE_MODE_REQUIRED,
+            AdValidationError.PAYMENT_REQUIRED,
+        )
+    }
+
+    @Test
+    public fun `individual recusa modelo de lote e valor acima do limite`(): Unit {
+        val errors = AdvertisementRules.validate(
+            individual(price = "1.000.000,01").copy(template = AdsTemplate.BATCH),
+        )
+        assertThat(errors).contains(AdValidationError.PRICE_INVALID)
+        assertThat(errors).contains(AdValidationError.TEMPLATE_INVALID)
+    }
+
+    @Test
+    public fun `textos opcionais respeitam os limites`(): Unit {
+        val errors = AdvertisementRules.validate(
+            individual().copy(
+                promoText = "x".repeat(81),
+                contactEnabled = true,
+                contactText = "y".repeat(81),
+                pickupEnabled = true,
+                pickupCity = "São Paulo",
+                pickupState = "SP",
+                pickupReference = "z".repeat(61),
+                paymentMethods = setOf(AdPaymentMethod.OTHER),
+                paymentOtherText = "p".repeat(41),
+                paymentCondition = AdPaymentCondition.OTHER,
+                paymentConditionText = "c".repeat(61),
+            ),
+        )
+        assertThat(errors).containsExactly(
+            AdValidationError.PROMO_TOO_LONG,
+            AdValidationError.PAYMENT_OTHER_TOO_LONG,
+            AdValidationError.PAYMENT_CONDITION_TOO_LONG,
+            AdValidationError.PICKUP_TEXT_TOO_LONG,
+            AdValidationError.CONTACT_TOO_LONG,
+        )
+    }
+
+    @Test
+    public fun `retirada ligada exige cidade e UF valida`(): Unit {
+        val errors = AdvertisementRules.validate(
+            individual().copy(
+                pickupEnabled = true,
+                pickupCity = "",
+                pickupState = "S",
+            ),
+        )
+        assertThat(errors).containsExactly(
+            AdValidationError.PICKUP_CITY_REQUIRED,
+            AdValidationError.PICKUP_STATE_REQUIRED,
+        )
+    }
+
+    @Test
+    public fun `contato ligado exige texto`(): Unit {
+        val errors = AdvertisementRules.validate(
+            individual().copy(contactEnabled = true, contactText = "  "),
+        )
+        assertThat(errors).containsExactly(AdValidationError.CONTACT_REQUIRED)
+    }
+
+    @Test
+    public fun `lote exige dois itens e ao menos um preco`(): Unit {
+        val single = batch().copy(items = batch().items.take(1))
+        assertThat(AdvertisementRules.validate(single)).contains(AdValidationError.BATCH_MIN_ITEMS)
+
+        assertThat(AdvertisementRules.validate(batch()))
+            .contains(AdValidationError.BATCH_PRICE_REQUIRED)
+
+        assertThat(AdvertisementRules.validate(batch(batchPrice = "200,00"))).isEmpty()
+        assertThat(AdvertisementRules.validate(batch(unitPrice = "50,00"))).isEmpty()
+        assertThat(AdvertisementRules.validate(batch(unitPrice = "50,00", quantity = "100")))
+            .contains(AdValidationError.ITEM_QUANTITY_INVALID)
+        assertThat(AdvertisementRules.validate(batch(unitPrice = "0,00")))
+            .contains(AdValidationError.ITEM_PRICE_INVALID)
+    }
+
+    @Test
+    public fun `modelos disponiveis por tipo`(): Unit {
+        assertThat(AdvertisementRules.availableTemplates(AdvertisementKind.INDIVIDUAL))
+            .containsExactly(AdsTemplate.SPORT, AdsTemplate.PREMIUM, AdsTemplate.PROMO)
+        assertThat(AdvertisementRules.availableTemplates(AdvertisementKind.BATCH))
+            .containsExactly(AdsTemplate.BATCH)
+    }
+
+    @Test
+    public fun `sugestoes de texto seguem disponibilidade`(): Unit {
+        assertThat(AdvertisementRules.suggestions(hasSale = true, hasTrade = false))
+            .contains("Disponível para venda!")
+        assertThat(AdvertisementRules.suggestions(hasSale = true, hasTrade = false))
+            .doesNotContain("Aceito propostas de troca!")
+        assertThat(AdvertisementRules.suggestions(hasSale = false, hasTrade = true))
+            .contains("Aceito propostas de troca!")
+    }
+
+    @Test
+    public fun `frase de retirada sugerida conforme os campos`(): Unit {
+        assertThat(
+            AdvertisementRules.suggestPickupPhrase(hasCity = true, hasReference = false),
+        ).isEqualTo(AdPickupPhrase.INFORMED_CITY)
+        assertThat(
+            AdvertisementRules.suggestPickupPhrase(hasCity = true, hasReference = true),
+        ).isEqualTo(AdPickupPhrase.AGREED_LOCATION)
+        assertThat(
+            AdvertisementRules.suggestPickupPhrase(hasCity = false, hasReference = false),
+        ).isEqualTo(AdPickupPhrase.HANDS_ON)
+    }
+
+    @Test
+    public fun `montar anuncio aplica preco e condicao unica do lote`(): Unit {
+        val ad = AdvertisementRules.buildAdvertisement(
+            draft = batch(batchPrice = "450,00"),
+            id = "ad-1",
+            createdAt = Instant.parse("2026-12-26T12:00:00Z"),
+        )
+        assertThat(ad.status.name).isEqualTo("AVAILABLE")
+        assertThat(ad.batchPrice).isEqualTo(MoneyCents(45_000))
+        assertThat(ad.priceMode).isEqualTo(AdPriceMode.FIXED)
+        assertThat(ad.items).hasSize(2)
+    }
+
+    @Test
+    public fun `nunca inclui campos proibidos no conteudo`(): Unit {
+        val exemplar = AdAvailableExemplar(
+            exemplarId = "e1",
+            internalCode = "HW-0001",
+            modelName = "Fusca",
+            manufacturerName = "Hot Wheels",
+            scale = "1:64",
+            photos = listOf(AdPhotoRef("p1", "images/p1.jpg", isPrimary = true)),
+            availability = DuplicateAvailability.BOTH,
+        )
+        val ad = AdvertisementRules.buildAdvertisement(
+            draft = individual().copy(
+                priceInput = "120,00",
+                promoText = "Oferta!",
+            ),
+            id = "ad-1",
+            createdAt = Instant.parse("2026-12-26T12:00:00Z"),
+            status = br.com.diecastcollector.domain.model.AdvertisementStatus.RESERVED,
+        )
+        val content = AdvertisementRules.buildContent(
+            ad = ad,
+            exemplars = mapOf("e1" to exemplar),
+            photoLoader = { "foto".toByteArray() },
+            generatedAt = Instant.parse("2026-12-26T13:00:00Z"),
+        )
+        assertThat(content.items.single().modelName).isEqualTo("Fusca")
+        assertThat(content.items.single().printableFields().joinToString())
+            .doesNotContain("HW-0001")
+        assertThat(content.items.single().printableFields().joinToString())
+            .doesNotContain("Oferta")
+        assertThat(content.pickup).isNull()
+        assertThat(content.contactText).isNull()
+        assertThat(content.format).isEqualTo(AdsFormat.VERTICAL)
+    }
+
+    @Test
+    public fun `preferencias preenchem pagamento, retirada e contato`(): Unit {
+        val prefs = AdPreferences(
+            paymentMethods = setOf(AdPaymentMethod.PIX, AdPaymentMethod.CASH),
+            paymentCondition = AdPaymentCondition.ON_PICKUP,
+            pickupCity = "Curitiba",
+            pickupState = "PR",
+            contact = "Falar com João",
+        )
+        val draft = AdvertisementRules.applyPreferences(
+            individual().copy(paymentMethods = emptySet()),
+            prefs,
+        )
+        assertThat(draft.paymentMethods).containsExactly(
+            AdPaymentMethod.PIX,
+            AdPaymentMethod.CASH,
+        )
+        assertThat(draft.paymentCondition).isEqualTo(AdPaymentCondition.ON_PICKUP)
+        assertThat(draft.pickupCity).isEqualTo("Curitiba")
+        assertThat(draft.pickupState).isEqualTo("PR")
+        assertThat(draft.contactText).isEqualTo("Falar com João")
+    }
+
+    @Test
+    public fun `conteudo usa primeira foto da selecao e limita a seis`(): Unit {
+        val exemplar = AdAvailableExemplar(
+            exemplarId = "e1",
+            internalCode = "HW-0001",
+            modelName = "Fusca",
+            manufacturerName = "Hot Wheels",
+            scale = "1:64",
+            photos = (1..8).map { AdPhotoRef("p$it", "images/p$it.jpg", isPrimary = it == 1) },
+        )
+        val ad = AdvertisementRules.buildAdvertisement(
+            draft = individual().copy(priceInput = "100,00"),
+            id = "ad-1",
+            createdAt = Instant.parse("2026-12-26T12:00:00Z"),
+        )
+        val content = AdvertisementRules.buildContent(
+            ad = ad,
+            exemplars = mapOf("e1" to exemplar),
+            photoLoader = { it.toByteArray() },
+            generatedAt = Instant.parse("2026-12-26T13:00:00Z"),
+        )
+        assertThat(content.items.single().photoBytes).isEqualTo("images/p1.jpg".toByteArray())
+    }
+
+    private fun br.com.diecastcollector.domain.model.AdItemContent.printableFields(): List<String> =
+        listOf(
+            exemplarId,
+            modelName,
+            manufacturerName,
+            scale,
+            photoBytes?.decodeToString().orEmpty(),
+        )
+}

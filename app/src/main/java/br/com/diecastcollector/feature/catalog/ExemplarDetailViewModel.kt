@@ -13,6 +13,7 @@ import br.com.diecastcollector.domain.model.ExemplarStatus
 import br.com.diecastcollector.domain.model.IsoDate
 import br.com.diecastcollector.domain.model.Location
 import br.com.diecastcollector.domain.model.MoneyCents
+import br.com.diecastcollector.domain.repository.AdvertisementRepository
 import br.com.diecastcollector.domain.model.Movement
 import br.com.diecastcollector.domain.model.Negotiation
 import br.com.diecastcollector.domain.model.NegotiationStatus
@@ -187,6 +188,7 @@ public class ExemplarDetailViewModel @Inject constructor(
     private val removeRarity: RemoveRarityClassification,
     private val clock: Clock,
     private val variants: VariantRepository,
+    private val advertisements: AdvertisementRepository,
 ) : ViewModel() {
 
     private val exemplarId: String = savedStateHandle[RouteArgs.EXEMPLAR_ID] ?: ""
@@ -1037,7 +1039,9 @@ public class ExemplarDetailViewModel @Inject constructor(
     private suspend fun reload(showLoading: Boolean = true) {
         if (showLoading) _state.update { it.copy(loading = true) }
         val exemplar = exemplarRepository.findById(exemplarId)
-        val dependents = exemplarRepository.dependents(exemplarId)
+        val baseDependents = exemplarRepository.dependents(exemplarId)
+        val adCount = if (advertisements.hasAdForExemplar(exemplarId)) 1 else 0
+        val dependents = baseDependents.copy(ads = adCount)
         if (exemplar == null) {
             _state.update { it.copy(loading = false, notFound = true, dependents = dependents) }
             return

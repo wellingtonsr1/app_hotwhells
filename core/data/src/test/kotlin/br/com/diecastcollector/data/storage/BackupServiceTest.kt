@@ -103,7 +103,7 @@ public class BackupServiceTest {
 
         val manifest = JSONObject(readEntry(packageFile, "manifest.json").toString(Charsets.UTF_8))
         assertThat(manifest.getInt("format_version")).isEqualTo(1)
-        assertThat(manifest.getInt("schema_version")).isEqualTo(5)
+        assertThat(manifest.getInt("schema_version")).isEqualTo(AppDatabase.VERSION)
         assertThat(manifest.getString("app_version")).isEqualTo("0.1.0 (1)")
         assertThat(manifest.getJSONObject("counts").getInt("exemplar")).isEqualTo(1)
         assertThat(manifest.getJSONObject("counts").getInt("photo")).isEqualTo(1)
@@ -581,7 +581,7 @@ public class BackupServiceTest {
         val report = service.restore(packageFile, RestoreMode.REPLACE)
 
         assertThat(report.mode).isEqualTo(RestoreMode.REPLACE)
-        assertThat(report.backupSchemaVersion).isEqualTo(5)
+        assertThat(report.backupSchemaVersion).isEqualTo(AppDatabase.VERSION)
         assertThat(report.appSchemaVersion).isEqualTo(AppDatabase.VERSION)
         assertThat(report.beforeCounts["exemplar"]).isEqualTo(1)
         assertThat(report.afterCounts["exemplar"]).isEqualTo(1)

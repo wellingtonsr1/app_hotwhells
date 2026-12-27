@@ -100,8 +100,10 @@ public data class ExemplarDependents(
     val valuations: Int = 0,
     val movements: Int = 0,
     val negotiations: Int = 0,
+    /** Anúncios salvos vinculados ao exemplar (spec 038, FR-043). */
+    val ads: Int = 0,
 ) {
-    public val total: Int get() = photos + acquisitions + valuations + movements + negotiations
+    public val total: Int get() = photos + acquisitions + valuations + movements + negotiations + ads
     public val hasAny: Boolean get() = total > 0
 }
 

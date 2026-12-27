@@ -158,7 +158,8 @@ private val GROUP_RANGES = listOf(
     // ponta a ponta do 35: por isso entra no grupo do acervo mesmo com número maior.
     GroupRange("acervo", "Acervo", 2, (5..15).toSet() + 36),
     GroupRange("colecoes", "Coleções e séries", 3, (16..19).toSet()),
-    GroupRange("consulta", "Código de barras e duplicados", 4, (20..22).toSet()),
+    // O capítulo 40 (anúncios visuais) nasce dos duplicados e do detalhe do exemplar.
+    GroupRange("consulta", "Código de barras, duplicados e anúncios", 4, (20..22).toSet() + 40),
     GroupRange("desejos", "Lista de desejos", 5, (23..24).toSet()),
     GroupRange("financeiro", "Financeiro", 6, setOf(25)),
     // O capítulo 37 (etiquetas e identificação física) acompanha as localizações: a

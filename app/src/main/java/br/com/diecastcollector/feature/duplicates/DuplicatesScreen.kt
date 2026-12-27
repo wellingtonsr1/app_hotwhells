@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -21,10 +24,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -52,6 +58,8 @@ public fun DuplicatesScreen(
     onBack: () -> Unit,
     onOpenNegotiation: (exemplarId: String) -> Unit,
     modifier: Modifier = Modifier,
+    onCreateAd: (exemplarId: String) -> Unit = {},
+    onCreateBatchAd: (exemplarIds: List<String>) -> Unit = {},
     viewModel: DuplicatesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -60,6 +68,8 @@ public fun DuplicatesScreen(
         state = state,
         onBack = onBack,
         onOpenNegotiation = onOpenNegotiation,
+        onCreateAd = onCreateAd,
+        onCreateBatchAd = onCreateBatchAd,
         onSelect = viewModel::onSelect,
         onDismissSheet = viewModel::onDismissSheet,
         onSaveOffer = viewModel::onSaveOffer,
@@ -84,8 +94,15 @@ internal fun DuplicatesContent(
     onSaveOffer: (DuplicateAvailability, Condition?, String, String) -> Unit,
     onMessageShown: () -> Unit,
     modifier: Modifier = Modifier,
+    onCreateAd: (exemplarId: String) -> Unit = {},
+    onCreateBatchAd: (exemplarIds: List<String>) -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    var batchDialogOpen by remember { mutableStateOf(false) }
+    var batchSelection by remember { mutableStateOf(setOf<String>()) }
+    val availableIds = state.groups.flatMap { group ->
+        group.exemplars.filter { isAdAvailable(it) }.map { it.exemplar.id }
+    }
 
     val messageText = state.message?.text()
 
@@ -110,6 +127,14 @@ internal fun DuplicatesContent(
                 onBack = onBack,
                 backContentDescription = stringResource(R.string.duplicates_back),
             ) {
+                if (availableIds.size >= 2) {
+                    TextButton(onClick = {
+                        batchSelection = emptySet()
+                        batchDialogOpen = true
+                    }) {
+                        Text(stringResource(R.string.ads_duplicates_batch))
+                    }
+                }
                 HelpTopBarAction()
             }
 
@@ -151,11 +176,64 @@ internal fun DuplicatesContent(
                             group = group,
                             onSelect = onSelect,
                             onNegotiate = onOpenNegotiation,
+                            onCreateAd = onCreateAd,
                         )
                     }
                 }
             }
         }
+    }
+
+    if (batchDialogOpen) {
+        AlertDialog(
+            onDismissRequest = { batchDialogOpen = false },
+            title = { Text(stringResource(R.string.ads_batch_select_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    state.groups.flatMap { it.exemplars }
+                        .filter { isAdAvailable(it) }
+                        .forEach { duplicate ->
+                            val id = duplicate.exemplar.id
+                            val checked = id in batchSelection
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .toggleable(
+                                        value = checked,
+                                        onValueChange = { value ->
+                                            batchSelection = if (value) batchSelection + id else batchSelection - id
+                                        },
+                                        role = Role.Checkbox,
+                                    ),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Checkbox(checked = checked, onCheckedChange = null)
+                                Text(
+                                    text = duplicate.exemplar.internalCode + " · " + duplicate.modelName,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = batchSelection.size >= 2,
+                    onClick = {
+                        batchDialogOpen = false
+                        onCreateBatchAd(batchSelection.toList())
+                    },
+                ) {
+                    Text(stringResource(R.string.ads_batch_select_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { batchDialogOpen = false }) {
+                    Text(stringResource(R.string.ad_cancel))
+                }
+            },
+        )
     }
 
     state.selected?.let { selected ->
@@ -178,6 +256,7 @@ private fun DuplicateGroupCard(
     group: DuplicateGroup,
     onSelect: (String) -> Unit,
     onNegotiate: (String) -> Unit,
+    onCreateAd: (String) -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -222,6 +301,7 @@ private fun DuplicateGroupCard(
                     duplicate = duplicate,
                     onSelect = { onSelect(duplicate.exemplar.id) },
                     onNegotiate = { onNegotiate(duplicate.exemplar.id) },
+                    onCreateAd = { onCreateAd(duplicate.exemplar.id) },
                 )
             }
         }
@@ -233,6 +313,7 @@ private fun DuplicateRow(
     duplicate: DuplicateExemplar,
     onSelect: () -> Unit,
     onNegotiate: () -> Unit,
+    onCreateAd: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(
@@ -265,8 +346,22 @@ private fun DuplicateRow(
             TextButton(onClick = onNegotiate) {
                 Text(stringResource(R.string.duplicates_negotiate_action))
             }
+            if (isAdAvailable(duplicate)) {
+                TextButton(onClick = onCreateAd) {
+                    Text(stringResource(R.string.ads_duplicates_individual))
+                }
+            }
         }
     }
+}
+
+/** Exemplar próprio, disponível para venda ou troca (spec 038, FR-001). */
+private fun isAdAvailable(duplicate: DuplicateExemplar): Boolean {
+    if (duplicate.exemplar.status != br.com.diecastcollector.domain.model.ExemplarStatus.OWNED) return false
+    val availability = duplicate.offer?.availability ?: return false
+    return availability == DuplicateAvailability.SALE ||
+        availability == DuplicateAvailability.TRADE ||
+        availability == DuplicateAvailability.BOTH
 }
 
 /**

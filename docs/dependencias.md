@@ -63,3 +63,17 @@ Todas as dependências externas utilizadas no projeto estão listadas com sua fi
 - **Custo Total**: R$ 0,00 (zero custo financeiro recorrente ou pontual).
 - **Compatibilidade de Licenças**: 100% das dependências adotam licenças permissivas e de código aberto (`Apache 2.0` e `EPL 2.0`). Nenhuma dependência utiliza licença copyleft viral (como GPL v3) incompatível com distribuição proprietária ou móvel.
 - **Isolamento de Fornecedor**: Nenhuma dependência vincula o aplicativo a serviços em nuvem proprietários pagos (Firebase, AWS, Azure, Google Cloud APIs pagas).
+
+---
+
+## 5. Dependências e Permissões por Feature
+
+### Spec 038 — Gerador de anúncios visuais
+
+- **Dependências novas**: nenhuma. A renderização usa `Bitmap`/`Canvas`/`Paint` do Android e
+  JPEG nativo; preferências usam `org.json` já disponível no Android.
+- **Android 10+ (API 29+)**: nenhuma permissão nova. A arte é salva na galeria via
+  `MediaStore` em `Pictures/DiecastCollector`; o compartilhamento usa `FileProvider`.
+- **Android 8–9 (API 26–28)**: `WRITE_EXTERNAL_STORAGE` declarada no manifesto com
+  `android:maxSdkVersion="28"` e solicitada em contexto só ao tocar em **Salvar**.
+- **Rede**: nenhuma; o app continua sem `INTERNET`.

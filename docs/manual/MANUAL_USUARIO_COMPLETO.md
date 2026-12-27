@@ -1485,6 +1485,8 @@ cobre: exemplar/{exemplarId}/edit
 
 > **Tela**: `exemplar/{exemplarId}` · **Arquivo**: `feature/catalog/ExemplarDetailScreen.kt` · **Acesso**: lista de exemplares · **Capturas**: `capturas/15-detalhe-exemplar.png` a `capturas/15e-detalhe-exemplar-movido.png`
 
+> Quando o exemplar está possuído e disponível para venda ou troca, a ficha mostra **Gerar anúncio**; veja o capítulo 40 (Anúncios). Exemplar com anúncio salvo não pode ser excluído.
+
 <div class="fig-row">
 <figure>
 <img src="capturas/15-detalhe-exemplar.png" alt="Detalhe do exemplar">
@@ -2088,6 +2090,8 @@ tela: duplicates
 
 
 > **Tela**: `duplicates` · **Arquivo**: `feature/duplicates/DuplicatesScreen.kt` · **Acesso**: **Duplicados** no Catálogo · **Capturas**: `capturas/21-duplicados.png`, `capturas/21b-duplicados-com-grupo.png`, `capturas/21c-disponibilidade.png`
+
+> Em cada exemplar disponível, **Anúncio** e **Anúncio em lote** levam ao editor de anúncios; veja o capítulo 40.
 
 <div class="fig-row">
 <figure>
@@ -4105,6 +4109,98 @@ exemplar; o app não bloqueia notificações nem chamadas.
 | Um exemplar não aparece | não está possuído ou não tem foto | confira a ficha do exemplar e anexe uma foto |
 | A foto some e passa para a próxima | arquivo da foto não pôde ser carregado | verifique a foto na ficha do exemplar |
 | A sequência não avança | vitrine pausada ou app em segundo plano | toque em **Retomar** e mantenha o app aberto |
+
+---
+
+# 40. Anúncios
+
+<!-- help
+tela: ads
+cobre: ads/edit
+-->
+
+> **Tela**: `ads` (e `ads/edit` para gerar ou editar) · **Arquivo**: `feature/ads/AdsListScreen.kt` e `feature/ads/AdEditorScreen.kt` · **Acesso**: Catálogo → **Meus anúncios**; Detalhe do exemplar → **Gerar anúncio**; Duplicados → **Anúncio** ou **Anúncio em lote** · **Capturas**: nenhuma (tela posterior às capturas de 22/11/2026)
+
+### Finalidade
+
+Criar artes promocionais (JPEG vertical 1080×1920 ou quadrado 1080×1080) com os dados e
+fotos de exemplares próprios disponíveis para venda ou troca, em anúncio individual ou em
+lote. Nenhum dado do acervo, da oferta ou de negociação é alterado: o anúncio guarda só
+seu próprio estado comercial (Disponível, Reservado, Negociação concluída ou Retirado).
+
+### Como acessar
+
+- **Catálogo** → atalho **Meus anúncios** → **Novo anúncio individual** ou **Novo anúncio de lote**.
+- **Detalhe do exemplar** (possuído e disponível para venda/troca) → **Gerar anúncio**.
+- **Duplicados** → **Anúncio** em um exemplar disponível; **Anúncio em lote** no topo.
+
+### Identificação visual
+
+O editor tem quatro etapas numeradas (Dados e foto; Preço e pagamento; Retirada, contato e
+texto; Pré-visualização e arte) com barra de progresso. A pré-visualização usa a mesma arte
+da imagem final. A lista **Meus anúncios** mostra cartões com título, preço, estado, data,
+miniatura da arte e ações.
+
+### Elementos da tela
+
+| Elemento | Tipo | Onde fica | O que faz | Resultado |
+|---|---|---|---|---|
+| **Gerar anúncio** | botão | Detalhe do exemplar | abre o editor já com o exemplar | dados da foto e do modelo preenchidos |
+| **Meus anúncios** | atalho | Catálogo | abre a lista de anúncios salvos | lista local |
+| **Continuar** | botão | editor | valida a etapa e avança | próxima etapa |
+| **Voltar** | botão | editor | volta uma etapa ou fecha | etapa anterior |
+| **Exibir retirada** | chave | etapa 3 | liga ou desliga a retirada na arte | campos de cidade, UF e referência |
+| **Exibir contato** | chave | etapa 3 | liga ou desliga o contato na arte | campo de contato |
+| **Preferências comerciais** | botão | etapa 3 | abre a folha de preferências | salvar ou limpar preferências |
+| **Salvar** | botão | etapa 4 | grava o anúncio e salva a imagem na galeria | «Imagem salva na galeria.» |
+| **Compartilhar** | botão | etapa 4 | grava o anúncio e abre o seletor do Android | escolha do aplicativo de destino |
+| **Visualizar** | botão | Meus anúncios | renderiza a arte do anúncio salvo | miniatura na lista |
+| **Editar** | botão | Meus anúncios | reabre o anúncio no editor | alterações no mesmo anúncio |
+| **Retirar** / **Reativar** | botão | Meus anúncios | tira de circulação ou reativa o anúncio | estado Retirado ou Disponível |
+
+### Como utilizar
+
+1. Abra um exemplar disponível e toque em **Gerar anúncio**, ou use **Meus anúncios**.
+2. Na etapa 1, confira o exemplar e escolha a foto (no lote, selecione ao menos 2 exemplares).
+3. Na etapa 2, informe o preço (obrigatório, maior que zero e até R$ 1.000.000,00), a
+   condição do preço e ao menos uma forma de pagamento.
+4. Na etapa 3, ligue **Exibir retirada** e/ou **Exibir contato** se quiser mostrá-los; salve
+   preferências comerciais se desejar reutilizá-las em novos anúncios.
+5. Na etapa 4, escolha modelo visual e formato e confira a pré-visualização.
+6. Toque em **Salvar** ou **Compartilhar**. O anúncio só é gravado nesse momento.
+
+### Regras e validações
+
+- O anúncio individual exige exatamente um exemplar; o lote exige ao menos 2 e no máximo 6
+  fotos, na ordem de seleção.
+- O lote aceita preço por unidade e/ou preço do conjunto; ao menos um preço é obrigatório.
+- Cada texto tem limite: promocional e contato 80, outra forma de pagamento 40, outra
+  condição e textos de retirada 60 caracteres.
+- A retirada ligada exige cidade e UF; o contato ligado exige texto.
+- Modelos: Esportivo, Premium e Promocional (individual) e Lote (lote).
+- Anúncio **Retirado** não é compartilhado: reative antes. Não existe exclusão definitiva.
+- Exemplar com anúncio salvo não pode ser excluído do acervo.
+
+### Mensagens e situações especiais
+
+- «Imagem salva na galeria.» após salvar a arte.
+- «Este anúncio está retirado de circulação. Reative antes de compartilhar.»
+- «Este exemplar não está disponível para venda ou troca.» quando o exemplar não atende aos requisitos.
+- «Exemplar sem foto»: a arte usa um marcador neutro; o editor avisa antes de continuar.
+- Em Android 8–9, **Salvar** pede permissão de armazenamento; se negada, use **Compartilhar**.
+
+### Dicas
+
+- Salve as preferências comerciais antes de gerar vários anúncios parecidos.
+- Confira a pré-visualização: ela é gerada pelo mesmo renderizador da imagem final.
+
+### Problemas comuns
+
+| Sintoma | Causa provável | O que fazer |
+|---|---|---|
+| Não aparece **Gerar anúncio** | exemplar não está possuído ou não está disponível para venda/troca | ajuste a disponibilidade no exemplar |
+| Não foi possível gerar a imagem | falha temporária | toque em **Tentar de novo** |
+| Permissão negada ao salvar | Android 8–9 sem permissão de armazenamento | use **Compartilhar** ou libere a permissão |
 
 ---
 

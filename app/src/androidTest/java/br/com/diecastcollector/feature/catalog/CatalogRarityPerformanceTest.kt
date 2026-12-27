@@ -3,8 +3,9 @@ package br.com.diecastcollector.feature.catalog
 import android.os.Build
 import android.os.SystemClock
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -133,13 +134,13 @@ class CatalogRarityPerformanceTest {
         composeRule.waitUntil(timeoutMillis = TIMEOUT_MS) {
             composeRule.onAllNodesWithTag(CatalogTags.CARD).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText(FILTER).performClick()
+        composeRule.onNodeWithContentDescription(FILTER).performClick()
         composeRule.onNodeWithText(TYPE_NAME).performScrollTo().performClick()
 
         val start = SystemClock.uptimeMillis()
         composeRule.onNodeWithText("Salvar").performClick()
         composeRule.waitUntil(timeoutMillis = TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("Filtros ativos: 1").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithContentDescription("Filtros ativos: 1").fetchSemanticsNodes().isNotEmpty()
         }
         return SystemClock.uptimeMillis() - start
     }

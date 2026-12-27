@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import br.com.diecastcollector.data.db.AppDatabase
 import br.com.diecastcollector.data.repository.AcquisitionRepositoryImpl
+import br.com.diecastcollector.data.repository.AdvertisementRepositoryImpl
 import br.com.diecastcollector.data.repository.CarModelRepositoryImpl
 import br.com.diecastcollector.data.repository.CollectionRepositoryImpl
 import br.com.diecastcollector.data.repository.ColorRepositoryImpl
@@ -12,6 +13,8 @@ import br.com.diecastcollector.data.repository.DataControlRepositoryImpl
 import br.com.diecastcollector.data.repository.DuplicateRepositoryImpl
 import br.com.diecastcollector.data.repository.ExemplarRepositoryImpl
 import br.com.diecastcollector.data.repository.FichaRepositoryImpl
+import br.com.diecastcollector.data.ads.AdsRenderer
+import br.com.diecastcollector.data.ads.DefaultAdsRenderer
 import br.com.diecastcollector.data.ficha.DefaultFichaRenderer
 import br.com.diecastcollector.data.ficha.FichaRenderer
 import br.com.diecastcollector.data.repository.FinanceRepositoryImpl
@@ -41,6 +44,7 @@ import br.com.diecastcollector.data.storage.PhotoIntegrityRepositoryImpl
 import br.com.diecastcollector.domain.backup.BackupService
 import br.com.diecastcollector.domain.recognition.RecognitionProvider
 import br.com.diecastcollector.domain.repository.AcquisitionRepository
+import br.com.diecastcollector.domain.repository.AdvertisementRepository
 import br.com.diecastcollector.domain.repository.CarModelRepository
 import br.com.diecastcollector.domain.repository.CollectionRepository
 import br.com.diecastcollector.domain.repository.ColorRepository
@@ -96,6 +100,7 @@ public object DatabaseModule {
                 AppDatabase.MIGRATION_2_3,
                 AppDatabase.MIGRATION_3_4,
                 AppDatabase.MIGRATION_4_5,
+                AppDatabase.MIGRATION_5_6,
             )
             .build()
 
@@ -139,6 +144,9 @@ public object DatabaseModule {
 
     @Provides
     public fun provideRecognitionResultDao(database: AppDatabase) = database.recognitionResultDao()
+
+    @Provides
+    public fun provideAdvertisementDao(database: AppDatabase) = database.advertisementDao()
 }
 
 /** Ligação interface de domínio → implementação de dados. */
@@ -285,6 +293,16 @@ public abstract class RepositoryModule {
     @Binds
     @Singleton
     public abstract fun bindFichaRepository(impl: FichaRepositoryImpl): FichaRepository
+
+    @Binds
+    @Singleton
+    public abstract fun bindAdvertisementRepository(
+        impl: AdvertisementRepositoryImpl,
+    ): AdvertisementRepository
+
+    @Binds
+    @Singleton
+    public abstract fun bindAdsRenderer(impl: DefaultAdsRenderer): AdsRenderer
 
     @Binds
     @Singleton

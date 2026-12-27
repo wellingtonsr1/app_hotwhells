@@ -1,5 +1,6 @@
 package br.com.diecastcollector.data.diagnostics
 
+import br.com.diecastcollector.data.db.AppDatabase
 import br.com.diecastcollector.domain.model.IntegrityState
 import com.google.common.truth.Truth.assertThat
 import java.io.ByteArrayOutputStream
@@ -169,7 +170,7 @@ class DiagnosticsListingTest {
             fields = mapOf(
                 DiagnosticField.OPERATION to "backup",
                 DiagnosticField.RESULT_STATE to "failure",
-                DiagnosticField.SCHEMA_VERSION to "5",
+                DiagnosticField.SCHEMA_VERSION to AppDatabase.VERSION.toString(),
             ),
         )
 
@@ -290,7 +291,7 @@ class DiagnosticsListingTest {
                 DiagnosticField.OPERATION to "backup",
                 DiagnosticField.RESULT_STATE to "validated",
                 DiagnosticField.VALIDATION_CHECKS to "FORMAT:OK SCHEMA:OK PHOTOS:WARN",
-                DiagnosticField.SCHEMA_VERSION to "5",
+                DiagnosticField.SCHEMA_VERSION to AppDatabase.VERSION.toString(),
                 DiagnosticField.WARNING_COUNT to "1",
                 DiagnosticField.MISSING_COUNT to "1",
             ),

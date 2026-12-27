@@ -64,6 +64,7 @@ class ExemplarDetailViewModelTest {
             removeRarity = RemoveRarityClassification(rarities),
             clock = clock,
             variants = FakeVariantRepository(),
+            advertisements = FakeAdvertisements(),
         )
     }
 

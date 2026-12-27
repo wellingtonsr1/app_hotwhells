@@ -113,7 +113,7 @@ class CatalogRarityTest {
             ),
         )
 
-        composeRule.onNodeWithText("Filtros ativos: 1").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Filtros ativos: 1").assertIsDisplayed()
     }
 
     @Test

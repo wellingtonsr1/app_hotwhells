@@ -41,6 +41,10 @@ class CatalogShortcutsTest {
         composeRule.onNodeWithText("Incompletos (2)").assertIsDisplayed()
         composeRule.onNodeWithText("Coleções").assertIsDisplayed()
         composeRule.onNodeWithText("Duplicados").assertIsDisplayed()
+        composeRule.onNodeWithText("Anúncios").assertIsDisplayed()
+        // «Código de barras» fica no menu do topo para a linha de atalhos caber no telefone.
+        composeRule.onNodeWithText("Código de barras").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Mais ações").performClick()
         composeRule.onNodeWithText("Código de barras").assertIsDisplayed()
     }
 

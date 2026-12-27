@@ -374,6 +374,111 @@ public class MigrationTest {
         }
     }
 
+    /**
+     * v5 → v6 (spec 038): tabelas de anúncio, com FKs CASCADE no anúncio, RESTRICT no
+     * exemplar e SET NULL na foto. O schema `6.json` valida colunas e índices.
+     */
+    @Test
+    public fun migracaoV5ParaV6AcrescentaTabelasDeAnuncio() {
+        // Reproduz um banco v5 real: o callback deixou os índices parciais de raridade
+        // (fora do schema exportado), que fariam a validação do Room falhar no upgrade.
+        helper.createDatabase(TEST_DB_V6, 5).use { db ->
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS index_rarity_variant_type " +
+                    "ON rarity_classification(variant_id, rarity_type_id) " +
+                    "WHERE exemplar_id IS NULL",
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS index_rarity_exemplar_type " +
+                    "ON rarity_classification(exemplar_id, rarity_type_id) " +
+                    "WHERE exemplar_id IS NOT NULL",
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            TEST_DB_V6,
+            6,
+            true,
+            AppDatabase.MIGRATION_5_6,
+        ).use { db ->
+            val tables = db.query(
+                "SELECT name FROM sqlite_master WHERE type = 'table' " +
+                    "AND name LIKE 'advertisement%' ORDER BY name",
+            ).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) add(cursor.getString(0))
+                }
+            }
+            assertThat(tables).containsExactly(
+                "advertisement",
+                "advertisement_item",
+                "advertisement_payment",
+            )
+
+            val fks = db.query("PRAGMA foreign_key_list(advertisement_item)").use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) {
+                        add(cursor.getString(2) + ":" + cursor.getString(6))
+                    }
+                }
+            }
+            assertThat(fks).containsExactly(
+                "advertisement:CASCADE",
+                "exemplar:RESTRICT",
+                "photo:SET NULL",
+            )
+            val partialIndices = db.query(
+                "SELECT name FROM sqlite_master WHERE type = 'index' " +
+                    "AND name IN ('index_rarity_variant_type', 'index_rarity_exemplar_type')",
+            ).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) add(cursor.getString(0))
+                }
+            }
+            assertThat(partialIndices).isEmpty()
+        }
+    }
+
+    @Test
+    public fun bancoV6RealAbreComIndicesParciaisDeRaridade() {
+        helper.createDatabase(TEST_DB_V6_RUNTIME, 5).use { db ->
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS index_rarity_variant_type " +
+                    "ON rarity_classification(variant_id, rarity_type_id) " +
+                    "WHERE exemplar_id IS NULL",
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS index_rarity_exemplar_type " +
+                    "ON rarity_classification(exemplar_id, rarity_type_id) " +
+                    "WHERE exemplar_id IS NOT NULL",
+            )
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.databaseBuilder(context, AppDatabase::class.java, TEST_DB_V6_RUNTIME)
+            .addMigrations(*migrations.toTypedArray())
+            .addCallback(AppDatabase.CALLBACK)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            database.openHelper.writableDatabase
+            val partial = database.openHelper.readableDatabase.query(
+                "SELECT name FROM sqlite_master WHERE type = 'index' " +
+                    "AND name IN ('index_rarity_variant_type', 'index_rarity_exemplar_type') " +
+                    "ORDER BY name",
+            ).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) add(cursor.getString(0))
+                }
+            }
+            assertThat(partial).containsExactly(
+                "index_rarity_exemplar_type",
+                "index_rarity_variant_type",
+            ).inOrder()
+        } finally {
+            database.close()
+        }
+    }
+
     private fun openRuntimeDatabase(): AppDatabase = Room
         .databaseBuilder(
             InstrumentationRegistry.getInstrumentation().targetContext,
@@ -390,6 +495,7 @@ public class MigrationTest {
             AppDatabase.MIGRATION_2_3,
             AppDatabase.MIGRATION_3_4,
             AppDatabase.MIGRATION_4_5,
+            AppDatabase.MIGRATION_5_6,
         )
 
     private companion object {
@@ -398,6 +504,8 @@ public class MigrationTest {
         const val TEST_DB_V3 = "migration-v3-test.db"
         const val TEST_DB_V4 = "migration-v4-test.db"
         const val TEST_DB_V5 = "migration-v5-test.db"
+        const val TEST_DB_V6 = "migration-v6-test.db"
+        const val TEST_DB_V6_RUNTIME = "migration-v6-runtime-test.db"
         const val RUNTIME_DB = "runtime-test.db"
         const val MIGRATED_DB = "migrated-runtime-test.db"
         const val PARTIAL_INDEX_SQL =

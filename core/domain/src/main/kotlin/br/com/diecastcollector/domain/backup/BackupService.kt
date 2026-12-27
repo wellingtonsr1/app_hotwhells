@@ -81,6 +81,9 @@ public data class ReportEntity(
             ReportEntity("rarityClassifications", "rarity_classification", "Classificações de raridade"),
             ReportEntity("negotiations", "negotiation", "Negociações"),
             ReportEntity("duplicateOffers", "duplicate_offer", "Ofertas duplicadas"),
+            ReportEntity("advertisements", "advertisement", "Anúncios"),
+            ReportEntity("advertisementItems", "advertisement_item", "Itens de anúncio"),
+            ReportEntity("advertisementPayments", "advertisement_payment", "Pagamentos de anúncio"),
         )
 
         public fun keyForTable(table: String): String =

@@ -93,6 +93,7 @@ public fun ExemplarDetailScreen(
     onOpenNegotiation: (exemplarId: String) -> Unit = {},
     onLabel: (preset: String) -> Unit = {},
     onShare: (FichaFile) -> Unit = {},
+    onGenerateAd: () -> Unit = {},
     viewModel: ExemplarDetailViewModel = hiltViewModel(),
     shareViewModel: FichaShareViewModel = hiltViewModel(),
 ) {
@@ -134,6 +135,7 @@ public fun ExemplarDetailScreen(
             onEdit = onEdit,
             onOpenLabel = { onLabel(LabelPreset.forExemplar(state.exemplarId)) },
             onOpenShare = shareViewModel::open,
+            onGenerateAd = onGenerateAd,
             state = state,
             contentPadding = padding,
             onAcquisitionPriceChange = viewModel::onAcquisitionPriceChange,
@@ -191,6 +193,7 @@ internal fun ExemplarDetailContent(
     onEdit: () -> Unit = {},
     onOpenLabel: () -> Unit = {},
     onOpenShare: () -> Unit = {},
+    onGenerateAd: () -> Unit = {},
     state: ExemplarDetailUiState,
     contentPadding: PaddingValues,
     onConditionChange: (Condition) -> Unit = {},
@@ -359,6 +362,29 @@ internal fun ExemplarDetailContent(
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("exemplar_label"),
+                            )
+                        }
+                        val availability = state.offer?.availability
+                        val canGenerateAd = state.status == br.com.diecastcollector.domain.model.ExemplarStatus.OWNED &&
+                            (availability == br.com.diecastcollector.domain.model.DuplicateAvailability.SALE ||
+                                availability == br.com.diecastcollector.domain.model.DuplicateAvailability.TRADE ||
+                                availability == br.com.diecastcollector.domain.model.DuplicateAvailability.BOTH)
+                        if (canGenerateAd) {
+                            AppActionButton(
+                                label = stringResource(R.string.ad_action_generate),
+                                emphasis = ActionEmphasis.PRIMARY,
+                                onClick = onGenerateAd,
+                                presentation = ActionPresentation.CONVENTIONAL,
+                                contentDescription = stringResource(R.string.ad_action_generate),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag(br.com.diecastcollector.feature.ads.AdTags.ACTION_GENERATE),
+                            )
+                        } else if (state.status == br.com.diecastcollector.domain.model.ExemplarStatus.OWNED) {
+                            Text(
+                                text = stringResource(R.string.ad_hint_mark_availability),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
