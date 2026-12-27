@@ -55,7 +55,7 @@ Regras:
 ## Mensagens de confirmação e erro
 
 - **Negociação concluída**: confirmação explícita; explica que só o estado do anúncio muda.
-- **Retirado**: explica que está fora de circulação e oferece reativar; não compartilha direto. Na lista não há **Compartilhar**; no editor de um anúncio Retirado o botão **Compartilhar** é substituído pela mesma orientação, e o `AdEditorViewModel` bloqueia `onShare` com `ads_withdrawn_block_text` sem salvar.
+- **Retirado**: explica que está fora de circulação e oferece reativar; não compartilha direto. Na lista não há **Compartilhar**; no editor de um anúncio Retirado o botão **Compartilhar** é substituído por um aviso destacado (Card com `errorContainer`, ícone `Warning`, padding 12 dp, texto em `onErrorContainer`) e o `AdEditorViewModel` bloqueia `onShare` com `ads_withdrawn_block_text` sem salvar.
 - **Falha de geração**: mensagem clara, nada é salvo/compartilhado, botão **Tentar de novo**.
 - **Permissão negada (API 26–28)**: explica que só o salvamento na galeria precisa da permissão; **Compartilhar** continua disponível.
 - **Disponibilidade mudou**: avisa e recarrega a seleção antes de gerar.
