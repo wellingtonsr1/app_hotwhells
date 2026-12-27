@@ -356,38 +356,44 @@ internal fun AdEditorContent(
                         if (state.errors.isNotEmpty()) {
                             ErrorsBlock(state.errors)
                         }
-                        Row(
+                        // Duas linhas: em uma linha de três botões o rótulo «Compartilhar» não cabe.
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            AppActionButton(
-                                label = stringResource(R.string.ad_back),
-                                emphasis = ActionEmphasis.SECONDARY,
-                                onClick = onBackStep,
-                                enabled = !state.busy,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag(AdTags.BACK_STEP),
-                            )
-                            AppActionButton(
-                                label = stringResource(R.string.ad_save),
-                                emphasis = ActionEmphasis.PRIMARY,
-                                onClick = onSave,
-                                enabled = !state.busy && !state.previewing,
-                                loading = state.busy,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag(AdTags.SAVE),
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                AppActionButton(
+                                    label = stringResource(R.string.ad_back),
+                                    emphasis = ActionEmphasis.SECONDARY,
+                                    onClick = onBackStep,
+                                    enabled = !state.busy,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .testTag(AdTags.BACK_STEP),
+                                )
+                                AppActionButton(
+                                    label = stringResource(R.string.ad_save),
+                                    emphasis = ActionEmphasis.PRIMARY,
+                                    onClick = onSave,
+                                    enabled = !state.busy && !state.previewing,
+                                    loading = state.busy,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .testTag(AdTags.SAVE),
+                                )
+                            }
                             AppActionButton(
                                 label = stringResource(R.string.ad_share),
                                 emphasis = ActionEmphasis.SECONDARY,
                                 onClick = onShare,
                                 enabled = !state.busy && !state.previewing,
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .fillMaxWidth()
                                     .heightIn(min = 48.dp)
                                     .testTag(AdTags.SHARE),
                             )
