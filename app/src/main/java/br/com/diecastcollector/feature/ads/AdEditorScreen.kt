@@ -768,7 +768,7 @@ private fun ExemplarReadOnly(
         ) {
             Text(
                 text = stringResource(R.string.exemplar_info_section),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
@@ -827,7 +827,9 @@ private fun ExemplarReadOnly(
     if (exemplar.photos.isNotEmpty()) {
         Text(
             text = stringResource(R.string.ad_label_photo),
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 16.dp, top = 4.dp),
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             exemplar.photos.forEachIndexed { index, photo ->
