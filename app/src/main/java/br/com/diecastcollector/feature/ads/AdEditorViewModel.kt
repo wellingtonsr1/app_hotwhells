@@ -63,6 +63,24 @@ public data class AdEditorUiState(
     val noPhotoWarning: Boolean = false,
     val preferencesOpen: Boolean = false,
     val unavailable: Boolean = false,
+    /** Há alterações desde a última gravação (P-12). */
+    val dirty: Boolean = false,
+    /** O usuário tentou avançar/gravar: mostra os erros agora (P-10). */
+    val validationShown: Boolean = false,
+    /** Erros da etapa atual, exibidos junto aos campos (P-10). */
+    val stepErrors: Set<AdValidationError> = emptySet(),
+    /** Aviso de disponibilidade alterada antes de gerar (FR-004 / P-27); nulo quando nada mudou. */
+    val availabilityNotice: AdAvailabilityNotice? = null,
+)
+
+/** Exemplares do rascunho que deixaram de estar disponíveis na conferência de geração (P-27). */
+public data class AdAvailabilityNotice(
+    val kind: AdvertisementKind,
+    val unavailableIds: List<String>,
+    val unavailableNames: List<String>,
+    val remainingItems: Int,
+    val canContinueWithout: Boolean,
+    val share: Boolean,
 )
 
 /**
@@ -93,6 +111,10 @@ public class AdEditorViewModel @Inject constructor(
             .map { it.trim() }
             .filter { it.isNotEmpty() }
 
+    private val savedState: SavedStateHandle = savedStateHandle
+    private val restoredDraft: AdDraft? = savedStateHandle.get<Any?>("draft") as? AdDraft
+    private val restoredStep: Int = savedStateHandle.get<Int>("step") ?: 0
+
     private val _state = MutableStateFlow(AdEditorUiState())
     public val state: StateFlow<AdEditorUiState> = _state.asStateFlow()
 
@@ -108,7 +130,68 @@ public class AdEditorViewModel @Inject constructor(
                 _state.update { it.copy(availableExemplars = list) }
             }
         }
-        load()
+        if (restoredDraft != null) {
+            restore(restoredDraft, restoredStep)
+        } else {
+            load()
+        }
+    }
+
+    /** Restaura o rascunho salvo no `SavedStateHandle` após recriação da tela (P-13). */
+    private fun restore(draft: AdDraft, step: Int) {
+        _state.update {
+            it.copy(
+                loading = false,
+                adId = requestedAdId,
+                kind = draft.kind,
+                draft = draft,
+                step = step.coerceIn(0, 3),
+                dirty = true,
+            )
+        }
+        viewModelScope.launch {
+            try {
+                var exemplar: AdAvailableExemplar? = null
+                when {
+                    requestedAdId != null -> {
+                        val ad = withContext(Dispatchers.IO) { repository.getById(requestedAdId) }
+                        if (ad == null) {
+                            _state.update {
+                                it.copy(error = UiMessage(R.string.ad_error_load), dirty = false)
+                            }
+                            return@launch
+                        }
+                        val exemplars = withContext(Dispatchers.IO) {
+                            ad.items.mapNotNull { item ->
+                                repository.getExemplar(item.exemplarId)?.let { item.exemplarId to it }
+                            }.toMap()
+                        }
+                        exemplar = ad.items.firstOrNull()?.let { item -> exemplars[item.exemplarId] }
+                        _state.update { it.copy(existing = ad, exemplar = exemplar) }
+                    }
+                    requestedExemplarId != null -> {
+                        val available = withContext(Dispatchers.IO) {
+                            repository.getAvailableExemplars(listOf(requestedExemplarId))
+                        }
+                        exemplar = available.firstOrNull()
+                        _state.update { current ->
+                            current.copy(
+                                exemplar = exemplar,
+                                availableExemplars = chooseAvailable(current.availableExemplars, available),
+                            )
+                        }
+                    }
+                }
+                updateErrors()
+                if (step == 3) schedulePreview(immediate = true)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                _state.update {
+                    it.copy(error = UiMessage(R.string.ad_error_load))
+                }
+            }
+        }
     }
 
     private fun load() {
@@ -267,7 +350,17 @@ public class AdEditorViewModel @Inject constructor(
                     draft
                 }
             }
-            current.copy(draft = updated, errors = AdvertisementRules.validate(updated))
+            val errors = AdvertisementRules.validate(updated)
+            current.copy(
+                draft = updated,
+                errors = errors,
+                dirty = true,
+                stepErrors = if (current.validationShown) {
+                    errors.intersect(errorsForStep(current.step))
+                } else {
+                    emptySet()
+                },
+            ).also { persist(updated, it.step) }
         }
         schedulePreview()
     }
@@ -276,14 +369,32 @@ public class AdEditorViewModel @Inject constructor(
         if (step !in 0..3) return
         if (step > _state.value.step) {
             if (!canAdvanceFrom(_state.value.step)) {
-                _state.update {
-                    it.copy(message = UiMessage(R.string.ad_error_step))
+                // Erros junto aos campos em vez de Snackbar sobre os botões (P-10).
+                _state.update { current ->
+                    current.copy(
+                        validationShown = true,
+                        stepErrors = AdvertisementRules.validate(current.draft)
+                            .intersect(errorsForStep(current.step)),
+                    )
                 }
                 return
             }
         }
-        _state.update { it.copy(step = step, message = null) }
+        _state.update { current ->
+            current.copy(
+                step = step,
+                message = null,
+                validationShown = false,
+                stepErrors = emptySet(),
+            ).also { persist(it.draft, step) }
+        }
         if (step == 3) schedulePreview(immediate = true)
+    }
+
+    /** Guarda rascunho e etapa para sobreviver à recriação da tela (P-13). */
+    private fun persist(draft: AdDraft, step: Int) {
+        savedState["draft"] = draft
+        savedState["step"] = step
     }
 
     public fun nextStep() = setStep((_state.value.step + 1).coerceAtMost(3))
@@ -401,6 +512,7 @@ public class AdEditorViewModel @Inject constructor(
             paymentOtherText = draft.paymentOtherText.trim().takeIf { it.isNotEmpty() },
             paymentCondition = draft.paymentCondition,
             paymentConditionText = draft.paymentConditionText.trim().takeIf { it.isNotEmpty() },
+            pickupPhrase = draft.pickupPhrase,
             pickupCity = draft.pickupCity.trim().takeIf { it.isNotEmpty() },
             pickupState = draft.pickupState.trim().uppercase().takeIf { it.isNotEmpty() },
             pickupNeighborhood = draft.pickupNeighborhood.trim().takeIf { it.isNotEmpty() },
@@ -453,9 +565,85 @@ public class AdEditorViewModel @Inject constructor(
 
     public fun onShareHandled() = _state.update { it.copy(shareEvent = null) }
 
+    /**
+     * Descarta o rascunho temporário ao sair pelo X ou pela confirmação «Descartar e sair».
+     *
+     * Limpa só o estado em memória e o `SavedStateHandle`; anúncios já salvos não são
+     * alterados nem apagados.
+     */
+    public fun discardDraft() {
+        previewJob?.cancel()
+        savedState.remove<Any?>("draft")
+        savedState.remove<Int>("step")
+        _state.update { current ->
+            current.copy(
+                draft = AdDraft(),
+                step = 0,
+                errors = emptySet(),
+                stepErrors = emptySet(),
+                validationShown = false,
+                previewBytes = null,
+                previewing = false,
+                busy = false,
+                message = null,
+                error = null,
+                shareEvent = null,
+                saved = false,
+                finished = false,
+                dirty = false,
+                availabilityNotice = null,
+            )
+        }
+    }
+
+    /**
+     * Cancela o aviso de disponibilidade e volta à seleção (etapa 1), preservando o rascunho
+     * e os demais exemplares selecionados (P-27).
+     */
+    public fun onAvailabilityReturnToSelection() {
+        val current = _state.value
+        if (current.availabilityNotice == null) return
+        _state.update {
+            it.copy(
+                availabilityNotice = null,
+                step = 0,
+                message = null,
+                validationShown = false,
+                stepErrors = emptySet(),
+            ).also { updated -> persist(updated.draft, 0) }
+        }
+    }
+
+    /**
+     * Confirma o lote sem os exemplares que ficaram indisponíveis: remove só esses itens e
+     * refaz a conferência de disponibilidade antes de gerar (P-27).
+     */
+    public fun onAvailabilityContinue() {
+        val current = _state.value
+        val notice = current.availabilityNotice ?: return
+        if (current.busy || !notice.canContinueWithout) return
+        val updated = AdvertisementRules.withoutUnavailableItems(current.draft, notice.unavailableIds)
+        val errors = AdvertisementRules.validate(updated)
+        _state.update { state ->
+            state.copy(
+                draft = updated,
+                errors = errors,
+                availabilityNotice = null,
+                dirty = true,
+                stepErrors = if (state.validationShown) {
+                    errors.intersect(errorsForStep(state.step))
+                } else {
+                    emptySet()
+                },
+            ).also { persist(updated, state.step) }
+        }
+        runFinal(share = notice.share)
+    }
+
     private fun runFinal(share: Boolean) {
         val current = _state.value
-        if (current.busy) return
+        if (current.busy || current.finished) return
+        if (share && current.shareEvent != null) return
         if (share && current.existing?.status == AdvertisementStatus.WITHDRAWN) {
             _state.update {
                 it.copy(message = UiMessage(R.string.ads_withdrawn_block_text))
@@ -468,15 +656,50 @@ public class AdEditorViewModel @Inject constructor(
                 it.copy(
                     errors = errors,
                     message = UiMessage(R.string.ad_error_validation),
+                    validationShown = true,
+                    stepErrors = errors.intersect(errorsForStep(it.step)),
                 )
             }
             return
         }
-        _state.update { it.copy(busy = true, error = null, message = null) }
+        _state.update { it.copy(busy = true, error = null, message = null, availabilityNotice = null) }
         viewModelScope.launch {
             try {
+                // FR-004 / P-27: reconfere a disponibilidade atual antes de gerar ou salvar.
+                val draft = current.draft
+                val requestedIds = draft.items.map { it.exemplarId }
+                val availableIds = withContext(Dispatchers.IO) {
+                    repository.getAvailableExemplars(requestedIds).map { it.exemplarId }.toSet()
+                }
+                val missing = AdvertisementRules.unavailableExemplarIds(draft, availableIds)
+                if (missing.isNotEmpty()) {
+                    val names = withContext(Dispatchers.IO) {
+                        missing.map { id ->
+                            repository.getExemplar(id)?.modelName
+                                ?: current.availableExemplars.firstOrNull { it.exemplarId == id }?.modelName
+                                ?: id
+                        }
+                    }
+                    val remaining = draft.items.count { it.exemplarId !in missing }
+                    val canContinue = draft.kind == AdvertisementKind.BATCH &&
+                        remaining >= AdvertisementRules.MIN_BATCH_ITEMS
+                    _state.update {
+                        it.copy(
+                            busy = false,
+                            availabilityNotice = AdAvailabilityNotice(
+                                kind = draft.kind,
+                                unavailableIds = missing,
+                                unavailableNames = names,
+                                remainingItems = remaining,
+                                canContinueWithout = canContinue,
+                                share = share,
+                            ),
+                        )
+                    }
+                    return@launch
+                }
                 val saved = withContext(Dispatchers.IO) {
-                    repository.save(current.draft, current.existing).getOrThrow()
+                    repository.save(draft, current.existing).getOrThrow()
                 }
                 val bytes = withContext(Dispatchers.IO) {
                     val content = repository.buildContent(saved)
@@ -494,6 +717,9 @@ public class AdEditorViewModel @Inject constructor(
                             adId = saved.id,
                             existing = saved,
                             saved = true,
+                            dirty = false,
+                            validationShown = false,
+                            stepErrors = emptySet(),
                             shareEvent = AdFile(file = file, displayName = fileName),
                         )
                     }
@@ -507,6 +733,10 @@ public class AdEditorViewModel @Inject constructor(
                             adId = saved.id,
                             existing = saved,
                             saved = true,
+                            finished = true,
+                            dirty = false,
+                            validationShown = false,
+                            stepErrors = emptySet(),
                             message = UiMessage(R.string.ad_saved),
                         )
                     }

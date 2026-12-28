@@ -451,6 +451,9 @@ public object RouteArgs {
     /** Confirmação que a tela de edição devolve para a lista de incompletos. */
     public const val INCOMPLETE_MESSAGE: String = "incompleteMessage"
 
+    /** Confirmação de salvamento que o editor de anúncio devolve à tela de origem. */
+    public const val AD_SAVED_MESSAGE: String = "adSavedMessage"
+
     /** Pedido de abrir a folha de filtro de raridade ao voltar para o Catálogo (T053). */
     public const val OPEN_RARITY_FILTER: String = "openRarityFilter"
 
@@ -672,7 +675,14 @@ public fun AppNavHost(
                         onLabel = { preset -> navController.navigate(Destination.Labels.routeFor(preset)) },
                     )
                 }
-                composable(Destination.Ads.route) {
+                composable(Destination.Ads.route) { entry ->
+                    val messages = remember(entry) {
+                        entry.savedStateHandle.getStateFlow<String?>(
+                            RouteArgs.AD_SAVED_MESSAGE,
+                            null,
+                        )
+                    }
+                    val adSavedMessage by messages.collectAsState()
                     AdsListScreen(
                         onBack = { navController.popBackStack() },
                         onOpenEditor = { adId ->
@@ -683,6 +693,10 @@ public fun AppNavHost(
                         },
                         onCreateBatch = {
                             navController.navigate(Destination.AdEditor.routeFor(kind = "BATCH"))
+                        },
+                        adSavedMessage = adSavedMessage,
+                        onAdSavedMessageShown = {
+                            entry.savedStateHandle[RouteArgs.AD_SAVED_MESSAGE] = null
                         },
                     )
                 }
@@ -711,9 +725,17 @@ public fun AppNavHost(
                         },
                     ),
                 ) {
+                    val savedMessage = stringResource(R.string.ad_saved)
                     AdEditorScreen(
                         onBack = { navController.popBackStack() },
                         onOpenAds = { navController.navigate(Destination.Ads.route) },
+                        onSaved = {
+                            navController.previousBackStackEntry?.savedStateHandle?.set(
+                                RouteArgs.AD_SAVED_MESSAGE,
+                                savedMessage,
+                            )
+                            navController.popBackStack()
+                        },
                     )
                 }
                 composable(Destination.BarcodeScan.route) {
@@ -727,7 +749,14 @@ public fun AppNavHost(
                         },
                     )
                 }
-                composable(Destination.Duplicates.route) {
+                composable(Destination.Duplicates.route) { entry ->
+                    val messages = remember(entry) {
+                        entry.savedStateHandle.getStateFlow<String?>(
+                            RouteArgs.AD_SAVED_MESSAGE,
+                            null,
+                        )
+                    }
+                    val adSavedMessage by messages.collectAsState()
                     DuplicatesScreen(
                         onBack = { navController.popBackStack() },
                         onOpenNegotiation = { exemplarId ->
@@ -743,6 +772,10 @@ public fun AppNavHost(
                                     exemplarIds = exemplarIds,
                                 ),
                             )
+                        },
+                        adSavedMessage = adSavedMessage,
+                        onAdSavedMessageShown = {
+                            entry.savedStateHandle[RouteArgs.AD_SAVED_MESSAGE] = null
                         },
                     )
                 }
@@ -1023,6 +1056,13 @@ public fun AppNavHost(
                     arguments = listOf(navArgument(RouteArgs.EXEMPLAR_ID) { type = NavType.StringType }),
                 ) { entry ->
                     val exemplarId = entry.arguments?.getString(RouteArgs.EXEMPLAR_ID).orEmpty()
+                    val messages = remember(entry) {
+                        entry.savedStateHandle.getStateFlow<String?>(
+                            RouteArgs.AD_SAVED_MESSAGE,
+                            null,
+                        )
+                    }
+                    val adSavedMessage by messages.collectAsState()
                     ExemplarDetailScreen(
                         onDone = { navController.popBackStack() },
                         onEdit = {
@@ -1040,6 +1080,10 @@ public fun AppNavHost(
                         onShare = { file -> FichaShareLauncher.share(context, file) },
                         onGenerateAd = {
                             navController.navigate(Destination.AdEditor.routeFor(exemplarId = exemplarId))
+                        },
+                        adSavedMessage = adSavedMessage,
+                        onAdSavedMessageShown = {
+                            entry.savedStateHandle[RouteArgs.AD_SAVED_MESSAGE] = null
                         },
                     )
                 }

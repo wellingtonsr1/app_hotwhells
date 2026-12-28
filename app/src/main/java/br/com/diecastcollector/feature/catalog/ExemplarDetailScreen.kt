@@ -94,6 +94,8 @@ public fun ExemplarDetailScreen(
     onLabel: (preset: String) -> Unit = {},
     onShare: (FichaFile) -> Unit = {},
     onGenerateAd: () -> Unit = {},
+    adSavedMessage: String? = null,
+    onAdSavedMessageShown: () -> Unit = {},
     viewModel: ExemplarDetailViewModel = hiltViewModel(),
     shareViewModel: FichaShareViewModel = hiltViewModel(),
 ) {
@@ -120,6 +122,12 @@ public fun ExemplarDetailScreen(
         messageText?.let { message ->
             snackbarHostState.showSnackbar(message)
             viewModel.onMessageShown()
+        }
+    }
+    LaunchedEffect(adSavedMessage) {
+        adSavedMessage?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            onAdSavedMessageShown()
         }
     }
     LaunchedEffect(state.finished) {

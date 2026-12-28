@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-26
 
-**Status**: Draft
+**Status**: CONCLUÍDA COM RESSALVAS (2026-12-27) — parecer **APROVADO COM RESSALVAS** (auditoria v5: [auditoria-gerador-anuncios-2026-12-27-v5.md](../../docs/auditoria-gerador-anuncios-2026-12-27-v5.md)); execução 100% (69/69 cenários), aprovação 94,2% (65 aprovados, 4 parciais, 0 reprovados, 0 bloqueados, 0 não executados); 1.262/1.262 testes automatizados; 0 defeitos impeditivos conhecidos. Ressalvas não impeditivas: B-04, B-05, R-11 e R-12. Encerramento formal: [encerramento-spec-038.md](../../docs/encerramento-spec-038.md).
 
 **Input**: User description: "Gerador de Anúncios Visuais: criar artes promocionais de miniaturas disponíveis para venda ou troca, com fotografias e dados já cadastrados, prontas para compartilhar por WhatsApp, Instagram e outros aplicativos. Inclui anúncio individual e de lote, informações comerciais, preferências, modelos visuais, formatos vertical e quadrado, pré-visualização, compartilhamento, área Meus anúncios e integração com Duplicados."
 
@@ -108,7 +108,7 @@ O colecionador consulta os anúncios gerados, visualiza a arte, compartilha de n
 1. **Given** um anúncio salvo, **When** abre **Meus anúncios**, **Then** vê o anúncio com identificação, preço, estado e data.
 2. **Given** um anúncio na lista, **When** altera o estado para Reservado, Negociação concluída ou Retirado, **Then** só o estado do anúncio muda; exemplar, oferta e negociação do acervo ficam iguais.
 3. **Given** um anúncio marcado como Negociação concluída, **When** confirma a mudança, **Then** o app pede confirmação explícita e avisa que o acervo não muda.
-4. **Given** um anúncio Retirado, **When** tenta compartilhar, **Then** o app explica que ele está retirado e oferece reativar antes de compartilhar.
+4. **Given** um anúncio Retirado, **When** tenta compartilhar ou abre o editor, **Then** o app explica que ele está retirado e não compartilha; a lista **Meus anúncios** oferece **Reativar**, que reativa o anúncio para compartilhar de novo.
 5. **Given** um anúncio existente, **When** edita os dados comerciais e gera nova arte, **Then** os dados salvos são atualizados sem alterar o exemplar.
 
 ---
@@ -159,7 +159,7 @@ O exemplar disponível não tem foto. Ao gerar o anúncio, o colecionador é avi
 - **FR-001**: O detalhe do exemplar MUST oferecer a ação **Gerar anúncio** somente quando o exemplar estiver `OWNED` e a oferta atual do exemplar for `SALE`, `TRADE` ou `BOTH`. Exemplar sem oferta ou `UNAVAILABLE` MUST NOT oferecer a ação e MUST explicar como marcar a disponibilidade (a oferta existente em Duplicados/Detalhe).
 - **FR-002**: Gerar, editar, salvar, compartilhar ou mudar o estado de um anúncio MUST NOT criar, alterar ou apagar exemplar, oferta, negociação, foto ou qualquer outro dado do acervo.
 - **FR-003**: MUST existir a área **Meus anúncios**, com atalho no Catálogo (ao lado de Duplicados), que lista os anúncios salvos e oferece **Novo anúncio individual** e **Novo anúncio de lote**.
-- **FR-004**: O anúncio de lote MUST aceitar somente exemplares `OWNED` com oferta `SALE`, `TRADE` ou `BOTH`, com seleção individual e mínimo de 2 exemplares; cada exemplar selecionado é identificado na seleção e a disponibilidade MUST ser reconferida na geração.
+- **FR-004**: O anúncio de lote MUST aceitar somente exemplares `OWNED` com oferta `SALE`, `TRADE` ou `BOTH`, com seleção individual e mínimo de 2 exemplares; cada exemplar selecionado é identificado na seleção e a disponibilidade MUST ser reconferida na geração. Exemplares que deixaram de estar disponíveis MUST ser informados; só MUST continuar o lote sem eles após confirmação explícita, preservando os demais itens. Exemplar individual indisponível, ou lote com menos de 2 exemplares disponíveis, MUST impedir a geração, com aviso e retorno à seleção, sem salvar anúncio.
 
 #### Dados recuperados do exemplar
 
@@ -228,6 +228,16 @@ O exemplar disponível não tem foto. Ao gerar o anúncio, o colecionador é avi
 - **FR-036**: A imagem compartilhada fica em armazenamento temporário do app via `FileProvider`; a imagem salva no dispositivo permanece na galeria. O nome do arquivo MUST NOT conter dados pessoais nem endereço.
 - **FR-037**: Enquanto gera, o app MUST indicar andamento e ignorar toques repetidos; em falha MUST mostrar mensagem clara, não abrir o seletor nem salvar e permitir tentar de novo.
 - **FR-038**: Salvar na galeria em Android 8–9 (API 26–28) MUST solicitar a permissão de escrita em contexto; a recusa MUST NOT bloquear o compartilhamento pelo seletor. Em Android 10+ MUST salvar sem permissão nova.
+
+#### Navegação e descarte
+
+- **FR-052**: O editor MUST funcionar como uma única rota com etapas internas, sem acumular etapas na pilha de navegação.
+- **FR-053**: O cabeçalho MUST exibir, em todas as quatro etapas, a seta **Voltar**, o título, o indicador de etapa e a barra de progresso, com área de toque adequada, e MUST NOT exibir botão **X**.
+- **FR-054**: A seta **Voltar** e o botão Voltar do Android MUST retornar à etapa anterior nas etapas 2, 3 e 4; na etapa 1 MUST retornar à origem sem dados pendentes ou pedir confirmação quando houver dados pendentes.
+- **FR-055**: O botão **Cancelar** do rodapé MUST estar disponível nas quatro etapas como ação secundária; sem dados pendentes MUST retornar diretamente à origem; com dados pendentes MUST exibir «Descartar alterações?» com «As alterações não salvas serão descartadas. Deseja realmente sair?», «Continuar editando» e «Descartar e sair». Confirmar MUST descartar somente o rascunho temporário, preservar anúncios salvos e retornar diretamente à origem.
+- **FR-056**: **Salvar** com sucesso MUST registrar o anúncio, salvar a imagem, retornar à tela de origem e exibir «Anúncio salvo.»; erro de salvamento MUST permanecer na etapa 4 preservando os dados.
+- **FR-057**: **Compartilhar** MUST registrar o anúncio e abrir o seletor do Android, mas MUST NOT tratar a abertura do seletor como confirmação de envio; cancelamento ou erro MUST permanecer na etapa 4. A impossibilidade de identificar conclusão com segurança MUST ser documentada.
+- **FR-058**: O app MUST evitar múltiplos salvamentos ou compartilhamentos concorrentes e MUST limpar o rascunho temporário apenas ao descartar ou sair sem salvar/compartilhar.
 
 #### Meus anúncios
 

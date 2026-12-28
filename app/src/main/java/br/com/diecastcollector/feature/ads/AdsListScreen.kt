@@ -76,6 +76,8 @@ public fun AdsListScreen(
     onCreateIndividual: () -> Unit,
     onCreateBatch: () -> Unit,
     modifier: Modifier = Modifier,
+    adSavedMessage: String? = null,
+    onAdSavedMessageShown: () -> Unit = {},
     viewModel: AdsListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -88,6 +90,12 @@ public fun AdsListScreen(
         messageText?.let { message ->
             snackbarHostState.showSnackbar(message)
             viewModel.onMessageShown()
+        }
+    }
+    LaunchedEffect(adSavedMessage) {
+        adSavedMessage?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            onAdSavedMessageShown()
         }
     }
     LaunchedEffect(state.shareEvent) {
@@ -369,7 +377,8 @@ private fun AdCard(
                 }
             }
             if (previewBytes != null) {
-                AdPreview(bytes = previewBytes, format = ad.format, previewing = false)
+                // Miniatura compacta: a arte completa fica no visualizador em tela cheia (P-11).
+                AdCardThumbnail(bytes = previewBytes)
             }
             HorizontalDivider()
             Row(
@@ -402,6 +411,30 @@ private fun AdCard(
                     Text(stringResource(R.string.ads_action_edit))
                 }
             }
+        }
+    }
+}
+
+/** Miniatura do cartão com altura limitada, sem esconder as ações (P-11). */
+@Composable
+private fun AdCardThumbnail(bytes: ByteArray) {
+    val description = stringResource(R.string.ad_preview_description)
+    val bitmap = remember(bytes) {
+        runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 180.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = description,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.heightIn(max = 180.dp).fillMaxWidth(),
+            )
         }
     }
 }

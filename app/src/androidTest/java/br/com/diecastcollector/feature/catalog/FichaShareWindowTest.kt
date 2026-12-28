@@ -53,11 +53,13 @@ class FichaShareWindowTest {
     )
 
     private val configs = listOf(
-        Config("compacta 360 dp", 360.dp, 800.dp, 1f),
-        Config("média 700 dp", 700.dp, 800.dp, 1f),
-        Config("expandida 1.000 dp", 1000.dp, 800.dp, 1f),
+        // 640 dp de altura cabe na área útil do emulador API 26 (~659 dp); 800 dp era
+        // centralizado pela raiz e deixava o topo fora da tela.
+        Config("compacta 360 dp", 360.dp, 640.dp, 1f),
+        Config("média 700 dp", 700.dp, 640.dp, 1f),
+        Config("expandida 1.000 dp", 1000.dp, 640.dp, 1f),
         Config("paisagem compacta 640 × 360 dp", 640.dp, 360.dp, 1f),
-        Config("compacta 360 dp com fonte 200%", 360.dp, 800.dp, 2f),
+        Config("compacta 360 dp com fonte 200%", 360.dp, 640.dp, 2f),
     )
 
     private fun ficha(): ExemplarFicha = ExemplarFicha(
@@ -90,7 +92,7 @@ class FichaShareWindowTest {
 
         compose.setContent {
             DiecastTheme(mode = ThemeMode.LIGHT) {
-                WindowSizeFrame(width = 360.dp, height = 800.dp) {
+                WindowSizeFrame(width = 360.dp, height = 640.dp) {
                     FichaShareSheetBody(
                         state = state(),
                         onToggleField = {},
@@ -114,7 +116,7 @@ class FichaShareWindowTest {
         assertWindowWidthClass(700.dp, WindowWidthSizeClass.Medium)
         assertWindowWidthClass(1000.dp, WindowWidthSizeClass.Expanded)
 
-        var config by mutableStateOf(700.dp to 800.dp)
+        var config by mutableStateOf(700.dp to 640.dp)
         compose.setContent {
             val (width, height) = config
             DiecastTheme(mode = ThemeMode.LIGHT) {
@@ -131,7 +133,7 @@ class FichaShareWindowTest {
             }
         }
 
-        listOf(700.dp to 800.dp, 1000.dp to 800.dp).forEach { alvo ->
+        listOf(700.dp to 640.dp, 1000.dp to 640.dp).forEach { alvo ->
             compose.runOnUiThread { config = alvo }
             compose.waitForIdle()
             val (width, height) = alvo
@@ -193,7 +195,7 @@ class FichaShareWindowTest {
     fun fonteEm200PorCentoNaoCortaRotulosEAlvosTem48Dp() {
         compose.setContent {
             DiecastTheme(mode = ThemeMode.LIGHT) {
-                WindowSizeFrame(width = 360.dp, height = 800.dp, fontScale = 2f) {
+                WindowSizeFrame(width = 360.dp, height = 640.dp, fontScale = 2f) {
                     FichaShareSheetBody(
                         state = state(),
                         onToggleField = {},

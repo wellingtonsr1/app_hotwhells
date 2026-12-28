@@ -145,14 +145,19 @@ public data class Advertisement(
     }
 }
 
-/** Rascunho editável do anúncio, com textos como o usuário digitou. */
+/**
+ * Rascunho editável do anúncio, com textos como o usuário digitou.
+ *
+ * `Serializable` permite guardar o rascunho no `SavedStateHandle` (P-13) sem
+ * carregar bitmaps: só textos, enums e ids.
+ */
 public data class AdDraftItem(
     public val exemplarId: String,
     public val photoId: String? = null,
     public val unitPriceInput: String = "",
     public val quantityInput: String = "1",
     public val sortOrder: Int = 0,
-)
+) : java.io.Serializable
 
 public data class AdDraft(
     public val kind: AdvertisementKind = AdvertisementKind.INDIVIDUAL,
@@ -175,7 +180,7 @@ public data class AdDraft(
     public val contactEnabled: Boolean = false,
     public val contactText: String = "",
     public val items: List<AdDraftItem> = emptyList(),
-)
+) : java.io.Serializable
 
 /** Preferências comerciais padrão (guardadas em `app_setting`). */
 public data class AdPreferences(
@@ -183,6 +188,7 @@ public data class AdPreferences(
     public val paymentOtherText: String? = null,
     public val paymentCondition: AdPaymentCondition? = null,
     public val paymentConditionText: String? = null,
+    public val pickupPhrase: AdPickupPhrase? = null,
     public val pickupCity: String? = null,
     public val pickupState: String? = null,
     public val pickupNeighborhood: String? = null,
@@ -191,6 +197,7 @@ public data class AdPreferences(
 ) {
     public val isEmpty: Boolean
         get() = paymentMethods.isEmpty() && paymentCondition == null &&
+            pickupPhrase == null &&
             pickupCity.isNullOrBlank() && pickupState.isNullOrBlank() &&
             pickupNeighborhood.isNullOrBlank() && promoText.isNullOrBlank() &&
             contact.isNullOrBlank()

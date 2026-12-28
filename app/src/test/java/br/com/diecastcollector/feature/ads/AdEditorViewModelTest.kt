@@ -9,6 +9,7 @@ import br.com.diecastcollector.domain.model.AdAvailableExemplar
 import br.com.diecastcollector.domain.model.AdDraft
 import br.com.diecastcollector.domain.model.AdDraftItem
 import br.com.diecastcollector.domain.model.AdPaymentMethod
+import br.com.diecastcollector.domain.model.AdPickupPhrase
 import br.com.diecastcollector.domain.model.AdPreferences
 import br.com.diecastcollector.domain.model.AdPriceMode
 import br.com.diecastcollector.domain.model.AdValidationError
@@ -79,10 +80,11 @@ public class AdEditorViewModelTest {
         id: String = EXEMPLAR_ID,
         photos: List<AdPhotoRef> = listOf(AdPhotoRef("p1", "images/e1/p1.jpg", isPrimary = true)),
         availability: DuplicateAvailability? = DuplicateAvailability.BOTH,
+        modelName: String = "Camaro",
     ): AdAvailableExemplar = AdAvailableExemplar(
         exemplarId = id,
         internalCode = "HW-0001",
-        modelName = "Camaro",
+        modelName = modelName,
         manufacturerName = "Hot Wheels",
         scale = "1:64",
         photos = photos,
@@ -90,13 +92,65 @@ public class AdEditorViewModelTest {
     )
 
     private fun viewModel(vararg args: Pair<String, Any?>): AdEditorViewModel =
+        viewModelWithHandle(SavedStateHandle(mapOf(*args)))
+
+    private fun viewModelWithHandle(handle: SavedStateHandle): AdEditorViewModel =
         AdEditorViewModel(
-            savedStateHandle = SavedStateHandle(mapOf(*args)),
+            savedStateHandle = handle,
             repository = repository,
             renderer = renderer,
             clock = clock,
             context = context,
         )
+
+    @Test
+    public fun `rascunho e etapa sobrevivem a recriacao da tela`(): Unit = runBlocking {
+        val handle = SavedStateHandle(mapOf(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID))
+        val vm = viewModelWithHandle(handle)
+        withTimeout(5_000) { vm.state.first { !it.loading } }
+        vm.updateDraft { draft ->
+            draft.copy(
+                priceInput = "680,00",
+                priceMode = AdPriceMode.NEGOTIABLE,
+                paymentMethods = setOf(AdPaymentMethod.PIX),
+                format = AdsFormat.SQUARE,
+            )
+        }
+        vm.setStep(1)
+        vm.setStep(2)
+
+        // Nova instância com o mesmo SavedStateHandle simula recriação/process death.
+        val restored = viewModelWithHandle(handle)
+        val state = withTimeout(5_000) {
+            restored.state.first { !it.loading && it.draft.priceInput == "680,00" }
+        }
+        assertThat(state.step).isEqualTo(2)
+        assertThat(state.draft.priceMode).isEqualTo(AdPriceMode.NEGOTIABLE)
+        assertThat(state.draft.format).isEqualTo(AdsFormat.SQUARE)
+        assertThat(state.draft.paymentMethods).containsExactly(AdPaymentMethod.PIX)
+        assertThat(state.draft.items.map { it.exemplarId }).containsExactly(EXEMPLAR_ID)
+        assertThat(state.dirty).isTrue()
+    }
+
+    @Test
+    public fun `alteracoes marcadas como pendentes e limpas ao salvar`(): Unit = runBlocking {
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        withTimeout(5_000) { vm.state.first { !it.loading } }
+        assertThat(vm.state.value.dirty).isFalse()
+
+        vm.updateDraft { draft ->
+            draft.copy(
+                priceInput = "120,00",
+                priceMode = AdPriceMode.FIXED,
+                paymentMethods = setOf(AdPaymentMethod.PIX),
+            )
+        }
+        assertThat(vm.state.value.dirty).isTrue()
+
+        vm.onSave()
+        val saved = withTimeout(5_000) { vm.state.first { it.saved } }
+        assertThat(saved.dirty).isFalse()
+    }
 
     @Test
     public fun `abrir exemplar disponivel aplica preferencias e nao salva nada`(): Unit = runBlocking {
@@ -160,7 +214,10 @@ public class AdEditorViewModelTest {
         // Etapa 2 (preço e pagamento) exige preço e ao menos uma forma de pagamento.
         vm.nextStep()
         assertThat(vm.state.value.step).isEqualTo(1)
-        assertThat(vm.state.value.message?.resId).isEqualTo(R.string.ad_error_step)
+        // P-10: erros da etapa aparecem junto aos campos, sem Snackbar sobre os botões.
+        assertThat(vm.state.value.validationShown).isTrue()
+        assertThat(vm.state.value.stepErrors).contains(AdValidationError.PRICE_REQUIRED)
+        assertThat(vm.state.value.message).isNull()
 
         vm.updateDraft { draft ->
             draft.copy(
@@ -297,6 +354,7 @@ public class AdEditorViewModelTest {
             draft.copy(
                 paymentMethods = setOf(AdPaymentMethod.PIX, AdPaymentMethod.CASH),
                 pickupEnabled = true,
+                pickupPhrase = AdPickupPhrase.AGREED_LOCATION,
                 pickupCity = "Curitiba",
                 pickupState = "PR",
                 contactEnabled = true,
@@ -313,6 +371,8 @@ public class AdEditorViewModelTest {
         )
         assertThat(repository.preferences.pickupCity).isEqualTo("Curitiba")
         assertThat(repository.preferences.contact).isEqualTo("Falar com João")
+        // P-14: a frase de retirada também é persistida nas preferências.
+        assertThat(repository.preferences.pickupPhrase).isEqualTo(AdPickupPhrase.AGREED_LOCATION)
 
         vm.clearPreferences()
         withTimeout(5_000) {
@@ -348,6 +408,591 @@ public class AdEditorViewModelTest {
         assertThat(state.unavailable).isTrue()
     }
 
+    // ---- P-27 / FR-004: disponibilidade reconferida na geração ----
+
+    private fun fillIndividual(vm: AdEditorViewModel) {
+        vm.updateDraft { draft ->
+            draft.copy(
+                priceInput = "120,00",
+                priceMode = AdPriceMode.FIXED,
+                paymentMethods = setOf(AdPaymentMethod.PIX),
+            )
+        }
+    }
+
+    private suspend fun openBatch(vararg ids: String): AdEditorViewModel {
+        val vm = viewModel(
+            RouteArgs.KIND to AdvertisementKind.BATCH.name,
+            RouteArgs.EXEMPLAR_IDS to ids.joinToString(","),
+        )
+        withTimeout(5_000) { vm.state.first { !it.loading } }
+        vm.updateDraft { draft ->
+            draft.copy(
+                batchPriceInput = "300,00",
+                priceMode = AdPriceMode.FIXED,
+                paymentMethods = setOf(AdPaymentMethod.PIX),
+            )
+        }
+        return vm
+    }
+
+    private suspend fun awaitFinal(vm: AdEditorViewModel): AdEditorUiState =
+        withTimeout(5_000) {
+            vm.state.first { it.availabilityNotice != null || it.saved || it.error != null }
+        }
+
+    @Test
+    public fun `T01 individual disponivel gera sem confirmacao extra`(): Unit = runBlocking {
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        withTimeout(5_000) { vm.state.first { !it.loading } }
+        fillIndividual(vm)
+        vm.onSave()
+        val state = awaitFinal(vm)
+
+        assertThat(state.availabilityNotice).isNull()
+        assertThat(state.saved).isTrue()
+        assertThat(repository.savedDrafts).hasSize(1)
+        assertThat(repository.savedDrafts.single().items.map { it.exemplarId })
+            .containsExactly(EXEMPLAR_ID)
+    }
+
+    @Test
+    public fun `T02 individual indisponivel impede a geracao e informa`(): Unit = runBlocking {
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        withTimeout(5_000) { vm.state.first { !it.loading } }
+        fillIndividual(vm)
+        repository.setAvailable(emptySet())
+        vm.onSave()
+        val state = awaitFinal(vm)
+
+        val notice = state.availabilityNotice
+        assertThat(notice).isNotNull()
+        assertThat(notice!!.kind).isEqualTo(AdvertisementKind.INDIVIDUAL)
+        assertThat(notice.unavailableIds).containsExactly(EXEMPLAR_ID)
+        assertThat(notice.unavailableNames).containsExactly("Camaro")
+        assertThat(notice.canContinueWithout).isFalse()
+        assertThat(state.saved).isFalse()
+        assertThat(repository.savedDrafts).isEmpty()
+        assertThat(repository.saved).isNull()
+
+        vm.onAvailabilityReturnToSelection()
+        val returned = vm.state.first { it.availabilityNotice == null }
+        assertThat(returned.step).isEqualTo(0)
+        assertThat(returned.draft.items.map { it.exemplarId }).containsExactly(EXEMPLAR_ID)
+        assertThat(repository.savedDrafts).isEmpty()
+    }
+
+    @Test
+    public fun `T03 lote com todos disponiveis gera normalmente`(): Unit = runBlocking {
+        repository.reset(
+            exemplar(id = "e1", modelName = "Camaro"),
+            exemplar(id = "e2", modelName = "Fusca"),
+            exemplar(id = "e3", modelName = "Gol"),
+        )
+        val vm = openBatch("e1", "e2", "e3")
+        vm.onSave()
+        val state = awaitFinal(vm)
+
+        assertThat(state.availabilityNotice).isNull()
+        assertThat(state.saved).isTrue()
+        assertThat(repository.savedDrafts).hasSize(1)
+        assertThat(repository.savedDrafts.single().items.map { it.exemplarId })
+            .containsExactly("e1", "e2", "e3").inOrder()
+    }
+
+    @Test
+    public fun `T04 lote com um indisponivel pede confirmacao e nao salva antes`(): Unit = runBlocking {
+        repository.reset(
+            exemplar(id = "e1", modelName = "Camaro"),
+            exemplar(id = "e2", modelName = "Fusca"),
+            exemplar(id = "e3", modelName = "Gol"),
+        )
+        val vm = openBatch("e1", "e2", "e3")
+        repository.setAvailable(setOf("e1", "e3"))
+        vm.onSave()
+        val state = awaitFinal(vm)
+
+        val notice = state.availabilityNotice
+        assertThat(notice).isNotNull()
+        assertThat(notice!!.unavailableIds).containsExactly("e2")
+        assertThat(notice.unavailableNames).containsExactly("Fusca")
+        assertThat(notice.canContinueWithout).isTrue()
+        assertThat(notice.remainingItems).isEqualTo(2)
+        assertThat(repository.savedDrafts).isEmpty()
+        assertThat(state.saved).isFalse()
+        // Rascunho intacto até a decisão do usuário.
+        assertThat(state.draft.items.map { it.exemplarId })
+            .containsExactly("e1", "e2", "e3").inOrder()
+    }
+
+    @Test
+    public fun `T05 lote com varios indisponiveis informa todos`(): Unit = runBlocking {
+        repository.reset(
+            exemplar(id = "e1", modelName = "Camaro"),
+            exemplar(id = "e2", modelName = "Fusca"),
+            exemplar(id = "e3", modelName = "Gol"),
+            exemplar(id = "e4", modelName = "Uno"),
+        )
+        val vm = openBatch("e1", "e2", "e3", "e4")
+        repository.setAvailable(setOf("e1", "e3"))
+        vm.onSave()
+        val state = awaitFinal(vm)
+
+        val notice = state.availabilityNotice
+        assertThat(notice).isNotNull()
+        assertThat(notice!!.unavailableIds).containsExactly("e2", "e4").inOrder()
+        assertThat(notice.unavailableNames).containsExactly("Fusca", "Uno").inOrder()
+        assertThat(notice.remainingItems).isEqualTo(2)
+        assertThat(notice.canContinueWithout).isTrue()
+        assertThat(repository.savedDrafts).isEmpty()
+    }
+
+    @Test
+    public fun `T06 lote com menos de dois validos bloqueia`(): Unit = runBlocking {
+        repository.reset(
+            exemplar(id = "e1"),
+            exemplar(id = "e2"),
+            exemplar(id = "e3"),
+        )
+        val vm = openBatch("e1", "e2", "e3")
+        repository.setAvailable(setOf("e1"))
+        vm.onSave()
+        val state = awaitFinal(vm)
+
+        val notice = state.availabilityNotice
+        assertThat(notice).isNotNull()
+        assertThat(notice!!.remainingItems).isEqualTo(1)
+        assertThat(notice.canContinueWithout).isFalse()
+        assertThat(repository.savedDrafts).isEmpty()
+
+        // Sem confirmação possível, continuar não gera nem persiste nada.
+        vm.onAvailabilityContinue()
+        assertThat(repository.savedDrafts).isEmpty()
+        assertThat(vm.state.value.saved).isFalse()
+    }
+
+    @Test
+    public fun `T07 lote com todos indisponiveis nao cria anuncio vazio`(): Unit = runBlocking {
+        repository.reset(exemplar(id = "e1"), exemplar(id = "e2"))
+        val vm = openBatch("e1", "e2")
+        repository.setAvailable(emptySet())
+        vm.onSave()
+        val state = awaitFinal(vm)
+
+        val notice = state.availabilityNotice
+        assertThat(notice).isNotNull()
+        assertThat(notice!!.unavailableIds).containsExactly("e1", "e2").inOrder()
+        assertThat(notice.remainingItems).isEqualTo(0)
+        assertThat(notice.canContinueWithout).isFalse()
+        assertThat(repository.savedDrafts).isEmpty()
+        assertThat(repository.saved).isNull()
+        assertThat(state.draft.items).hasSize(2)
+
+        vm.onAvailabilityReturnToSelection()
+        assertThat(vm.state.first { it.availabilityNotice == null }.step).isEqualTo(0)
+        assertThat(repository.savedDrafts).isEmpty()
+    }
+
+    @Test
+    public fun `T08 cancelar a confirmacao volta a selecao e preserva o rascunho`(): Unit = runBlocking {
+        repository.reset(exemplar(id = "e1"), exemplar(id = "e2"), exemplar(id = "e3"))
+        val vm = openBatch("e1", "e2", "e3")
+        repository.setAvailable(setOf("e1", "e3"))
+        vm.onSave()
+        assertThat(awaitFinal(vm).availabilityNotice).isNotNull()
+
+        vm.onAvailabilityReturnToSelection()
+        val state = vm.state.first { it.availabilityNotice == null }
+        assertThat(state.step).isEqualTo(0)
+        assertThat(state.draft.items.map { it.exemplarId })
+            .containsExactly("e1", "e2", "e3").inOrder()
+        assertThat(repository.savedDrafts).isEmpty()
+        assertThat(state.saved).isFalse()
+        assertThat(adsDir.listFiles().orEmpty()).isEmpty()
+    }
+
+    @Test
+    public fun `T09 confirmar remove so os indisponiveis e gera com os validos`(): Unit = runBlocking {
+        repository.reset(
+            exemplar(id = "e1", modelName = "Camaro"),
+            exemplar(id = "e2", modelName = "Fusca"),
+            exemplar(id = "e3", modelName = "Gol"),
+        )
+        val vm = openBatch("e1", "e2", "e3")
+        repository.setAvailable(setOf("e1", "e3"))
+        vm.onSave()
+        assertThat(awaitFinal(vm).availabilityNotice).isNotNull()
+
+        vm.onAvailabilityContinue()
+        val state = awaitFinal(vm)
+        assertThat(state.availabilityNotice).isNull()
+        assertThat(state.saved).isTrue()
+        assertThat(repository.savedDrafts).hasSize(1)
+        val savedItems = repository.savedDrafts.single().items
+        assertThat(savedItems.map { it.exemplarId }).containsExactly("e1", "e3").inOrder()
+        assertThat(savedItems.map { it.sortOrder }).containsExactly(0, 1).inOrder()
+        assertThat(repository.saved!!.items.map { it.exemplarId })
+            .containsExactly("e1", "e3").inOrder()
+    }
+
+    @Test
+    public fun `T09b confirmar preserva o compartilhamento`(): Unit = runBlocking {
+        repository.reset(exemplar(id = "e1"), exemplar(id = "e2"), exemplar(id = "e3"))
+        val vm = openBatch("e1", "e2", "e3")
+        repository.setAvailable(setOf("e1", "e3"))
+        vm.onShare()
+        assertThat(awaitFinal(vm).availabilityNotice).isNotNull()
+
+        vm.onAvailabilityContinue()
+        val state = withTimeout(5_000) { vm.state.first { it.shareEvent != null || it.error != null } }
+        assertThat(state.error).isNull()
+        assertThat(state.shareEvent).isNotNull()
+        assertThat(state.shareEvent!!.file.exists()).isTrue()
+        assertThat(repository.savedDrafts.single().items.map { it.exemplarId })
+            .containsExactly("e1", "e3").inOrder()
+    }
+
+    @Test
+    public fun `T10 alteracao apos a previa impede a geracao`(): Unit = runBlocking {
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        withTimeout(5_000) { vm.state.first { !it.loading } }
+        fillIndividual(vm)
+        withTimeout(5_000) { vm.state.first { it.previewBytes != null } }
+        assertThat(repository.savedDrafts).isEmpty()
+
+        repository.setAvailable(emptySet())
+        vm.onShare()
+        val state = awaitFinal(vm)
+
+        assertThat(state.availabilityNotice).isNotNull()
+        assertThat(state.availabilityNotice!!.unavailableIds).containsExactly(EXEMPLAR_ID)
+        assertThat(state.shareEvent).isNull()
+        assertThat(repository.savedDrafts).isEmpty()
+    }
+
+    @Test
+    public fun `T11 confirmacao preserva precos, fotos e ordem dos demais`(): Unit = runBlocking {
+        repository.reset(
+            exemplar(id = "e1", modelName = "Camaro"),
+            exemplar(id = "e2", modelName = "Fusca"),
+            exemplar(id = "e3", modelName = "Gol"),
+            exemplar(id = "e4", modelName = "Uno"),
+        )
+        val vm = openBatch("e1", "e2", "e3", "e4")
+        vm.updateDraft { draft ->
+            draft.copy(
+                items = draft.items.mapIndexed { index, item ->
+                    item.copy(unitPriceInput = "${10 + index},00")
+                },
+            )
+        }
+        repository.setAvailable(setOf("e1", "e3"))
+        vm.onSave()
+        assertThat(awaitFinal(vm).availabilityNotice).isNotNull()
+
+        vm.onAvailabilityContinue()
+        val state = awaitFinal(vm)
+        assertThat(state.saved).isTrue()
+        val items = repository.savedDrafts.single().items
+        assertThat(items.map { it.exemplarId }).containsExactly("e1", "e3").inOrder()
+        assertThat(items.map { it.unitPriceInput }).containsExactly("10,00", "12,00").inOrder()
+        assertThat(items.map { it.photoId }).containsExactly("p1", "p1").inOrder()
+        assertThat(items.map { it.sortOrder }).containsExactly(0, 1).inOrder()
+    }
+
+    @Test
+    public fun `T12 nenhum anuncio invalido fica persistido`(): Unit = runBlocking {
+        val individual = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        withTimeout(5_000) { individual.state.first { !it.loading } }
+        fillIndividual(individual)
+        repository.setAvailable(emptySet())
+        individual.onShare()
+        assertThat(awaitFinal(individual).availabilityNotice).isNotNull()
+        assertThat(repository.savedDrafts).isEmpty()
+        assertThat(repository.saved).isNull()
+        assertThat(individual.state.value.shareEvent).isNull()
+        assertThat(adsDir.listFiles().orEmpty()).isEmpty()
+    }
+
+    @Test
+    public fun `T13 acervo e disponibilidade nao mudam com a revalidacao`(): Unit = runBlocking {
+        repository.reset(
+            exemplar(id = "e1", modelName = "Camaro"),
+            exemplar(id = "e2", modelName = "Fusca"),
+            exemplar(id = "e3", modelName = "Gol"),
+        )
+        val vm = openBatch("e1", "e2", "e3")
+        repository.setAvailable(setOf("e1", "e3"))
+        vm.onSave()
+        assertThat(awaitFinal(vm).availabilityNotice).isNotNull()
+
+        vm.onAvailabilityContinue()
+        awaitFinal(vm)
+
+        // O app não altera o acervo: todos os exemplares continuam cadastrados.
+        assertThat(repository.catalog.map { it.exemplarId })
+            .containsExactly("e1", "e2", "e3").inOrder()
+        // E a disponibilidade atual (alterada por fora) permanece como estava.
+        assertThat(repository.available.map { it.exemplarId })
+            .containsExactly("e1", "e3").inOrder()
+    }
+
+    @Test
+    public fun `T14 nova tentativa apos a disponibilidade voltar gera o anuncio`(): Unit = runBlocking {
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        withTimeout(5_000) { vm.state.first { !it.loading } }
+        fillIndividual(vm)
+        repository.setAvailable(emptySet())
+        vm.onSave()
+        assertThat(awaitFinal(vm).availabilityNotice).isNotNull()
+        assertThat(repository.savedDrafts).isEmpty()
+
+        vm.onAvailabilityReturnToSelection()
+        vm.state.first { it.availabilityNotice == null }
+        repository.setAvailable(setOf(EXEMPLAR_ID))
+        vm.onSave()
+        val state = awaitFinal(vm)
+
+        assertThat(state.availabilityNotice).isNull()
+        assertThat(state.saved).isTrue()
+        assertThat(repository.savedDrafts).hasSize(1)
+        assertThat(repository.savedDrafts.single().items.map { it.exemplarId })
+            .containsExactly(EXEMPLAR_ID)
+    }
+
+    @Test
+    public fun `B04 falha ao salvar guarda erro, preserva dados e tentar de novo repete`(): Unit = runBlocking {
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        withTimeout(5_000) { vm.state.first { !it.loading } }
+        fillIndividual(vm)
+        repository.failNextSave = true
+        vm.onSave()
+        val failed = withTimeout(5_000) { vm.state.first { it.error != null || it.saved } }
+
+        assertThat(failed.saved).isFalse()
+        assertThat(failed.error?.resId).isEqualTo(R.string.ad_error_render)
+        assertThat(failed.busy).isFalse()
+        assertThat(repository.savedDrafts).isEmpty()
+        assertThat(repository.saved).isNull()
+        // Rascunho e etapa permanecem para nova tentativa.
+        assertThat(failed.draft.priceInput).isEqualTo("120,00")
+        assertThat(failed.draft.items.map { it.exemplarId }).containsExactly(EXEMPLAR_ID)
+
+        vm.retry()
+        val retried = withTimeout(5_000) { vm.state.first { it.saved || it.error != null } }
+        assertThat(retried.error).isNull()
+        assertThat(retried.saved).isTrue()
+        assertThat(repository.savedDrafts).hasSize(1)
+        assertThat(retried.message?.resId).isEqualTo(R.string.ad_saved)
+    }
+
+    // ---- Navegação Wizard: salvar, compartilhar, descartar e voltar ----
+
+    private suspend fun advanceToPreview(vm: AdEditorViewModel) {
+        withTimeout(5_000) { vm.state.first { !it.loading } }
+        fillIndividual(vm)
+        vm.setStep(1)
+        vm.setStep(2)
+        vm.setStep(3)
+        assertThat(vm.state.value.step).isEqualTo(3)
+    }
+
+    @Test
+    public fun `salvar com sucesso sinaliza retorno a origem com confirmacao`(): Unit = runBlocking {
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        advanceToPreview(vm)
+
+        vm.onSave()
+        val state = withTimeout(5_000) { vm.state.first { it.finished || it.error != null } }
+
+        assertThat(state.error).isNull()
+        assertThat(state.saved).isTrue()
+        assertThat(state.finished).isTrue()
+        assertThat(state.message?.resId).isEqualTo(R.string.ad_saved)
+        assertThat(state.draft.priceInput).isEqualTo("120,00")
+        assertThat(repository.savedDrafts).hasSize(1)
+    }
+
+    @Test
+    public fun `falha ao salvar permanece na etapa 4 e preserva os dados`(): Unit = runBlocking {
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        advanceToPreview(vm)
+        repository.failNextSave = true
+
+        vm.onSave()
+        val state = withTimeout(5_000) { vm.state.first { it.error != null || it.finished } }
+
+        assertThat(state.saved).isFalse()
+        assertThat(state.finished).isFalse()
+        assertThat(state.step).isEqualTo(3)
+        assertThat(state.error?.resId).isEqualTo(R.string.ad_error_render)
+        assertThat(state.draft.priceInput).isEqualTo("120,00")
+        assertThat(state.draft.items.map { it.exemplarId }).containsExactly(EXEMPLAR_ID)
+        assertThat(repository.savedDrafts).isEmpty()
+    }
+
+    @Test
+    public fun `toques repetidos em salvar gravam um unico anuncio`(): Unit = runBlocking {
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        advanceToPreview(vm)
+
+        vm.onSave()
+        vm.onSave()
+        val state = withTimeout(5_000) { vm.state.first { it.finished || it.error != null } }
+
+        assertThat(state.error).isNull()
+        assertThat(state.finished).isTrue()
+        assertThat(repository.savedDrafts).hasSize(1)
+    }
+
+    @Test
+    public fun `compartilhar mantem na etapa 4 sem sinalizar saida`(): Unit = runBlocking {
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        advanceToPreview(vm)
+
+        vm.onShare()
+        val state = withTimeout(5_000) { vm.state.first { it.shareEvent != null || it.error != null } }
+
+        assertThat(state.error).isNull()
+        assertThat(state.shareEvent).isNotNull()
+        assertThat(state.finished).isFalse()
+        assertThat(state.step).isEqualTo(3)
+        assertThat(state.draft.priceInput).isEqualTo("120,00")
+        assertThat(repository.savedDrafts).hasSize(1)
+
+        // Cancelar o seletor (evento consumido sem retorno) preserva a etapa e os dados.
+        vm.onShareHandled()
+        val afterCancel = vm.state.value
+        assertThat(afterCancel.shareEvent).isNull()
+        assertThat(afterCancel.finished).isFalse()
+        assertThat(afterCancel.step).isEqualTo(3)
+        assertThat(afterCancel.draft.priceInput).isEqualTo("120,00")
+    }
+
+    @Test
+    public fun `falha ao compartilhar permanece na etapa 4 e permite nova tentativa`(): Unit = runBlocking {
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        advanceToPreview(vm)
+        renderer.fail = true
+
+        vm.onShare()
+        val failed = withTimeout(5_000) { vm.state.first { it.error != null || it.finished } }
+
+        assertThat(failed.error?.resId).isEqualTo(R.string.ad_error_render)
+        assertThat(failed.finished).isFalse()
+        assertThat(failed.shareEvent).isNull()
+        assertThat(failed.step).isEqualTo(3)
+        assertThat(failed.draft.priceInput).isEqualTo("120,00")
+        assertThat(repository.savedDrafts).hasSize(1)
+
+        renderer.fail = false
+        vm.retry()
+        val retried = withTimeout(5_000) { vm.state.first { it.shareEvent != null || it.error != null } }
+        assertThat(retried.error).isNull()
+        assertThat(retried.finished).isFalse()
+        assertThat(retried.step).isEqualTo(3)
+    }
+
+    @Test
+    public fun `toques repetidos em compartilhar geram um unico evento`(): Unit = runBlocking {
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        advanceToPreview(vm)
+
+        vm.onShare()
+        vm.onShare()
+        val state = withTimeout(5_000) { vm.state.first { it.shareEvent != null || it.error != null } }
+
+        assertThat(state.error).isNull()
+        assertThat(state.shareEvent).isNotNull()
+        assertThat(repository.savedDrafts).hasSize(1)
+    }
+
+    @Test
+    public fun `descartar limpa o rascunho temporario sem alterar anuncio salvo`(): Unit = runBlocking {
+        val ad = AdvertisementRules.buildAdvertisement(
+            draft = AdDraft(
+                kind = AdvertisementKind.INDIVIDUAL,
+                template = AdsTemplate.SPORT,
+                format = AdsFormat.VERTICAL,
+                priceInput = "120,00",
+                priceMode = AdPriceMode.FIXED,
+                paymentMethods = setOf(AdPaymentMethod.PIX),
+                items = listOf(AdDraftItem(exemplarId = EXEMPLAR_ID)),
+            ),
+            id = "ad-salvo",
+            createdAt = Instant.parse("2026-12-26T12:00:00Z"),
+        )
+        repository.saved = ad
+        val handle = SavedStateHandle(mapOf(RouteArgs.AD_ID to ad.id))
+        val vm = viewModelWithHandle(handle)
+        withTimeout(5_000) { vm.state.first { !it.loading && it.existing != null } }
+
+        vm.updateDraft { draft -> draft.copy(promoText = "texto temporário") }
+        vm.setStep(1)
+        assertThat(vm.state.value.dirty).isTrue()
+
+        vm.discardDraft()
+        val state = vm.state.value
+
+        assertThat(state.dirty).isFalse()
+        assertThat(state.finished).isFalse()
+        assertThat(state.saved).isFalse()
+        assertThat(state.step).isEqualTo(0)
+        assertThat(state.draft.promoText).isEmpty()
+        assertThat(state.previewBytes).isNull()
+        assertThat(handle.get<Any?>("draft")).isNull()
+        assertThat(handle.get<Int>("step")).isNull()
+        assertThat(repository.savedDrafts).isEmpty()
+        assertThat(repository.saved?.id).isEqualTo(ad.id)
+        assertThat(repository.saved?.promoText).isEqualTo(ad.promoText)
+    }
+
+    @Test
+    public fun `descartar rascunho novo nao cria anuncio`(): Unit = runBlocking {
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        advanceToPreview(vm)
+
+        vm.discardDraft()
+
+        assertThat(vm.state.value.dirty).isFalse()
+        assertThat(vm.state.value.saved).isFalse()
+        assertThat(vm.state.value.finished).isFalse()
+        assertThat(repository.savedDrafts).isEmpty()
+        assertThat(repository.saved).isNull()
+    }
+
+    @Test
+    public fun `voltar e avancar preservam os dados entre etapas`(): Unit = runBlocking {
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        withTimeout(5_000) { vm.state.first { !it.loading } }
+        vm.updateDraft { draft ->
+            draft.copy(
+                priceInput = "120,00",
+                priceMode = AdPriceMode.FIXED,
+                paymentMethods = setOf(AdPaymentMethod.PIX),
+                promoText = "Promoção",
+            )
+        }
+
+        vm.nextStep()
+        assertThat(vm.state.value.step).isEqualTo(1)
+        vm.nextStep()
+        assertThat(vm.state.value.step).isEqualTo(2)
+        assertThat(vm.state.value.draft.priceInput).isEqualTo("120,00")
+        assertThat(vm.state.value.draft.promoText).isEqualTo("Promoção")
+
+        vm.backStep()
+        assertThat(vm.state.value.step).isEqualTo(1)
+        assertThat(vm.state.value.draft.priceInput).isEqualTo("120,00")
+        assertThat(vm.state.value.draft.promoText).isEqualTo("Promoção")
+
+        vm.backStep()
+        assertThat(vm.state.value.step).isEqualTo(0)
+        vm.backStep()
+        assertThat(vm.state.value.step).isEqualTo(0)
+        assertThat(vm.state.value.draft.priceInput).isEqualTo("120,00")
+    }
+
     private companion object {
         const val EXEMPLAR_ID = "11111111-1111-1111-1111-111111111111"
     }
@@ -368,16 +1013,26 @@ public class AdEditorViewModelTest {
         val savedDrafts = mutableListOf<AdDraft>()
         private val ads = MutableStateFlow<List<Advertisement>>(emptyList())
         private val availableFlow = MutableStateFlow<List<AdAvailableExemplar>>(emptyList())
+        var catalog: List<AdAvailableExemplar> = emptyList()
         var available: List<AdAvailableExemplar> = emptyList()
         var preferences: AdPreferences = AdPreferences()
         var saved: Advertisement? = null
+        var failNextSave: Boolean = false
 
         fun reset(vararg exemplars: AdAvailableExemplar) {
             savedDrafts.clear()
             ads.value = emptyList()
             saved = null
+            failNextSave = false
             preferences = AdPreferences()
+            catalog = exemplars.toList()
             available = exemplars.toList()
+            availableFlow.value = available
+        }
+
+        /** Simula alteração de disponibilidade no acervo (oferta UNAVAILABLE): o exemplar sai da lista atual. */
+        fun setAvailable(ids: Set<String>) {
+            available = catalog.filter { it.exemplarId in ids }
             availableFlow.value = available
         }
 
@@ -391,8 +1046,13 @@ public class AdEditorViewModelTest {
         override suspend fun getAvailableExemplars(ids: List<String>): List<AdAvailableExemplar> =
             available.filter { it.exemplarId in ids }
         override suspend fun getExemplar(exemplarId: String): AdAvailableExemplar? =
-            available.firstOrNull { it.exemplarId == exemplarId }
+            catalog.firstOrNull { it.exemplarId == exemplarId }
+                ?: available.firstOrNull { it.exemplarId == exemplarId }
         override suspend fun save(draft: AdDraft, existing: Advertisement?): DomainResult<Advertisement> {
+            if (failNextSave) {
+                failNextSave = false
+                return Result.failure(IllegalStateException("falha simulada de gravação"))
+            }
             savedDrafts += draft
             val now = Instant.parse("2026-12-26T12:00:00Z")
             val ad = AdvertisementRules.buildAdvertisement(
@@ -429,7 +1089,8 @@ public class AdEditorViewModelTest {
             ads.value.any { ad -> ad.items.any { it.exemplarId == exemplarId } }
         override suspend fun buildContent(ad: Advertisement): AdvertisementContent {
             val items = ad.items.sortedBy { it.sortOrder }.map { item ->
-                val exemplar = available.firstOrNull { it.exemplarId == item.exemplarId }
+                val exemplar = catalog.firstOrNull { it.exemplarId == item.exemplarId }
+                    ?: available.firstOrNull { it.exemplarId == item.exemplarId }
                 AdItemContent(
                     exemplarId = item.exemplarId,
                     modelName = exemplar?.modelName ?: "Exemplar",

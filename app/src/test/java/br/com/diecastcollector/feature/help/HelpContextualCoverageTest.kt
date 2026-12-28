@@ -32,8 +32,9 @@ public class HelpContextualCoverageTest {
             (topic.screens + topic.covers).map { route -> route to topic.id }
         }
 
-        // 30 telas da spec 012 + tipos de raridade, etiquetas, relatórios e diagnóstico.
-        assertThat(declared).hasSize(42)
+        // 30 telas da spec 012 + tipos de raridade, etiquetas, relatórios, diagnóstico,
+        // vitrine e anúncios (tela `ads` e cobertura `ads/edit`, spec 038).
+        assertThat(declared).hasSize(45)
         declared.forEach { (route, expected) ->
             val target = HelpResolver.resolve(route, manifest)
             assertThat(target?.topicId).isEqualTo(expected)
@@ -92,12 +93,16 @@ public class HelpContextualCoverageTest {
         // Sem associação paralela: nenhuma rota pertence a dois capítulos (T026).
         assertThat(declared.map { it.first }).containsNoDuplicates()
 
-        // 30 telas da spec 012 + etiquetas (cap. 37) + RF01 (cap. 38) + diagnóstico (cap. 39).
-        assertThat(manifest.topics.sumOf { it.screens.size }).isEqualTo(33)
-        assertThat(manifest.topics.sumOf { it.covers.size }).isEqualTo(9)
+        // 30 telas da spec 012 + etiquetas (cap. 37) + RF01 (cap. 38) + diagnóstico
+        // + vitrine (cap. 40) + anúncios (cap. 41).
+        assertThat(manifest.topics.sumOf { it.screens.size }).isEqualTo(35)
+        // Edição de exemplar, tipos de raridade, 2 de etiquetas, 5 de relatórios e editor de anúncio.
+        assertThat(manifest.topics.sumOf { it.covers.size }).isEqualTo(10)
 
         // O resolver devolve exatamente o capítulo declarado pelo metadado da tela.
         declared.forEach { (route, topicId) ->
+            // Cada rota precisa de um capítulo com conteúdo; número não basta.
+            assertThat(manifest.topic(topicId)?.blocks ?: 0).isGreaterThan(0)
             val covered = manifest.topics.first { it.id == topicId }.covers.contains(route)
             assertThat(HelpResolver.resolve(route, manifest))
                 .isEqualTo(HelpTarget(topicId, openAtStart = covered))

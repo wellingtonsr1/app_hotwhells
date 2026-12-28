@@ -195,6 +195,7 @@ public class AdvertisementRepositoryImplTest {
         val preferences = br.com.diecastcollector.domain.model.AdPreferences(
             paymentMethods = setOf(AdPaymentMethod.PIX, AdPaymentMethod.CASH),
             paymentCondition = AdPaymentCondition.ON_PICKUP,
+            pickupPhrase = br.com.diecastcollector.domain.model.AdPickupPhrase.AGREED_LOCATION,
             pickupCity = "Curitiba",
             pickupState = "pr",
             contact = "Falar com João",
@@ -210,6 +211,9 @@ public class AdvertisementRepositoryImplTest {
         assertThat(loaded.pickupCity).isEqualTo("Curitiba")
         assertThat(loaded.pickupState).isEqualTo("PR")
         assertThat(loaded.contact).isEqualTo("Falar com João")
+        // P-14: pickupPhrase persistido e recuperado do mesmo JSON.
+        assertThat(loaded.pickupPhrase)
+            .isEqualTo(br.com.diecastcollector.domain.model.AdPickupPhrase.AGREED_LOCATION)
 
         repository.clearPreferences()
         assertThat(repository.loadPreferences().isEmpty).isTrue()

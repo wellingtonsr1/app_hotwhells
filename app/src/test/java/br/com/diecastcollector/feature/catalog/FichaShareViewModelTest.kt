@@ -22,6 +22,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -191,9 +192,12 @@ public class FichaShareViewModelTest {
         model.open()
         waitFor { model.state.value.ficha != null }
 
+        val gate = CountDownLatch(1)
+        renderer.gate = gate
         model.generate()
         model.generate()
         model.generate()
+        gate.countDown()
 
         waitFor { model.state.value.shareEvent != null }
         waitFor { !model.state.value.generating }
@@ -316,11 +320,15 @@ private class FakeFichaRenderer : FichaRenderer {
     var calls: Int = 0
     var failNext: Boolean = false
 
+    /** Trava a renderização até o teste liberar, para manter a geração em andamento. */
+    var gate: CountDownLatch? = null
+
     override fun render(
         content: FichaContent,
         format: FichaFormat,
         photoLoader: (String) -> ByteArray?,
     ): ByteArray {
+        gate?.await()
         calls++
         if (failNext) {
             failNext = false

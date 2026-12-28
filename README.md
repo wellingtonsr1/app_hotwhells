@@ -141,7 +141,7 @@ instale o release e restaure o pacote em **Ajustes → Backup e restauração**.
 ## Documentação
 
 - **Manual do usuário:** [`docs/manual/MANUAL_USUARIO_COMPLETO.md`](docs/manual/MANUAL_USUARIO_COMPLETO.md)
-- **Especificações funcionais (001–035):** [`specs/`](specs/)
+- **Especificações funcionais (001–038):** [`specs/`](specs/)
 - **Retomar o trabalho em outra máquina:** [`docs/continua.md`](docs/continua.md)
 - **Última auditoria de saúde (22/12/2026, nota 7,9/10):** [`docs/auditoria-geral-2026-12-22.md`](docs/auditoria-geral-2026-12-22.md)
 - **Decisões de arquitetura (ADRs):** [`docs/`](docs/) (`adr-*.md`)

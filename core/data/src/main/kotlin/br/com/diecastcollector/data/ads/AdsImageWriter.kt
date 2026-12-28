@@ -80,23 +80,24 @@ public class AdsImageWriter {
         when (template) {
             AdsTemplate.SPORT -> {
                 paint.color = palette.primary
-                // Faixa vermelha diagonal do topo direito até a base (ocupa toda a peça).
+                paint.alpha = 195
+                // Faixa vermelha diagonal começando mais à direita no topo para não cruzar o título.
                 canvas.drawPath(
                     Path().apply {
-                        moveTo(w * 0.62f, 0f)
+                        moveTo(w * 0.78f, 0f)
                         lineTo(w, 0f)
                         lineTo(w, h)
-                        lineTo(w * 0.56f, h)
-                        lineTo(w * 0.78f, h * 0.52f)
+                        lineTo(w * 0.58f, h)
+                        lineTo(w * 0.80f, h * 0.52f)
                         close()
                     },
                     paint,
                 )
-                paint.alpha = 200
+                paint.alpha = 165
                 canvas.drawPath(
                     Path().apply {
-                        moveTo(w * 0.84f, 0f)
-                        lineTo(w * 0.92f, 0f)
+                        moveTo(w * 0.88f, 0f)
+                        lineTo(w * 0.95f, 0f)
                         lineTo(w * 0.36f, h)
                         lineTo(w * 0.28f, h)
                         close()
@@ -236,7 +237,14 @@ public class AdsImageWriter {
     ) {
         val vertical = format == AdsFormat.VERTICAL
         val height = if (vertical) HEIGHT_VERTICAL.toFloat() else HEIGHT_SQUARE.toFloat()
-        val footerHeight = if (vertical) FOOTER_VERTICAL else FOOTER_SQUARE
+        val promo = content.promoText?.trim()?.takeIf { it.isNotEmpty() }
+        // Sem texto promocional a marca já está no cabeçalho: evita duplicá-la e mantém
+        // apenas uma faixa decorativa compacta no rodapé (P-16).
+        val footerHeight = if (promo != null) {
+            if (vertical) FOOTER_VERTICAL else FOOTER_SQUARE
+        } else {
+            if (vertical) FOOTER_NO_PROMO_VERTICAL else FOOTER_NO_PROMO_SQUARE
+        }
         val margin = if (vertical) 64f else 56f
         val maxWidth = WIDTH - margin * 2f
         val top = height - footerHeight
@@ -259,24 +267,24 @@ public class AdsImageWriter {
             deco,
         )
 
-        val promo = content.promoText?.trim()?.takeIf { it.isNotEmpty() }
         if (promo != null) {
-            val promoPaint = textPaint(palette.badgeText, if (vertical) 34f else 27f, bold = true)
-            if (vertical) {
-                // No vertical a marca já está no cabeçalho: o rodapé mostra só o CTA.
-                val baseline = top + footerHeight / 2f + promoPaint.textSize * 0.35f
-                canvas.drawText(fitText(promo, promoPaint, maxWidth), margin, baseline, promoPaint)
-            } else {
-                val brandPaint = textPaint(palette.badgeText, 16f, bold = false)
-                brandPaint.alpha = 200
-                canvas.drawText(fitText(promo, promoPaint, maxWidth), margin, top + 40f, promoPaint)
-                // Nome da marca sempre em uma única linha limpa, sem quebra nem excesso.
-                canvas.drawText(fitText(content.appName, brandPaint, maxWidth), margin, top + 78f, brandPaint)
+            // Quebra em até 2 linhas sem truncar o limite de 80 caracteres (P-08 / ad-format.md).
+            var promoSize = if (vertical) 34f else 28f
+            val minPromoSize = if (vertical) 28f else 24f
+            var promoPaint = textPaint(palette.badgeText, promoSize, bold = true)
+            var lines = wrap(promo, promoPaint, maxWidth, maxLines = 2)
+            while (promoSize > minPromoSize && (lines.lastOrNull()?.endsWith("…") == true || lines.size > 2)) {
+                promoSize -= 2f
+                promoPaint = textPaint(palette.badgeText, promoSize, bold = true)
+                lines = wrap(promo, promoPaint, maxWidth, maxLines = 2)
             }
-        } else {
-            val brandPaint = textPaint(palette.badgeText, if (vertical) 32f else 26f, bold = true)
-            val baseline = top + footerHeight / 2f + brandPaint.textSize * 0.35f
-            canvas.drawText(fitText(content.appName, brandPaint, maxWidth), margin, baseline, brandPaint)
+            val fm = promoPaint.fontMetrics
+            val step = (fm.descent - fm.ascent) * 1.12f
+            val blockH = if (lines.size <= 1) (fm.descent - fm.ascent) else step + (fm.descent - fm.ascent)
+            val startY = top + (footerHeight - blockH) / 2f - fm.ascent
+            lines.forEachIndexed { idx, line ->
+                canvas.drawText(line, margin, startY + idx * step, promoPaint)
+            }
         }
     }
 
@@ -285,7 +293,15 @@ public class AdsImageWriter {
             val items = AdsContentMapper.visiblePhotos(content)
             val lines = items.map { "• " + AdsContentMapper.batchItemLine(it) }.toMutableList()
             if (content.items.size > items.size) {
-                lines += "• e mais ${content.items.size - items.size} exemplares"
+                val extraItems = content.items.size - items.size
+                val extraUnits = content.items.drop(items.size).sumOf { it.quantity }
+                val itemsWord = if (extraItems == 1) "item" else "itens"
+                lines += if (extraUnits != extraItems) {
+                    val unitsWord = if (extraUnits == 1) "exemplar" else "exemplares"
+                    "• e mais $extraItems $itemsWord ($extraUnits $unitsWord)"
+                } else {
+                    "• e mais $extraItems $itemsWord"
+                }
             }
             if (lines.isNotEmpty()) {
                 add(InfoBlock(InfoIcon.LIST, "Itens do lote", lines.joinToString("\n")))
@@ -329,9 +345,14 @@ public class AdsImageWriter {
         val canvasHeight = if (vertical) HEIGHT_VERTICAL.toFloat() else HEIGHT_SQUARE.toFloat()
         val margin = if (vertical) 64f else 56f
         val maxWidth = WIDTH - margin * 2f
-        val footerHeight = if (vertical) FOOTER_VERTICAL else FOOTER_SQUARE
+        val hasPromo = !content.promoText.isNullOrBlank()
+        val footerHeight = if (hasPromo) {
+            if (vertical) FOOTER_VERTICAL else FOOTER_SQUARE
+        } else {
+            if (vertical) FOOTER_NO_PROMO_VERTICAL else FOOTER_NO_PROMO_SQUARE
+        }
         val contentTop = margin
-        val contentBottom = canvasHeight - footerHeight - (if (vertical) 30f else 20f)
+        val contentBottom = canvasHeight - footerHeight - (if (vertical) 28f else 18f)
         val isBatch = content.kind == AdvertisementKind.BATCH
 
         val title = AdsContentMapper.title(content)
@@ -345,58 +366,100 @@ public class AdsImageWriter {
         } else {
             null
         }
-        val summarySize = if (vertical) 28f else 22f
-        val summaryHeight = if (summaryText != null) summarySize * 1.28f else 0f
+        val baseSummarySize = if (vertical) 28f else 20f
 
-        val headerSize = if (vertical) 36f else 28f
-        val accentH = if (vertical) 8f else 6f
-        val accentGap = if (vertical) 14f else 10f
-        val headerHeight = headerSize + accentGap + accentH
-        val titleSize = if (vertical) 62f else 44f
-        val subSize = if (vertical) 30f else 24f
+        val baseHeaderSize = if (vertical) 36f else 26f
+        val accentH = if (vertical) 8f else 5f
+        val accentGap = if (vertical) 12f else 8f
+        val baseTitleSize = if (vertical) 62f else 42f
+        val baseSubSize = if (vertical) 30f else 21f
         val titleSubGap = if (vertical) 8f else 4f
-        val priceHeight = if (vertical) 204f else 146f
-        val baseBody = if (vertical) 28f else 22f
-        val baseLabel = if (vertical) 23f else 19f
-        val baseGap = if (vertical) 24f else 15f
-        val baseBlockGap = if (vertical) 14f else 10f
-        val basePhotoMin = if (vertical) 380f else 210f
-        val blockPadding = if (vertical) 22f else 15f
-        val iconSize = if (vertical) 46f else 34f
-        val iconTextGap = if (vertical) 18f else 12f
+        val basePriceHeight = if (vertical) 208f else 138f
+        val baseBody = if (vertical) 27f else 19f
+        val baseLabel = if (vertical) 22f else 16f
+        val baseGap = if (vertical) 22f else 12f
+        val baseBlockGap = if (vertical) 14f else 8f
+        // Garante espaço real para fotos em todos os cenários (especialmente Lote quadrado P-01).
+        val basePhotoMin = when {
+            isBatch && vertical -> 520f
+            isBatch && !vertical -> 310f
+            vertical -> 420f
+            else -> 250f
+        }
+        val baseBlockPadding = if (vertical) 20f else 11f
+        val baseIconSize = if (vertical) 44f else 28f
+        val baseIconTextGap = if (vertical) 16f else 10f
 
+        var headerSize = baseHeaderSize
+        var headerHeight = headerSize + accentGap + accentH
+        var summarySize = baseSummarySize
+        var summaryHeight = if (summaryText != null) summarySize * 1.24f else 0f
+        var priceHeight = basePriceHeight
         var bodySize = baseBody
         var labelSize = baseLabel
         var sectionGap = baseGap
         var blockGap = baseBlockGap
+        var blockPadding = baseBlockPadding
+        var iconSize = baseIconSize
+        var iconTextGap = baseIconTextGap
         var photoMin = basePhotoMin
-        var titlePaint = textPaint(palette.onBackground, titleSize, bold = true, serif = palette.serifTitle)
-        var subPaint = textPaint(palette.primary, subSize, bold = true)
+        var titlePaint = textPaint(palette.onBackground, baseTitleSize, bold = true, serif = palette.serifTitle)
+        var subPaint = textPaint(palette.primary, baseSubSize, bold = true)
         var titleLines: List<String> = emptyList()
         var subLines: List<String> = emptyList()
         var metrics: List<BlockMetrics> = emptyList()
         var available = 0f
-        val infoValueWidth = maxWidth - blockPadding * 2f - iconSize - iconTextGap
 
-        for (attempt in 0..3) {
-            val bodyFactor = 1f - attempt * 0.11f
+        for (attempt in 0..5) {
+            val scaleFactor = (1f - attempt * 0.09f).coerceAtLeast(0.62f)
+            val bodyFactor = (1f - attempt * 0.10f).coerceAtLeast(0.66f)
+            headerSize = baseHeaderSize * scaleFactor
+            headerHeight = headerSize + accentGap + accentH
+            summarySize = baseSummarySize * scaleFactor
+            summaryHeight = if (summaryText != null) summarySize * 1.22f else 0f
+            priceHeight = if (isBatch && !vertical) {
+                (basePriceHeight * (1f - attempt * 0.06f)).coerceAtLeast(116f)
+            } else {
+                (basePriceHeight * (1f - attempt * 0.04f)).coerceAtLeast(124f)
+            }
             bodySize = baseBody * bodyFactor
             labelSize = baseLabel * max(0.72f, bodyFactor)
-            sectionGap = baseGap * (1f - attempt * 0.17f)
-            blockGap = baseBlockGap * (1f - attempt * 0.2f)
-            photoMin = if (attempt >= 3) 0f else if (attempt >= 2) basePhotoMin * 0.6f else basePhotoMin
+            sectionGap = baseGap * (1f - attempt * 0.13f).coerceAtLeast(0.45f)
+            blockGap = baseBlockGap * (1f - attempt * 0.14f).coerceAtLeast(0.45f)
+            blockPadding = (baseBlockPadding * scaleFactor).coerceAtLeast(8f)
+            iconSize = (baseIconSize * scaleFactor).coerceAtLeast(22f)
+            iconTextGap = (baseIconTextGap * scaleFactor).coerceAtLeast(8f)
+            photoMin = when {
+                attempt >= 5 -> if (isBatch) (if (vertical) 360f else 220f) else 180f
+                attempt >= 3 -> basePhotoMin * 0.85f
+                else -> basePhotoMin
+            }
 
-            titlePaint = textPaint(palette.onBackground, titleSize, bold = true, serif = palette.serifTitle)
+            val curTitleSize = baseTitleSize * (1f - attempt * 0.06f).coerceAtLeast(0.76f)
+            val curSubSize = baseSubSize * (1f - attempt * 0.05f).coerceAtLeast(0.78f)
+            titlePaint = textPaint(palette.onBackground, curTitleSize, bold = true, serif = palette.serifTitle)
             titleLines = wrap(title, titlePaint, maxWidth, maxLines = 2)
-            subPaint = textPaint(palette.primary, subSize, bold = true)
-            subLines = subtitle?.let { wrap(it, subPaint, maxWidth, maxLines = 2) } ?: emptyList()
+            subPaint = textPaint(palette.primary, curSubSize, bold = true)
+            val subMaxLines = if (isBatch && !vertical && attempt >= 2) 1 else 2
+            subLines = subtitle?.let { wrap(it, subPaint, maxWidth, maxLines = subMaxLines) } ?: emptyList()
 
+            val infoValueWidth = maxWidth - blockPadding * 2f - iconSize - iconTextGap
             val valuePaint = colorPaint(palette.onPanel, bodySize)
+            val infoMaxLines = when {
+                isBatch && !vertical && attempt >= 3 -> 4
+                isBatch && !vertical -> 6
+                else -> 8
+            }
             metrics = blocks.map { block ->
-                val lines = wrap(block.text, valuePaint, infoValueWidth, maxLines = 8)
-                val labelGap = if (vertical) 8f else 5f
-                val h = blockPadding * 2f + labelSize + labelGap + lines.size * lineHeight(valuePaint)
-                BlockMetrics(block, lines, h)
+                val rawLines = if (isBatch && !vertical && block.icon == InfoIcon.LIST && attempt >= 2) {
+                    // Em lote quadrado apertado, compacta a lista de itens em menos linhas com " • ".
+                    wrap(block.text.replace('\n', ' '), valuePaint, infoValueWidth, maxLines = 3)
+                } else {
+                    wrap(block.text, valuePaint, infoValueWidth, maxLines = infoMaxLines)
+                }
+                val labelGap = if (vertical) 6f else 4f
+                val h = blockPadding * 2f + labelSize + labelGap + rawLines.size * lineHeight(valuePaint)
+                BlockMetrics(block, rawLines, h)
             }
 
             val titleH = titleLines.size * lineHeight(titlePaint)
@@ -415,7 +478,7 @@ public class AdsImageWriter {
         val maxPhoto = max(0f, available)
         val photoH: Float = when {
             isBatch -> maxPhoto
-            heroBitmap != null && !isBatch -> {
+            heroBitmap != null -> {
                 val ideal = maxWidth * heroBitmap.height.toFloat() / heroBitmap.width.toFloat()
                 ideal.coerceIn(min(photoMin, maxPhoto), maxPhoto)
             }
@@ -423,8 +486,20 @@ public class AdsImageWriter {
         }
         val leftover = max(0f, maxPhoto - photoH)
         val gapSlots = (if (hasInfo) 4 else 3) + (if (summaryText != null) 1 else 0) + max(0, metrics.size - 1)
-        val extra = if (gapSlots > 0) leftover / gapSlots else 0f
-        val gap = sectionGap + extra
+        // Limita o espaço jogado em cada vão: o excesso fica na área da foto, mantendo a
+        // composição equilibrada em vez de abrir um buraco único (ETAPA 3.1).
+        val maxExtra = if (vertical) 110f else 70f
+        val extra = if (gapSlots > 0) min(leftover / gapSlots, maxExtra) else 0f
+        val leftoverAfterGaps = max(0f, leftover - extra * gapSlots)
+        // Sem foto, o painel do marcador não ocupa a arte inteira.
+        val placeholderCap = if (vertical) 620f else 400f
+        val photoPanelH = if (heroBitmap == null && !isBatch) {
+            min(photoH, placeholderCap)
+        } else {
+            photoH + leftoverAfterGaps
+        }
+        val placeholderRest = if (heroBitmap == null && !isBatch) photoH - photoPanelH else 0f
+        val gap = sectionGap + extra + if (gapSlots > 0) placeholderRest / gapSlots else 0f
 
         var y = contentTop
 
@@ -449,14 +524,23 @@ public class AdsImageWriter {
         }
         y += gap
 
+        // Foto retrato no individual quadrado: lado a lado com preço e dados, para a foto
+        // continuar sendo o elemento principal (P-23). Se não couber, segue o empilhado.
+        val tallHero = heroBitmap?.takeIf {
+            !isBatch && !vertical && it.height > it.width * 1.15f
+        }
+        if (tallHero != null && drawSideLayout(canvas, content, palette, blocks, tallHero, margin, y, contentBottom, maxWidth)) {
+            return
+        }
+
         // Fotografia como elemento principal.
-        val photoRect = RectF(margin, y, margin + maxWidth, y + photoH)
+        val photoRect = RectF(margin, y, margin + maxWidth, y + photoPanelH)
         if (isBatch) {
             drawPhotoGrid(canvas, content, photoRect, palette, vertical)
         } else {
             drawPhoto(canvas, heroBitmap, photoRect, palette, vertical)
         }
-        y += photoH + gap
+        y += photoPanelH + gap
 
         // Resumo de quantidade do lote.
         if (summaryText != null) {
@@ -480,7 +564,7 @@ public class AdsImageWriter {
             y += gap
             val valuePaint = colorPaint(palette.onPanel, bodySize)
             val labelPaint = textPaint(palette.primary, labelSize, bold = true)
-            val labelGap = if (vertical) 8f else 5f
+            val labelGap = if (vertical) 6f else 4f
             metrics.forEachIndexed { index, item ->
                 drawInfoBlock(
                     canvas = canvas,
@@ -501,6 +585,103 @@ public class AdsImageWriter {
                 if (index < metrics.lastIndex) y += blockGap + extra
             }
         }
+    }
+
+    /**
+     * Composição em duas colunas para foto retrato no anúncio individual quadrado:
+     * foto à esquerda, preço e blocos à direita. Devolve `false` se o conteúdo não couber,
+     * para o chamador usar o layout empilhado.
+     */
+    private fun drawSideLayout(
+        canvas: Canvas,
+        content: AdvertisementContent,
+        palette: AdsPalette,
+        blocks: List<InfoBlock>,
+        heroBitmap: Bitmap,
+        margin: Float,
+        top: Float,
+        bottom: Float,
+        maxWidth: Float,
+    ): Boolean {
+        val columnHeight = bottom - top
+        if (columnHeight < 280f) return false
+        val sideGap = 16f
+        val photoColumnWidth = maxWidth * 0.42f
+        val infoWidth = maxWidth - photoColumnWidth - sideGap
+        if (infoWidth < 240f) return false
+
+        var bodySize = 19f
+        var labelSize = 16f
+        val blockPadding = 11f
+        val iconSize = 28f
+        val iconTextGap = 10f
+        val blockGap = 8f
+        val labelGap = 4f
+        var priceHeight = 138f
+        var metrics: List<BlockMetrics> = emptyList()
+        var valuePaint = colorPaint(palette.onPanel, bodySize)
+        var fits = false
+
+        for (attempt in 0..4) {
+            bodySize = 19f * (1f - attempt * 0.10f).coerceAtLeast(0.66f)
+            labelSize = 16f * (1f - attempt * 0.10f).coerceAtLeast(0.70f)
+            priceHeight = (138f * (1f - attempt * 0.06f)).coerceAtLeast(112f)
+            valuePaint = colorPaint(palette.onPanel, bodySize)
+            val textWidth = infoWidth - blockPadding * 2f - iconSize - iconTextGap
+            metrics = blocks.map { block ->
+                val lines = wrap(block.text, valuePaint, textWidth, maxLines = 8)
+                val height = blockPadding * 2f + labelSize + labelGap + lines.size * lineHeight(valuePaint)
+                BlockMetrics(block, lines, height)
+            }
+            val infoHeight = if (metrics.isEmpty()) {
+                0f
+            } else {
+                metrics.sumOf { it.height.toDouble() }.toFloat() + blockGap * (metrics.size - 1)
+            }
+            val total = priceHeight + (if (metrics.isEmpty()) 0f else 12f) + infoHeight
+            if (total <= columnHeight) {
+                fits = true
+                break
+            }
+        }
+        if (!fits) return false
+
+        drawPhoto(
+            canvas,
+            heroBitmap,
+            RectF(margin, top, margin + photoColumnWidth, bottom),
+            palette,
+            vertical = false,
+        )
+
+        val infoLeft = margin + photoColumnWidth + sideGap
+        var y = top
+        drawPriceBlock(canvas, content, palette, infoLeft, y, infoWidth, priceHeight, vertical = false)
+        y += priceHeight
+        if (metrics.isNotEmpty()) {
+            y += 12f
+            val labelPaint = textPaint(palette.primary, labelSize, bold = true)
+            metrics.forEachIndexed { index, item ->
+                drawInfoBlock(
+                    canvas = canvas,
+                    metrics = item,
+                    palette = palette,
+                    left = infoLeft,
+                    top = y,
+                    width = infoWidth,
+                    height = item.height,
+                    padding = blockPadding,
+                    iconSize = iconSize,
+                    iconTextGap = iconTextGap,
+                    labelGap = labelGap,
+                    labelPaint = labelPaint,
+                    valuePaint = valuePaint,
+                )
+                y += item.height
+                if (index < metrics.lastIndex) y += blockGap
+            }
+        }
+        return true
     }
 
     private fun drawPriceBlock(
@@ -555,49 +736,55 @@ public class AdsImageWriter {
         }.orEmpty()
 
         val conditionLabel = AdsContentMapper.priceModeLabel(content.priceMode)
+        val padV = if (vertical) 18f else 11f
+        val innerGap = if (vertical) 8f else 5f
+        val centerX = left + width / 2f
+
         val conditionPaint = textPaint(
             palette.priceConditionText,
-            if (vertical) 28f else 21f,
+            if (vertical) 26f else 19f,
             bold = false,
-        )
-        conditionPaint.textAlign = Paint.Align.CENTER
-        val centerX = left + width / 2f
-        val conditionBaseline = top + height - (if (vertical) 22f else 16f)
+        ).apply { textAlign = Paint.Align.CENTER }
+        val condFm = conditionPaint.fontMetrics
+        val conditionBaseline = top + height - padV - condFm.descent
+        val conditionTopY = conditionBaseline + condFm.ascent
 
         val labelPaint = if (priceLabel != null) {
             textPaint(
                 palette.priceConditionText,
-                if (vertical) 26f else 20f,
+                if (vertical) 24f else 18f,
                 bold = true,
             ).apply { textAlign = Paint.Align.CENTER }
         } else {
             null
         }
-        if (priceLabel != null && labelPaint != null) {
-            val labelBaseline = top + (if (vertical) 22f else 16f) + labelPaint.textSize
+        val priceAreaTop = if (priceLabel != null && labelPaint != null) {
+            val lblFm = labelPaint.fontMetrics
+            val labelBaseline = top + padV - lblFm.ascent
             canvas.drawText(fitText(priceLabel, labelPaint, width - 72f), centerX, labelBaseline, labelPaint)
+            labelBaseline + lblFm.descent + innerGap
+        } else {
+            top + padV
         }
+        val priceAreaBottom = conditionTopY - innerGap
+        val priceAreaHeight = max(24f, priceAreaBottom - priceAreaTop)
 
+        // Ajusta corpo do preço por largura E altura disponível (FontMetrics) para nunca sobrepor (P-02).
         val maxPriceWidth = width - 72f
-        var priceSize = if (vertical) 104f else 78f
-        val minPriceSize = if (vertical) 56f else 42f
-        while (priceSize > minPriceSize && measureText(priceText, priceSize) > maxPriceWidth) {
-            priceSize -= 4f
+        var priceSize = if (vertical) 100f else 70f
+        val minPriceSize = if (vertical) 44f else 32f
+        var pricePaint = textPaint(palette.priceText, priceSize, bold = true)
+        while (priceSize > minPriceSize) {
+            val fm = pricePaint.fontMetrics
+            val textH = fm.descent - fm.ascent
+            if (pricePaint.measureText(priceText) <= maxPriceWidth && textH <= priceAreaHeight) break
+            priceSize -= 3f
+            pricePaint = textPaint(palette.priceText, priceSize, bold = true)
         }
-        val pricePaint = textPaint(
-            palette.priceText,
-            priceSize,
-            bold = true,
-        )
         val selected = fitText(priceText, pricePaint, maxPriceWidth)
         pricePaint.textAlign = Paint.Align.CENTER
-        val priceAreaTop = if (priceLabel != null && labelPaint != null) {
-            top + (if (vertical) 22f else 16f) + labelPaint.textSize
-        } else {
-            top
-        }
-        val priceAreaCenter = (priceAreaTop + top + height - conditionPaint.textSize) / 2f
-        val baseline = priceAreaCenter + pricePaint.textSize * 0.34f
+        val pFm = pricePaint.fontMetrics
+        val baseline = priceAreaTop + (priceAreaHeight - (pFm.descent - pFm.ascent)) / 2f - pFm.ascent
         if (selected.isNotEmpty()) canvas.drawText(selected, centerX, baseline, pricePaint)
         canvas.drawText(conditionLabel, centerX, conditionBaseline, conditionPaint)
     }
@@ -736,27 +923,36 @@ public class AdsImageWriter {
     ) {
         val items = AdsContentMapper.visiblePhotos(content)
         if (items.isEmpty()) return
-        val maxColumns = if (vertical) 2 else 3
+        // Para 4 itens usa grade simétrica 2x2 também no quadrado (evita 2 slots vazios — P-22).
+        val maxColumns = if (vertical || items.size == 4) 2 else 3
         val columns = min(items.size, maxColumns).coerceAtLeast(1)
         val maxRows = if (vertical) 3 else 2
         val rows = ((items.size + columns - 1) / columns).coerceIn(1, maxRows)
         val gap = if (vertical) 14f else 10f
         val cellWidth = (area.width() - gap * (columns - 1)) / columns
         val maxCellHeight = (area.height() - gap * (rows - 1)) / rows
-        // Cartões quase quadrados, centralizados na área da grade (sem vãos vazios).
         val cellHeight = min(maxCellHeight, cellWidth * 1.05f)
         val gridHeight = rows * cellHeight + gap * (rows - 1)
         val startTop = area.top + max(0f, (area.height() - gridHeight) / 2f)
+        // Faixa de legenda fora da área da foto: o nome nunca cobre a miniatura (P-01/P-03).
+        val labelBarH = if (vertical) {
+            min(38f, (cellHeight * 0.24f).coerceAtLeast(24f))
+        } else {
+            min(26f, (cellHeight * 0.24f).coerceAtLeast(18f))
+        }
         items.take(columns * rows).forEachIndexed { index, item ->
             val column = index % columns
             val row = index / columns
             val left = area.left + column * (cellWidth + gap)
             val top = startTop + row * (cellHeight + gap)
             val cell = RectF(left, top, left + cellWidth, top + cellHeight)
+            val panel = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.panel }
+            canvas.drawRoundRect(cell, 20f, 20f, panel)
+            val photoArea = RectF(cell.left, cell.top, cell.right, (cell.bottom - labelBarH).coerceAtLeast(cell.top + 8f))
             val bytes = item.photoBytes
             val bitmap = bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
             try {
-                drawPhoto(canvas, bitmap, cell, palette, vertical)
+                drawPhoto(canvas, bitmap, photoArea, palette, vertical, drawPanel = false)
             } finally {
                 bitmap?.recycle()
             }
@@ -764,40 +960,30 @@ public class AdsImageWriter {
                 append(item.modelName.trim())
                 if (item.quantity > 1) append(" (${item.quantity} un.)")
             }
-            drawPhotoLabel(canvas, label, cell, palette, vertical)
+            val labelBar = RectF(cell.left, cell.bottom - labelBarH, cell.right, cell.bottom)
+            drawPhotoLabelBar(canvas, label, labelBar, palette, vertical)
         }
     }
 
-    /** Etiqueta escura sobre o canto da foto, com o nome do item do lote. */
-    private fun drawPhotoLabel(
+    /** Faixa de legenda na base do cartão do lote, sem sobrepor a fotografia (P-01/P-03). */
+    private fun drawPhotoLabelBar(
         canvas: Canvas,
         label: String,
-        area: RectF,
+        bar: RectF,
         palette: AdsPalette,
         vertical: Boolean,
     ) {
-        val textSize = if (vertical) 22f else 16f
-        val padX = if (vertical) 14f else 10f
-        val padY = if (vertical) 8f else 6f
-        val inset = if (vertical) 14f else 10f
-        val maxTextWidth = area.width() - inset * 2f - padX * 2f
+        val textSize = min(if (vertical) 20f else 15f, bar.height() * 0.62f).coerceAtLeast(11f)
+        val padX = if (vertical) 12f else 8f
+        val maxTextWidth = bar.width() - padX * 2f
         if (maxTextWidth <= 0f) return
-        val paint = textPaint(palette.onBackground, textSize, bold = true)
-        val text = fitText(label.trim(), paint, maxTextWidth)
-        val textWidth = paint.measureText(text)
-        val chipHeight = textSize * 1.28f + padY * 2f
-        val chip = RectF(
-            area.left + inset,
-            area.top + inset,
-            area.left + inset + textWidth + padX * 2f,
-            area.top + inset + chipHeight,
-        )
-        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = palette.background
-            alpha = 235
+        val paint = textPaint(palette.onPanel, textSize, bold = true).apply {
+            textAlign = Paint.Align.CENTER
         }
-        canvas.drawRoundRect(chip, chipHeight / 2f, chipHeight / 2f, bg)
-        canvas.drawText(text, chip.left + padX, chip.top + padY + paint.textSize * 0.96f, paint)
+        val text = fitText(label.trim(), paint, maxTextWidth)
+        val fm = paint.fontMetrics
+        val baseline = bar.top + (bar.height() - (fm.descent - fm.ascent)) / 2f - fm.ascent
+        canvas.drawText(text, bar.centerX(), baseline, paint)
     }
 
     private fun drawPhoto(
@@ -806,24 +992,31 @@ public class AdsImageWriter {
         area: RectF,
         palette: AdsPalette,
         vertical: Boolean,
+        drawPanel: Boolean = true,
     ) {
-        val panel = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.panel }
-        canvas.drawRoundRect(area, 28f, 28f, panel)
+        if (drawPanel) {
+            val panel = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.panel }
+            canvas.drawRoundRect(area, 28f, 28f, panel)
+        }
         if (bitmap == null) {
-            val iconSize = if (vertical) 84f else 56f
-            drawCameraPlaceholder(canvas, area.centerX(), area.centerY() - iconSize * 0.35f, iconSize, palette.onPanel)
-            val placeholder = textPaint(palette.onPanel, if (vertical) 32f else 24f, bold = false)
-            placeholder.textAlign = Paint.Align.CENTER
-            canvas.drawText(
-                "Sem foto",
-                area.centerX(),
-                area.centerY() + iconSize * 0.55f + placeholder.textSize,
-                placeholder,
-            )
+            val iconSize = min(if (vertical) 84f else 56f, min(area.width(), area.height()) * 0.34f).coerceAtLeast(22f)
+            val showLabel = area.height() >= iconSize + 28f
+            val iconCy = if (showLabel) area.centerY() - iconSize * 0.30f else area.centerY()
+            drawCameraPlaceholder(canvas, area.centerX(), iconCy, iconSize, palette.onPanel)
+            if (showLabel) {
+                val placeholder = textPaint(palette.onPanel, min(if (vertical) 32f else 22f, area.height() * 0.16f).coerceAtLeast(14f), bold = false)
+                placeholder.textAlign = Paint.Align.CENTER
+                canvas.drawText(
+                    "Sem foto",
+                    area.centerX(),
+                    area.centerY() + iconSize * 0.50f + placeholder.textSize,
+                    placeholder,
+                )
+            }
             return
         }
         // Leve respiro interno para a foto não encostar na borda do painel.
-        val inset = if (vertical) 20f else 14f
+        val inset = min(if (drawPanel) (if (vertical) 20f else 14f) else 8f, min(area.width(), area.height()) * 0.06f)
         val availableWidth = area.width() - inset * 2f
         val availableHeight = area.height() - inset * 2f
         if (availableWidth <= 0f || availableHeight <= 0f) return
@@ -962,6 +1155,8 @@ public class AdsImageWriter {
         public const val HEIGHT_SQUARE: Int = 1080
         private const val FOOTER_VERTICAL: Float = 136f
         private const val FOOTER_SQUARE: Float = 104f
+        private const val FOOTER_NO_PROMO_VERTICAL: Float = 44f
+        private const val FOOTER_NO_PROMO_SQUARE: Float = 32f
         public const val JPEG_QUALITY: Int = 92
         public const val MIME_TYPE: String = "image/jpeg"
     }

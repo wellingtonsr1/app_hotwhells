@@ -16,6 +16,7 @@ import br.com.diecastcollector.domain.model.AdItemContent
 import br.com.diecastcollector.domain.model.AdvertisementContent
 import br.com.diecastcollector.domain.model.AdValidationError
 import br.com.diecastcollector.domain.model.AdvertisementStatus
+import br.com.diecastcollector.domain.model.DuplicateAvailability
 import br.com.diecastcollector.domain.model.MoneyCents
 import java.time.Instant
 
@@ -57,6 +58,21 @@ public object AdvertisementRules {
         if (hasSale) add("Disponível para venda!")
         if (hasTrade) add("Aceito propostas de troca!")
         add("Consulte disponibilidade!")
+    }
+
+    /**
+     * Sugestões a partir só dos exemplares selecionados no anúncio (FR-021 / P-06).
+     * Sem disponibilidade conhecida, não restringe venda nem troca.
+     */
+    public fun suggestionsFor(availabilities: List<DuplicateAvailability?>): List<String> {
+        val known = availabilities.filterNotNull()
+        val hasSale = known.isEmpty() || known.any {
+            it == DuplicateAvailability.SALE || it == DuplicateAvailability.BOTH
+        }
+        val hasTrade = known.isEmpty() || known.any {
+            it == DuplicateAvailability.TRADE || it == DuplicateAvailability.BOTH
+        }
+        return suggestions(hasSale, hasTrade)
     }
 
     public fun suggestPickupPhrase(
@@ -212,11 +228,29 @@ public object AdvertisementRules {
         } else {
             draft.paymentConditionText
         },
+        pickupPhrase = draft.pickupPhrase ?: prefs.pickupPhrase,
         pickupCity = if (draft.pickupCity.isBlank()) prefs.pickupCity.orEmpty() else draft.pickupCity,
         pickupState = if (draft.pickupState.isBlank()) prefs.pickupState.orEmpty() else draft.pickupState,
         pickupNeighborhood = if (draft.pickupNeighborhood.isBlank()) prefs.pickupNeighborhood.orEmpty() else draft.pickupNeighborhood,
         promoText = if (draft.promoText.isBlank()) prefs.promoText.orEmpty() else draft.promoText,
         contactText = if (draft.contactText.isBlank()) prefs.contact.orEmpty() else draft.contactText,
+    )
+
+    /**
+     * IDs do rascunho que não constam da lista atual de exemplares disponíveis (FR-004 / P-27).
+     * A ordem do rascunho é preservada e cada ID aparece uma vez.
+     */
+    public fun unavailableExemplarIds(draft: AdDraft, availableIds: Set<String>): List<String> =
+        draft.items.map { it.exemplarId }.distinct().filterNot { it in availableIds }
+
+    /** Remove os itens indisponíveis e renumera a ordem, preservando os demais (FR-004 / P-27). */
+    public fun withoutUnavailableItems(
+        draft: AdDraft,
+        unavailableIds: Collection<String>,
+    ): AdDraft = draft.copy(
+        items = draft.items
+            .filterNot { it.exemplarId in unavailableIds }
+            .mapIndexed { index, item -> item.copy(sortOrder = index) },
     )
 
     /** Monta o conteúdo fechado de renderização (só o permitido; sem campos proibidos). */

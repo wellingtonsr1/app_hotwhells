@@ -26,5 +26,5 @@ public object AdTags {
     public const val NEW_BATCH: String = "ad_new_batch"
     public const val RETRY: String = "ad_retry"
     public const val NEXT: String = "ad_next"
-    public const val BACK_STEP: String = "ad_back_step"
+    public const val CANCEL: String = "ad_cancel"
 }

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import androidx.core.content.IntentCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import br.com.diecastcollector.R
@@ -340,7 +341,7 @@ class FichaShareSheetTest {
             assertThat(intent.type).isEqualTo("application/pdf")
             assertThat(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 .isNotEqualTo(0)
-            val uri = intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
             assertThat(uri).isNotNull()
             assertThat(uri!!.authority).endsWith(".fileprovider")
             val read = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }

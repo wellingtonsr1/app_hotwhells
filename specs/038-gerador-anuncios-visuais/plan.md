@@ -122,3 +122,44 @@ README.md / docs/dependencias.md                  # atualização se necessário
 ## Complexity Tracking
 
 Nenhuma violação identificada.
+
+## Correções pós-segunda auditoria (2026-12-27)
+
+- Sem refatoração de arquitetura, banco, navegação ou dependências.
+- `AdsImageWriter`: layout do lote (legenda fora da foto, grade adaptativa) e do preço (ajuste por largura e altura).
+- `AdEditorViewModel`: rascunho/etapa em `SavedStateHandle` (`AdDraft`/`AdDraftItem` passam a `Serializable`), flag `dirty` e erros por etapa.
+- `AdvertisementRules`: `suggestionsFor` e aplicação de `pickupPhrase` das preferências.
+- `AdEditorScreen`/`AdsListScreen`/`DuplicatesScreen`: seleção de foto, avisos MD3, erros inline, descarte, miniatura compacta e remoção do código interno do formulário.
+- Relatório: `docs/correcoes-gerador-anuncios-2026-12-26.md`; tarefas T045–T058 em `tasks.md`; evidências em `build/ads-correcoes-3/`.
+
+## Correção de navegação Wizard (2026-12-27)
+
+- Editor mantido como uma única rota com etapas internas, para não acumular etapas na pilha.
+- `AdEditorUiState.finished` passou a sinalizar apenas salvamento bem-sucedido; a tela chama `onSaved`, grava `RouteArgs.AD_SAVED_MESSAGE` na entrada anterior e faz `popBackStack()`.
+- Compartilhamento não sinaliza saída automática, porque o Android não permite identificar com segurança conclusão ou cancelamento do seletor.
+- Confirmação de descarte e `BackHandler` movidos para `AdEditorContent`, permitindo teste direto.
+- Mensagem de salvamento exibida pela tela de origem via `Snackbar` (`SavedStateHandle`).
+- `discardDraft()` limpa rascunho temporário e chaves do `SavedStateHandle`, sem alterar anúncios salvos.
+- `runFinal()` ganhou guardas contra `busy`, `finished` e compartilhamento duplicado.
+- Navegação posteriormente simplificada em 2026-12-28 (seção «Ajuste de UX — navegação Wizard» abaixo): o X foi removido e o rodapé passou a usar Cancelar.
+- Voltar nas etapas 2, 3 e 4 retorna à etapa anterior; na etapa 1 retorna à origem sem dados ou pede confirmação com dados.
+- Testes: `AdEditorViewModelTest` (salvamento, erro, toques repetidos, compartilhamento, cancelamento, falha, tentativa novamente, descarte, navegação entre etapas) e `AdEditorNavigationTest` (navegação, acessibilidade, confirmação, classes de janela e temas claro/escuro).
+- Limitação documentada: o compartilhamento permanece na etapa 4 porque o callback do `Intent.createChooser` indica apenas a escolha de destino, não a conclusão real do envio.
+
+## Ajuste de UX — navegação Wizard (2026-12-28)
+
+- Ícone **X** removido do cabeçalho nas quatro etapas; cabeçalho mantém seta **Voltar**, título, indicador de etapa e barra de progresso.
+- Botão **Voltar** do rodapé substituído por **Cancelar** (secundário, alvo ≥ 48 dp) nas quatro etapas: etapas 1–3 com **Cancelar** e **Continuar**; etapa 4 com **Cancelar**, **Salvar** e **Compartilhar** (duas linhas para não truncar rótulos).
+- **Cancelar** reutiliza a confirmação de descarte e `discardDraft()`: sem alterações pendentes retorna direto à origem; com alterações pendentes exibe «Descartar alterações?» e «As alterações não salvas serão descartadas. Deseja realmente sair?», com «Continuar editando» e «Descartar e sair». Confirmar preserva anúncios salvos.
+- Seta do cabeçalho e botão Voltar do Android retornam à etapa anterior nas etapas 2–4; na etapa 1, retornam à origem sem dados ou confirmam quando há dados pendentes.
+- Testes: `AdEditorNavigationTest` (10 testes) atualizado para o novo comportamento; 21/21 instrumentados no API 36 e 21/21 no API 26; suíte unitária completa 1.271/1.271; `:app:assembleDebug` e `:app:assembleDebugAndroidTest` OK.
+
+## Encerramento (2026-12-27)
+
+- **Status**: CONCLUÍDA COM RESSALVAS.
+- **Parecer**: APROVADO COM RESSALVAS (auditoria v5, [auditoria-gerador-anuncios-2026-12-27-v5.md](../../docs/auditoria-gerador-anuncios-2026-12-27-v5.md)).
+- **Cobertura**: 69/69 cenários executados (100%); 65 aprovados (94,2%), 4 parciais, 0 reprovados, 0 bloqueados, 0 não executados; 1.262/1.262 testes automatizados; 0 defeitos impeditivos conhecidos.
+- **P-27** (revalidação de disponibilidade) corrigido e validado; **P-15, P-20, P-21, P-23, P-24, P-25 e P-26** resolvidos.
+- **Ressalvas não impeditivas**: B-04 (falha real de I/O/disco cheio), B-05 (memória em massa ampliada), R-11 (TalkBack) e R-12 (ordem de foco).
+- **Pendência externa**: intermitência em `FichaShareViewModelTest` (SPEC 037), a investigar separadamente.
+- Documento de encerramento: [encerramento-spec-038.md](../../docs/encerramento-spec-038.md).

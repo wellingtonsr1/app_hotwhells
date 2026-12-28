@@ -180,6 +180,27 @@ public class AdvertisementRulesTest {
     }
 
     @Test
+    public fun `sugestoes usam somente a disponibilidade dos itens selecionados`(): Unit {
+        // Lote exclusivamente à venda: não sugere troca (FR-021 / P-06).
+        val saleOnly = AdvertisementRules.suggestionsFor(
+            listOf(DuplicateAvailability.SALE, DuplicateAvailability.SALE),
+        )
+        assertThat(saleOnly).contains("Disponível para venda!")
+        assertThat(saleOnly).doesNotContain("Aceito propostas de troca!")
+
+        // Modalidades misturadas: venda e troca.
+        val mixed = AdvertisementRules.suggestionsFor(
+            listOf(DuplicateAvailability.SALE, DuplicateAvailability.TRADE),
+        )
+        assertThat(mixed).contains("Disponível para venda!")
+        assertThat(mixed).contains("Aceito propostas de troca!")
+
+        // Sem disponibilidade conhecida, não restringe.
+        val unknown = AdvertisementRules.suggestionsFor(listOf(null))
+        assertThat(unknown).contains("Aceito propostas de troca!")
+    }
+
+    @Test
     public fun `frase de retirada sugerida conforme os campos`(): Unit {
         assertThat(
             AdvertisementRules.suggestPickupPhrase(hasCity = true, hasReference = false),
@@ -246,6 +267,7 @@ public class AdvertisementRulesTest {
         val prefs = AdPreferences(
             paymentMethods = setOf(AdPaymentMethod.PIX, AdPaymentMethod.CASH),
             paymentCondition = AdPaymentCondition.ON_PICKUP,
+            pickupPhrase = AdPickupPhrase.AGREED_LOCATION,
             pickupCity = "Curitiba",
             pickupState = "PR",
             contact = "Falar com João",
@@ -262,6 +284,8 @@ public class AdvertisementRulesTest {
         assertThat(draft.pickupCity).isEqualTo("Curitiba")
         assertThat(draft.pickupState).isEqualTo("PR")
         assertThat(draft.contactText).isEqualTo("Falar com João")
+        // P-14: a frase de retirada também vem das preferências.
+        assertThat(draft.pickupPhrase).isEqualTo(AdPickupPhrase.AGREED_LOCATION)
     }
 
     @Test
@@ -286,6 +310,44 @@ public class AdvertisementRulesTest {
             generatedAt = Instant.parse("2026-12-26T13:00:00Z"),
         )
         assertThat(content.items.single().photoBytes).isEqualTo("images/p1.jpg".toByteArray())
+    }
+
+    @Test
+    public fun `disponibilidade reconferida lista ids ausentes na ordem do rascunho`(): Unit {
+        val draft = batch(batchPrice = "200,00").copy(
+            items = listOf(
+                AdDraftItem(exemplarId = "e1"),
+                AdDraftItem(exemplarId = "e2", sortOrder = 1),
+                AdDraftItem(exemplarId = "e3", sortOrder = 2),
+            ),
+        )
+        assertThat(AdvertisementRules.unavailableExemplarIds(draft, setOf("e1", "e2", "e3"))).isEmpty()
+        assertThat(AdvertisementRules.unavailableExemplarIds(draft, setOf("e1", "e3")))
+            .containsExactly("e2")
+        assertThat(AdvertisementRules.unavailableExemplarIds(draft, setOf("e2")))
+            .containsExactly("e1", "e3").inOrder()
+        assertThat(AdvertisementRules.unavailableExemplarIds(draft, emptySet()))
+            .containsExactly("e1", "e2", "e3").inOrder()
+    }
+
+    @Test
+    public fun `remover indisponiveis preserva os demais e renumera a ordem`(): Unit {
+        val draft = batch(unitPrice = "50,00").copy(
+            items = listOf(
+                AdDraftItem(exemplarId = "e1", photoId = "p1", unitPriceInput = "10,00", sortOrder = 0),
+                AdDraftItem(exemplarId = "e2", photoId = "p2", unitPriceInput = "20,00", sortOrder = 1),
+                AdDraftItem(exemplarId = "e3", photoId = "p3", unitPriceInput = "30,00", sortOrder = 2),
+            ),
+        )
+        val kept = AdvertisementRules.withoutUnavailableItems(draft, listOf("e2"))
+        assertThat(kept.items.map { it.exemplarId }).containsExactly("e1", "e3").inOrder()
+        assertThat(kept.items.map { it.unitPriceInput }).containsExactly("10,00", "30,00").inOrder()
+        assertThat(kept.items.map { it.photoId }).containsExactly("p1", "p3").inOrder()
+        assertThat(kept.items.map { it.sortOrder }).containsExactly(0, 1).inOrder()
+        assertThat(kept.batchPriceInput).isEqualTo(draft.batchPriceInput)
+
+        val none = AdvertisementRules.withoutUnavailableItems(draft, listOf("e1", "e2", "e3"))
+        assertThat(none.items).isEmpty()
     }
 
     private fun br.com.diecastcollector.domain.model.AdItemContent.printableFields(): List<String> =

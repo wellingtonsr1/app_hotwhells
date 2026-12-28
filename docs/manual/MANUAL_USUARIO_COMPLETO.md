@@ -59,7 +59,8 @@ posteriores, registradas no fim do capítulo 35)
 36. [Tela do modelo](#36-tela-do-modelo)
 37. [Etiquetas e identificação](#37-etiquetas-e-identificacao)
 38. [Relatórios analíticos](#38-relatorios-analiticos)
-39. [Vitrine](#39-vitrine)
+40. [Vitrine](#40-vitrine)
+41. [Anúncios](#41-anuncios)
 
 # 1. Navegação principal
 
@@ -623,7 +624,7 @@ coleções, aos duplicados e à leitura de código de barras.
 ### Como acessar
 
 Toque na aba **Catálogo**. No menu de três pontos do cabeçalho, **Vitrine** abre a
-apresentação em tela cheia do acervo inteiro (capítulo 39).
+apresentação em tela cheia do acervo inteiro (capítulo 40).
 
 ### Identificação visual
 
@@ -1485,7 +1486,7 @@ cobre: exemplar/{exemplarId}/edit
 
 > **Tela**: `exemplar/{exemplarId}` · **Arquivo**: `feature/catalog/ExemplarDetailScreen.kt` · **Acesso**: lista de exemplares · **Capturas**: `capturas/15-detalhe-exemplar.png` a `capturas/15e-detalhe-exemplar-movido.png`
 
-> Quando o exemplar está possuído e disponível para venda ou troca, a ficha mostra **Gerar anúncio**; veja o capítulo 40 (Anúncios). Exemplar com anúncio salvo não pode ser excluído.
+> Quando o exemplar está possuído e disponível para venda ou troca, a ficha mostra **Gerar anúncio**; veja o capítulo 41 (Anúncios). Exemplar com anúncio salvo não pode ser excluído.
 
 <div class="fig-row">
 <figure>
@@ -1792,7 +1793,7 @@ Título com o nome da coleção, percentual à direita, **Voltar**, **Vitrine**,
 3. Ajuste itens no menu **⋮** com **Tirar do progresso**/**Incluir no progresso** ou **Remover**, se necessário.
 4. Use **Editar** para nome/descrição e **Arquivar** para tirar a coleção das listas.
 5. Toque em **Vitrine** para apresentar os exemplares possuídos com foto da coleção em
-tela cheia (capítulo 39).
+tela cheia (capítulo 40).
 
 ### Exemplos
 
@@ -2091,7 +2092,7 @@ tela: duplicates
 
 > **Tela**: `duplicates` · **Arquivo**: `feature/duplicates/DuplicatesScreen.kt` · **Acesso**: **Duplicados** no Catálogo · **Capturas**: `capturas/21-duplicados.png`, `capturas/21b-duplicados-com-grupo.png`, `capturas/21c-disponibilidade.png`
 
-> Em cada exemplar disponível, **Anúncio** e **Anúncio em lote** levam ao editor de anúncios; veja o capítulo 40.
+> Em cada exemplar disponível, **Anúncio** e **Anúncio em lote** levam ao editor de anúncios; veja o capítulo 41.
 
 <div class="fig-row">
 <figure>
@@ -4028,7 +4029,7 @@ Fabricantes com nomes diferentes só em maiúsculas/minúsculas (por exemplo, «
 `id` e o nome único diferencia maiúsculas de minúsculas. O relatório não funde registros
 automaticamente.
 
-# 39. Vitrine
+# 40. Vitrine
 
 <!-- help
 tela: showcase
@@ -4112,7 +4113,7 @@ exemplar; o app não bloqueia notificações nem chamadas.
 
 ---
 
-# 40. Anúncios
+# 41. Anúncios
 
 <!-- help
 tela: ads
@@ -4130,7 +4131,7 @@ seu próprio estado comercial (Disponível, Reservado, Negociação concluída o
 
 ### Como acessar
 
-- **Catálogo** → atalho **Meus anúncios** → **Novo anúncio individual** ou **Novo anúncio de lote**.
+- **Catálogo** → atalho **Anúncios** → tela **Meus anúncios** → **Anúncio individual** ou **Anúncio em lote**.
 - **Detalhe do exemplar** (possuído e disponível para venda/troca) → **Gerar anúncio**.
 - **Duplicados** → **Anúncio** em um exemplar disponível; **Anúncio em lote** no topo.
 
@@ -4146,21 +4147,22 @@ miniatura da arte e ações.
 | Elemento | Tipo | Onde fica | O que faz | Resultado |
 |---|---|---|---|---|
 | **Gerar anúncio** | botão | Detalhe do exemplar | abre o editor já com o exemplar | dados da foto e do modelo preenchidos |
-| **Meus anúncios** | atalho | Catálogo | abre a lista de anúncios salvos | lista local |
+| **Anúncios** | atalho | Catálogo | abre **Meus anúncios**, a lista de anúncios salvos | lista local |
 | **Continuar** | botão | editor | valida a etapa e avança | próxima etapa |
-| **Voltar** | botão | editor | volta uma etapa ou fecha | etapa anterior |
+| **Voltar** | seta | cabeçalho do editor | volta uma etapa; na etapa 1, sai do editor | etapa anterior ou origem |
+| **Cancelar** | botão | rodapé do editor (todas as etapas) | desiste do editor e volta à origem | confirmação se houver alterações não salvas |
 | **Exibir retirada** | chave | etapa 3 | liga ou desliga a retirada na arte | campos de cidade, UF e referência |
 | **Exibir contato** | chave | etapa 3 | liga ou desliga o contato na arte | campo de contato |
 | **Preferências comerciais** | botão | etapa 3 | abre a folha de preferências | salvar ou limpar preferências |
 | **Salvar** | botão | etapa 4 | grava o anúncio e salva a imagem na galeria | «Imagem salva na galeria.» |
 | **Compartilhar** | botão | etapa 4 | grava o anúncio e abre o seletor do Android | escolha do aplicativo de destino |
-| **Visualizar** | botão | Meus anúncios | renderiza a arte do anúncio salvo | miniatura na lista |
+| **Visualizar** | botão | Meus anúncios | abre a arte do anúncio salvo em tela cheia | visualizador com botão de fechar |
 | **Editar** | botão | Meus anúncios | reabre o anúncio no editor | alterações no mesmo anúncio |
-| **Retirar** / **Reativar** | botão | Meus anúncios | tira de circulação ou reativa o anúncio | estado Retirado ou Disponível |
+| **Retirar** / **Reativar** | menu ⋮ / botão | Meus anúncios | tira de circulação ou reativa o anúncio (Retirado mostra **Reativar** no cartão) | estado Retirado ou Disponível |
 
 ### Como utilizar
 
-1. Abra um exemplar disponível e toque em **Gerar anúncio**, ou use **Meus anúncios**.
+1. Abra um exemplar disponível e toque em **Gerar anúncio**, ou use **Catálogo → Anúncios** (tela **Meus anúncios**) e toque em **Anúncio individual** ou **Anúncio em lote**.
 2. Na etapa 1, confira o exemplar e escolha a foto (no lote, selecione ao menos 2 exemplares).
 3. Na etapa 2, informe o preço (obrigatório, maior que zero e até R$ 1.000.000,00), a
    condição do preço e ao menos uma forma de pagamento.
@@ -4168,11 +4170,19 @@ miniatura da arte e ações.
    preferências comerciais se desejar reutilizá-las em novos anúncios.
 5. Na etapa 4, escolha modelo visual e formato e confira a pré-visualização.
 6. Toque em **Salvar** ou **Compartilhar**. O anúncio só é gravado nesse momento.
+   **Salvar** retorna à tela anterior com a confirmação «Anúncio salvo.»; **Compartilhar** mantém o editor na etapa 4 e abre o seletor do Android.
+7. Para desistir a qualquer momento, toque em **Cancelar** no rodapé. Sem alterações pendentes, o app volta direto à origem; com alterações pendentes, confirme em «Descartar e sair» ou mantenha a edição em «Continuar editando». A seta do cabeçalho e o botão Voltar do Android retornam à etapa anterior.
 
 ### Regras e validações
 
-- O anúncio individual exige exatamente um exemplar; o lote exige ao menos 2 e no máximo 6
-  fotos, na ordem de seleção.
+- O anúncio individual exige exatamente um exemplar; o lote exige ao menos 2 exemplares
+  (sem máximo) e a arte mostra no máximo 6 fotos, na ordem de seleção.
+- Antes de gerar, salvar ou compartilhar, o app reconfere a disponibilidade atual dos
+  exemplares. Se um exemplar individual ficou indisponível, a geração é bloqueada com aviso
+  e volta à seleção. No lote, se um ou mais exemplares ficaram indisponíveis e ainda restam
+  ao menos 2 disponíveis, o app lista os afetados e pede confirmação para continuar sem eles;
+  se restarem menos de 2, a geração é bloqueada com aviso e volta à seleção. Nada é salvo
+  sem confirmação, e o acervo não muda.
 - O lote aceita preço por unidade e/ou preço do conjunto; ao menos um preço é obrigatório.
 - Cada texto tem limite: promocional e contato 80, outra forma de pagamento 40, outra
   condição e textos de retirada 60 caracteres.
@@ -4183,10 +4193,15 @@ miniatura da arte e ações.
 
 ### Mensagens e situações especiais
 
-- «Imagem salva na galeria.» após salvar a arte.
+- «Imagem salva na galeria.» após salvar a arte; após salvar, o app retorna à tela de origem e mostra «Anúncio salvo.».
+- «Descartar alterações?» com «As alterações não salvas serão descartadas. Deseja realmente sair?», «Continuar editando» e «Descartar e sair» ao cancelar com alterações pendentes.
 - «Este anúncio está retirado de circulação. Reative antes de compartilhar.»
 - «Este exemplar não está disponível para venda ou troca.» quando o exemplar não atende aos requisitos.
 - «Exemplar sem foto»: a arte usa um marcador neutro; o editor avisa antes de continuar.
+- «Disponibilidade alterada» ao gerar: exemplar individual indisponível é informado e o app
+  volta à seleção; no lote, os exemplares indisponíveis são listados e o app oferece
+  **Continuar sem eles** (remove só os indisponíveis) ou **Voltar à seleção**. Com menos de
+  2 exemplares disponíveis, o lote não é gerado.
 - Em Android 8–9, **Salvar** pede permissão de armazenamento; se negada, use **Compartilhar**.
 
 ### Dicas
@@ -4201,6 +4216,7 @@ miniatura da arte e ações.
 | Não aparece **Gerar anúncio** | exemplar não está possuído ou não está disponível para venda/troca | ajuste a disponibilidade no exemplar |
 | Não foi possível gerar a imagem | falha temporária | toque em **Tentar de novo** |
 | Permissão negada ao salvar | Android 8–9 sem permissão de armazenamento | use **Compartilhar** ou libere a permissão |
+| «Disponibilidade alterada» ao gerar | o exemplar deixou de estar disponível para venda/troca durante a edição | toque em **Voltar à seleção** ou, no lote com 2 ou mais válidos, em **Continuar sem eles** |
 
 ---
 
@@ -4315,3 +4331,4 @@ O Painel e os formulários foram regerados em 28/11/2026. Todas usam apenas dado
 |---|---|---|
 | 2026-12-20 | 0.1.0 | Spec 033: capítulo **39. Diagnóstico e suporte** (resumo, integridade do banco, eventos e filtros, última operação de backup, última restauração e exportação) e atualização do capítulo 29 (validação de backup e relatório de restauração). |
 | 2026-12-21 | 0.1.0 | Spec 033: testes, acessibilidade e documentação concluídos; mensagens de erro da verificação e da exportação exibidas na tela de diagnóstico; relatório de restauração com tabela Entidade/Antes/Depois. |
+| 2026-12-27 | 0.1.0 | Spec 038: capítulos renumerados (40. Vitrine e 41. Anúncios); **Visualizar** descrito como visualizador em tela cheia; exemplares ilimitados no lote com até 6 fotos na arte; nova seção de revalidação de disponibilidade ao gerar (P-27). |

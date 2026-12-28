@@ -3,8 +3,10 @@ package br.com.diecastcollector.feature.ads
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +29,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -43,13 +47,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -68,7 +76,6 @@ import br.com.diecastcollector.domain.model.AdsFormat
 import br.com.diecastcollector.domain.model.AdsTemplate
 import br.com.diecastcollector.domain.model.AdvertisementKind
 import br.com.diecastcollector.domain.model.AdvertisementStatus
-import br.com.diecastcollector.domain.model.DuplicateAvailability
 import br.com.diecastcollector.domain.usecase.AdvertisementRules
 import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.AppActionButton
@@ -83,6 +90,7 @@ public fun AdEditorScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenAds: () -> Unit = {},
+    onSaved: () -> Unit = onBack,
     viewModel: AdEditorViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -90,10 +98,19 @@ public fun AdEditorScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val messageText = state.message?.text()
 
+    // Salvar com sucesso volta à origem; a confirmação é mostrada pela tela de origem.
+    LaunchedEffect(state.finished) {
+        if (state.finished) onSaved()
+    }
     LaunchedEffect(state.message) {
-        messageText?.let { message ->
-            snackbarHostState.showSnackbar(message)
+        // Erros de validação aparecem junto aos campos; o Snackbar cobriria os botões (P-10).
+        if (state.finished || state.message?.resId == R.string.ad_error_validation) {
             viewModel.onMessageShown()
+        } else {
+            messageText?.let { message ->
+                snackbarHostState.showSnackbar(message)
+                viewModel.onMessageShown()
+            }
         }
     }
     LaunchedEffect(state.shareEvent) {
@@ -149,6 +166,10 @@ public fun AdEditorScreen(
                 else -> AdEditorContent(
                     state = state,
                     onBack = onBack,
+                    onDiscard = {
+                        viewModel.discardDraft()
+                        onBack()
+                    },
                     onNext = viewModel::nextStep,
                     onBackStep = viewModel::backStep,
                     onUpdateDraft = viewModel::updateDraft,
@@ -192,6 +213,61 @@ public fun AdEditorScreen(
             onDismiss = viewModel::onPreferencesClose,
         )
     }
+    state.availabilityNotice?.let { notice ->
+        AvailabilityNoticeDialog(
+            notice = notice,
+            onContinue = viewModel::onAvailabilityContinue,
+            onReturnToSelection = viewModel::onAvailabilityReturnToSelection,
+        )
+    }
+}
+
+/** Aviso de disponibilidade alterada antes de gerar: bloqueia ou pede confirmação (P-27). */
+@Composable
+private fun AvailabilityNoticeDialog(
+    notice: AdAvailabilityNotice,
+    onContinue: () -> Unit,
+    onReturnToSelection: () -> Unit,
+) {
+    val names = notice.unavailableNames.joinToString(", ")
+    val text = when {
+        notice.kind == AdvertisementKind.INDIVIDUAL ->
+            stringResource(R.string.ad_availability_individual_unavailable, names)
+        notice.canContinueWithout ->
+            pluralStringResource(
+                R.plurals.ad_availability_batch_confirm,
+                notice.remainingItems,
+                names,
+                notice.remainingItems,
+            )
+        else ->
+            stringResource(R.string.ad_availability_batch_insufficient, names)
+    }
+    AlertDialog(
+        onDismissRequest = onReturnToSelection,
+        title = { Text(stringResource(R.string.ad_availability_title)) },
+        text = { Text(text) },
+        confirmButton = {
+            if (notice.canContinueWithout) {
+                TextButton(onClick = onContinue) {
+                    Text(stringResource(R.string.ad_availability_continue))
+                }
+            } else {
+                TextButton(onClick = onReturnToSelection) {
+                    Text(stringResource(R.string.ad_availability_return))
+                }
+            }
+        },
+        dismissButton = if (notice.canContinueWithout) {
+            {
+                TextButton(onClick = onReturnToSelection) {
+                    Text(stringResource(R.string.ad_availability_return))
+                }
+            }
+        } else {
+            null
+        },
+    )
 }
 
 @Composable
@@ -243,26 +319,43 @@ internal fun AdEditorContent(
     onOpenPreferences: () -> Unit,
     onAcknowledgeNoPhoto: () -> Unit,
     onSelectExemplar: (String) -> Unit = {},
+    onDiscard: () -> Unit = onBack,
     modifier: Modifier = Modifier,
 ) {
     val widthClass = LocalWindowSizeClass.current.widthSizeClass
     val expanded = widthClass == WindowWidthSizeClass.Expanded
     val draft = state.draft
     val context = LocalContext.current
+    val scrollState = rememberScrollState()
+    var showDiscard by rememberSaveable { mutableStateOf(false) }
+    val requestExit: () -> Unit = {
+        if (state.dirty) {
+            if (!showDiscard) showDiscard = true
+        } else {
+            onBack()
+        }
+    }
+    // Voltar do Android segue a mesma regra da seta: etapa anterior ou saída do gerador.
+    BackHandler(enabled = !showDiscard) {
+        if (state.step > 0) onBackStep() else requestExit()
+    }
+    // Cada etapa inicia no topo; a rolagem da etapa anterior não é reaproveitada (P-09).
+    LaunchedEffect(state.step) { scrollState.scrollTo(0) }
 
     Column(modifier = modifier.fillMaxSize()) {
         SubscreenTopBar(
             title = stringResource(
                 if (state.adId == null) R.string.ad_title_generate else R.string.ad_title_edit,
             ),
-            onBack = if (state.step > 0) onBackStep else onBack,
+            onBack = if (state.step > 0) onBackStep else requestExit,
             backContentDescription = stringResource(R.string.ad_back),
             modifier = Modifier.testTag(AdTags.EDITOR),
+            fitTitle = true,
         )
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -288,11 +381,17 @@ internal fun AdEditorContent(
                 style = MaterialTheme.typography.titleLarge,
             )
 
+            if (state.validationShown && state.stepErrors.isNotEmpty()) {
+                TonalMessage(
+                    title = stringResource(R.string.ad_errors_title),
+                    lines = state.stepErrors.map { "• " + validationLabel(it) },
+                )
+            }
+
             state.error?.let { error ->
-                Text(
-                    text = error.text(),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
+                TonalMessage(
+                    title = null,
+                    lines = listOf(error.text()),
                 )
                 AppActionButton(
                     label = stringResource(R.string.ad_retry),
@@ -337,17 +436,15 @@ internal fun AdEditorContent(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (state.step > 0) {
-                                AppActionButton(
-                                    label = stringResource(R.string.ad_back),
-                                    emphasis = ActionEmphasis.SECONDARY,
-                                    onClick = onBackStep,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
-                                        .testTag(AdTags.BACK_STEP),
-                                )
-                            }
+                            AppActionButton(
+                                label = stringResource(R.string.ad_cancel),
+                                emphasis = ActionEmphasis.SECONDARY,
+                                onClick = requestExit,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag(AdTags.CANCEL),
+                            )
                             AppActionButton(
                                 label = stringResource(R.string.ad_next),
                                 emphasis = ActionEmphasis.PRIMARY,
@@ -372,14 +469,14 @@ internal fun AdEditorContent(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 AppActionButton(
-                                    label = stringResource(R.string.ad_back),
+                                    label = stringResource(R.string.ad_cancel),
                                     emphasis = ActionEmphasis.SECONDARY,
-                                    onClick = onBackStep,
+                                    onClick = requestExit,
                                     enabled = !state.busy,
                                     modifier = Modifier
                                         .weight(1f)
                                         .heightIn(min = 48.dp)
-                                        .testTag(AdTags.BACK_STEP),
+                                        .testTag(AdTags.CANCEL),
                                 )
                                 AppActionButton(
                                     label = stringResource(R.string.ad_save),
@@ -467,6 +564,29 @@ internal fun AdEditorContent(
             }
         }
     }
+
+    if (showDiscard) {
+        AlertDialog(
+            onDismissRequest = { showDiscard = false },
+            title = { Text(stringResource(R.string.ad_discard_title)) },
+            text = { Text(stringResource(R.string.ad_discard_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDiscard = false
+                        onDiscard()
+                    },
+                ) {
+                    Text(stringResource(R.string.ad_discard_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscard = false }) {
+                    Text(stringResource(R.string.ad_discard_keep))
+                }
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -486,8 +606,10 @@ private fun StepPhotoAndExemplars(
             ExemplarReadOnly(
                 exemplar = exemplar,
                 context = context,
+                selectedPhotoId = draft.items.firstOrNull()?.photoId,
                 onSelectPhoto = onSelectPhoto,
             )
+            MissingPhotoNotice(exemplars = listOf(exemplar), context = context)
             if (exemplar.photos.isEmpty()) {
                 Text(
                     text = stringResource(R.string.ad_no_photo_warning_text),
@@ -531,7 +653,7 @@ private fun StepPhotoAndExemplars(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Text(
-                            text = "${exemplar.internalCode} • ${exemplar.manufacturerName} • ${exemplar.scale}",
+                            text = "${exemplar.manufacturerName} • ${exemplar.scale}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -547,10 +669,9 @@ private fun StepPhotoAndExemplars(
         style = MaterialTheme.typography.labelLarge,
     )
     if (state.draft.items.size < AdvertisementRules.MIN_BATCH_ITEMS) {
-        Text(
-            text = stringResource(R.string.ad_error_batch_min),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
+        TonalMessage(
+            title = null,
+            lines = listOf(stringResource(R.string.ad_error_batch_min)),
         )
     }
     state.availableExemplars.forEach { exemplar ->
@@ -574,13 +695,17 @@ private fun StepPhotoAndExemplars(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = "${exemplar.internalCode} • ${exemplar.manufacturerName} • ${exemplar.scale}",
+                    text = "${exemplar.manufacturerName} • ${exemplar.scale}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
     }
+    val batchExemplars = draft.items.mapNotNull { item ->
+        state.availableExemplars.firstOrNull { it.exemplarId == item.exemplarId }
+    }
+    MissingPhotoNotice(exemplars = batchExemplars, context = context)
     val selectedItems = draft.items.mapNotNull { item ->
         state.availableExemplars.firstOrNull { it.exemplarId == item.exemplarId }
             ?.let { item to it }
@@ -599,6 +724,26 @@ private fun StepPhotoAndExemplars(
     }
 }
 
+/** Avisa, antes de gerar, que a foto cadastrada não existe mais no armazenamento (P-07 / FR-044). */
+@Composable
+private fun MissingPhotoNotice(
+    exemplars: List<AdAvailableExemplar>,
+    context: android.content.Context,
+) {
+    val missing = exemplars
+        .filter { it.photos.isNotEmpty() }
+        .filter { exemplar ->
+            exemplar.photos.none { photo -> File(context.filesDir, photo.path).isFile }
+        }
+    if (missing.isEmpty()) return
+    TonalMessage(
+        title = stringResource(R.string.ad_missing_photo_title),
+        lines = missing.map { exemplar ->
+            stringResource(R.string.ad_missing_photo_item, exemplar.modelName)
+        },
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExemplarReadOnly(
@@ -607,18 +752,77 @@ private fun ExemplarReadOnly(
     onSelectPhoto: (String, String?) -> Unit,
     selectedPhotoId: String? = null,
 ) {
-    Text(
-        text = stringResource(R.string.ad_label_model) + ": " + exemplar.modelName,
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    Text(
-        text = stringResource(R.string.ad_label_manufacturer) + ": " + exemplar.manufacturerName,
-        style = MaterialTheme.typography.bodySmall,
-    )
-    Text(
-        text = stringResource(R.string.ad_label_scale) + ": " + exemplar.scale,
-        style = MaterialTheme.typography.bodySmall,
-    )
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.exemplar_info_section),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.ad_label_model),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            Text(
+                text = exemplar.modelName,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.ad_label_manufacturer),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = exemplar.manufacturerName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.ad_label_scale),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = exemplar.scale,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+    }
     val activePhotoId = selectedPhotoId ?: exemplar.defaultPhoto()?.photoId
     if (exemplar.photos.isNotEmpty()) {
         Text(
@@ -975,18 +1179,19 @@ private fun StepPickupContactText(
             .fillMaxWidth()
             .testTag(AdTags.PROMO),
     )
-    val availability = state.exemplar?.availability
-        ?: state.availableExemplars.firstOrNull()?.availability
-    val hasSale = availability == null || availability == DuplicateAvailability.SALE ||
-        availability == DuplicateAvailability.BOTH
-    val hasTrade = availability == null || availability == DuplicateAvailability.TRADE ||
-        availability == DuplicateAvailability.BOTH
+    // Sugestões derivadas só dos exemplares selecionados no anúncio (P-06 / FR-021).
+    val selectedExemplars = state.draft.items.mapNotNull { item ->
+        state.availableExemplars.firstOrNull { it.exemplarId == item.exemplarId }
+    }.ifEmpty { listOfNotNull(state.exemplar) }
+    val suggestions = AdvertisementRules.suggestionsFor(
+        selectedExemplars.map { it.availability },
+    )
     Text(
         text = stringResource(R.string.ad_promo_suggestions),
         style = MaterialTheme.typography.labelMedium,
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AdvertisementRules.suggestions(hasSale, hasTrade).forEach { suggestion ->
+        suggestions.forEach { suggestion ->
             FilterChip(
                 selected = draft.promoText == suggestion,
                 onClick = { onUpdateDraft { it.copy(promoText = suggestion) } },
@@ -1073,6 +1278,61 @@ private fun templateLabel(template: AdsTemplate): String = stringResource(
         AdsTemplate.BATCH -> R.string.ad_tpl_batch
     },
 )
+
+/** Aviso tonal MD3: mensagem informativa ou de erro junto ao conteúdo (P-18). */
+@Composable
+private fun TonalMessage(
+    title: String?,
+    lines: List<String>,
+    error: Boolean = true,
+) {
+    val container = if (error) {
+        MaterialTheme.colorScheme.errorContainer
+    } else {
+        MaterialTheme.colorScheme.secondaryContainer
+    }
+    val content = if (error) {
+        MaterialTheme.colorScheme.onErrorContainer
+    } else {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = container),
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Icon(
+                imageVector = if (error) Icons.Filled.Warning else Icons.Filled.Warning,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = content,
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                if (title != null) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = content,
+                    )
+                }
+                lines.forEach { line ->
+                    Text(
+                        text = line,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = content,
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun ErrorsBlock(errors: Set<AdValidationError>) {

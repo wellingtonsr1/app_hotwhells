@@ -349,6 +349,7 @@ public class AdvertisementRepositoryImpl @Inject constructor(
         put("paymentOtherText", preferences.paymentOtherText ?: JSONObject.NULL)
         put("paymentCondition", preferences.paymentCondition?.name ?: JSONObject.NULL)
         put("paymentConditionText", preferences.paymentConditionText ?: JSONObject.NULL)
+        put("pickupPhrase", preferences.pickupPhrase?.name ?: JSONObject.NULL)
         put("pickupCity", preferences.pickupCity ?: JSONObject.NULL)
         put("pickupState", preferences.pickupState ?: JSONObject.NULL)
         put("pickupNeighborhood", preferences.pickupNeighborhood ?: JSONObject.NULL)
@@ -374,6 +375,9 @@ public class AdvertisementRepositoryImpl @Inject constructor(
                 runCatching { AdPaymentCondition.valueOf(it) }.getOrNull()
             },
             paymentConditionText = nullable("paymentConditionText"),
+            pickupPhrase = nullable("pickupPhrase")?.let {
+                runCatching { AdPickupPhrase.valueOf(it) }.getOrNull()
+            },
             pickupCity = nullable("pickupCity"),
             pickupState = nullable("pickupState"),
             pickupNeighborhood = nullable("pickupNeighborhood"),

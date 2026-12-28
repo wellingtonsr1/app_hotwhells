@@ -39,7 +39,7 @@ public object AdsStyle {
         AdsTemplate.SPORT -> AdsPalette(
             background = BLACK,
             panel = 0xFF171717.toInt(),
-            primary = RED,
+            primary = 0xFFFF5252.toInt(),
             secondary = YELLOW,
             onBackground = WHITE,
             onPanel = WHITE,

@@ -179,10 +179,83 @@
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T041 Acessibilidade e strings: revisar `app/src/main/res/values/strings.xml` (todos os textos pt-BR com prefixo `ad_`), descrições semânticas, ordem de foco, alvos ≥ 48 dp, contraste ≥ 4.5:1, fonte 200%. Criar `app/src/androidTest/java/br/com/diecastcollector/feature/ads/AdAccessibilityTest.kt`.
+- [ ] T041 Acessibilidade e strings: revisar `app/src/main/res/values/strings.xml` (todos os textos pt-BR com prefixo `ad_`), descrições semânticas, ordem de foco, alvos ≥ 48 dp, contraste ≥ 4.5:1, fonte 200%. Criar `app/src/androidTest/java/br/com/diecastcollector/feature/ads/AdAccessibilityTest.kt`. *(Permanece aberta/não concluída: R-11 TalkBack e R-12 ordem de foco seguem parciais — ressalvas não impeditivas da auditoria v5.)*
 - [x] T042 [P] Documentação: atualizar `docs/manual/MANUAL_USUARIO_COMPLETO.md` com capítulo **Anúncios** e referências em §15 (detalhe do exemplar) e §21 (Duplicados); ajuda contextual dos novos pontos de entrada; `README.md` e `docs/dependencias.md` se necessário.
-- [ ] T043 Verificação final: executar as suítes focadas e de regressão de exemplar, Duplicados, Negociação, Ficha 037, backup, integridade e migração 5→6; registrar evidências do `quickstart.md` (incluindo classes compacta e expandida, temas claro/escuro/fonte 200%, operação em modo avião sem rede e ausência de permissão `INTERNET` no manifesto); registrar tempos medidos de abertura, pré-visualização e geração final (SC-001, SC-004).
+- [ ] T043 Verificação final: executar as suítes focadas e de regressão de exemplar, Duplicados, Negociação, Ficha 037, backup, integridade e migração 5→6; registrar evidências do `quickstart.md` (incluindo classes compacta e expandida, temas claro/escuro/fonte 200%, operação em modo avião sem rede e ausência de permissão `INTERNET` no manifesto); registrar tempos medidos de abertura, pré-visualização e geração final (SC-001, SC-004). *(Parcial: regressão executada e aprovada na auditoria v5 — 1.262/1.262 testes; ressalvas B-04, B-05, R-11 e R-12 permanecem. Não marcada como concluída.)*
 - [x] T044 Produzir `specs/038-gerador-anuncios-visuais/analysis.md` (portão G5): matriz de rastreabilidade Constituição ↔ spec (FR/SC) ↔ plano ↔ tarefas ↔ testes, sem contradição; apontar requisito sem teste.
+
+---
+
+## Phase 10: Correções da segunda auditoria (P-01..P-14)
+
+Relatório e evidências: [docs/correcoes-gerador-anuncios-2026-12-26.md](../../docs/correcoes-gerador-anuncios-2026-12-26.md) e `build/ads-correcoes-3/`.
+
+- [x] T045 P-01/P-03 — Grade do lote com legenda fora da foto e altura mínima por cenário (`AdsImageWriter`).
+- [x] T046 P-02 — Preço e condição do lote sem sobreposição, com ajuste por largura e altura (`FontMetrics`).
+- [x] T047 P-04 — `selectedPhotoId` propagado em `ExemplarReadOnly`.
+- [x] T048 P-05 — Código interno removido do formulário de anúncio e do diálogo de lote em Duplicados.
+- [x] T049 P-06 — `AdvertisementRules.suggestionsFor` + uso dos exemplares selecionados; teste de domínio.
+- [x] T050 P-07 — Aviso tonal de foto ausente no armazenamento antes de gerar.
+- [x] T051 P-08 — Texto promocional em até 2 linhas, sem truncar 80 caracteres.
+- [x] T052 P-09 — Rolagem reposicionada no topo a cada etapa.
+- [x] T053 P-10 — Erros inline por etapa em `Card` tonal; Snackbar de validação suprimido.
+- [x] T054 P-11 — Miniatura compacta no card de Meus anúncios; arte completa no visualizador.
+- [x] T055 P-12 — Confirmação de descarte com `BackHandler` + `AlertDialog` quando `dirty`.
+- [x] T056 P-13 — Rascunho e etapa em `SavedStateHandle` (`Serializable`); teste de restauração. Morte de processo no aparelho não simulada.
+- [x] T057 P-14 — `pickupPhrase` persistido, carregado e aplicado das preferências; testes de domínio, repositório e ViewModel.
+- [x] T058 Validação visual (64 artes reais) e funcional no emulador API 36; integridade do banco conferida; relatório produzido. Ver ressalvas da seção 6 do relatório.
+
+---
+
+## Phase 11: Auditorias finais e encerramento (v3–v5)
+
+Relatórios: [v3](../../docs/auditoria-gerador-anuncios-2026-12-27-v3.md), [v4](../../docs/auditoria-gerador-anuncios-2026-12-27-v4.md) e [v5](../../docs/auditoria-gerador-anuncios-2026-12-27-v5.md). Evidências: `build/ads-audit-3/`, `build/ads-audit-4/`, `build/ads-audit-5/`.
+
+- [x] T059 P-15 — Rolagem dos diálogos.
+- [x] T060 P-20 — Atualização do manual do usuário.
+- [x] T061 P-21 — Ajuda contextual.
+- [x] T062 P-23 — Composição visual.
+- [x] T063 P-24 — Compilação AndroidTest (`:app:assembleDebugAndroidTest` OK).
+- [x] T064 P-25 — Numeração e referências do manual (capítulos 40 e 41).
+- [x] T065 P-26 — Contrato e US4 #4 (anúncio Retirado e Reativar na lista).
+- [x] T066 P-27 — Revalidação de disponibilidade antes de gerar, salvar ou compartilhar (18 testes novos; regressão 1.262/1.262).
+- [x] T067 Encerramento formal da SPEC 038: documentação atualizada e parecer registrado.
+
+**Status final**: CONCLUÍDA COM RESSALVAS (2026-12-27) — parecer **APROVADO COM RESSALVAS** (auditoria v5). Execução 100% (69/69), aprovação 94,2% (65 aprovados, 4 parciais), 0 reprovados, 0 bloqueados, 0 não executados; 0 defeitos impeditivos conhecidos.
+
+**Ressalvas não impeditivas aceitas**: B-04 (falha real de I/O/disco cheio não simulada), B-05 (memória em massa ampliada não medida; lote de 8 validado), R-11 (TalkBack sem validação falada completa) e R-12 (ordem de foco sem navegação manual completa). Cobertura complementar: API 26 validada; APIs 27 e 28 não validadas individualmente; compartilhamento real validado; WhatsApp não validado especificamente; P-03 aprovado incluindo lote de 8.
+
+**Pendência externa (SPEC 037)**: `FichaShareViewModelTest` intermitente — passou na reexecução; não alterado; investigar separadamente no escopo da SPEC 037.
+
+Encerramento: [docs/encerramento-spec-038.md](../../docs/encerramento-spec-038.md).
+
+---
+
+## Phase 12: Correção de navegação Wizard (2026-12-27)
+
+Relatório de origem: correção solicitada após auditoria v5; evidências em `build/audit-038-nav/`.
+
+- [x] T068 Editor como rota única com etapas internas; `AdEditorUiState.finished` sinaliza apenas salvamento bem-sucedido; `onSaved` grava `RouteArgs.AD_SAVED_MESSAGE` na entrada anterior e faz `popBackStack()`.
+- [x] T069 Guardas em `runFinal()` contra `busy`, `finished` e compartilhamento duplicado; `discardDraft()` limpa rascunho temporário e chaves do `SavedStateHandle`.
+- [x] T070 X em todas as quatro etapas com descrição acessível «Fechar gerador de anúncios» e área de toque ≥ 48 dp; confirmação «Descartar anúncio?» com «Continuar editando» e «Descartar e sair»; fechamento direto sem dados pendentes.
+- [x] T071 `BackHandler` e confirmação de descarte em `AdEditorContent`; Voltar do Android segue a regra da seta.
+- [x] T072 Compartilhamento mantém a etapa 4 (limitação documentada do Android); mensagem de salvamento exibida pela tela de origem via `Snackbar`.
+- [x] T073 Testes unitários em `AdEditorViewModelTest.kt` (salvamento, erro, toques repetidos, compartilhamento, cancelamento, falha, tentativa novamente, descarte, navegação entre etapas).
+- [x] T074 Teste instrumentado `AdEditorNavigationTest.kt` (X, acessibilidade, confirmação, fechamento, Voltar, classes de janela e temas claro/escuro); 9/9 no API 36 e 9/9 no API 26.
+- [x] T075 Documentação da SPEC 038 atualizada (spec/plan/tasks/ui-contract/manual/encerramento).
+- [x] T076 Validação final (2026-12-28): suíte unitária completa 1.271/1.271; instrumentados 20/20 no API 36 e 20/20 no API 26 (`AdEditorNavigationTest`, `FichaShareSheetTest`, `FichaShareWindowTest`); `:app:assembleDebug` e `:app:assembleDebugAndroidTest` OK. Verificações manuais de TalkBack, ordem de foco e revisão visual completa permanecem pendentes.
+
+## Phase 13: Ajuste de UX — Navegação do Gerador (2026-12-28)
+
+Relatório de origem: ajuste de UX da SPEC 038; evidências em `build/audit-038-ux/`. Substitui T070/T074 quanto ao X e ao botão Voltar do rodapé.
+
+- [x] T077 Remover o ícone X do cabeçalho nas quatro etapas; manter seta Voltar, título, indicador de etapa e progresso.
+- [x] T078 Substituir o botão Voltar do rodapé por Cancelar nas quatro etapas (secundário); etapas 1–3 com Cancelar/Continuar e etapa 4 com Cancelar/Salvar/Compartilhar.
+- [x] T079 Reutilizar a confirmação e `discardDraft()`: «Descartar alterações?» com «As alterações não salvas serão descartadas. Deseja realmente sair?», «Continuar editando» e «Descartar e sair»; sem alterações, retorno direto à origem.
+- [x] T080 Atualizar `AdEditorNavigationTest.kt` (10 testes: ausência do X, Cancelar nas quatro etapas, cancelamento com/sem dados, continuar editando, descarte, seta, Voltar do Android, área de toque, acessibilidade, temas claro/escuro e classes de janela).
+- [x] T081 Atualizar documentação: spec (FR-053 a FR-055), plan, tasks, ui-contract, manual do usuário e encerramento; remover referências ao X e ao Voltar do rodapé como controles existentes.
+- [x] T082 Validar: 21/21 instrumentados no API 36 e 21/21 no API 26; suíte unitária completa 1.271/1.271; `:app:assembleDebug` e `:app:assembleDebugAndroidTest` OK.
+- [x] T083 Etapa 1: dados do exemplar em cartão com título «Informações do exemplar» (Modelo, Fabricante e Escala), sem «Somente leitura»; teste `cartaoDoExemplarMostraInformacoesSemSomenteLeitura`; `AdEditorNavigationTest` 11/11 no API 36 e APK release gerado.
 
 ---
 

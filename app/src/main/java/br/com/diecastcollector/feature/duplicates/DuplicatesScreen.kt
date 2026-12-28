@@ -1,6 +1,8 @@
 package br.com.diecastcollector.feature.duplicates
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -60,6 +62,8 @@ public fun DuplicatesScreen(
     modifier: Modifier = Modifier,
     onCreateAd: (exemplarId: String) -> Unit = {},
     onCreateBatchAd: (exemplarIds: List<String>) -> Unit = {},
+    adSavedMessage: String? = null,
+    onAdSavedMessageShown: () -> Unit = {},
     viewModel: DuplicatesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -74,6 +78,8 @@ public fun DuplicatesScreen(
         onDismissSheet = viewModel::onDismissSheet,
         onSaveOffer = viewModel::onSaveOffer,
         onMessageShown = viewModel::onMessageShown,
+        adSavedMessage = adSavedMessage,
+        onAdSavedMessageShown = onAdSavedMessageShown,
         modifier = modifier,
     )
 }
@@ -96,6 +102,8 @@ internal fun DuplicatesContent(
     modifier: Modifier = Modifier,
     onCreateAd: (exemplarId: String) -> Unit = {},
     onCreateBatchAd: (exemplarIds: List<String>) -> Unit = {},
+    adSavedMessage: String? = null,
+    onAdSavedMessageShown: () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var batchDialogOpen by remember { mutableStateOf(false) }
@@ -110,6 +118,12 @@ internal fun DuplicatesContent(
         messageText?.let {
             snackbarHostState.showSnackbar(it)
             onMessageShown()
+        }
+    }
+    LaunchedEffect(adSavedMessage) {
+        adSavedMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            onAdSavedMessageShown()
         }
     }
 
@@ -189,7 +203,10 @@ internal fun DuplicatesContent(
             onDismissRequest = { batchDialogOpen = false },
             title = { Text(stringResource(R.string.ads_batch_select_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     state.groups.flatMap { it.exemplars }
                         .filter { isAdAvailable(it) }
                         .forEach { duplicate ->
@@ -210,7 +227,10 @@ internal fun DuplicatesContent(
                             ) {
                                 Checkbox(checked = checked, onCheckedChange = null)
                                 Text(
-                                    text = duplicate.exemplar.internalCode + " · " + duplicate.modelName,
+                                    // Sem código interno no formulário de anúncio (FR-046 / P-05).
+                                    text = duplicate.modelName + " • " + stringResource(
+                                        duplicate.exemplar.condition.labelRes(),
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
                             }

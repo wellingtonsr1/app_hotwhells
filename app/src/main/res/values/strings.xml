@@ -2131,6 +2131,12 @@
     <string name="ad_preview_empty">A pré-visualização aparece quando os dados obrigatórios estiverem preenchidos.</string>
     <string name="ad_no_photo_warning_title">Exemplar sem foto</string>
     <string name="ad_no_photo_warning_text">Sem foto, a arte usa o marcador neutro no lugar da imagem. Você pode continuar ou voltar e adicionar uma foto ao exemplar.</string>
+    <string name="ad_missing_photo_title">Foto indisponível no armazenamento</string>
+    <string name="ad_missing_photo_item">%1$s: a arte usará o marcador neutro. Nenhum dado do acervo será alterado.</string>
+    <string name="ad_discard_title">Descartar alterações?</string>
+    <string name="ad_discard_message">As alterações não salvas serão descartadas. Deseja realmente sair?</string>
+    <string name="ad_discard_confirm">Descartar e sair</string>
+    <string name="ad_discard_keep">Continuar editando</string>
     <string name="ad_select_exemplar_hint">Exemplar indisponível para anúncio.</string>
     <string name="ad_select_one_exemplar">Selecione 1 exemplar disponível</string>
     <string name="ad_select_exemplars">Selecione ao menos 2 exemplares disponíveis</string>
@@ -2218,4 +2224,13 @@
     <string name="ad_error_render">Não foi possível gerar a imagem. Tente de novo.</string>
     <string name="ad_error_load">Não foi possível carregar o anúncio.</string>
     <string name="ad_error_permission">Permissão negada. Use «Compartilhar» para enviar a imagem.</string>
+    <string name="ad_availability_title">Disponibilidade alterada</string>
+    <string name="ad_availability_individual_unavailable">O exemplar «%1$s» não está mais disponível para venda ou troca. Volte à seleção para escolher outro.</string>
+    <string name="ad_availability_batch_insufficient">Estes exemplares não estão mais disponíveis: %1$s. O lote precisa de ao menos 2 exemplares disponíveis. Volte à seleção para ajustar.</string>
+    <plurals name="ad_availability_batch_confirm">
+        <item quantity="one">Estes exemplares não estão mais disponíveis e serão removidos do lote: %1$s. Deseja continuar com %2$d exemplar disponível?</item>
+        <item quantity="other">Estes exemplares não estão mais disponíveis e serão removidos do lote: %1$s. Deseja continuar com %2$d exemplares disponíveis?</item>
+    </plurals>
+    <string name="ad_availability_continue">Continuar sem eles</string>
+    <string name="ad_availability_return">Voltar à seleção</string>
 </resources>
