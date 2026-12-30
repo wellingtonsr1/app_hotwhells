@@ -1,5 +1,6 @@
 package br.com.diecastcollector
 
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -12,7 +13,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.diecastcollector.feature.catalog.CatalogTags
 import br.com.diecastcollector.navigation.AppShellTags
@@ -58,7 +58,7 @@ class CatalogSearchFlowTest {
 
         composeRule.onNodeWithText(TWIN_MILL).performScrollTo().performClick()
         waitForText(OPEN_VARIANT)
-        Espresso.pressBack()
+        pressBack()
 
         // O ViewModel do Catálogo continua vivo: termo e resultados voltam como estavam.
         assertEquals("Twin", termoDigitado())
@@ -91,8 +91,8 @@ class CatalogSearchFlowTest {
 
         // Um único «voltar» sai do Catálogo: abrir/encerrar a pesquisa não criou entrada.
         // O teclado é fechado antes, porque o primeiro «voltar» só o dispensaria.
-        Espresso.closeSoftKeyboard()
-        Espresso.pressBack()
+        hideKeyboard()
+        pressBack()
         composeRule.waitUntil(timeoutMillis = TIMEOUT_MS) {
             composeRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty()
         }
@@ -118,6 +118,19 @@ class CatalogSearchFlowTest {
 
         // Sem nenhuma sequência alfanumérica, a pesquisa não vira estado vazio.
         waitForText("F-150")
+    }
+
+    private fun pressBack() {
+        composeRule.runOnUiThread {
+            composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+    }
+
+    private fun hideKeyboard() {
+        composeRule.runOnUiThread {
+            val imm = composeRule.activity.getSystemService(InputMethodManager::class.java)
+            imm.hideSoftInputFromWindow(composeRule.activity.window.decorView.windowToken, 0)
+        }
     }
 
     /** Acervo com uma variante e um exemplar, e a pesquisa aberta com «Twin» digitado. */

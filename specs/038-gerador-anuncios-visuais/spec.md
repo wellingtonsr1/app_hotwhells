@@ -10,12 +10,14 @@
 
 > **Numeração**: a spec foi pedida como 027, mas `specs/027-colecao-composicao-ux` já existe (a 037 é a última concluída). Esta feature recebe o número **038** e a branch `038-gerador-anuncios-visuais` (Art. VII.13; numeração sequencial de `.specify/init-options.json`).
 
+> **Revisão documental 2026-12-28 (SPEC 039, autorizada na Opção B)**: a independência absoluta entre anúncio e acervo foi ajustada. **Desisti de vender** e **Outro motivo** encerram somente o anúncio; **Vendido** e **Trocado** delegam ao fluxo de negociação existente e a conclusão de venda/troca encerra automaticamente os anúncios ativos vinculados. As ações antigas **Negociação concluída** e **Retirar** foram removidas da interface; dados e registros antigos permanecem preservados como «Motivo não informado». Nenhum código foi alterado por esta revisão.
+
 ## Clarifications
 
 ### Sessão 2026-12-26
 
 - Q: De onde vem a disponibilidade "à venda" / "para troca"? → A: da oferta já existente por exemplar (`duplicate_offer.availability`: `SALE`, `TRADE`, `BOTH`), que vale para qualquer exemplar possuído, único ou duplicado. Nenhuma marcação nova é criada.
-- Q: A arte gerada altera o exemplar? → A: não; gerar, editar, compartilhar ou mudar o estado do anúncio nunca altera exemplar, oferta ou negociação existentes.
+- Q: A arte gerada altera o exemplar? → A: não para gerar, editar, salvar, compartilhar, reservar, marcar disponível, desistir, encerrar por Outro motivo ou reativar; encerrar por Vendido/Trocado delega ao fluxo de negociação existente e a conclusão de venda/troca encerra automaticamente os anúncios ativos, conforme SPEC 039 (revisão de 2026-12-28, Opção B).
 - Q: Onde moram os anúncios e as preferências? → A: anúncios em tabelas locais novas; preferências comerciais no armazenamento de ajustes já existente (`app_setting`), sem tabela nova.
 - Q: Os modelos visuais reproduzem marcas? → A: não; são inspirados apenas em cores, composição e tipografia, sem logotipos ou ativos de terceiros.
 - Q: As imagens de referência estão no repositório? → A: não foram anexadas nesta sessão; os modelos seguem a descrição textual do pedido (seção 7) e serão ajustados quando as referências forem fornecidas.
@@ -24,6 +26,12 @@
 - Q: No lote, a condição Fixo/Negociável é por anúncio ou por item? → A: uma condição para o anúncio inteiro; os preços por item e do conjunto continuam independentes.
 - Q: O preço pode ficar vazio («A combinar»)? → A: não; preço sempre obrigatório e maior que zero. No lote vale a regra de ao menos um preço informado (por unidade ou do conjunto).
 - Q: Anúncio retirado pode ser excluído de vez? → A: não há exclusão definitiva; o anúncio vai para o estado **Retirado** e pode ser reativado.
+
+### Sessão 2026-12-28 (revisão autorizada — SPEC 039, Opção B)
+
+- Q: O anúncio pode alterar o acervo? → A: somente os motivos **Vendido** e **Trocado** delegam ao fluxo de negociação existente e alteram o exemplar; **Desisti de vender** e **Outro motivo** encerram somente o anúncio, preservando o exemplar no acervo. A conclusão de venda/troca iniciada pela tela da miniatura, pela ficha do exemplar, por Duplicados ou pelo anúncio encerra automaticamente todos os anúncios ativos vinculados.
+- Q: Quais ações a interface de Meus anúncios oferece? → A: **Reservar**, **Marcar disponível**, **Reativar** e **Encerrar anúncio** (Vendido, Trocado, Desisti de vender, Outro motivo ou Cancelar). As ações antigas **Negociação concluída** e **Retirar** são removidas da interface por serem redundantes; dados e registros antigos permanecem preservados como «Motivo não informado».
+- Q: Onde a regra de encerramento fica centralizada? → A: no domínio e no repositório, não na interface; a tela do anúncio e o fluxo de negociação iniciado pela tela da miniatura usam a mesma regra e o mesmo hook transacional, sem processamento duplicado.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -97,19 +105,20 @@ O colecionador salva formas de pagamento, condição de pagamento, cidade, estad
 
 ### User Story 5 - Meus anúncios (Priority: P3)
 
-O colecionador consulta os anúncios gerados, visualiza a arte, compartilha de novo, edita dados comerciais, gera nova arte e retira um anúncio de circulação; controla o estado de cada anúncio sem mexer no acervo.
+O colecionador consulta os anúncios gerados, visualiza a arte, compartilha de novo, edita dados comerciais, gera nova arte e encerra um anúncio escolhendo o motivo; controla o estado de cada anúncio. **Desisti de vender** e **Outro motivo** não mexem no acervo; **Vendido** e **Trocado** usam o fluxo de negociação existente e atualizam o exemplar e os anúncios conforme a SPEC 039.
 
 **Why this priority**: organiza o uso repetido. O anúncio pode ser gerado e compartilhado sem esta área, mas ela fecha o ciclo.
 
-**Independent Test**: gerar um anúncio, abrir **Meus anúncios**, mudar o estado para Retirado, conferir que o exemplar e a oferta não mudaram, reativar e compartilhar de novo.
+**Independent Test**: gerar um anúncio, abrir **Meus anúncios**, encerrar por **Desisti de vender** conferindo que o exemplar e a oferta não mudaram, reativar e compartilhar de novo; encerrar outro por **Vendido**/**Trocado** e conferir que o exemplar saiu do acervo e os anúncios ativos foram encerrados.
 
 **Acceptance Scenarios**:
 
 1. **Given** um anúncio salvo, **When** abre **Meus anúncios**, **Then** vê o anúncio com identificação, preço, estado e data.
-2. **Given** um anúncio na lista, **When** altera o estado para Reservado, Negociação concluída ou Retirado, **Then** só o estado do anúncio muda; exemplar, oferta e negociação do acervo ficam iguais.
-3. **Given** um anúncio marcado como Negociação concluída, **When** confirma a mudança, **Then** o app pede confirmação explícita e avisa que o acervo não muda.
-4. **Given** um anúncio Retirado, **When** tenta compartilhar ou abre o editor, **Then** o app explica que ele está retirado e não compartilha; a lista **Meus anúncios** oferece **Reativar**, que reativa o anúncio para compartilhar de novo.
+2. **Given** um anúncio na lista, **When** altera o estado para Reservado ou Marcar disponível, **Then** só o estado do anúncio muda; exemplar, oferta e negociação do acervo ficam iguais.
+3. **Given** um anúncio ativo, **When** toca em **Encerrar anúncio**, **Then** o app oferece **Vendido**, **Trocado**, **Desisti de vender**, **Outro motivo** e **Cancelar**: Desisti/Outro encerram só o anúncio, preservando exemplar e oferta; Vendido/Trocado reutilizam o fluxo de negociação existente e a conclusão encerra todos os anúncios ativos vinculados, alterando o exemplar conforme a SPEC 039.
+4. **Given** um anúncio Retirado, **When** tenta compartilhar ou abre o editor, **Then** o app explica que ele está retirado e não compartilha; a lista **Meus anúncios** oferece **Reativar**, que reativa o anúncio para compartilhar de novo quando todos os exemplares estão `OWNED`.
 5. **Given** um anúncio existente, **When** edita os dados comerciais e gera nova arte, **Then** os dados salvos são atualizados sem alterar o exemplar.
+6. **Given** um exemplar com anúncios ativos, **When** a venda ou troca é concluída pela ficha, por Duplicados ou pelo fluxo de negociação iniciado na tela da miniatura, **Then** todos os anúncios ativos vinculados são encerrados automaticamente com motivo, data/hora e vínculo, e anúncios já encerrados não são reescritos.
 
 ---
 
@@ -157,7 +166,7 @@ O exemplar disponível não tem foto. Ao gerar o anúncio, o colecionador é avi
 #### Acesso e independência do acervo
 
 - **FR-001**: O detalhe do exemplar MUST oferecer a ação **Gerar anúncio** somente quando o exemplar estiver `OWNED` e a oferta atual do exemplar for `SALE`, `TRADE` ou `BOTH`. Exemplar sem oferta ou `UNAVAILABLE` MUST NOT oferecer a ação e MUST explicar como marcar a disponibilidade (a oferta existente em Duplicados/Detalhe).
-- **FR-002**: Gerar, editar, salvar, compartilhar ou mudar o estado de um anúncio MUST NOT criar, alterar ou apagar exemplar, oferta, negociação, foto ou qualquer outro dado do acervo.
+- **FR-002**: Gerar, editar, salvar, compartilhar, reservar, marcar disponível, desistir, encerrar por **Outro motivo** ou reativar um anúncio MUST NOT criar, alterar ou apagar exemplar, oferta, negociação, foto ou qualquer outro dado do acervo. Encerrar por **Vendido** ou **Trocado** MUST delegar ao fluxo de negociação existente (SPEC 007), que altera o exemplar e encerra os anúncios ativos vinculados; a conclusão de venda/troca de negociação iniciada pela tela da miniatura, pela ficha do exemplar, por Duplicados ou pelo anúncio MUST encerrar automaticamente todos os anúncios ativos vinculados (SPEC 039).
 - **FR-003**: MUST existir a área **Meus anúncios**, com atalho no Catálogo (ao lado de Duplicados), que lista os anúncios salvos e oferece **Novo anúncio individual** e **Novo anúncio de lote**.
 - **FR-004**: O anúncio de lote MUST aceitar somente exemplares `OWNED` com oferta `SALE`, `TRADE` ou `BOTH`, com seleção individual e mínimo de 2 exemplares; cada exemplar selecionado é identificado na seleção e a disponibilidade MUST ser reconferida na geração. Exemplares que deixaram de estar disponíveis MUST ser informados; só MUST continuar o lote sem eles após confirmação explícita, preservando os demais itens. Exemplar individual indisponível, ou lote com menos de 2 exemplares disponíveis, MUST impedir a geração, com aviso e retorno à seleção, sem salvar anúncio.
 
@@ -241,11 +250,11 @@ O exemplar disponível não tem foto. Ao gerar o anúncio, o colecionador é avi
 
 #### Meus anúncios
 
-- **FR-039**: A área **Meus anúncios** MUST listar os anúncios salvos com identificação (modelo ou nome do lote), preço, estado e data, e permitir: visualizar a arte, compartilhar de novo, editar dados comerciais, gerar nova arte e retirar de circulação.
-- **FR-040**: O anúncio MUST ter um dos estados **Disponível**, **Reservado**, **Negociação concluída** e **Retirado**. Esse estado MUST ser independente da situação física e do cadastro do exemplar e da negociação existente.
-- **FR-041**: Marcar **Negociação concluída** MUST exigir confirmação explícita, informando que o estado do acervo não muda; concluir a negociação do acervo continua sendo feito no fluxo de negociação existente.
-- **FR-042**: Um anúncio **Retirado** MUST NOT ser compartilhado diretamente; o app MUST explicar e oferecer reativar. MUST NOT existir ação ou meio de exclusão definitiva de anúncio; o anúncio salvo permanece offline no aparelho.
-- **FR-043**: Um exemplar que possua anúncio MUST NOT ser apagado sem antes resolver os anúncios vinculados; o app MUST explicar o bloqueio (Art. I.6). Arquivar, vender ou trocar o exemplar pelo fluxo existente MUST NOT apagar o anúncio.
+- **FR-039**: A área **Meus anúncios** MUST listar os anúncios salvos com identificação (modelo ou nome do lote), preço, estado e data, e permitir: visualizar a arte, compartilhar de novo, editar dados comerciais, gerar nova arte e **Encerrar anúncio** (motivos **Vendido**, **Trocado**, **Desisti de vender**, **Outro motivo**, além de **Cancelar**). As ações antigas **Negociação concluída** e **Retirar** MUST NOT ser oferecidas na interface, por serem redundantes (SPEC 039, Q1); os registros históricos permanecem preservados.
+- **FR-040**: O anúncio MUST ter estado próprio (`AVAILABLE`, `RESERVED`, `CLOSED`, `WITHDRAWN`, exibidos em pt-BR). Encerrar por motivo MUST registrar motivo, data/hora e vínculo com a negociação quando aplicável (SPEC 039). A elegibilidade de reativação e de compartilhamento MUST depender do estado real dos exemplares vinculados: compartilhar exige anúncio ativo e todos os exemplares existentes `OWNED`; reativar exige todos os exemplares existentes `OWNED`.
+- **FR-041**: **Encerrar anúncio** MUST exigir a escolha do motivo e confirmação explícita com as consequências: **Vendido** e **Trocado** informam que o exemplar sai do acervo e que todos os anúncios ativos vinculados serão encerrados, e reutilizam o fluxo de negociação existente; **Desisti de vender** e **Outro motivo** informam que só o anúncio será encerrado e que o exemplar fica no acervo. A ação antiga **Negociação concluída** MUST NOT existir na interface (SPEC 039, Q1/Q2).
+- **FR-042**: Um anúncio `CLOSED` ou `WITHDRAWN` MUST NOT ser compartilhado diretamente; o app MUST explicar e oferecer **Reativar**. O compartilhamento MUST ser bloqueado em todos os pontos de entrada quando qualquer exemplar vinculado não existir ou não estiver `OWNED`; **Reativar** MUST ser permitido somente quando todos os exemplares vinculados existirem e estiverem `OWNED` (SPEC 039). MUST NOT existir ação ou meio de exclusão definitiva de anúncio; o anúncio salvo permanece offline no aparelho.
+- **FR-043**: Um exemplar que possua anúncio MUST NOT ser apagado sem antes resolver os anúncios vinculados; o app MUST explicar o bloqueio (Art. I.6). Arquivar, vender ou trocar o exemplar pelo fluxo existente MUST NOT apagar o anúncio. Vender ou trocar MUST encerrar automaticamente todos os anúncios ativos vinculados ao exemplar, com motivo, data/hora e vínculo, preservando o histórico e a composição do lote (SPEC 039).
 - **FR-044**: Se a foto escolhida ou um exemplar do lote não existir mais na geração (caso distinto de FR-007, exemplar sem foto), o app MUST avisar e usar espaço reservado para a foto ou remover o item ausente com confirmação, sem quebrar os demais dados.
 
 #### Duplicados
@@ -266,7 +275,7 @@ O exemplar disponível não tem foto. Ao gerar o anúncio, o colecionador é avi
 
 ### Key Entities
 
-- **Anúncio**: arte comercial salva; tipo (individual ou lote), estado (Disponível, Reservado, Negociação concluída, Retirado), modelo visual, formato, texto promocional, condição do preço (fixo ou negociável), preço do conjunto do lote, formas de pagamento, condição de pagamento, dados de retirada e frase, contato exibido, datas e versão de escrita.
+- **Anúncio**: arte comercial salva; tipo (individual ou lote), estado (`AVAILABLE` — Disponível, `RESERVED` — Reservado, `CLOSED` — Encerrado, `WITHDRAWN` — Retirado), motivo do encerramento (Vendido, Trocado, Desisti de vender, Outro motivo ou não informado), descrição, data/hora do encerramento e vínculo com a negociação quando houver, modelo visual, formato, texto promocional, condição do preço (fixo ou negociável), preço do conjunto do lote, formas de pagamento, condição de pagamento, dados de retirada e frase, contato exibido, datas e versão de escrita.
 - **Item do anúncio**: exemplar anunciado, foto escolhida do exemplar, preço por unidade e quantidade disponível, com ordem de exibição. Um anúncio individual tem 1 item; um anúncio de lote tem 2 ou mais.
 - **Preferências comerciais**: formas de pagamento, condição de pagamento, cidade, estado, bairro, texto promocional padrão e contato opcional, guardadas nos ajustes do app.
 - **Imagem do anúncio**: arquivo de imagem gerado para um formato e modelo; temporário para compartilhar ou salvo na galeria; não é entidade persistida no banco.
@@ -280,7 +289,7 @@ O exemplar disponível não tem foto. Ao gerar o anúncio, o colecionador é avi
 - **SC-003**: Em 100% das imagens nos formatos vertical e quadrado e nos quatro modelos, nenhum texto ou elemento fica cortado, sobreposto ou fora das margens, incluindo textos no limite de caracteres e fonte do app em 200%.
 - **SC-004**: Um anúncio individual ou lote típico (até 6 exemplares) gera a pré-visualização em até 1 segundo e a imagem final em até 2 segundos em aparelho de médio porte, com indicador de andamento visível.
 - **SC-005**: 100% das operações de geração, edição, salvamento e compartilhamento funcionam sem internet e sem conta.
-- **SC-006**: Depois de gerar, editar, compartilhar, retirar ou concluir um anúncio, a contagem e o estado de exemplares, fotos, ofertas e negociações permanecem iguais aos de antes.
+- **SC-006**: Depois de gerar, editar, salvar, compartilhar, reservar, marcar disponível, desistir, encerrar por Outro motivo ou reativar um anúncio, a contagem e o estado de exemplares, fotos, ofertas e negociações permanecem iguais aos de antes. Encerrar por Vendido/Trocado e concluir venda/troca pela ficha ou pela tela da miniatura alteram exemplar, negociação e anúncios conforme a SPEC 039, sem duplicidade e sem anúncios ativos residuais.
 - **SC-007**: Em tema claro, escuro e fonte do sistema em 200%, o fluxo completo funciona sem corte nem sobreposição em janela compacta (360 dp) e em tablet.
 - **SC-008**: Em 100% dos testes, **Salvar** grava uma imagem legível na galeria em Android 8 ou superior (com a permissão tratada em Android 8–9) e **Compartilhar** abre o seletor do Android com a imagem.
 - **SC-009**: Em 100% dos lotes, cada preço unitário informado aparece somente no seu item, o preço do conjunto aparece como do lote e a quantidade e o total de exemplares estão corretos.
@@ -293,7 +302,7 @@ O exemplar disponível não tem foto. Ao gerar o anúncio, o colecionador é avi
 - O anúncio individual tem um único exemplar; o lote tem 2 ou mais, com preços independentes.
 - A arte final é gerada localmente em 1080 px de largura, nos formatos 1080 × 1920 e 1080 × 1080, com tema visual fixo do modelo (não segue o tema do app).
 - A série, o código interno e a localização do acervo ficam fora da arte; o nome do app aparece sem marca de terceiro.
-- O estado do anúncio é comercial e independente do acervo; concluir negociação no acervo continua no fluxo existente de Negociação.
+- O estado do anúncio é próprio, mas a elegibilidade de reativação e compartilhamento e o encerramento por Vendido/Trocado dependem do estado real dos exemplares; concluir venda/troca continua no fluxo existente de Negociação e encerra automaticamente os anúncios ativos vinculados, conforme SPEC 039.
 - Preferências comerciais ficam no armazenamento de ajustes existente do app; anúncios ficam em armazenamento local do aparelho.
 - Imagens de referência visuais não foram anexadas nesta sessão; os modelos seguem a descrição textual e poderão ser refinados com as referências.
 - As preferências de contato e local só são preenchidas se o usuário as salvar explicitamente; nenhum dado pessoal do dispositivo é usado.

@@ -20,7 +20,7 @@ import org.junit.Test
 
 /**
  * Cabeçalho «← Texto»: as medidas de Coleções valem para qualquer tela e largura — seta a
- * 16 dp da borda, título 4 dp depois do alvo de 48 dp e área de 60 dp (8 + 48 + 4).
+ * 16 dp da borda, título 4 dp depois do alvo de 48 dp e área de 68 dp (16 + 48 + 4).
  */
 class SubscreenTopBarTest {
 
@@ -62,7 +62,7 @@ class SubscreenTopBarTest {
             assertPerto("título após a seta em $target", 56f, (titulo.left - cabecalho.left).value)
             assertPerto(
                 "altura do cabeçalho em $target",
-                60f,
+                68f,
                 (cabecalho.bottom - cabecalho.top).value,
             )
             assertTrue(

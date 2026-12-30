@@ -47,10 +47,24 @@ public data class NegotiationUiState(
     val notes: String = "",
     val reserve: Boolean = true,
     val message: UiMessage? = null,
+    val closeAdId: String? = null,
+    val closeReason: String? = null,
+    val finished: Boolean = false,
 ) {
     public val active: Negotiation? = negotiations.firstOrNull {
         it.status == NegotiationStatus.OPEN || it.status == NegotiationStatus.RESERVED
     }
+
+    /** P-002: aviso quando o motivo escolhido difere do tipo da negociação ativa reaproveitada. */
+    public val closeReasonMismatch: Boolean
+        get() {
+            val current = active ?: return false
+            return when (closeReason) {
+                "SOLD" -> current.type != NegotiationType.SALE
+                "TRADED" -> current.type != NegotiationType.TRADE
+                else -> false
+            }
+        }
 }
 
 /**
@@ -73,9 +87,17 @@ public class NegotiationViewModel @Inject constructor(
 
     private val exemplarId: String =
         savedStateHandle.get<String>(ARG_EXEMPLAR_ID).orEmpty()
+    private val adId: String? =
+        savedStateHandle.get<String>(ARG_AD_ID)?.takeIf { it.isNotBlank() }
+    private val closeReason: String? =
+        savedStateHandle.get<String>(ARG_CLOSE_REASON)?.takeIf { it.isNotBlank() }
 
     private val _state = MutableStateFlow(
-        NegotiationUiState(today = IsoDate.today(clock).formatPtBr()),
+        NegotiationUiState(
+            today = IsoDate.today(clock).formatPtBr(),
+            closeAdId = adId,
+            closeReason = closeReason,
+        ),
     )
     public val state: StateFlow<NegotiationUiState> = _state.asStateFlow()
 
@@ -134,9 +156,14 @@ public class NegotiationViewModel @Inject constructor(
         }
         if (hasNegotiation) return
         val availability = duplicates.offerFor(exemplarId)?.availability
-        val type = when (availability) {
-            DuplicateAvailability.TRADE -> NegotiationType.TRADE
-            else -> NegotiationType.SALE
+        val type = when (closeReason) {
+            "TRADED" -> NegotiationType.TRADE
+            "SOLD" -> NegotiationType.SALE
+            else -> if (availability == DuplicateAvailability.TRADE) {
+                NegotiationType.TRADE
+            } else {
+                NegotiationType.SALE
+            }
         }
         _state.update { current -> if (current.active != null) current else current.copy(type = type) }
     }
@@ -213,7 +240,11 @@ public class NegotiationViewModel @Inject constructor(
 
         runOperation(
             onSuccess = {
-                _state.update { it.copy(message = UiMessage(R.string.negotiation_sale_closed)) }
+                if (_state.value.closeAdId != null) {
+                    _state.update { it.copy(finished = true) }
+                } else {
+                    _state.update { it.copy(message = UiMessage(R.string.negotiation_sale_closed)) }
+                }
             },
         ) {
             closeSale.close(active.id, amount, date).map { Unit }
@@ -224,7 +255,11 @@ public class NegotiationViewModel @Inject constructor(
         val active = _state.value.active ?: return
         runOperation(
             onSuccess = {
-                _state.update { it.copy(message = UiMessage(R.string.negotiation_trade_closed)) }
+                if (_state.value.closeAdId != null) {
+                    _state.update { it.copy(finished = true) }
+                } else {
+                    _state.update { it.copy(message = UiMessage(R.string.negotiation_trade_closed)) }
+                }
             },
         ) {
             closeTrade.close(active.id, receivedExemplarId, note).map { Unit }
@@ -268,5 +303,8 @@ public class NegotiationViewModel @Inject constructor(
 
     public companion object {
         public const val ARG_EXEMPLAR_ID: String = "exemplarId"
+        public const val ARG_AD_ID: String = "adId"
+        public const val ARG_CLOSE_REASON: String = "closeReason"
+        public const val ARG_CLOSE_SOURCE: String = "closeSource"
     }
 }

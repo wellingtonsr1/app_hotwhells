@@ -272,7 +272,7 @@ public class CompletionReportUiTest {
         assertTextExists("Zeta")
         assertTextExists("Incompleta")
         assertTextExists("1 de 2 exemplares")
-        assertTextExists("1 exemplares faltantes")
+        assertTextExists("1 exemplar faltante")
         composeRule.onNodeWithText("Modelo i3 — faltam 1 de 2").assertDoesNotExist()
         composeRule.onNodeWithTag(CompletionTags.expand("c2"))
             .assertHeightIsAtLeast(48.dp)

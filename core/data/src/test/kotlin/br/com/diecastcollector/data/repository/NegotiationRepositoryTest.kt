@@ -275,6 +275,145 @@ public class NegotiationRepositoryTest {
     }
 
     @Test
+    public fun `venda concluida encerra todos os anuncios ativos do exemplar`(): Unit = runBlocking {
+        seed()
+        insertAd("ad-ind", "AVAILABLE", "e1")
+        insertAd("ad-lote", "RESERVED", "e1", "e2")
+        insertAd("ad-outro", "AVAILABLE", "e2")
+        val negotiation = repository.open(NewNegotiation("e1", NegotiationType.SALE)).getOrThrow()
+
+        repository.closeSale(negotiation.id, MoneyCents(4_500), null).getOrThrow()
+
+        val ad1 = database.advertisementDao().findById("ad-ind")!!
+        val ad2 = database.advertisementDao().findById("ad-lote")!!
+        val outro = database.advertisementDao().findById("ad-outro")!!
+        assertThat(ad1.status).isEqualTo("CLOSED")
+        assertThat(ad1.closureReason).isEqualTo("SOLD")
+        assertThat(ad1.closedAt).isNotNull()
+        assertThat(ad1.closedNegotiationId).isEqualTo(negotiation.id)
+        assertThat(ad2.status).isEqualTo("CLOSED")
+        assertThat(ad2.closureReason).isEqualTo("SOLD")
+        assertThat(ad2.closedNegotiationId).isEqualTo(negotiation.id)
+        assertThat(outro.status).isEqualTo("AVAILABLE")
+        assertThat(database.advertisementDao().closuresFor("ad-ind")).hasSize(1)
+        assertThat(database.advertisementDao().closuresFor("ad-ind").single().negotiationId)
+            .isEqualTo(negotiation.id)
+        assertThat(database.advertisementDao().closuresFor("ad-lote")).hasSize(1)
+        // Disponibilidade dos exemplares não é alterada pelo encerramento automático.
+        assertThat(statusOf("e1")).isEqualTo(ExemplarStatus.SOLD)
+    }
+
+    @Test
+    public fun `troca concluida encerra anuncios ativos com motivo trocado`(): Unit = runBlocking {
+        seed()
+        insertAd("ad-1", "AVAILABLE", "e1")
+        val negotiation = repository.open(NewNegotiation("e1", NegotiationType.TRADE)).getOrThrow()
+
+        repository.closeTrade(negotiation.id, null, null).getOrThrow()
+
+        val ad = database.advertisementDao().findById("ad-1")!!
+        assertThat(ad.status).isEqualTo("CLOSED")
+        assertThat(ad.closureReason).isEqualTo("TRADED")
+        assertThat(ad.closedAt).isNotNull()
+        assertThat(ad.closedNegotiationId).isEqualTo(negotiation.id)
+        assertThat(database.advertisementDao().closuresFor("ad-1")).hasSize(1)
+        assertThat(statusOf("e2")).isEqualTo(ExemplarStatus.OWNED)
+    }
+
+    @Test
+    public fun `cancelamento nao altera anuncios ativos`(): Unit = runBlocking {
+        seed()
+        insertAd("ad-1", "AVAILABLE", "e1")
+        val negotiation = repository.open(NewNegotiation("e1", NegotiationType.SALE)).getOrThrow()
+
+        repository.cancel(negotiation.id).getOrThrow()
+
+        val ad = database.advertisementDao().findById("ad-1")!!
+        assertThat(ad.status).isEqualTo("AVAILABLE")
+        assertThat(ad.closureReason).isNull()
+        assertThat(database.advertisementDao().closuresFor("ad-1")).isEmpty()
+    }
+
+    @Test
+    public fun `conclusao preserva anuncio ja encerrado com motivo anterior`(): Unit = runBlocking {
+        seed()
+        insertAd("ad-old", "CLOSED", "e1")
+        database.advertisementDao().updateAdvertisement(
+            database.advertisementDao().findById("ad-old")!!.copy(
+                closureReason = "GAVE_UP",
+                closedAt = 10L,
+            ),
+        )
+        insertAd("ad-new", "AVAILABLE", "e1")
+        val negotiation = repository.open(NewNegotiation("e1", NegotiationType.SALE)).getOrThrow()
+
+        repository.closeSale(negotiation.id, MoneyCents(1_000), null).getOrThrow()
+
+        val old = database.advertisementDao().findById("ad-old")!!
+        assertThat(old.status).isEqualTo("CLOSED")
+        assertThat(old.closureReason).isEqualTo("GAVE_UP")
+        assertThat(old.closedAt).isEqualTo(10L)
+        assertThat(old.closedNegotiationId).isNull()
+        assertThat(database.advertisementDao().findById("ad-new")!!.closureReason).isEqualTo("SOLD")
+    }
+
+    @Test
+    public fun `falha no encerramento automatico desfaz a conclusao inteira`(): Unit = runBlocking {
+        seed()
+        insertAd("ad-1", "AVAILABLE", "e1")
+        database.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER abort_closure BEFORE INSERT ON advertisement_closure " +
+                "BEGIN SELECT RAISE(ABORT, 'falha injetada'); END",
+        )
+        val negotiation = repository.open(NewNegotiation("e1", NegotiationType.SALE)).getOrThrow()
+
+        val result = repository.closeSale(negotiation.id, MoneyCents(4_500), null)
+
+        assertThat(result.isFailure).isTrue()
+        assertThat(statusOf("e1")).isEqualTo(ExemplarStatus.OWNED)
+        val current = repository.observeByExemplar("e1").first().single()
+        assertThat(current.status).isEqualTo(NegotiationStatus.RESERVED)
+        assertThat(database.advertisementDao().findById("ad-1")!!.status).isEqualTo("AVAILABLE")
+        assertThat(database.advertisementDao().closuresFor("ad-1")).isEmpty()
+    }
+
+    @Test
+    public fun `venda de item de lote encerra o anuncio inteiro e preserva os demais`(): Unit = runBlocking {
+        seed()
+        listOf("e3", "e4").forEach { id ->
+            database.exemplarDao().insert(
+                ExemplarEntity(
+                    id = id,
+                    variantId = "variant1",
+                    internalCode = "HW-$id",
+                    condition = Condition.LOOSE.name,
+                    packagingCondition = null,
+                    locationId = null,
+                    status = "OWNED",
+                    notes = null,
+                    rowVersion = 0L,
+                    createdAt = 0L,
+                    updatedAt = 0L,
+                ),
+            )
+        }
+        insertAd("ad-lote", "AVAILABLE", "e1", "e3", "e4")
+        insertAd("ad-ind", "AVAILABLE", "e1")
+        val negotiation = repository.open(NewNegotiation("e1", NegotiationType.SALE)).getOrThrow()
+
+        repository.closeSale(negotiation.id, MoneyCents(4_500), null).getOrThrow()
+
+        val lote = database.advertisementDao().findById("ad-lote")!!
+        assertThat(lote.status).isEqualTo("CLOSED")
+        assertThat(lote.closureReason).isEqualTo("SOLD")
+        assertThat(database.advertisementDao().itemsFor("ad-lote")).hasSize(3)
+        assertThat(database.advertisementDao().findById("ad-ind")!!.status).isEqualTo("CLOSED")
+        assertThat(statusOf("e3")).isEqualTo(ExemplarStatus.OWNED)
+        assertThat(statusOf("e4")).isEqualTo(ExemplarStatus.OWNED)
+        assertThat(repository.observeByExemplar("e3").first()).isEmpty()
+    }
+
+    @Test
     public fun `recusa de segunda negociacao diz como resolver`(): Unit = runBlocking {
         seed()
         repository.open(NewNegotiation("e1", NegotiationType.SALE)).getOrThrow()
@@ -284,6 +423,50 @@ public class NegotiationRepositoryTest {
         assertThat(second.isFailure).isTrue()
         assertThat(second.exceptionOrNull()?.message)
             .contains("Conclua ou cancele a negociação atual")
+    }
+
+    private fun adEntity(
+        id: String,
+        status: String,
+        vararg exemplarIds: String,
+    ): br.com.diecastcollector.data.db.entity.AdvertisementEntity =
+        br.com.diecastcollector.data.db.entity.AdvertisementEntity(
+            id = id,
+            kind = if (exemplarIds.size > 1) "BATCH" else "INDIVIDUAL",
+            status = status,
+            template = if (exemplarIds.size > 1) "BATCH" else "SPORT",
+            format = "VERTICAL",
+            priceMode = "FIXED",
+            createdAt = 0L,
+            updatedAt = 0L,
+        )
+
+    private suspend fun insertAd(
+        id: String,
+        status: String,
+        vararg exemplarIds: String,
+    ) {
+        database.advertisementDao().insertAdvertisement(adEntity(id, status, *exemplarIds))
+        database.advertisementDao().insertItems(
+            exemplarIds.mapIndexed { index, exemplarId ->
+                br.com.diecastcollector.data.db.entity.AdvertisementItemEntity(
+                    id = "$id-item-$index",
+                    adId = id,
+                    exemplarId = exemplarId,
+                    unitPriceCents = 1_000L,
+                    quantity = 1,
+                    sortOrder = index,
+                )
+            },
+        )
+        database.advertisementDao().insertPayments(
+            listOf(
+                br.com.diecastcollector.data.db.entity.AdvertisementPaymentEntity(
+                    adId = id,
+                    method = "PIX",
+                ),
+            ),
+        )
     }
 
     private suspend fun statusOf(exemplarId: String): ExemplarStatus =

@@ -15,7 +15,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.core.content.FileProvider
 import androidx.test.espresso.intent.Intents
-import androidx.test.espresso.intent.Intents.intended
 import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasExtra
@@ -35,6 +34,7 @@ import br.com.diecastcollector.testing.freshInstallRule
 import java.io.File
 import java.time.Instant
 import java.util.UUID
+import org.hamcrest.Matcher
 import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.endsWith
 import org.hamcrest.Matchers.startsWith
@@ -108,7 +108,7 @@ class SettingsDiagnosticsSafTest {
 
         composeRule.onNodeWithText("Exportar diagnóstico").performScrollTo().performClick()
 
-        intended(
+        assertIntended(
             allOf(
                 hasAction(Intent.ACTION_CREATE_DOCUMENT),
                 hasType("application/x-ndjson"),
@@ -136,7 +136,7 @@ class SettingsDiagnosticsSafTest {
         composeRule.onNodeWithText("Exportar diagnóstico").performScrollTo().performClick()
         composeRule.waitForIdle()
 
-        intended(hasAction(Intent.ACTION_CREATE_DOCUMENT))
+        assertIntended(hasAction(Intent.ACTION_CREATE_DOCUMENT))
         composeRule
             .onNodeWithText("Exportar diagnóstico")
             .performScrollTo()
@@ -188,6 +188,11 @@ class SettingsDiagnosticsSafTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Exportar diagnóstico").performScrollTo().assertIsDisplayed()
+    }
+
+    private fun assertIntended(matcher: Matcher<Intent>) {
+        val matched = Intents.getIntents().any { matcher.matches(it) }
+        assertTrue("intent esperado não foi disparado: $matcher", matched)
     }
 
     private fun waitForTextSubstring(text: String) {

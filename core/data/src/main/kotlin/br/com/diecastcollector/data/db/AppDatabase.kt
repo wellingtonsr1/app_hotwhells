@@ -37,6 +37,7 @@ import br.com.diecastcollector.data.db.dao.VariantDao
 import br.com.diecastcollector.data.db.dao.VariantSecondaryColorDao
 import br.com.diecastcollector.data.db.dao.WishlistDao
 import br.com.diecastcollector.data.db.entity.AcquisitionEntity
+import br.com.diecastcollector.data.db.entity.AdvertisementClosureEntity
 import br.com.diecastcollector.data.db.entity.AdvertisementEntity
 import br.com.diecastcollector.data.db.entity.AdvertisementItemEntity
 import br.com.diecastcollector.data.db.entity.AdvertisementPaymentEntity
@@ -80,6 +81,8 @@ import br.com.diecastcollector.data.db.entity.WishlistItemEntity
  * A v5 acrescenta as cinco tabelas de classificação de raridade (spec 021).
  * A v6 acrescenta as três tabelas de anúncio (spec 038): `advertisement`,
  * `advertisement_item` e `advertisement_payment`.
+ * A v7 (SPEC 039) acrescenta colunas de encerramento em `advertisement` e a tabela
+ * append-only `advertisement_closure`; tudo aditivo, sem backfill.
  *
  * Regras que valem para toda abertura:
  * - `PRAGMA foreign_keys = ON` — sem isso o SQLite ignora as FKs declaradas (Art. I.5);
@@ -124,6 +127,7 @@ import br.com.diecastcollector.data.db.entity.WishlistItemEntity
         AdvertisementEntity::class,
         AdvertisementItemEntity::class,
         AdvertisementPaymentEntity::class,
+        AdvertisementClosureEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -207,7 +211,7 @@ public abstract class AppDatabase : RoomDatabase() {
 
     public companion object {
         public const val DATABASE_NAME: String = "diecast.db"
-        public const val VERSION: Int = 6
+        public const val VERSION: Int = 7
 
         /**
          * v1 → v2: nova tabela de disponibilidade e o vínculo do exemplar recebido.
@@ -461,6 +465,48 @@ public abstract class AppDatabase : RoomDatabase() {
                         "PRIMARY KEY(`ad_id`, `method`), " +
                         "FOREIGN KEY(`ad_id`) REFERENCES `advertisement`(`id`) " +
                         "ON UPDATE NO ACTION ON DELETE CASCADE)",
+                )
+            }
+        }
+
+        /**
+         * v6 → v7 (SPEC 039): motivo, descrição, data/hora e vínculo de encerramento no
+         * anúncio, mais o histórico append-only `advertisement_closure`. Nenhum backfill:
+         * os anúncios existentes ficam com os campos nulos (legado).
+         */
+        public val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX IF EXISTS `index_variant_fingerprint_active`")
+                db.execSQL("DROP INDEX IF EXISTS `index_rarity_variant_type`")
+                db.execSQL("DROP INDEX IF EXISTS `index_rarity_exemplar_type`")
+                db.execSQL("ALTER TABLE `advertisement` ADD COLUMN `closure_reason` TEXT")
+                db.execSQL("ALTER TABLE `advertisement` ADD COLUMN `closure_description` TEXT")
+                db.execSQL("ALTER TABLE `advertisement` ADD COLUMN `closed_at` INTEGER")
+                db.execSQL(
+                    "ALTER TABLE `advertisement` ADD COLUMN `closed_negotiation_id` TEXT " +
+                        "REFERENCES `negotiation`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_advertisement_closed_negotiation_id` " +
+                        "ON `advertisement` (`closed_negotiation_id`)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `advertisement_closure` (" +
+                        "`id` TEXT NOT NULL, `ad_id` TEXT NOT NULL, `reason` TEXT, " +
+                        "`description` TEXT, `closed_at` INTEGER, `negotiation_id` TEXT, " +
+                        "PRIMARY KEY(`id`), " +
+                        "FOREIGN KEY(`ad_id`) REFERENCES `advertisement`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE, " +
+                        "FOREIGN KEY(`negotiation_id`) REFERENCES `negotiation`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE SET NULL)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_advertisement_closure_ad_id` " +
+                        "ON `advertisement_closure` (`ad_id`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_advertisement_closure_negotiation_id` " +
+                        "ON `advertisement_closure` (`negotiation_id`)",
                 )
             }
         }

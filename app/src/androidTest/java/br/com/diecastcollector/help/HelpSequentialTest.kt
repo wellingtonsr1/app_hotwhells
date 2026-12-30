@@ -64,9 +64,9 @@ class HelpSequentialTest {
     fun ultimoCapituloNaoTemProximo() {
         openHelpHub()
         composeRule.onNode(hasScrollToIndexAction())
-            .performScrollToNode(hasText("36. Tela do modelo"))
-        composeRule.onNodeWithText("36. Tela do modelo").performClick()
-        waitForText("Capítulo 35 de 35", substring = true)
+            .performScrollToNode(hasText("41. Anúncios"))
+        composeRule.onNodeWithText("41. Anúncios").performClick()
+        waitForText("Capítulo 40 de 40", substring = true)
 
         composeRule.onNodeWithTag(HelpTestTags.NEXT).assertIsNotEnabled()
         composeRule.onNodeWithTag(HelpTestTags.PREVIOUS).assertIsEnabled()

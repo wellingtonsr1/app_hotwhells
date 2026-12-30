@@ -726,7 +726,7 @@ private fun DiagnosticsRestoreCard(last: LastRestoreState?) {
             KeyValueRow(label = stringResource(R.string.diagnostics_data), value = formatInstant(run.checkedAt))
             KeyValueRow(label = stringResource(R.string.diagnostics_modo), value = modeLabel(run.mode) ?: "—")
             val resultText = resultStateLabel(run.resultState)
-                ?: if (run.interrupted) stringResource(R.string.diagnostics_interrupted_message) else "—"
+                ?: if (run.interrupted) stringResource(R.string.diagnostics_interrompida) else "—"
             KeyValueRow(
                 label = stringResource(R.string.diagnostics_resultado),
                 value = resultText,

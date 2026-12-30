@@ -3,11 +3,13 @@ package br.com.diecastcollector.data.repository
 import br.com.diecastcollector.data.db.AuditLogWriter
 import br.com.diecastcollector.data.db.AppDatabase
 import br.com.diecastcollector.data.db.TransactionRunner
+import br.com.diecastcollector.data.db.entity.AdvertisementClosureEntity
 import br.com.diecastcollector.data.db.entity.DuplicateOfferEntity
 import br.com.diecastcollector.data.db.entity.NegotiationEventEntity
 import br.com.diecastcollector.data.mapper.toDomain
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.error.DomainResult
+import br.com.diecastcollector.domain.model.AdClosureReason
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.domain.model.DuplicateAvailability
 import br.com.diecastcollector.domain.model.DuplicateExemplar
@@ -276,6 +278,13 @@ public class NegotiationRepositoryImpl @Inject constructor(
                 source = "app",
                 at = now,
             )
+            closeActiveAdsForExemplar(
+                exemplarId = current.exemplarId,
+                reason = AdClosureReason.SOLD,
+                negotiationId = negotiationId,
+                closedAtMillis = closedAt,
+                now = now,
+            )
         }
         Result.success(Unit)
     } catch (error: Throwable) {
@@ -359,6 +368,13 @@ public class NegotiationRepositoryImpl @Inject constructor(
                     at = now,
                 )
             }
+            closeActiveAdsForExemplar(
+                exemplarId = current.exemplarId,
+                reason = AdClosureReason.TRADED,
+                negotiationId = negotiationId,
+                closedAtMillis = millis,
+                now = now,
+            )
         }
         Result.success(Unit)
     } catch (error: Throwable) {
@@ -402,6 +418,62 @@ public class NegotiationRepositoryImpl @Inject constructor(
         Result.success(Unit)
     } catch (error: Throwable) {
         Result.failure(mapError(error))
+    }
+
+    /**
+     * Hook transacional único (SPEC 039): encerra todos os anúncios ativos vinculados ao
+     * exemplar negociado. Qualquer falha lança exceção e desfaz a transação inteira.
+     */
+    private suspend fun closeActiveAdsForExemplar(
+        exemplarId: String,
+        reason: AdClosureReason,
+        negotiationId: String,
+        closedAtMillis: Long,
+        now: Instant,
+    ) {
+        val dao = database.advertisementDao()
+        val ads = dao.findActiveAdsForExemplar(exemplarId)
+        for (ad in ads) {
+            val rows = dao.updateClosure(
+                id = ad.id,
+                status = br.com.diecastcollector.domain.model.AdvertisementStatus.CLOSED.name,
+                reason = reason.name,
+                description = null,
+                closedAt = closedAtMillis,
+                negotiationId = negotiationId,
+                now = now.toEpochMilli(),
+                expected = ad.rowVersion,
+            )
+            if (rows == 0) throw DomainError.StaleWrite
+            dao.insertClosure(
+                AdvertisementClosureEntity(
+                    id = UUID.randomUUID().toString(),
+                    adId = ad.id,
+                    reason = reason.name,
+                    description = null,
+                    closedAt = closedAtMillis,
+                    negotiationId = negotiationId,
+                ),
+            )
+            auditLogWriter.record(
+                entityType = "advertisement",
+                entityId = ad.id,
+                field = "status",
+                oldValue = ad.status,
+                newValue = br.com.diecastcollector.domain.model.AdvertisementStatus.CLOSED.name,
+                source = "app",
+                at = now,
+            )
+            auditLogWriter.record(
+                entityType = "advertisement",
+                entityId = ad.id,
+                field = "closure_reason",
+                oldValue = null,
+                newValue = reason.name,
+                source = "app",
+                at = now,
+            )
+        }
     }
 
     private suspend fun activeNegotiation(

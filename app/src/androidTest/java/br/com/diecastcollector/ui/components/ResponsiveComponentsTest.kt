@@ -183,6 +183,8 @@ class ResponsiveComponentsTest {
         composeRule.setContent {
             DiecastTheme {
                 WindowSizeFrame(width = 360.dp) {
+                    // A decisão usa a largura medida dos rótulos (FR-4054): quatro rótulos
+                    // curtos ainda cabem em 360 dp; o quinto estoura e leva tudo ao menu.
                     AdaptableCardActions(
                         modifier = Modifier.fillMaxWidth(),
                         actions = listOf(
@@ -190,6 +192,7 @@ class ResponsiveComponentsTest {
                             CardAction(label = "Abrir link", onClick = {}),
                             CardAction(label = "Desistir", onClick = {}),
                             CardAction(label = "Duplicar", onClick = {}),
+                            CardAction(label = "Compartilhar", onClick = {}),
                         ),
                     )
                 }

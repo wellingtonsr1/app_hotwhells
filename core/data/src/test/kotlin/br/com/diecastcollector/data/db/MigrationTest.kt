@@ -439,6 +439,100 @@ public class MigrationTest {
         }
     }
 
+    /**
+     * v6 → v7 (SPEC 039): motivo, descrição, data/hora e vínculo de encerramento no
+     * anúncio, mais a tabela append-only `advertisement_closure`. Anúncios antigos ficam
+     * com os campos nulos (legado), sem motivo inventado. O schema `7.json` valida
+     * colunas, tabela, FKs e índices.
+     */
+    @Test
+    public fun migracaoV6ParaV7AcrescentaEncerramentoDeAnuncio() {
+        helper.createDatabase(TEST_DB_V7, 6).use { db ->
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_rarity_variant_type " +
+                "ON rarity_classification(variant_id, rarity_type_id) WHERE exemplar_id IS NULL")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_rarity_exemplar_type " +
+                "ON rarity_classification(exemplar_id, rarity_type_id) WHERE exemplar_id IS NOT NULL")
+            db.execSQL("INSERT INTO manufacturer (id, name, created_at, updated_at) VALUES ('m1', 'Mattel', 0, 0)")
+            db.execSQL(
+                "INSERT INTO car_model (id, manufacturer_id, name, scale, created_at, updated_at) " +
+                    "VALUES ('cm1', 'm1', 'Twin Mill', '1:64', 0, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO variant (id, model_id, fingerprint, created_at, updated_at) " +
+                    "VALUES ('v1', 'cm1', 'fp-v1', 0, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO exemplar (id, variant_id, internal_code, condition, status, row_version, created_at, updated_at) " +
+                    "VALUES ('e1', 'v1', 'HW-0001', 'LOOSE', 'OWNED', 0, 0, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO advertisement (id, kind, status, template, format, price_mode, created_at, updated_at, row_version) " +
+                    "VALUES ('ad-1', 'INDIVIDUAL', 'CLOSED', 'SPORT', 'VERTICAL', 'FIXED', 0, 0, 0)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(TEST_DB_V7, 7, true, AppDatabase.MIGRATION_6_7).use { db ->
+            val columns = db.query("PRAGMA table_info(advertisement)").use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.getString(1)) }
+            }
+            val closureColumns = db.query("PRAGMA table_info(advertisement_closure)").use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.getString(1)) }
+            }
+            val legacy = db.query(
+                "SELECT closure_reason, closure_description, closed_at, closed_negotiation_id " +
+                    "FROM advertisement WHERE id = 'ad-1'",
+            ).use { cursor ->
+                if (cursor.moveToNext()) {
+                    listOf(cursor.getString(0), cursor.getString(1), cursor.isNull(2), cursor.getString(3))
+                } else {
+                    null
+                }
+            }
+            val closureFks = db.query("PRAGMA foreign_key_list(advertisement_closure)").use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.getString(2) + ":" + cursor.getString(6)) }
+            }
+            val indices = db.query(
+                "SELECT name FROM sqlite_master WHERE type = 'index' AND name IN " +
+                    "('index_advertisement_closed_negotiation_id', 'index_advertisement_closure_ad_id', " +
+                    "'index_advertisement_closure_negotiation_id') ORDER BY name",
+            ).use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+            }
+            val partialIndices = db.query(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name IN " +
+                    "('index_rarity_variant_type', 'index_rarity_exemplar_type')",
+            ).use { cursor -> cursor.moveToFirst(); cursor.getInt(0) }
+
+            assertThat(columns).containsAtLeast(
+                "closure_reason",
+                "closure_description",
+                "closed_at",
+                "closed_negotiation_id",
+            )
+            assertThat(closureColumns).containsAtLeast(
+                "id",
+                "ad_id",
+                "reason",
+                "description",
+                "closed_at",
+                "negotiation_id",
+            )
+            assertThat(legacy).isNotNull()
+            assertThat(legacy!![0]).isNull()
+            assertThat(legacy[1]).isNull()
+            assertThat(legacy[2] as Boolean).isTrue()
+            assertThat(legacy[3]).isNull()
+            assertThat(closureFks).containsExactly("advertisement:CASCADE", "negotiation:SET NULL")
+            assertThat(indices).containsExactly(
+                "index_advertisement_closure_ad_id",
+                "index_advertisement_closure_negotiation_id",
+                "index_advertisement_closed_negotiation_id",
+            )
+            // Saem antes da validação; o callback recria em onOpen.
+            assertThat(partialIndices).isEqualTo(0)
+        }
+    }
+
     @Test
     public fun bancoV6RealAbreComIndicesParciaisDeRaridade() {
         helper.createDatabase(TEST_DB_V6_RUNTIME, 5).use { db ->
@@ -496,6 +590,7 @@ public class MigrationTest {
             AppDatabase.MIGRATION_3_4,
             AppDatabase.MIGRATION_4_5,
             AppDatabase.MIGRATION_5_6,
+            AppDatabase.MIGRATION_6_7,
         )
 
     private companion object {
@@ -506,6 +601,7 @@ public class MigrationTest {
         const val TEST_DB_V5 = "migration-v5-test.db"
         const val TEST_DB_V6 = "migration-v6-test.db"
         const val TEST_DB_V6_RUNTIME = "migration-v6-runtime-test.db"
+        const val TEST_DB_V7 = "migration-v7-test.db"
         const val RUNTIME_DB = "runtime-test.db"
         const val MIGRATED_DB = "migrated-runtime-test.db"
         const val PARTIAL_INDEX_SQL =

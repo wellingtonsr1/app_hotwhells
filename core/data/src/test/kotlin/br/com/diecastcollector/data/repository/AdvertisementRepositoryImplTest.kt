@@ -276,6 +276,324 @@ public class AdvertisementRepositoryImplTest {
             .contains(AdValidationError.BATCH_MIN_ITEMS)
     }
 
+    // ---- SPEC 039: encerramento por motivo, validacao e bloqueios ----
+
+    @Test
+    public fun `closeAd desisti de vender e outro motivo retira so o anuncio`(): Unit = runBlocking {
+        seedCatalog()
+        val ad = repository.save(individualDraft("e1", "120,00")).getOrThrow()
+        val other = repository.save(individualDraft("e3", "200,00")).getOrThrow()
+        val exemplarBefore = database.exemplarDao().findById("e1")
+        val offerBefore = database.duplicateDao().findOffer("e1")
+        val negotiationsBefore = database.negotiationDao().countByExemplar("e1")
+
+        val gaveUp = repository.closeAd(ad.id, br.com.diecastcollector.domain.model.AdClosureReason.GAVE_UP, null, ad.rowVersion)
+            .getOrThrow()
+        assertThat(gaveUp.status).isEqualTo(AdvertisementStatus.WITHDRAWN)
+        assertThat(gaveUp.closureReason).isEqualTo(br.com.diecastcollector.domain.model.AdClosureReason.GAVE_UP)
+        assertThat(gaveUp.closureDescription).isNull()
+        assertThat(gaveUp.closedAt).isNotNull()
+        assertThat(gaveUp.closedNegotiationId).isNull()
+        assertThat(database.exemplarDao().findById("e1")
+            .let { it!!.status }).isEqualTo(exemplarBefore!!.status)
+        assertThat(database.exemplarDao().findById("e1")!!.rowVersion).isEqualTo(exemplarBefore.rowVersion)
+        assertThat(database.duplicateDao().findOffer("e1")).isEqualTo(offerBefore)
+        assertThat(database.negotiationDao().countByExemplar("e1")).isEqualTo(negotiationsBefore)
+        assertThat(database.negotiationDao().countByExemplar("e3")).isEqualTo(0)
+        assertThat(repository.getById(other.id)?.status).isEqualTo(AdvertisementStatus.AVAILABLE)
+
+        val adOther = repository.closeAd(
+            other.id,
+            br.com.diecastcollector.domain.model.AdClosureReason.OTHER,
+            "  resolvi guardar  ",
+            other.rowVersion,
+        ).getOrThrow()
+        assertThat(adOther.status).isEqualTo(AdvertisementStatus.WITHDRAWN)
+        assertThat(adOther.closureReason).isEqualTo(br.com.diecastcollector.domain.model.AdClosureReason.OTHER)
+        assertThat(adOther.closureDescription).isEqualTo("resolvi guardar")
+        assertThat(repository.closuresFor(other.id)).hasSize(1)
+        assertThat(repository.closuresFor(other.id).single().description).isEqualTo("resolvi guardar")
+    }
+
+    @Test
+    public fun `closeAd valida descricao e recusa sold traded`(): Unit = runBlocking {
+        seedCatalog()
+        val ad = repository.save(individualDraft("e1", "120,00")).getOrThrow()
+        val empty = repository.closeAd(ad.id, br.com.diecastcollector.domain.model.AdClosureReason.OTHER, "  ", ad.rowVersion)
+        assertThat(empty.isFailure).isTrue()
+        assertThat(empty.exceptionOrNull()?.message).contains("Informe a descrição")
+        val tooLong = repository.closeAd(
+            ad.id,
+            br.com.diecastcollector.domain.model.AdClosureReason.OTHER,
+            "x".repeat(201),
+            ad.rowVersion,
+        )
+        assertThat(tooLong.isFailure).isTrue()
+        assertThat(tooLong.exceptionOrNull()?.message).contains("200 caracteres")
+        val limit = repository.closeAd(
+            ad.id,
+            br.com.diecastcollector.domain.model.AdClosureReason.OTHER,
+            "x".repeat(200),
+            ad.rowVersion,
+        )
+        assertThat(limit.isSuccess).isTrue()
+
+        val ad2 = repository.save(individualDraft("e3", "200,00")).getOrThrow()
+        val sold = repository.closeAd(ad2.id, br.com.diecastcollector.domain.model.AdClosureReason.SOLD, null, ad2.rowVersion)
+        assertThat(sold.isFailure).isTrue()
+        val traded = repository.closeAd(ad2.id, br.com.diecastcollector.domain.model.AdClosureReason.TRADED, null, ad2.rowVersion)
+        assertThat(traded.isFailure).isTrue()
+        assertThat(repository.getById(ad2.id)?.status).isEqualTo(AdvertisementStatus.AVAILABLE)
+    }
+
+    @Test
+    public fun `closeAd recusa estado inativo versao divergente e nao duplica historico`(): Unit = runBlocking {
+        seedCatalog()
+        val ad = repository.save(individualDraft("e1", "120,00")).getOrThrow()
+        val stale = repository.closeAd(ad.id, br.com.diecastcollector.domain.model.AdClosureReason.GAVE_UP, null, ad.rowVersion + 9)
+        assertThat(stale.isFailure).isTrue()
+        assertThat(stale.exceptionOrNull()).isInstanceOf(br.com.diecastcollector.domain.error.DomainError.StaleWrite::class.java)
+
+        val closed = repository.closeAd(ad.id, br.com.diecastcollector.domain.model.AdClosureReason.GAVE_UP, null, ad.rowVersion)
+            .getOrThrow()
+        assertThat(closed.status).isEqualTo(AdvertisementStatus.WITHDRAWN)
+        val again = repository.closeAd(ad.id, br.com.diecastcollector.domain.model.AdClosureReason.GAVE_UP, null, closed.rowVersion)
+        assertThat(again.isFailure).isTrue()
+        assertThat(repository.closuresFor(ad.id)).hasSize(1)
+    }
+
+    @Test
+    public fun `closureTargets lista estado real e bloqueia lote sem item owned`(): Unit = runBlocking {
+        seedCatalog()
+        val lote = repository.save(
+            AdDraft(
+                kind = AdvertisementKind.BATCH,
+                template = AdsTemplate.BATCH,
+                priceMode = AdPriceMode.NEGOTIABLE,
+                batchPriceInput = "300,00",
+                paymentMethods = setOf(AdPaymentMethod.PIX),
+                items = listOf(
+                    AdDraftItem(exemplarId = "e1", unitPriceInput = "100,00"),
+                    AdDraftItem(exemplarId = "e2", unitPriceInput = "100,00"),
+                ),
+            ),
+        ).getOrThrow()
+        val targets = repository.closureTargets(lote.id).getOrThrow()
+        assertThat(targets.map { it.exemplarId }).containsExactly("e1", "e2").inOrder()
+        assertThat(targets.first { it.exemplarId == "e1" }.selectable).isTrue()
+
+        // e2 sai do acervo: não selecionável, mas ainda listado.
+        database.exemplarDao().setStatus("e2", ExemplarStatus.SOLD.name, 1L, 0L)
+        val after = repository.closureTargets(lote.id).getOrThrow()
+        assertThat(after.first { it.exemplarId == "e2" }.status).isEqualTo(ExemplarStatus.SOLD)
+        assertThat(after.first { it.exemplarId == "e2" }.selectable).isFalse()
+
+        // e1 também sai: lote sem OWNED é bloqueado.
+        database.exemplarDao().setStatus("e1", ExemplarStatus.SOLD.name, 1L, 0L)
+        val blocked = repository.closureTargets(lote.id)
+        assertThat(blocked.isFailure).isTrue()
+        assertThat(blocked.exceptionOrNull()?.message).contains("Nenhum exemplar do lote")
+    }
+
+    @Test
+    public fun `validateShare permite ativo owned e bloqueia retirado ou exemplar fora do acervo`(): Unit = runBlocking {
+        seedCatalog()
+        val ad = repository.save(individualDraft("e1", "120,00")).getOrThrow()
+        assertThat(repository.validateShare(ad.id).isSuccess).isTrue()
+
+        val closed = repository.closeAd(ad.id, br.com.diecastcollector.domain.model.AdClosureReason.GAVE_UP, null, ad.rowVersion)
+            .getOrThrow()
+        val blocked = repository.validateShare(ad.id)
+        assertThat(blocked.isFailure).isTrue()
+        // P-008: anúncio WITHDRAWN usa texto próprio («retirado de circulação»).
+        assertThat(blocked.exceptionOrNull()?.message).contains("retirado de circulação")
+
+        val active = repository.updateStatus(ad.id, AdvertisementStatus.AVAILABLE, closed.rowVersion).getOrThrow()
+        database.exemplarDao().setStatus("e1", ExemplarStatus.TRADED.name, 1L, 0L)
+        val out = repository.validateShare(active.id)
+        assertThat(out.isFailure).isTrue()
+        assertThat(out.exceptionOrNull()?.message).contains("fora do acervo")
+
+        // Exemplar ausente: FK desligada só no teste para simular ausência real.
+        database.openHelper.writableDatabase.execSQL("PRAGMA foreign_keys=OFF")
+        database.openHelper.writableDatabase.execSQL("DELETE FROM advertisement_item WHERE exemplar_id = 'e1'")
+        database.openHelper.writableDatabase.execSQL("DELETE FROM exemplar WHERE id = 'e1'")
+        database.openHelper.writableDatabase.execSQL(
+            "INSERT INTO advertisement_item (id, ad_id, exemplar_id, unit_price_cents, quantity, sort_order) " +
+                "VALUES ('it-missing', '${active.id}', 'e1', 12000, 1, 0)",
+        )
+        val missing = repository.validateShare(active.id)
+        assertThat(missing.isFailure).isTrue()
+        assertThat(missing.exceptionOrNull()?.message).contains("não existe")
+    }
+
+    @Test
+    public fun `reativacao valida exemplares limpa campos e preserva historico`(): Unit = runBlocking {
+        seedCatalog()
+        val ad = repository.save(individualDraft("e1", "120,00")).getOrThrow()
+        val closed = repository.closeAd(ad.id, br.com.diecastcollector.domain.model.AdClosureReason.GAVE_UP, null, ad.rowVersion)
+            .getOrThrow()
+        val reactivated = repository.updateStatus(ad.id, AdvertisementStatus.AVAILABLE, closed.rowVersion).getOrThrow()
+        assertThat(reactivated.status).isEqualTo(AdvertisementStatus.AVAILABLE)
+        assertThat(reactivated.closureReason).isNull()
+        assertThat(reactivated.closureDescription).isNull()
+        assertThat(reactivated.closedAt).isNull()
+        assertThat(reactivated.closedNegotiationId).isNull()
+        assertThat(repository.closuresFor(ad.id)).hasSize(1)
+
+        // Histórico append-only: encerrar de novo cria segunda linha.
+        val closedAgain = repository.closeAd(ad.id, br.com.diecastcollector.domain.model.AdClosureReason.OTHER, "motivo", reactivated.rowVersion)
+            .getOrThrow()
+        assertThat(repository.closuresFor(ad.id)).hasSize(2)
+
+        // Reativação bloqueada com exemplar fora do acervo.
+        database.exemplarDao().setStatus("e1", ExemplarStatus.SOLD.name, 1L, 0L)
+        val blocked = repository.updateStatus(ad.id, AdvertisementStatus.AVAILABLE, closedAgain.rowVersion)
+        assertThat(blocked.isFailure).isTrue()
+        assertThat(blocked.exceptionOrNull()?.message).contains("fora do acervo")
+        assertThat(repository.getById(ad.id)?.status).isEqualTo(AdvertisementStatus.WITHDRAWN)
+    }
+
+    @Test
+    public fun `anuncio legado encerrado sem motivo permite reativar e mantem o legado`(): Unit = runBlocking {
+        seedCatalog()
+        val ad = repository.save(individualDraft("e1", "120,00")).getOrThrow()
+        val legacy = repository.updateStatus(ad.id, AdvertisementStatus.CLOSED, ad.rowVersion).getOrThrow()
+        assertThat(legacy.closureReason).isNull()
+        assertThat(legacy.closedAt).isNull()
+        assertThat(repository.closuresFor(ad.id)).isEmpty()
+        val reactivated = repository.updateStatus(ad.id, AdvertisementStatus.AVAILABLE, legacy.rowVersion).getOrThrow()
+        assertThat(reactivated.status).isEqualTo(AdvertisementStatus.AVAILABLE)
+    }
+
+    @Test
+    public fun `P-012 falha no insert do historico faz rollback do closeAd`(): Unit = runBlocking {
+        seedCatalog()
+        val ad = repository.save(individualDraft("e1", "120,00")).getOrThrow()
+        database.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER fail_closure BEFORE INSERT ON advertisement_closure " +
+                "BEGIN SELECT RAISE(ABORT, 'falha simulada'); END",
+        )
+
+        val result = repository.closeAd(
+            ad.id,
+            br.com.diecastcollector.domain.model.AdClosureReason.GAVE_UP,
+            null,
+            ad.rowVersion,
+        )
+
+        assertThat(result.isFailure).isTrue()
+        val after = repository.getById(ad.id)
+        assertThat(after?.status).isEqualTo(AdvertisementStatus.AVAILABLE)
+        assertThat(after?.closureReason).isNull()
+        assertThat(database.advertisementDao().closuresFor(ad.id)).isEmpty()
+        assertThat(after?.rowVersion).isEqualTo(ad.rowVersion)
+    }
+
+    @Test
+    public fun `P-012 falha na reativacao mantem anuncio retirado sem estado parcial`(): Unit = runBlocking {
+        seedCatalog()
+        val ad = repository.save(individualDraft("e1", "120,00")).getOrThrow()
+        val withdrawn = repository.closeAd(
+            ad.id,
+            br.com.diecastcollector.domain.model.AdClosureReason.GAVE_UP,
+            null,
+            ad.rowVersion,
+        ).getOrThrow()
+        database.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER fail_reactivate BEFORE UPDATE ON advertisement " +
+                "WHEN NEW.status = 'AVAILABLE' " +
+                "BEGIN SELECT RAISE(ABORT, 'falha simulada'); END",
+        )
+
+        val result = repository.updateStatus(
+            ad.id,
+            AdvertisementStatus.AVAILABLE,
+            withdrawn.rowVersion,
+        )
+
+        assertThat(result.isFailure).isTrue()
+        val after = repository.getById(ad.id)
+        assertThat(after?.status).isEqualTo(AdvertisementStatus.WITHDRAWN)
+        assertThat(after?.closureReason)
+            .isEqualTo(br.com.diecastcollector.domain.model.AdClosureReason.GAVE_UP)
+        assertThat(after?.rowVersion).isEqualTo(withdrawn.rowVersion)
+    }
+
+    @Test
+    public fun `P-008 validateShare diferencia retirado de encerrado com tag tipado`(): Unit = runBlocking {
+        seedCatalog()
+        val ad = repository.save(individualDraft("e1", "120,00")).getOrThrow()
+        val withdrawn = repository.updateStatus(
+            ad.id,
+            AdvertisementStatus.WITHDRAWN,
+            ad.rowVersion,
+        ).getOrThrow()
+
+        val result = repository.validateShare(ad.id)
+
+        assertThat(result.isFailure).isTrue()
+        val error = result.exceptionOrNull()
+        assertThat(error).isInstanceOf(br.com.diecastcollector.domain.error.DomainError.Validation::class.java)
+        val validation = error as br.com.diecastcollector.domain.error.DomainError.Validation
+        assertThat(validation.tag)
+            .isEqualTo(br.com.diecastcollector.domain.error.ValidationTag.AD_SHARE_BLOCKED_WITHDRAWN)
+        assertThat(validation.reason).contains("retirado de circulação")
+    }
+
+    @Test
+    public fun `P-009 closuresFor carrega valor da negociacao vinculada`(): Unit = runBlocking {
+        seedCatalog()
+        val ad = repository.save(individualDraft("e1", "120,00")).getOrThrow()
+        database.negotiationDao().insert(
+            br.com.diecastcollector.data.db.entity.NegotiationEntity(
+                id = "n-1",
+                exemplarId = "e1",
+                type = "SALE",
+                counterparty = null,
+                channel = null,
+                status = "CLOSED",
+                startedAt = 1_000L,
+                closedAt = 2_000L,
+                amountCents = 12_000L,
+                currency = "BRL",
+                notes = null,
+                receivedExemplarId = null,
+            ),
+        )
+        database.advertisementDao().insertClosure(
+            br.com.diecastcollector.data.db.entity.AdvertisementClosureEntity(
+                id = "c-1",
+                adId = ad.id,
+                reason = "SOLD",
+                description = null,
+                closedAt = 2_000L,
+                negotiationId = "n-1",
+            ),
+        )
+
+        val closures = repository.closuresFor(ad.id)
+
+        assertThat(closures).hasSize(1)
+        assertThat(closures.single().negotiationId).isEqualTo("n-1")
+        assertThat(closures.single().linkedAmountCents).isEqualTo(12_000L)
+    }
+
+    @Test
+    public fun `P-003 GAVE_UP nao grava descricao mesmo se informada`(): Unit = runBlocking {
+        seedCatalog()
+        val ad = repository.save(individualDraft("e1", "120,00")).getOrThrow()
+        val closed = repository.closeAd(
+            ad.id,
+            br.com.diecastcollector.domain.model.AdClosureReason.GAVE_UP,
+            "texto ignorado",
+            ad.rowVersion,
+        ).getOrThrow()
+
+        assertThat(closed.closureDescription).isNull()
+        assertThat(database.advertisementDao().closuresFor(ad.id).single().description).isNull()
+    }
+
     private fun individualDraft(exemplarId: String, price: String, payment: Boolean = true): AdDraft =
         AdDraft(
             kind = AdvertisementKind.INDIVIDUAL,

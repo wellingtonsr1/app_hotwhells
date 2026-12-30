@@ -77,3 +77,8 @@ Todas as dependências externas utilizadas no projeto estão listadas com sua fi
 - **Android 8–9 (API 26–28)**: `WRITE_EXTERNAL_STORAGE` declarada no manifesto com
   `android:maxSdkVersion="28"` e solicitada em contexto só ao tocar em **Salvar**.
 - **Rede**: nenhuma; o app continua sem `INTERNET`.
+
+### Spec 039 — Integração de anúncios com negociações
+
+- **Dependências novas**: nenhuma. Reutiliza Room, coroutines, Compose e o fluxo existente
+  de venda/troca; apenas migração aditiva v6→v7 e coluna/tabela de encerramento.

@@ -40,6 +40,7 @@ Cada ligação aponta para a âncora do capítulo no documento principal.
 | 32 | Dados da coleção e Tipos de raridade | `settings/data`, `settings/rarity-types` | [32. Dados da coleção](MANUAL_USUARIO_COMPLETO.md#32-dados-da-colecao) |
 | 33 | Sobre | `settings/about` | [33. Sobre](MANUAL_USUARIO_COMPLETO.md#33-sobre) |
 | 34 | Privacidade | `settings/privacy` | [34. Privacidade](MANUAL_USUARIO_COMPLETO.md#34-privacidade) |
+| 41 | Anúncios (Meus anúncios) | `ads` | [41. Anúncios](MANUAL_USUARIO_COMPLETO.md#41-anuncios) |
 
 ## Elementos de interface
 

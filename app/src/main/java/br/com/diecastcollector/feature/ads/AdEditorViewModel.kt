@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import br.com.diecastcollector.R
 import br.com.diecastcollector.data.ads.AdsContentMapper
 import br.com.diecastcollector.data.ads.AdsRenderer
+import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.model.AdAvailableExemplar
 import br.com.diecastcollector.domain.model.AdDraft
 import br.com.diecastcollector.domain.model.AdDraftItem
@@ -540,6 +541,38 @@ public class AdEditorViewModel @Inject constructor(
 
     public fun onShare() = runFinal(share = true)
 
+    /** Reativa o anúncio atual (CLOSED/WITHDRAWN) a partir do editor (P-006, FR-619). */
+    public fun onReactivate() {
+        val current = _state.value
+        val ad = current.existing ?: return
+        if (current.busy) return
+        _state.update { it.copy(busy = true, message = null) }
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                repository.updateStatus(ad.id, AdvertisementStatus.AVAILABLE, ad.rowVersion)
+            }
+            result.fold(
+                onSuccess = { updated ->
+                    _state.update {
+                        it.copy(
+                            busy = false,
+                            existing = updated,
+                            message = UiMessage(R.string.ads_status_updated),
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _state.update {
+                        it.copy(
+                            busy = false,
+                            message = reactivationBlockedMessage(error),
+                        )
+                    }
+                },
+            )
+        }
+    }
+
     public fun onSavePermissionDenied() {
         _state.update {
             it.copy(message = UiMessage(R.string.ad_error_permission))
@@ -650,6 +683,12 @@ public class AdEditorViewModel @Inject constructor(
             }
             return
         }
+        if (share && current.existing?.status == AdvertisementStatus.CLOSED) {
+            _state.update {
+                it.copy(message = UiMessage(R.string.ads_share_blocked_closed))
+            }
+            return
+        }
         val errors = AdvertisementRules.validate(current.draft)
         if (errors.isNotEmpty()) {
             _state.update {
@@ -697,6 +736,23 @@ public class AdEditorViewModel @Inject constructor(
                         )
                     }
                     return@launch
+                }
+                if (share && current.existing != null) {
+                    val shareCheck = withContext(Dispatchers.IO) {
+                        repository.validateShare(current.existing.id)
+                    }
+                    if (shareCheck.isFailure) {
+                        val blocked = shareBlockedMessage(
+                            shareCheck.exceptionOrNull() ?: DomainError.Validation(""),
+                        )
+                        _state.update {
+                            it.copy(
+                                busy = false,
+                                message = blocked,
+                            )
+                        }
+                        return@launch
+                    }
                 }
                 val saved = withContext(Dispatchers.IO) {
                     repository.save(draft, current.existing).getOrThrow()

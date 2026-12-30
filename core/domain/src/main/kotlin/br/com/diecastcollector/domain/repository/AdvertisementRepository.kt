@@ -4,7 +4,10 @@ import br.com.diecastcollector.domain.error.DomainResult
 import br.com.diecastcollector.domain.model.AdAvailableExemplar
 import br.com.diecastcollector.domain.model.AdDraft
 import br.com.diecastcollector.domain.model.AdPreferences
+import br.com.diecastcollector.domain.model.AdClosureReason
+import br.com.diecastcollector.domain.model.AdClosureTarget
 import br.com.diecastcollector.domain.model.Advertisement
+import br.com.diecastcollector.domain.model.AdvertisementClosure
 import br.com.diecastcollector.domain.model.AdvertisementContent
 import br.com.diecastcollector.domain.model.AdvertisementStatus
 import kotlinx.coroutines.flow.Flow
@@ -38,6 +41,23 @@ public interface AdvertisementRepository {
         status: AdvertisementStatus,
         expectedRowVersion: Long,
     ): DomainResult<Advertisement>
+
+    /** Encerra o anúncio sem negociação (`GAVE_UP`/`OTHER`); não altera exemplar nem oferta. */
+    public suspend fun closeAd(
+        adId: String,
+        reason: AdClosureReason,
+        description: String? = null,
+        expectedRowVersion: Long,
+    ): DomainResult<Advertisement>
+
+    /** Histórico append-only de encerramentos do anúncio, mais recente primeiro. */
+    public suspend fun closuresFor(adId: String): List<AdvertisementClosure>
+
+    /** Valida que o anúncio está ativo e todos os exemplares vinculados existem e estão `OWNED`. */
+    public suspend fun validateShare(adId: String): DomainResult<Unit>
+
+    /** Itens vinculados ao anúncio com o estado real do exemplar (seletor de lote). */
+    public suspend fun closureTargets(adId: String): DomainResult<List<AdClosureTarget>>
 
     public suspend fun loadPreferences(): AdPreferences
 

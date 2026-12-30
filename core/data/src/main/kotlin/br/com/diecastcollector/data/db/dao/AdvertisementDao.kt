@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import br.com.diecastcollector.data.db.entity.AdvertisementClosureEntity
 import br.com.diecastcollector.data.db.entity.AdvertisementEntity
 import br.com.diecastcollector.data.db.entity.AdvertisementItemEntity
 import br.com.diecastcollector.data.db.entity.AdvertisementPaymentEntity
@@ -24,6 +25,14 @@ public data class AdAvailableRow(
     @ColumnInfo(name = "photo_primary") val photoPrimary: Boolean?,
     @ColumnInfo(name = "photo_sort") val photoSort: Int?,
     @ColumnInfo(name = "availability") val availability: String? = null,
+)
+
+/** Item de anúncio com o estado real do exemplar (LEFT JOIN; ausente → status nulo). */
+public data class AdItemExemplarRow(
+    @ColumnInfo(name = "exemplar_id") val exemplarId: String,
+    @ColumnInfo(name = "internal_code") val internalCode: String?,
+    @ColumnInfo(name = "model_name") val modelName: String?,
+    @ColumnInfo(name = "exemplar_status") val exemplarStatus: String?,
 )
 
 @Dao
@@ -142,4 +151,61 @@ public interface AdvertisementDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM advertisement_item WHERE exemplar_id = :exemplarId)")
     public suspend fun hasAdForExemplar(exemplarId: String): Boolean
+
+    /** Anúncios ativos (`AVAILABLE`/`RESERVED`) vinculados ao exemplar negociado. */
+    @Query(
+        "SELECT a.* FROM advertisement a " +
+            "JOIN advertisement_item i ON i.ad_id = a.id " +
+            "WHERE i.exemplar_id = :exemplarId AND a.status IN ('AVAILABLE', 'RESERVED') " +
+            "ORDER BY a.id",
+    )
+    public suspend fun findActiveAdsForExemplar(exemplarId: String): List<AdvertisementEntity>
+
+    /** Atualiza o encerramento com controle de versão; 0 linhas = corrida/estado inválido. */
+    @Query(
+        "UPDATE advertisement SET status = :status, closure_reason = :reason, " +
+            "closure_description = :description, closed_at = :closedAt, " +
+            "closed_negotiation_id = :negotiationId, updated_at = :now, " +
+            "row_version = row_version + 1 " +
+            "WHERE id = :id AND row_version = :expected AND status IN ('AVAILABLE', 'RESERVED')",
+    )
+    public suspend fun updateClosure(
+        id: String,
+        status: String,
+        reason: String?,
+        description: String?,
+        closedAt: Long?,
+        negotiationId: String?,
+        now: Long,
+        expected: Long,
+    ): Int
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    public suspend fun insertClosure(entity: AdvertisementClosureEntity)
+
+    @Query(
+        "SELECT * FROM advertisement_closure WHERE ad_id = :adId " +
+            "ORDER BY (closed_at IS NULL), closed_at DESC, rowid DESC",
+    )
+    public suspend fun closuresFor(adId: String): List<AdvertisementClosureEntity>
+
+    @Query(
+        "SELECT i.exemplar_id AS exemplar_id, e.internal_code AS internal_code, " +
+            "m.name AS model_name, e.status AS exemplar_status " +
+            "FROM advertisement_item i " +
+            "LEFT JOIN exemplar e ON e.id = i.exemplar_id " +
+            "LEFT JOIN variant v ON v.id = e.variant_id " +
+            "LEFT JOIN car_model m ON m.id = v.model_id " +
+            "WHERE i.ad_id = :adId ORDER BY i.sort_order, i.id",
+    )
+    public suspend fun itemsWithExemplar(adId: String): List<AdItemExemplarRow>
+
+    /** Reativação validada: volta para `AVAILABLE` e limpa os campos de encerramento atuais. */
+    @Query(
+        "UPDATE advertisement SET status = 'AVAILABLE', closure_reason = NULL, " +
+            "closure_description = NULL, closed_at = NULL, closed_negotiation_id = NULL, " +
+            "updated_at = :now, row_version = row_version + 1 " +
+            "WHERE id = :id AND row_version = :expected",
+    )
+    public suspend fun reactivate(id: String, now: Long, expected: Long): Int
 }

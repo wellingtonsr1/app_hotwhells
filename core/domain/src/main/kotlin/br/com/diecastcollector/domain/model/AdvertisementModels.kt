@@ -10,6 +10,46 @@ public enum class AdvertisementKind { INDIVIDUAL, BATCH }
 
 public enum class AdvertisementStatus { AVAILABLE, RESERVED, CLOSED, WITHDRAWN }
 
+/** Motivo do encerramento do anúncio (SPEC 039). Ausência de motivo = `null` (legado). */
+public enum class AdClosureReason { SOLD, TRADED, GAVE_UP, OTHER }
+
+/** Erros de validação do encerramento de anúncio. */
+public enum class AdClosureValidationError {
+    CLOSURE_DESCRIPTION_REQUIRED,
+    CLOSURE_DESCRIPTION_TOO_LONG,
+    CLOSURE_REASON_INVALID,
+    CLOSURE_NOT_ACTIVE,
+    CLOSURE_EXEMPLAR_NOT_OWNED,
+    CLOSURE_BATCH_NO_OWNED_ITEM,
+}
+
+/** Item de exemplar vinculado a um anúncio, para validação e seletor de lote. */
+public data class AdClosureTarget(
+    public val exemplarId: String,
+    public val internalCode: String,
+    public val modelName: String,
+    public val status: ExemplarStatus?,
+    public val selectable: Boolean = status == ExemplarStatus.OWNED,
+)
+
+/** Registro append-only de um encerramento de anúncio. */
+public data class AdvertisementClosure(
+    public val id: String,
+    public val adId: String,
+    public val reason: AdClosureReason? = null,
+    public val description: String? = null,
+    public val closedAt: Instant? = null,
+    public val negotiationId: String? = null,
+    /** Valor da negociação vinculada (venda), quando houver (P-009). */
+    public val linkedAmountCents: Long? = null,
+)
+
+/** Bloqueio de reativação de anúncio por estado do exemplar. */
+public enum class AdExemplarBlock { NOT_OWNED, MISSING }
+
+/** Bloqueio de compartilhamento de anúncio. */
+public enum class AdShareBlock { NOT_ACTIVE, NOT_OWNED, MISSING }
+
 public enum class AdsTemplate { SPORT, PREMIUM, PROMO, BATCH }
 
 public enum class AdsFormat { VERTICAL, SQUARE }
@@ -114,9 +154,17 @@ public data class Advertisement(
     public val createdAt: Instant,
     public val updatedAt: Instant,
     public val rowVersion: Long = 0L,
+    public val closureReason: AdClosureReason? = null,
+    public val closureDescription: String? = null,
+    public val closedAt: Instant? = null,
+    public val closedNegotiationId: String? = null,
 ) {
     init {
         require(id.isNotBlank()) { "Identificador do anúncio é obrigatório." }
+        require((closureDescription?.length ?: 0) <= 200) { "Descrição do encerramento acima do limite." }
+        if (closureReason == AdClosureReason.OTHER) {
+            require(!closureDescription.isNullOrBlank()) { "Outro motivo exige descrição." }
+        }
         require(paymentMethods.isNotEmpty()) { "Informe ao menos uma forma de pagamento." }
         require(
             (promoText?.length ?: 0) <= 80 &&

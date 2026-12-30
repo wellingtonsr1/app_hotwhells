@@ -150,3 +150,11 @@ Após o encerramento, foi aplicada uma correção de navegação sem alterar as 
 ## 14. Data de encerramento
 
 2026-12-27.
+
+## 15. Revisões documentais autorizadas — Opção B (2026-12-28)
+
+A pedido do responsável, foram aplicadas apenas revisões documentais na SPEC 038 (e na
+SPEC 007) para registrar a integração de anúncios com negociações da SPEC 039: ações antigas
+**Negociação concluída** e **Retirar** removidas da interface, estados do anúncio renomeados
+para **Encerrado**/**Retirado**, motivo de encerramento e histórico. Nenhum requisito novo
+foi alterado.

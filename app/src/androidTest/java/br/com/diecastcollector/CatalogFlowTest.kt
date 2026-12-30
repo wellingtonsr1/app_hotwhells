@@ -3,6 +3,8 @@ package br.com.diecastcollector
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -73,7 +75,7 @@ class CatalogFlowTest {
         composeRule.onNodeWithText("Twin Mill").performScrollTo().performClick()
         waitForText("Aberta do acervo")
         composeRule.onNodeWithText("+ Exemplar").performScrollTo().performClick()
-        waitForText("Esta variante já tem 1 exemplar(es).")
+        waitForText("Esta variante já tem 1 exemplar.")
 
         // 7. Repetir a variante avisa, mas não bloqueia (FR-039).
         composeRule.onNodeWithText("Salvar exemplar").performScrollTo().performClick()
@@ -90,10 +92,14 @@ class CatalogFlowTest {
      * clique e uma asserção imediata daria falso negativo.
      */
     private fun waitForText(text: String, substring: Boolean = false) {
-        composeRule.waitUntil(timeoutMillis = TIMEOUT_MS) {
-            composeRule.onAllNodesWithText(text, substring = substring)
-                .fetchSemanticsNodes()
-                .isNotEmpty()
+        try {
+            composeRule.waitUntil(timeoutMillis = TIMEOUT_MS) {
+                composeRule.onAllNodesWithText(text, substring = substring)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+        } catch (timeout: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("texto «$text» não apareceu. Árvore:\n" + composeRule.onRoot().printToString(maxDepth = 12), timeout)
         }
     }
 

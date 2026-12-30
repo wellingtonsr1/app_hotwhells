@@ -44,6 +44,8 @@ import br.com.diecastcollector.domain.model.Exemplar
 import br.com.diecastcollector.domain.model.Negotiation
 import br.com.diecastcollector.domain.model.NegotiationStatus
 import br.com.diecastcollector.domain.model.NegotiationType
+import br.com.diecastcollector.domain.model.IsoDate
+import br.com.diecastcollector.domain.model.MoneyCents
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.FormColumn
 import br.com.diecastcollector.ui.format.formatMoneyPtBr
@@ -60,6 +62,7 @@ import br.com.diecastcollector.ui.format.formatMoneyPtBr
 public fun NegotiationScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onFinished: () -> Unit = onBack,
     viewModel: NegotiationViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -73,6 +76,9 @@ public fun NegotiationScreen(
             viewModel.onMessageShown()
         }
     }
+    LaunchedEffect(state.finished) {
+        if (state.finished) onFinished()
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -84,7 +90,13 @@ public fun NegotiationScreen(
                 .padding(padding),
         ) {
             SubscreenTopBar(
-                title = stringResource(R.string.negotiation_title),
+                title = when {
+                    state.closeAdId != null && state.closeReason == "TRADED" ->
+                        stringResource(R.string.ads_close_nav_traded_title)
+                    state.closeAdId != null && state.closeReason == "SOLD" ->
+                        stringResource(R.string.ads_close_nav_sold_title)
+                    else -> stringResource(R.string.negotiation_title)
+                },
                 onBack = onBack,
                 backContentDescription = stringResource(R.string.duplicates_back),
             ) {
@@ -106,6 +118,20 @@ public fun NegotiationScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (state.closeAdId != null) {
+                    Text(
+                        text = stringResource(R.string.ads_close_nav_context),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (state.closeReasonMismatch) {
+                    Text(
+                        text = stringResource(R.string.ads_close_nav_mismatch),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
 
                 when {
                     state.loading -> Text(
@@ -257,7 +283,9 @@ private fun ActiveNegotiationCard(
     var saleAmount by remember(negotiation.id) {
         mutableStateOf(negotiation.amount?.formatPtBr().orEmpty())
     }
+    var saleAmountError by remember(negotiation.id) { mutableStateOf<Int?>(null) }
     var saleDate by remember(negotiation.id) { mutableStateOf(state.today) }
+    var saleDateError by remember(negotiation.id) { mutableStateOf<Int?>(null) }
     var receivedId by remember(negotiation.id) { mutableStateOf<String?>(null) }
     var tradeNote by remember(negotiation.id) { mutableStateOf("") }
 
@@ -344,23 +372,54 @@ private fun ActiveNegotiationCard(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = saleAmount,
-                        onValueChange = { saleAmount = it },
+                        onValueChange = {
+                            saleAmount = it
+                            saleAmountError = null
+                        },
                         label = { Text(stringResource(R.string.negotiation_received_value)) },
                         singleLine = true,
+                        isError = saleAmountError != null,
+                        supportingText = saleAmountError?.let { res ->
+                            { Text(stringResource(res)) }
+                        },
                     )
                     OutlinedTextField(
                         value = saleDate,
-                        onValueChange = { saleDate = it },
+                        onValueChange = {
+                            saleDate = it
+                            saleDateError = null
+                        },
                         label = { Text(stringResource(R.string.negotiation_close_date)) },
                         singleLine = true,
+                        isError = saleDateError != null,
+                        supportingText = saleDateError?.let { res ->
+                            { Text(stringResource(res)) }
+                        },
                     )
                 }
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        showSale = false
-                        onCloseSale(saleAmount, saleDate)
+                        val amountError = when {
+                            saleAmount.isBlank() -> R.string.negotiation_value_required
+                            MoneyCents.parsePtBrOrNull(saleAmount) == null ->
+                                R.string.error_invalid_money
+                            else -> null
+                        }
+                        val dateError = if (
+                            saleDate.isNotBlank() && IsoDate.parsePtBrOrNull(saleDate) == null
+                        ) {
+                            R.string.error_invalid_date
+                        } else {
+                            null
+                        }
+                        saleAmountError = amountError
+                        saleDateError = dateError
+                        if (amountError == null && dateError == null) {
+                            showSale = false
+                            onCloseSale(saleAmount, saleDate)
+                        }
                     },
                 ) {
                     Text(stringResource(R.string.negotiation_confirm))

@@ -1,0 +1,8 @@
+# Testes SQL em copia descartavel do banco de teste - 2026-12-29T20:10:29.238813
+A1 update otimista: 1a atualizacao alterou 1 linha; 2a com row_version=0 rowcount=0 (esperado 0 -> StaleWrite); estado final ad3=('RESERVED', 1)
+A2 falha no closeAd (trigger): commit=False falha injetada; antes=('AVAILABLE', None, None, 0); depois=('AVAILABLE', None, None, 0); closure rows ad8=0
+A3 falha na atualizacao do exemplar: erro=StaleWrite simulado; negociacao=('OPEN', None); eventos=0; exemplar e3=('OWNED', 5) (esperado OPEN, 0 evento, OWNED/5)
+A4 insercao manual de 2 eventos extras sem guarda: total eventos=2 (a app bloqueia por status CLOSED; schema nao tem restricao unica).
+A5 FK inexistente em advertisement_item: rejeitado: FOREIGN KEY constraint failed
+A5 foreign_key_check: []
+A6 integrity_check: [('ok',)]

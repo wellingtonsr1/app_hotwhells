@@ -84,6 +84,7 @@ public data class ReportEntity(
             ReportEntity("advertisements", "advertisement", "Anúncios"),
             ReportEntity("advertisementItems", "advertisement_item", "Itens de anúncio"),
             ReportEntity("advertisementPayments", "advertisement_payment", "Pagamentos de anúncio"),
+            ReportEntity("advertisementClosures", "advertisement_closure", "Encerramentos de anúncio"),
         )
 
         public fun keyForTable(table: String): String =

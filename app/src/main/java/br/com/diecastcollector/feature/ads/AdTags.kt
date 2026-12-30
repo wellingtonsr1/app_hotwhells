@@ -27,4 +27,18 @@ public object AdTags {
     public const val RETRY: String = "ad_retry"
     public const val NEXT: String = "ad_next"
     public const val CANCEL: String = "ad_cancel"
+
+    // SPEC 039
+    public const val CLOSE: String = "ad_action_close"
+    public const val CLOSE_REASON_SOLD: String = "ad_close_reason_sold"
+    public const val CLOSE_REASON_TRADED: String = "ad_close_reason_traded"
+    public const val CLOSE_REASON_GAVE_UP: String = "ad_close_reason_gave_up"
+    public const val CLOSE_REASON_OTHER: String = "ad_close_reason_other"
+    public const val CLOSE_CONTINUE: String = "ad_close_continue"
+    public const val CLOSE_CONFIRM: String = "ad_close_confirm"
+    public const val CLOSE_DESCRIPTION: String = "ad_close_description"
+    public const val CLOSE_BATCH_DIALOG: String = "ad_close_batch_dialog"
+    public const val CLOSE_BATCH_ITEM: String = "ad_close_batch_item"
+    public const val CLOSURE_HISTORY: String = "ad_closure_history"
+    public const val CLOSURE_CARD_LINE: String = "ad_closure_card_line"
 }

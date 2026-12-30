@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -36,7 +35,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,9 +58,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.diecastcollector.R
 import br.com.diecastcollector.data.ads.AdsContentMapper
+import br.com.diecastcollector.domain.model.AdClosureReason
 import br.com.diecastcollector.domain.model.Advertisement
 import br.com.diecastcollector.domain.model.AdvertisementKind
 import br.com.diecastcollector.domain.model.AdvertisementStatus
+import java.time.Instant
 import br.com.diecastcollector.ui.components.AdaptiveGrid
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import java.time.ZoneId
@@ -78,6 +78,8 @@ public fun AdsListScreen(
     modifier: Modifier = Modifier,
     adSavedMessage: String? = null,
     onAdSavedMessageShown: () -> Unit = {},
+    onStartNegotiation: (exemplarId: String, adId: String, reason: String) -> Unit =
+        { _, _, _ -> },
     viewModel: AdsListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -85,6 +87,29 @@ public fun AdsListScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val messageText = state.message?.text()
     var viewingId by rememberSaveable { mutableStateOf<String?>(null) }
+    // P-017: salva só os ids; os diálogos são reconstruídos a partir do estado do ViewModel
+    // e sobrevivem à recriação da Activity (rotação, mudança de fonte).
+    var closeAdId by rememberSaveable { mutableStateOf<String?>(null) }
+    var batchAdId by rememberSaveable { mutableStateOf<String?>(null) }
+    var batchReasonName by rememberSaveable { mutableStateOf<String?>(null) }
+    var historyAdId by rememberSaveable { mutableStateOf<String?>(null) }
+    var closeAd by remember { mutableStateOf<Advertisement?>(null) }
+    var batchAd by remember { mutableStateOf<Advertisement?>(null) }
+    var batchReason by remember { mutableStateOf<AdClosureReason?>(null) }
+    var historyAd by remember { mutableStateOf<Advertisement?>(null) }
+
+    LaunchedEffect(closeAdId, state.ads) {
+        closeAd = state.ads.firstOrNull { it.id == closeAdId }
+    }
+    LaunchedEffect(batchAdId, batchReasonName, state.ads) {
+        batchAd = state.ads.firstOrNull { it.id == batchAdId }
+        batchReason = batchReasonName?.let { name ->
+            AdClosureReason.entries.firstOrNull { it.name == name }
+        }
+    }
+    LaunchedEffect(historyAdId, state.ads) {
+        historyAd = state.ads.firstOrNull { it.id == historyAdId }
+    }
 
     LaunchedEffect(state.message) {
         messageText?.let { message ->
@@ -102,6 +127,21 @@ public fun AdsListScreen(
         state.shareEvent?.let { event ->
             AdShareLauncher.share(context, event.file, event.displayName, event.mimeType)
             viewModel.onShareHandled()
+        }
+    }
+
+    fun startCloseWithNegotiation(ad: Advertisement, reason: AdClosureReason) {
+        closeAdId = null
+        closeAd = null
+        if (ad.kind == AdvertisementKind.BATCH) {
+            batchAdId = ad.id
+            batchReasonName = reason.name
+            batchAd = ad
+            batchReason = reason
+            viewModel.onLoadCloseTargets(ad)
+        } else {
+            val exemplarId = ad.items.firstOrNull()?.exemplarId.orEmpty()
+            if (exemplarId.isNotBlank()) onStartNegotiation(exemplarId, ad.id, reason.name)
         }
     }
 
@@ -185,6 +225,11 @@ public fun AdsListScreen(
                                 onShare = { viewModel.onShare(ad) },
                                 onEdit = { onOpenEditor(ad.id) },
                                 onStatus = { status -> viewModel.onRequestStatus(ad, status) },
+                                onClose = { closeAdId = ad.id },
+                                onHistory = {
+                                    viewModel.onLoadClosures(ad)
+                                    historyAdId = ad.id
+                                },
                             )
                         }
                     }
@@ -200,23 +245,55 @@ public fun AdsListScreen(
         )
     }
 
-    state.confirmClosed?.let {
-        AlertDialog(
-            onDismissRequest = viewModel::onDismissConfirm,
-            title = { Text(stringResource(R.string.ads_confirm_closed_title)) },
-            text = { Text(stringResource(R.string.ads_confirm_closed_text)) },
-            confirmButton = {
-                TextButton(onClick = viewModel::onConfirmClosed) {
-                    Text(stringResource(R.string.ads_confirm_yes))
-                }
+    closeAd?.let { ad ->
+        AdCloseReasonDialog(
+            onDismiss = { closeAdId = null },
+            onSold = { startCloseWithNegotiation(ad, AdClosureReason.SOLD) },
+            onTraded = { startCloseWithNegotiation(ad, AdClosureReason.TRADED) },
+            onGaveUp = {
+                viewModel.onCloseAd(ad, AdClosureReason.GAVE_UP)
+                closeAdId = null
             },
-            dismissButton = {
-                TextButton(onClick = viewModel::onDismissConfirm) {
-                    Text(stringResource(R.string.ad_cancel))
-                }
+            onOther = { description ->
+                viewModel.onCloseAd(ad, AdClosureReason.OTHER, description)
+                closeAdId = null
             },
+            adTitle = state.titles[ad.id] ?: stringResource(R.string.ads_untitled),
+            adPrice = priceLine(ad),
         )
     }
+
+    batchAd?.let { ad ->
+        val reason = batchReason
+        if (reason != null && state.closeTargetsAdId == ad.id) {
+            AdCloseBatchDialog(
+                targets = state.closeTargets,
+                onDismiss = {
+                    batchAdId = null
+                    batchReasonName = null
+                    viewModel.onCloseTargetsConsumed()
+                },
+                onSelect = { target ->
+                    if (ad.status == AdvertisementStatus.AVAILABLE ||
+                        ad.status == AdvertisementStatus.RESERVED
+                    ) {
+                        onStartNegotiation(target.exemplarId, ad.id, reason.name)
+                    }
+                    batchAdId = null
+                    batchReasonName = null
+                    viewModel.onCloseTargetsConsumed()
+                },
+            )
+        }
+    }
+
+    historyAd?.let { ad ->
+        AdClosureHistoryDialog(
+            closures = state.closures[ad.id].orEmpty(),
+            onDismiss = { historyAdId = null },
+        )
+    }
+
 }
 
 /** Visualizador em tela cheia da arte; fecha pelo X, pelo botão Voltar ou pelo gesto de voltar. */
@@ -334,11 +411,16 @@ private fun AdCard(
     onShare: () -> Unit,
     onEdit: () -> Unit,
     onStatus: (AdvertisementStatus) -> Unit,
+    onClose: () -> Unit,
+    onHistory: () -> Unit,
 ) {
-    val withdrawn = ad.status == AdvertisementStatus.WITHDRAWN
+    val active = ad.status == AdvertisementStatus.AVAILABLE ||
+        ad.status == AdvertisementStatus.RESERVED
+    val ended = ad.status == AdvertisementStatus.CLOSED ||
+        ad.status == AdvertisementStatus.WITHDRAWN
     val transitions = statusTransitions(ad.status)
-    val menuStatuses = transitions.filterNot { withdrawn && it == AdvertisementStatus.AVAILABLE }
-    val hasMenu = !withdrawn || menuStatuses.isNotEmpty()
+    val menuStatuses = transitions
+    val hasMenu = true
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -364,15 +446,25 @@ private fun AdCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag(AdTags.STATUS),
                     )
+                    if (ended) {
+                        Text(
+                            text = closureLine(ad),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag(AdTags.CLOSURE_CARD_LINE),
+                        )
+                    }
                 }
                 if (hasMenu) {
                     CardOverflowMenu(
                         busy = busy,
-                        withdrawn = withdrawn,
+                        active = active,
                         status = ad.status,
                         menuStatuses = menuStatuses,
                         onShare = onShare,
                         onStatus = onStatus,
+                        onClose = onClose,
+                        onHistory = onHistory,
                     )
                 }
             }
@@ -386,7 +478,7 @@ private fun AdCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (withdrawn) {
+                if (ended) {
                     FilledTonalButton(
                         onClick = { onStatus(AdvertisementStatus.AVAILABLE) },
                         enabled = !busy,
@@ -443,11 +535,13 @@ private fun AdCardThumbnail(bytes: ByteArray) {
 @Composable
 private fun CardOverflowMenu(
     busy: Boolean,
-    withdrawn: Boolean,
+    active: Boolean,
     status: AdvertisementStatus,
     menuStatuses: List<AdvertisementStatus>,
     onShare: () -> Unit,
     onStatus: (AdvertisementStatus) -> Unit,
+    onClose: () -> Unit,
+    onHistory: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -463,7 +557,16 @@ private fun CardOverflowMenu(
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            if (!withdrawn) {
+            if (active) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.ads_action_close)) },
+                    enabled = !busy,
+                    modifier = Modifier.testTag(AdTags.CLOSE),
+                    onClick = {
+                        expanded = false
+                        onClose()
+                    },
+                )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.ads_action_share)) },
                     enabled = !busy,
@@ -477,35 +580,45 @@ private fun CardOverflowMenu(
                 DropdownMenuItem(
                     text = { Text(statusActionLabel(status, target)) },
                     enabled = !busy,
-                    modifier = if (target == AdvertisementStatus.WITHDRAWN) {
-                        Modifier.testTag(AdTags.WITHDRAW)
-                    } else {
-                        Modifier
-                    },
                     onClick = {
                         expanded = false
                         onStatus(target)
                     },
                 )
             }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.ads_closure_history_action)) },
+                enabled = !busy,
+                modifier = Modifier.testTag(AdTags.CLOSURE_HISTORY),
+                onClick = {
+                    expanded = false
+                    onHistory()
+                },
+            )
         }
     }
 }
 
-/** Transições válidas por estado: Retirado só oferece Reativar. */
+/** Transições diretas válidas: só reservar/marcar disponível; encerrar usa Encerrar anúncio. */
 private fun statusTransitions(status: AdvertisementStatus): List<AdvertisementStatus> = when (status) {
-    AdvertisementStatus.AVAILABLE -> listOf(
-        AdvertisementStatus.RESERVED,
-        AdvertisementStatus.CLOSED,
-        AdvertisementStatus.WITHDRAWN,
-    )
-    AdvertisementStatus.RESERVED -> listOf(
-        AdvertisementStatus.AVAILABLE,
-        AdvertisementStatus.CLOSED,
-        AdvertisementStatus.WITHDRAWN,
-    )
-    AdvertisementStatus.CLOSED -> listOf(AdvertisementStatus.AVAILABLE)
-    AdvertisementStatus.WITHDRAWN -> listOf(AdvertisementStatus.AVAILABLE)
+    AdvertisementStatus.AVAILABLE -> listOf(AdvertisementStatus.RESERVED)
+    AdvertisementStatus.RESERVED -> listOf(AdvertisementStatus.AVAILABLE)
+    AdvertisementStatus.CLOSED, AdvertisementStatus.WITHDRAWN -> emptyList()
+}
+
+@Composable
+private fun closureLine(ad: Advertisement): String {
+    val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+        .withZone(ZoneId.systemDefault())
+    val label = when (ad.closureReason) {
+        AdClosureReason.SOLD -> stringResource(R.string.ads_closure_reason_sold_label)
+        AdClosureReason.TRADED -> stringResource(R.string.ads_closure_reason_traded_label)
+        AdClosureReason.GAVE_UP -> stringResource(R.string.ads_closure_reason_gave_up_label)
+        AdClosureReason.OTHER -> stringResource(R.string.ads_closure_reason_other_label)
+        null -> stringResource(R.string.ads_closure_reason_unknown)
+    }
+    val date = ad.closedAt?.let { " em ${formatter.format(it as Instant)}" }.orEmpty()
+    return label + date
 }
 
 @Composable

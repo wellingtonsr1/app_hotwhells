@@ -233,7 +233,12 @@ public class FileBackupService @Inject constructor(
                     beforeCounts = beforeCounts,
                     afterCounts = validated.summary.counts,
                     restoredPhotos = validated.summary.imageCount,
-                    warningCount = validated.summary.missingImages,
+                    warningCount = validated.summary.missingImages +
+                        (validated.summary.validation?.warningCount ?: 0),
+                    warnings = validated.summary.validation?.items
+                        ?.filter { it.status == BackupCheckStatus.WARN }
+                        ?.mapNotNull { it.detail }
+                        .orEmpty(),
                     resultState = "success",
                     preserved = true,
                 )
@@ -411,7 +416,17 @@ public class FileBackupService @Inject constructor(
             val raw = values[column] ?: continue
             val parentMap = mappings[parent] ?: return RowOutcome.DEFERRED
             val oldParent = raw.toString()
-            if (!parentMap.containsKey(oldParent)) return RowOutcome.DEFERRED
+            if (!parentMap.containsKey(oldParent)) {
+                val closableLink = parent == "negotiation" &&
+                    (table == "advertisement" && column == "closed_negotiation_id" ||
+                        table == "advertisement_closure" && column == "negotiation_id")
+                if (closableLink) {
+                    values[column] = null
+                    tally.skippedExemplars += "Vínculo de negociação inválido removido do encerramento de anúncio."
+                    continue
+                }
+                return RowOutcome.DEFERRED
+            }
             val mapped = parentMap[oldParent] ?: return RowOutcome.SKIPPED
             values[column] = mapped
         }
@@ -858,11 +873,38 @@ public class FileBackupService @Inject constructor(
                 )
             }
             validationItems += BackupValidationItem("DATABASE", BackupCheckStatus.OK)
-            val brokenFks = db.rawQuery("PRAGMA foreign_key_check", null).use { cursor: android.database.Cursor -> cursor.count }
-            if (brokenFks > 0) {
+            val fkViolations = db.rawQuery("PRAGMA foreign_key_check", null).use { cursor ->
+                val rows = mutableListOf<Triple<String, String, Long>>()
+                while (cursor.moveToNext()) {
+                    rows += Triple(cursor.getString(0), cursor.getString(2), cursor.getLong(1))
+                }
+                rows
+            }
+            val closureLinkViolations = fkViolations.filter { (table, parent) ->
+                parent == "negotiation" && (table == "advertisement" || table == "advertisement_closure")
+            }
+            if (closureLinkViolations.isNotEmpty()) {
+                // Q5/FR-628: vínculo de encerramento para negociação inexistente é anulado
+                // somente no próprio vínculo, com aviso; o restante do pacote é preservado.
+                db.execSQL(
+                    "UPDATE `advertisement` SET `closed_negotiation_id` = NULL " +
+                        "WHERE `closed_negotiation_id` IS NOT NULL AND `closed_negotiation_id` NOT IN (SELECT `id` FROM `negotiation`)",
+                )
+                db.execSQL(
+                    "UPDATE `advertisement_closure` SET `negotiation_id` = NULL " +
+                        "WHERE `negotiation_id` IS NOT NULL AND `negotiation_id` NOT IN (SELECT `id` FROM `negotiation`)",
+                )
+                validationItems += BackupValidationItem(
+                    "CLOSURE_LINKS",
+                    BackupCheckStatus.WARN,
+                    "Vínculo de negociação inexistente removido do encerramento de anúncio.",
+                )
+            }
+            val remainingFks = db.rawQuery("PRAGMA foreign_key_check", null).use { cursor: android.database.Cursor -> cursor.count }
+            if (remainingFks > 0) {
                 throw BackupException(
                     BackupFailure.FOREIGN_KEY_BROKEN,
-                    "O banco do backup tem $brokenFks vínculo(s) quebrado(s).",
+                    "O banco do backup tem $remainingFks vínculo(s) quebrado(s).",
                 )
             }
             validationItems += BackupValidationItem("FOREIGN_KEYS", BackupCheckStatus.OK)

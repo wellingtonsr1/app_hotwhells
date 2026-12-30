@@ -34,6 +34,24 @@ internal class FakeAdvertisements(
         status: AdvertisementStatus,
         expectedRowVersion: Long,
     ): DomainResult<Advertisement> = Result.failure(IllegalStateException("não usado"))
+    override suspend fun closeAd(
+        adId: String,
+        reason: br.com.diecastcollector.domain.model.AdClosureReason,
+        description: String?,
+        expectedRowVersion: Long,
+    ): DomainResult<Advertisement> = Result.failure(IllegalStateException("não usado"))
+
+    override suspend fun closuresFor(
+        adId: String,
+    ): List<br.com.diecastcollector.domain.model.AdvertisementClosure> = emptyList()
+
+    override suspend fun validateShare(adId: String): DomainResult<Unit> = Result.success(Unit)
+
+    override suspend fun closureTargets(
+        adId: String,
+    ): DomainResult<List<br.com.diecastcollector.domain.model.AdClosureTarget>> =
+        Result.success(emptyList())
+
     override suspend fun loadPreferences(): AdPreferences = AdPreferences()
     override suspend fun savePreferences(preferences: AdPreferences) = Unit
     override suspend fun clearPreferences() = Unit

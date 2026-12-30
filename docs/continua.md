@@ -123,3 +123,17 @@ lint com 0 erros e 6 avisos.
   não é regressão de código.
 - O `gradlew` do repositório estava versionado sem bit de execução; use `./gradlew` após
   `chmod +x` (já corrigido no git).
+
+## 7. SPEC 039 — Integração de anúncios com negociações (andamento)
+
+- Implementados: domínio/migração 6→7 (`advertisement_closure` e campos de encerramento),
+  backup/restauração (vínculo inválido = aviso `CLOSURE_LINKS`), repositórios, hook
+  transacional em `closeSale`/`closeTrade`, diálogos de encerramento/histórico, seleção de
+  motivo e confirmação, tela de negociação com contexto e retorno a `ads`, bloqueios de
+  reativação/compartilhamento.
+- Testes unitários verdes: `:core:domain:test`, `:core:data:testDebugUnitTest`,
+  `:app:testDebugUnitTest` (inclui migração v6→v7, repositórios, backup, ViewModels e
+  desempenho T060 com 10.000 exemplares/50.000 fotos).
+- Pendências: testes instrumentados T018/T026/T031/T035/T041/T047/T052/T057 (não executados
+  por falta de emulador nesta máquina), documentação/ajuda restante (T055/T056) e validação
+  manual do quickstart (T061).

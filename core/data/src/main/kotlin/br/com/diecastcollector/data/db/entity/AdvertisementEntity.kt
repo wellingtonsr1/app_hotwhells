@@ -2,6 +2,7 @@ package br.com.diecastcollector.data.db.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
@@ -13,9 +14,18 @@ import androidx.room.PrimaryKey
  */
 @Entity(
     tableName = "advertisement",
+    foreignKeys = [
+        ForeignKey(
+            entity = NegotiationEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["closed_negotiation_id"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
     indices = [
         Index(value = ["status"]),
         Index(value = ["updated_at"]),
+        Index(value = ["closed_negotiation_id"]),
     ],
 )
 public data class AdvertisementEntity(
@@ -62,4 +72,12 @@ public data class AdvertisementEntity(
     val updatedAt: Long,
     @ColumnInfo(name = "row_version", defaultValue = "0")
     val rowVersion: Long = 0L,
+    @ColumnInfo(name = "closure_reason")
+    val closureReason: String? = null,
+    @ColumnInfo(name = "closure_description")
+    val closureDescription: String? = null,
+    @ColumnInfo(name = "closed_at")
+    val closedAt: Long? = null,
+    @ColumnInfo(name = "closed_negotiation_id")
+    val closedNegotiationId: String? = null,
 )

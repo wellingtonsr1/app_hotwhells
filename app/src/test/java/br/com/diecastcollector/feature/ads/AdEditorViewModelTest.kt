@@ -283,6 +283,99 @@ public class AdEditorViewModelTest {
     }
 
     @Test
+    public fun `compartilhar revalida exemplares e bloqueia fora do acervo`(): Unit = runBlocking {
+        val ad = AdvertisementRules.buildAdvertisement(
+            draft = AdDraft(
+                kind = AdvertisementKind.INDIVIDUAL,
+                template = AdsTemplate.SPORT,
+                format = AdsFormat.VERTICAL,
+                priceInput = "120,00",
+                priceMode = AdPriceMode.FIXED,
+                paymentMethods = setOf(AdPaymentMethod.PIX),
+                items = listOf(AdDraftItem(exemplarId = EXEMPLAR_ID)),
+            ),
+            id = "ad-out",
+            createdAt = Instant.parse("2026-12-26T12:00:00Z"),
+            status = AdvertisementStatus.AVAILABLE,
+        )
+        repository.saved = ad
+        repository.validateShareFailure =
+            br.com.diecastcollector.domain.error.DomainError.Validation(
+                "Não é possível compartilhar: o exemplar HW-1 está fora do acervo.",
+                tag = br.com.diecastcollector.domain.error.ValidationTag.AD_SHARE_BLOCKED_NOT_OWNED,
+                detail = "HW-1",
+            )
+        val vm = viewModel(RouteArgs.AD_ID to ad.id)
+        withTimeout(5_000) { vm.state.first { !it.loading } }
+
+        vm.onShare()
+        val state = withTimeout(5_000) { vm.state.first { it.message != null } }
+
+        assertThat(state.message?.resId)
+            .isEqualTo(R.string.ads_share_blocked_out_of_collection_code)
+        assertThat(state.message?.args).containsExactly("HW-1")
+        assertThat(state.shareEvent).isNull()
+        assertThat(repository.savedDrafts).isEmpty()
+    }
+
+    @Test
+    public fun `P-006 reativa anuncio encerrado pelo editor`(): Unit = runBlocking {
+        val ad = AdvertisementRules.buildAdvertisement(
+            draft = AdDraft(
+                kind = AdvertisementKind.INDIVIDUAL,
+                template = AdsTemplate.SPORT,
+                format = AdsFormat.VERTICAL,
+                priceInput = "120,00",
+                priceMode = AdPriceMode.FIXED,
+                paymentMethods = setOf(AdPaymentMethod.PIX),
+                items = listOf(AdDraftItem(exemplarId = EXEMPLAR_ID)),
+            ),
+            id = "ad-closed",
+            createdAt = Instant.parse("2026-12-26T12:00:00Z"),
+            status = AdvertisementStatus.CLOSED,
+        ).copy(closureReason = br.com.diecastcollector.domain.model.AdClosureReason.GAVE_UP)
+        repository.saved = ad
+        val vm = viewModel(RouteArgs.AD_ID to ad.id)
+        withTimeout(5_000) { vm.state.first { !it.loading } }
+
+        vm.onReactivate()
+        val state = withTimeout(5_000) {
+            vm.state.first { it.existing?.status == AdvertisementStatus.AVAILABLE }
+        }
+
+        assertThat(state.message?.resId).isEqualTo(R.string.ads_status_updated)
+        assertThat(state.existing?.status).isEqualTo(AdvertisementStatus.AVAILABLE)
+    }
+
+    @Test
+    public fun `anuncio encerrado nao compartilha pelo editor`(): Unit = runBlocking {
+        val ad = AdvertisementRules.buildAdvertisement(
+            draft = AdDraft(
+                kind = AdvertisementKind.INDIVIDUAL,
+                template = AdsTemplate.SPORT,
+                format = AdsFormat.VERTICAL,
+                priceInput = "120,00",
+                priceMode = AdPriceMode.FIXED,
+                paymentMethods = setOf(AdPaymentMethod.PIX),
+                items = listOf(AdDraftItem(exemplarId = EXEMPLAR_ID)),
+            ),
+            id = "ad-closed",
+            createdAt = Instant.parse("2026-12-26T12:00:00Z"),
+            status = AdvertisementStatus.CLOSED,
+        )
+        repository.saved = ad
+        val vm = viewModel(RouteArgs.AD_ID to ad.id)
+        withTimeout(5_000) { vm.state.first { !it.loading } }
+
+        vm.onShare()
+        val state = withTimeout(5_000) { vm.state.first { it.message != null } }
+
+        assertThat(state.message?.resId).isEqualTo(R.string.ads_share_blocked_closed)
+        assertThat(state.shareEvent).isNull()
+        assertThat(repository.savedDrafts).isEmpty()
+    }
+
+    @Test
     public fun `anuncio retirado nao compartilha pelo editor`(): Unit = runBlocking {
         val ad = AdvertisementRules.buildAdvertisement(
             draft = AdDraft(
@@ -1018,6 +1111,7 @@ public class AdEditorViewModelTest {
         var preferences: AdPreferences = AdPreferences()
         var saved: Advertisement? = null
         var failNextSave: Boolean = false
+        var validateShareFailure: Throwable? = null
 
         fun reset(vararg exemplars: AdAvailableExemplar) {
             savedDrafts.clear()
@@ -1072,12 +1166,51 @@ public class AdEditorViewModelTest {
             status: AdvertisementStatus,
             expectedRowVersion: Long,
         ): DomainResult<Advertisement> {
-            val current = ads.value.firstOrNull { it.id == id }
+            val current = getById(id)
                 ?: return Result.failure(IllegalStateException("não encontrado"))
             val updated = current.copy(status = status, rowVersion = current.rowVersion + 1)
+            if (saved?.id == id) saved = updated
             ads.value = ads.value.map { if (it.id == id) updated else it }
             return Result.success(updated)
         }
+        override suspend fun closeAd(
+            adId: String,
+            reason: br.com.diecastcollector.domain.model.AdClosureReason,
+            description: String?,
+            expectedRowVersion: Long,
+        ): DomainResult<Advertisement> = Result.failure(IllegalStateException("não usado"))
+
+        override suspend fun closuresFor(
+            adId: String,
+        ): List<br.com.diecastcollector.domain.model.AdvertisementClosure> = emptyList()
+
+        override suspend fun validateShare(adId: String): DomainResult<Unit> {
+            validateShareFailure?.let { return Result.failure(it) }
+            val ad = getById(adId) ?: return Result.failure(
+                br.com.diecastcollector.domain.error.DomainError.NotFound,
+            )
+            return when (ad.status) {
+                AdvertisementStatus.WITHDRAWN -> Result.failure(
+                    br.com.diecastcollector.domain.error.DomainError.Validation(
+                        "Este anúncio está retirado de circulação. Reative antes de compartilhar.",
+                        tag = br.com.diecastcollector.domain.error.ValidationTag.AD_SHARE_BLOCKED_WITHDRAWN,
+                    ),
+                )
+                AdvertisementStatus.CLOSED -> Result.failure(
+                    br.com.diecastcollector.domain.error.DomainError.Validation(
+                        "Este anúncio está encerrado. Reative antes de compartilhar.",
+                        tag = br.com.diecastcollector.domain.error.ValidationTag.AD_SHARE_BLOCKED_CLOSED,
+                    ),
+                )
+                else -> Result.success(Unit)
+            }
+        }
+
+        override suspend fun closureTargets(
+            adId: String,
+        ): DomainResult<List<br.com.diecastcollector.domain.model.AdClosureTarget>> =
+            Result.success(emptyList())
+
         override suspend fun loadPreferences(): AdPreferences = preferences
         override suspend fun savePreferences(preferences: AdPreferences) {
             this.preferences = preferences

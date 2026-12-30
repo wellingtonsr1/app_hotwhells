@@ -52,6 +52,8 @@ class UniqueExemplarWarningTest {
         // --- Variante A: um exemplar, oferta de venda salva --------------------------
         composeRule.onAllNodesWithText("Ver exemplares")[0].performClick()
         waitForText("Exemplares")
+        // A lista carrega de forma assíncrona: espera o código aparecer antes de tocar.
+        waitForText("HW-0001")
         composeRule.onNodeWithText("HW-0001").performClick()
         waitForText("Negociação")
         waitForText("Disponível: Venda")
@@ -80,6 +82,7 @@ class UniqueExemplarWarningTest {
         waitForText("Twin Mill")
         composeRule.onAllNodesWithText("Ver exemplares")[1].performClick()
         waitForText("Exemplares")
+        waitForText("HW-0002")
         composeRule.onNodeWithText("HW-0002").performClick()
         waitForText("Negociação")
 

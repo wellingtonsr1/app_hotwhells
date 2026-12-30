@@ -4,13 +4,18 @@ import android.content.Context
 import br.com.diecastcollector.data.db.AppDatabase
 import br.com.diecastcollector.data.db.TransactionRunner
 import br.com.diecastcollector.data.db.dao.AdAvailableRow
+import br.com.diecastcollector.data.db.entity.AdvertisementClosureEntity
 import br.com.diecastcollector.data.db.entity.AdvertisementEntity
 import br.com.diecastcollector.data.db.entity.AdvertisementItemEntity
 import br.com.diecastcollector.data.db.entity.AdvertisementPaymentEntity
 import br.com.diecastcollector.data.db.entity.AppSettingEntity
+import br.com.diecastcollector.data.db.entity.HistoryEntryEntity
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.error.DomainResult
+import br.com.diecastcollector.domain.error.ValidationTag
 import br.com.diecastcollector.domain.model.AdAvailableExemplar
+import br.com.diecastcollector.domain.model.AdClosureReason
+import br.com.diecastcollector.domain.model.AdClosureTarget
 import br.com.diecastcollector.domain.model.AdDraft
 import br.com.diecastcollector.domain.model.AdPaymentCondition
 import br.com.diecastcollector.domain.model.AdPaymentMethod
@@ -20,7 +25,10 @@ import br.com.diecastcollector.domain.model.AdPreferences
 import br.com.diecastcollector.domain.model.AdPriceMode
 import br.com.diecastcollector.domain.model.AdsFormat
 import br.com.diecastcollector.domain.model.AdsTemplate
+import br.com.diecastcollector.domain.model.AdExemplarBlock
+import br.com.diecastcollector.domain.model.AdShareBlock
 import br.com.diecastcollector.domain.model.Advertisement
+import br.com.diecastcollector.domain.model.AdvertisementClosure
 import br.com.diecastcollector.domain.model.AdvertisementContent
 import br.com.diecastcollector.domain.model.AdvertisementItem
 import br.com.diecastcollector.domain.model.AdvertisementKind
@@ -116,6 +124,11 @@ public class AdvertisementRepositoryImpl @Inject constructor(
                 updatedAt = now,
                 status = existing?.status ?: AdvertisementStatus.AVAILABLE,
                 rowVersion = existing?.rowVersion ?: 0L,
+            ).copy(
+                closureReason = existing?.closureReason,
+                closureDescription = existing?.closureDescription,
+                closedAt = existing?.closedAt,
+                closedNegotiationId = existing?.closedNegotiationId,
             )
             val saved = transactionRunner.inTransaction {
                 val dao = database.advertisementDao()
@@ -161,12 +174,38 @@ public class AdvertisementRepositoryImpl @Inject constructor(
     ): DomainResult<Advertisement> = try {
         val now = clock.millis()
         val rows = transactionRunner.inTransaction {
-            database.advertisementDao().updateStatus(
-                id = id,
-                status = status.name,
-                now = now,
-                expected = expectedRowVersion,
-            )
+            val dao = database.advertisementDao()
+            val current = dao.findById(id) ?: throw DomainError.NotFound
+            val reactivating = status == AdvertisementStatus.AVAILABLE &&
+                current.status in setOf(
+                    AdvertisementStatus.CLOSED.name,
+                    AdvertisementStatus.WITHDRAWN.name,
+                )
+            if (reactivating) {
+                val targets = dao.itemsWithExemplar(id).map { it.toClosureTarget() }
+                val block = AdvertisementRules.canReactivate(targets)
+                if (block != null) {
+                    val offending = targets.firstOrNull { it.status != ExemplarStatus.OWNED }
+                        ?.internalCode?.takeIf { it.isNotBlank() }
+                    val tag = when (block) {
+                        AdExemplarBlock.MISSING -> ValidationTag.AD_REACTIVATE_BLOCKED_MISSING
+                        AdExemplarBlock.NOT_OWNED -> ValidationTag.AD_REACTIVATE_BLOCKED_NOT_OWNED
+                    }
+                    throw DomainError.Validation(
+                        reactivationMessage(block, targets),
+                        tag = tag,
+                        detail = offending,
+                    )
+                }
+                dao.reactivate(id = id, now = now, expected = expectedRowVersion)
+            } else {
+                dao.updateStatus(
+                    id = id,
+                    status = status.name,
+                    now = now,
+                    expected = expectedRowVersion,
+                )
+            }
         }
         if (rows == 0) {
             Result.failure(DomainError.StaleWrite)
@@ -178,6 +217,134 @@ public class AdvertisementRepositoryImpl @Inject constructor(
         Result.failure(error)
     } catch (error: Exception) {
         Result.failure(DomainError.Storage(error.message ?: "Falha ao mudar o estado."))
+    }
+
+    override suspend fun closeAd(
+        adId: String,
+        reason: AdClosureReason,
+        description: String?,
+        expectedRowVersion: Long,
+    ): DomainResult<Advertisement> = try {
+        val errors = AdvertisementRules.validateClosure(reason, description)
+        if (errors.isNotEmpty()) {
+            throw DomainError.Validation(
+                closureValidationMessage(reason, description),
+                tag = closureValidationTag(reason, description),
+            )
+        }
+        val now = clock.millis()
+        val cleanDescription = description?.trim()?.takeIf { it.isNotEmpty() }
+        transactionRunner.inTransaction {
+            val dao = database.advertisementDao()
+            val current = dao.findById(adId) ?: throw DomainError.NotFound
+            if (current.status != AdvertisementStatus.AVAILABLE.name &&
+                current.status != AdvertisementStatus.RESERVED.name
+            ) {
+                throw DomainError.Validation(
+                    "Este anúncio já está encerrado.",
+                    tag = ValidationTag.AD_CLOSE_ALREADY_CLOSED,
+                )
+            }
+            val rows = dao.updateClosure(
+                id = adId,
+                status = AdvertisementStatus.WITHDRAWN.name,
+                reason = reason.name,
+                description = if (reason == AdClosureReason.OTHER) cleanDescription else null,
+                closedAt = now,
+                negotiationId = null,
+                now = now,
+                expected = expectedRowVersion,
+            )
+            if (rows == 0) throw DomainError.StaleWrite
+            dao.insertClosure(
+                AdvertisementClosureEntity(
+                    id = UUID.randomUUID().toString(),
+                    adId = adId,
+                    reason = reason.name,
+                    description = if (reason == AdClosureReason.OTHER) cleanDescription else null,
+                    closedAt = now,
+                    negotiationId = null,
+                ),
+            )
+            audit(adId, "status", current.status, AdvertisementStatus.WITHDRAWN.name, now)
+            audit(adId, "closure_reason", null, reason.name, now)
+        }
+        val updated = getById(adId) ?: throw DomainError.NotFound
+        Result.success(updated)
+    } catch (error: DomainError) {
+        Result.failure(error)
+    } catch (error: Exception) {
+        Result.failure(DomainError.Storage(error.message ?: "Falha ao encerrar o anúncio."))
+    }
+
+    override suspend fun closuresFor(adId: String): List<AdvertisementClosure> =
+        database.advertisementDao().closuresFor(adId).map { entity ->
+            val negotiation = entity.negotiationId?.let {
+                runCatching { database.negotiationDao().findById(it) }.getOrNull()
+            }
+            AdvertisementClosure(
+                id = entity.id,
+                adId = entity.adId,
+                reason = entity.reason?.let { value ->
+                    runCatching { AdClosureReason.valueOf(value) }.getOrNull()
+                },
+                description = entity.description,
+                closedAt = entity.closedAt?.let { Instant.ofEpochMilli(it) },
+                negotiationId = entity.negotiationId,
+                linkedAmountCents = negotiation?.amountCents,
+            )
+        }
+
+    override suspend fun validateShare(adId: String): DomainResult<Unit> = try {
+        val dao = database.advertisementDao()
+        val entity = dao.findById(adId) ?: throw DomainError.NotFound
+        val status = runCatching { AdvertisementStatus.valueOf(entity.status) }
+            .getOrDefault(AdvertisementStatus.AVAILABLE)
+        val targets = dao.itemsWithExemplar(adId).map { it.toClosureTarget() }
+        val block = AdvertisementRules.canShare(status, targets)
+        if (block != null) {
+            val offending = targets.firstOrNull { it.status != ExemplarStatus.OWNED }
+                ?.internalCode?.takeIf { it.isNotBlank() }
+            val tag = when (block) {
+                AdShareBlock.NOT_ACTIVE -> if (status == AdvertisementStatus.WITHDRAWN) {
+                    ValidationTag.AD_SHARE_BLOCKED_WITHDRAWN
+                } else {
+                    ValidationTag.AD_SHARE_BLOCKED_CLOSED
+                }
+                AdShareBlock.MISSING -> ValidationTag.AD_SHARE_BLOCKED_MISSING
+                AdShareBlock.NOT_OWNED -> ValidationTag.AD_SHARE_BLOCKED_NOT_OWNED
+            }
+            throw DomainError.Validation(
+                shareMessage(block, status, targets),
+                tag = tag,
+                detail = offending,
+            )
+        }
+        Result.success(Unit)
+    } catch (error: DomainError) {
+        Result.failure(error)
+    } catch (error: Exception) {
+        Result.failure(DomainError.Storage(error.message ?: "Falha ao validar o compartilhamento."))
+    }
+
+    override suspend fun closureTargets(adId: String): DomainResult<List<AdClosureTarget>> = try {
+        val dao = database.advertisementDao()
+        dao.findById(adId) ?: throw DomainError.NotFound
+        val targets = dao.itemsWithExemplar(adId).map { it.toClosureTarget() }
+        if (AdvertisementRules.closureTargets(targets).isEmpty()) {
+            Result.failure(
+                DomainError.Validation(
+                    "Nenhum exemplar do lote está disponível no acervo.",
+                    tag = ValidationTag.AD_CLOSE_BATCH_EMPTY,
+                ),
+            )
+        } else {
+            Result.success(targets)
+        }
+    } catch (error: DomainError) {
+        Result.failure(error)
+    } catch (error: Exception) {
+        Result.failure(DomainError.Storage(error.message ?: "Falha ao carregar os itens do anúncio."))
     }
 
     override suspend fun loadPreferences(): AdPreferences {
@@ -267,6 +434,10 @@ public class AdvertisementRepositoryImpl @Inject constructor(
         id = id,
         kind = kind.name,
         status = status.name,
+        closureReason = closureReason?.name,
+        closureDescription = closureDescription,
+        closedAt = closedAt?.toEpochMilli(),
+        closedNegotiationId = closedNegotiationId,
         template = template.name,
         format = format.name,
         promoText = promoText,
@@ -334,6 +505,90 @@ public class AdvertisementRepositoryImpl @Inject constructor(
             createdAt = Instant.ofEpochMilli(createdAt),
             updatedAt = Instant.ofEpochMilli(updatedAt),
             rowVersion = rowVersion,
+            closureReason = closureReason?.let { value ->
+                runCatching { AdClosureReason.valueOf(value) }.getOrNull()
+            },
+            closureDescription = closureDescription,
+            closedAt = closedAt?.let { Instant.ofEpochMilli(it) },
+            closedNegotiationId = closedNegotiationId,
+        )
+    }
+
+    private fun br.com.diecastcollector.data.db.dao.AdItemExemplarRow.toClosureTarget() =
+        AdClosureTarget(
+            exemplarId = exemplarId,
+            internalCode = internalCode.orEmpty(),
+            modelName = modelName.orEmpty(),
+            status = exemplarStatus?.let { value ->
+                runCatching { ExemplarStatus.valueOf(value) }.getOrNull()
+            },
+        )
+
+    private fun reactivationMessage(block: AdExemplarBlock, targets: List<AdClosureTarget>): String =
+        when (block) {
+            AdExemplarBlock.MISSING -> "Não é possível reativar: um exemplar do anúncio não existe mais."
+            AdExemplarBlock.NOT_OWNED -> {
+                val first = targets.firstOrNull { it.status != ExemplarStatus.OWNED }
+                "Não é possível reativar: o exemplar ${first?.internalCode.orEmpty()} está fora do acervo."
+            }
+        }
+
+    private fun shareMessage(
+        block: AdShareBlock,
+        status: AdvertisementStatus,
+        targets: List<AdClosureTarget>,
+    ): String =
+        when (block) {
+            AdShareBlock.NOT_ACTIVE -> if (status == AdvertisementStatus.WITHDRAWN) {
+                "Este anúncio está retirado de circulação. Reative antes de compartilhar."
+            } else {
+                "Este anúncio está encerrado. Reative antes de compartilhar."
+            }
+            AdShareBlock.MISSING -> "Não é possível compartilhar: um exemplar do anúncio não existe mais."
+            AdShareBlock.NOT_OWNED -> {
+                val first = targets.firstOrNull { it.status != ExemplarStatus.OWNED }
+                "Não é possível compartilhar: o exemplar ${first?.internalCode.orEmpty()} está fora do acervo."
+            }
+        }
+
+    private fun closureValidationTag(
+        reason: AdClosureReason,
+        description: String?,
+    ): ValidationTag? = when {
+        reason == AdClosureReason.OTHER && description.isNullOrBlank() ->
+            ValidationTag.AD_CLOSE_DESCRIPTION_REQUIRED
+        (description?.trim()?.length ?: 0) > AdvertisementRules.MAX_CLOSURE_DESCRIPTION ->
+            ValidationTag.AD_CLOSE_DESCRIPTION_TOO_LONG
+        else -> null
+    }
+
+    private fun closureValidationMessage(reason: AdClosureReason, description: String?): String =
+        when {
+            reason == AdClosureReason.OTHER && description.isNullOrBlank() ->
+                "Informe a descrição do motivo."
+            (description?.trim()?.length ?: 0) > AdvertisementRules.MAX_CLOSURE_DESCRIPTION ->
+                "A descrição deve ter até ${AdvertisementRules.MAX_CLOSURE_DESCRIPTION} caracteres."
+            else -> "Motivo de encerramento inválido."
+        }
+
+    private suspend fun audit(
+        adId: String,
+        field: String,
+        oldValue: String?,
+        newValue: String?,
+        atMillis: Long,
+    ) {
+        database.historyDao().insert(
+            HistoryEntryEntity(
+                id = UUID.randomUUID().toString(),
+                entityType = "advertisement",
+                entityId = adId,
+                field = field,
+                oldValue = oldValue,
+                newValue = newValue,
+                at = atMillis,
+                source = "app",
+            ),
         )
     }
 

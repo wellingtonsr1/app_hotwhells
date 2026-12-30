@@ -55,9 +55,15 @@ import br.com.diecastcollector.ui.components.CompactActionRow
 import br.com.diecastcollector.ui.components.DialogList
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.FormColumn
+import br.com.diecastcollector.domain.model.HistoryEntry
+import br.com.diecastcollector.domain.model.Manufacturer
+import br.com.diecastcollector.domain.model.Photo
+import br.com.diecastcollector.domain.model.Series
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -77,6 +83,8 @@ public fun VariantFormScreen(
     viewModel: VariantFormViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val rarityOptions = hiltViewModel<RarityEditorOptionsViewModel>()
+    val rarityHistory = hiltViewModel<RarityHistoryViewModel>()
 
     // Código lido no reconhecimento: entra uma vez, sem sobrescrever digitação (FR-112).
     LaunchedEffect(initialManufacturerCode) {
@@ -106,6 +114,8 @@ public fun VariantFormScreen(
         onMessageShown = viewModel::onMessageShown,
         showExemplarSection = true,
         modifier = modifier,
+        rarityOptions = rarityOptions,
+        rarityHistory = rarityHistory,
     )
 }
 
@@ -125,6 +135,8 @@ public fun VariantEditScreen(
     viewModel: VariantFormViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val rarityOptions = hiltViewModel<RarityEditorOptionsViewModel>()
+    val rarityHistory = hiltViewModel<RarityHistoryViewModel>()
 
     LaunchedEffect(variantId) { viewModel.loadForEdit(variantId) }
     LaunchedEffect(state.savedVariantId) {
@@ -171,6 +183,8 @@ public fun VariantEditScreen(
         createdAt = state.createdAt,
         updatedAt = state.updatedAt,
         modifier = modifier,
+        rarityOptions = rarityOptions,
+        rarityHistory = rarityHistory,
     )
 }
 
@@ -211,8 +225,8 @@ internal fun VariantFormContent(
     onSaveRarity: (RarityClassificationDraft) -> Unit = {},
     onRemoveRarity: (String) -> Unit = {},
     onAddErrorCar: (String) -> Unit = {},
-    rarityOptions: RarityEditorOptions = hiltViewModel<RarityEditorOptionsViewModel>(),
-    rarityHistory: RarityHistorySource = hiltViewModel<RarityHistoryViewModel>(),
+    rarityOptions: RarityEditorOptions = EmptyRarityEditorOptions,
+    rarityHistory: RarityHistorySource = EmptyRarityHistorySource,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var photoToRemove by remember { mutableStateOf<String?>(null) }
@@ -745,4 +759,20 @@ private fun SplitExemplarsDialog(
             }
         },
     )
+}
+
+/** Dados vazios para os testes que renderizam o formulário sem Hilt. */
+private object EmptyRarityEditorOptions : RarityEditorOptions {
+    override val manufacturers: StateFlow<List<Manufacturer>> = MutableStateFlow(emptyList())
+    override val series: StateFlow<List<Series>> = MutableStateFlow(emptyList())
+    override val photos: StateFlow<List<Photo>> = MutableStateFlow(emptyList())
+    override fun onManufacturerSelected(id: String?) = Unit
+    override fun loadPhotos(variantId: String?, exemplarId: String?) = Unit
+}
+
+/** Histórico vazio para os testes que renderizam o formulário sem Hilt. */
+private object EmptyRarityHistorySource : RarityHistorySource {
+    override val entries: StateFlow<List<HistoryEntry>> = MutableStateFlow(emptyList())
+    override fun load(classificationId: String) = Unit
+    override fun clear() = Unit
 }

@@ -81,7 +81,8 @@ class ExemplarPerformanceTest {
         waitForText("Disponibilidade do exemplar")
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("45,00")
         val salvarStart = SystemClock.uptimeMillis()
-        composeRule.onNodeWithText("Salvar").performScrollTo().performClick()
+        // Os botões da folha ficam fora da área rolável.
+        composeRule.onNodeWithText("Salvar").performClick()
         // A ficha está aberta: é nela que o rótulo tem de mudar (FR-505, NFR-505).
         composeRule.waitForIdle()
         waitForText("Disponível: Venda")

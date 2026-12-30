@@ -55,7 +55,8 @@ class ExemplarAvailabilityFlowTest {
         composeRule.onNodeWithText("Disponibilidade").performClick()
         waitForText("Disponibilidade do exemplar")
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("45,00")
-        composeRule.onNodeWithText("Salvar").performScrollTo().performClick()
+        // Os botões da folha ficam fora da área rolável.
+        composeRule.onNodeWithText("Salvar").performClick()
         waitForText("Último exemplar da variante")
         composeRule.onNodeWithText("Continuar").performClick()
         waitForText("Disponibilidade atualizada.")
@@ -71,7 +72,7 @@ class ExemplarAvailabilityFlowTest {
         waitForText("Disponibilidade do exemplar")
         waitForText("45,00")
         composeRule.onNodeWithText("Troca").performClick()
-        composeRule.onNodeWithText("Salvar").performScrollTo().performClick()
+        composeRule.onNodeWithText("Salvar").performClick()
         waitForText("Último exemplar da variante")
         composeRule.onNodeWithText("Continuar").performClick()
         waitForText("Disponibilidade atualizada.")

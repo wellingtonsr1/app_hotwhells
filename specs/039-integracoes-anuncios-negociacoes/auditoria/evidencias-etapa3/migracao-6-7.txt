@@ -1,0 +1,11 @@
+# Migracao 6->7 em bancos descartaveis (schema v6 de 6.json; SQL da MIGRATION_6_7/CALLBACK) - 2026-12-29T20:10:29.257243
+B1 banco vazio: ok; user_version=7; tabela closure=True; colunas novas=['closure_reason', 'closure_description', 'closed_at', 'closed_negotiation_id']; integrity=ok; fk=[]
+B2 banco com dados: ok
+B2 anuncios apos migracao (campos novos None): [('ad6a', 'AVAILABLE', None, None, None, None), ('ad6b', 'CLOSED', None, None, None, None), ('ad6c', 'WITHDRAWN', None, None, None, None)]
+B2 contagens ads/itens/pgto/neg/eventos/hist/closure = (3, 3, 2, 2, 2, 1, 0)
+B2 indices presentes: ['index_advertisement_closed_negotiation_id', 'index_advertisement_closure_ad_id', 'index_advertisement_closure_negotiation_id', 'index_rarity_exemplar_type', 'index_rarity_variant_type', 'index_variant_fingerprint_active']
+B2 foreign_key_check=[] integrity=ok user_version=7
+B2 insert closure com vinculo em negociacao existente: ok; closure rows=1
+B2 DELETE negociacao sem eventos vinculada: SET NULL aplicado: ad6b.closed_negotiation_id=None
+B2 DELETE negociacao com eventos (FK negotiation_event RESTRICT): rejeitado: FOREIGN KEY constraint failed
+B3 falha no meio da migracao: erro: no such table: tabela_nao_existente; user_version=6; colunas novas=[]; tabela closure existe=False; ads=1; integrity=ok

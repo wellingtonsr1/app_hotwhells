@@ -286,11 +286,31 @@ public sealed class Destination(public val route: String) {
         }
     }
 
-    /** Negociação e histórico de um exemplar duplicado (US7). */
-    public data object Negotiation :
-        Destination("duplicates/{${RouteArgs.EXEMPLAR_ID}}/negotiation") {
-        public fun routeFor(exemplarId: String): String =
-            "duplicates/$exemplarId/negotiation"
+    /** Negociação e histórico de um exemplar duplicado (US7); modo encerramento (SPEC 039). */
+    public data object Negotiation : Destination(
+        "duplicates/{${RouteArgs.EXEMPLAR_ID}}/negotiation" +
+            "?${RouteArgs.AD_ID}={${RouteArgs.AD_ID}}" +
+            "&${RouteArgs.CLOSE_REASON}={${RouteArgs.CLOSE_REASON}}" +
+            "&${RouteArgs.CLOSE_SOURCE}={${RouteArgs.CLOSE_SOURCE}}",
+    ) {
+        public fun routeFor(
+            exemplarId: String,
+            adId: String? = null,
+            closeReason: String? = null,
+            closeSource: String? = null,
+        ): String {
+            val query = buildList {
+                adId?.takeIf { it.isNotBlank() }?.let { add("${RouteArgs.AD_ID}=$it") }
+                closeReason?.takeIf { it.isNotBlank() }?.let {
+                    add("${RouteArgs.CLOSE_REASON}=$it")
+                }
+                closeSource?.takeIf { it.isNotBlank() }?.let {
+                    add("${RouteArgs.CLOSE_SOURCE}=$it")
+                }
+            }
+            val base = "duplicates/$exemplarId/negotiation"
+            return if (query.isEmpty()) base else "$base?${query.joinToString("&")}"
+        }
     }
 
     /** Lista de desejos (US6). */
@@ -436,6 +456,8 @@ public sealed class Destination(public val route: String) {
 public object RouteArgs {
     public const val EXEMPLAR_ID: String = "exemplarId"
     public const val AD_ID: String = "adId"
+    public const val CLOSE_REASON: String = "closeReason"
+    public const val CLOSE_SOURCE: String = "closeSource"
     public const val KIND: String = "kind"
     public const val EXEMPLAR_IDS: String = "exemplarIds"
     public const val VARIANT_ID: String = "variantId"
@@ -698,6 +720,16 @@ public fun AppNavHost(
                         onAdSavedMessageShown = {
                             entry.savedStateHandle[RouteArgs.AD_SAVED_MESSAGE] = null
                         },
+                        onStartNegotiation = { exemplarId, adId, reason ->
+                            navController.navigate(
+                                Destination.Negotiation.routeFor(
+                                    exemplarId = exemplarId,
+                                    adId = adId,
+                                    closeReason = reason,
+                                    closeSource = "ADS",
+                                ),
+                            )
+                        },
                     )
                 }
                 composable(
@@ -783,9 +815,40 @@ public fun AppNavHost(
                     route = Destination.Negotiation.route,
                     arguments = listOf(
                         navArgument(RouteArgs.EXEMPLAR_ID) { type = NavType.StringType },
+                        navArgument(RouteArgs.AD_ID) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                        navArgument(RouteArgs.CLOSE_REASON) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                        navArgument(RouteArgs.CLOSE_SOURCE) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
                     ),
-                ) {
-                    NegotiationScreen(onBack = { navController.popBackStack() })
+                ) { entry ->
+                    val closeSource = entry.arguments?.getString(RouteArgs.CLOSE_SOURCE)
+                    val closeReason = entry.arguments?.getString(RouteArgs.CLOSE_REASON)
+                    val soldMessage = stringResource(R.string.ads_close_saved_running)
+                    val tradedMessage = stringResource(R.string.ads_close_saved_trade)
+                    NegotiationScreen(
+                        onBack = { navController.popBackStack() },
+                        onFinished = {
+                            if (closeSource == "ADS") {
+                                val message = if (closeReason == "TRADED") tradedMessage else soldMessage
+                                navController.previousBackStackEntry?.savedStateHandle?.set(
+                                    RouteArgs.AD_SAVED_MESSAGE,
+                                    message,
+                                )
+                            }
+                            navController.popBackStack()
+                        },
+                    )
                 }
                 composable(Destination.Collections.route) {
                     CollectionsScreen(

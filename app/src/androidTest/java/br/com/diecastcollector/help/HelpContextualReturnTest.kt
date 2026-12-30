@@ -113,8 +113,8 @@ class HelpContextualReturnTest {
 
     private fun openDuplicadosScreen() {
         composeRule.onNodeWithText("Catálogo").performClick()
-        waitForText("Coleção")
-        composeRule.onNodeWithText("Duplicados").performScrollTo().performClick()
+        waitForText("Nenhuma miniatura ainda")
+        composeRule.onNodeWithText("Duplicados").performClick()
         waitForText("Duplicados")
     }
 

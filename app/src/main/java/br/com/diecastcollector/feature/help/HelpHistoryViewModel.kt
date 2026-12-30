@@ -2,8 +2,10 @@ package br.com.diecastcollector.feature.help
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.diecastcollector.di.ApplicationScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +21,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 public class HelpHistoryViewModel @Inject constructor(
     private val store: ManualHistoryStore,
+    @ApplicationScope private val applicationScope: CoroutineScope,
 ) : ViewModel() {
 
     private val _history = MutableStateFlow<List<HistoryEntry>>(emptyList())
@@ -31,26 +34,31 @@ public class HelpHistoryViewModel @Inject constructor(
         refresh()
     }
 
-    /** Registra a abertura de um capítulo; história ilegível nunca derruba a central. */
+    /**
+     * Registra a abertura de um capítulo; história ilegível nunca derruba a central.
+     *
+     * A gravação roda no escopo do app: o ViewModel da tela do capítulo é limpo ao voltar,
+     * e o cancelamento do `viewModelScope` não pode perder a leitura feita.
+     */
     public fun record(topicId: String, title: String) {
-        viewModelScope.launch {
+        applicationScope.launch {
             runCatching { store.recordRead(topicId, title) }
-            refreshNow()
+            runCatching { refreshNow() }
         }
     }
 
     /** Registra a posição sem alterar a lista de «Continuar de onde parei». */
     public fun recordPosition(topicId: String, sectionId: String?) {
-        viewModelScope.launch {
+        applicationScope.launch {
             runCatching { store.recordPosition(topicId, sectionId) }
-            refreshNow()
+            runCatching { refreshNow() }
         }
     }
 
     public fun clear() {
-        viewModelScope.launch {
+        applicationScope.launch {
             runCatching { store.clearHistory() }
-            refreshNow()
+            runCatching { refreshNow() }
         }
     }
 

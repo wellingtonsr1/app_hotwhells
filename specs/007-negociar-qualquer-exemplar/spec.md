@@ -12,6 +12,8 @@
 
 > **Âmbito desta especificação**: independência entre *duplicidade* e *negociação*. Nenhum requisito cria marketplace, publicação pública, comunicação entre usuários ou sincronização. Nenhum requisito altera o modelo de dados, o esquema Room, o `applicationId`, o nome comercial ou a tela Duplicados como recurso de identificação de repetidos.
 
+> **Revisão documental 2026-12-28 (SPEC 039, autorizada na Opção B)**: FR-516/FR-517 (conclusão de venda/troca), FR-518 (cancelamento), FR-519 (histórico), FR-527 (regressão) e BR-508 foram complementados para registrar o encerramento automático dos anúncios ativos vinculados ao exemplar. A migração de banco 6 → 7 pertence à SPEC 039; esta SPEC continua sem migração própria. Nenhum código foi alterado por esta revisão.
+
 ## Contexto
 
 ### O que existe hoje (verificado no código em 2026-11-27)
@@ -226,10 +228,10 @@ Concluída a negociação, o exemplar sai do acervo ativo por venda ou troca, ou
 - **FR-513**: Abrir negociação MUST exigir `status = OWNED` e ausência de negociação `OPEN`/`RESERVED` para o mesmo exemplar, com mensagens em pt-BR distintas para cada recusa (FR-068 preservado).
 - **FR-514**: O tipo da negociação MUST ser pré-selecionado a partir da disponibilidade quando ela for `SALE` ou `TRADE`, permanecendo editável; com `BOTH` ou `UNAVAILABLE` mantém-se o padrão atual.
 - **FR-515**: Para um exemplar que seja a **única unidade `OWNED` da variante**, o aplicativo MUST exibir aviso de preservação da coleção — explicando que, concluída a operação, o exemplar pode deixar de integrar a coleção ativa, com **Continuar** e **Cancelar** — em **dois momentos**: (a) antes de gravar a oferta de **Venda**, **Troca** ou **Venda e troca** confirmada na folha de disponibilidade; (b) antes de abrir a negociação. O aviso MUST NOT impedir a operação, MUST NOT ser exibido para variantes com dois ou mais exemplares `OWNED`, MUST NOT ser exibido ao marcar **Indisponível** e MUST NOT se repetir quando já existir negociação ativa para o exemplar (RN-003). **Cancelar** MUST NOT gravar nada e MUST devolver o usuário ao ponto de origem com o estado anterior intacto.
-- **FR-516**: Concluir venda MUST exigir valor recebido, marcar o exemplar como `SOLD`, retirá-lo do acervo ativo e mantê-lo consultável no histórico, como hoje (FR-045/FR-070 preservados).
-- **FR-517**: Concluir troca MUST marcar o exemplar negociado como `TRADED`, vincular o exemplar recebido quando informado (que MUST estar `OWNED` e ser diferente do negociado) e registrar o evento, sem alterar o status do recebido (FR-071 preservado).
-- **FR-518**: Cancelar negociação MUST manter o registro, gravar o evento e devolver o exemplar ao estado anterior, sem alterar `exemplar.status` nem a disponibilidade (FR-072 preservado).
-- **FR-519**: Nenhuma alteração de disponibilidade, conclusão ou cancelamento MUST apagar histórico de negociação ou eventos (FR-073, RN-007).
+- **FR-516**: Concluir venda MUST exigir valor recebido, marcar o exemplar como `SOLD`, retirá-lo do acervo ativo e mantê-lo consultável no histórico, como hoje (FR-045/FR-070 preservados). Na mesma transação, MUST encerrar todos os anúncios ativos (`AVAILABLE`/`RESERVED`) vinculados ao exemplar negociado com motivo `SOLD`, data/hora e vínculo com a negociação, preservando o histórico e a composição dos anúncios de lote (SPEC 039).
+- **FR-517**: Concluir troca MUST marcar o exemplar negociado como `TRADED`, vincular o exemplar recebido quando informado (que MUST estar `OWNED` e ser diferente do negociado) e registrar o evento, sem alterar o status do recebido (FR-071 preservado). Na mesma transação, MUST encerrar todos os anúncios ativos vinculados ao exemplar negociado com motivo `TRADED`, data/hora e vínculo com a negociação, preservando o histórico e a composição dos anúncios de lote (SPEC 039).
+- **FR-518**: Cancelar negociação MUST manter o registro, gravar o evento e devolver o exemplar ao estado anterior, sem alterar `exemplar.status` nem a disponibilidade (FR-072 preservado). Cancelar MUST NOT encerrar anúncios, registrar conclusão de venda/troca ou gerar movimentação financeira ou evento de conclusão (SPEC 039).
+- **FR-519**: Nenhuma alteração de disponibilidade, conclusão ou cancelamento MUST apagar histórico de negociação, eventos ou histórico de encerramento dos anúncios (FR-073, RN-007; SPEC 039).
 
 ### Apresentação, consistência e acessibilidade
 
@@ -243,18 +245,18 @@ Concluída a negociação, o exemplar sai do acervo ativo por venda ou troca, ou
 
 - **FR-525**: A implementação MUST NOT alterar o modelo de domínio, o esquema Room (v4), migrações, o formato do pacote de backup, o `applicationId`, o `app_name` ou a identidade visual do produto (Art. I.10, IP.4).
 - **FR-526**: A feature MUST NOT introduzir marketplace, anúncio público, compartilhamento, comunicação entre usuários, sincronização ou telemetria.
-- **FR-527**: Os fluxos existentes de catálogo, coleções, Duplicados, negociação, financeiro e histórico MUST continuar funcionando com o mesmo comportamento; nenhum teste MUST ser removido, ignorado ou afrouxado (V.4).
+- **FR-527**: Os fluxos existentes de catálogo, coleções, Duplicados, negociação, financeiro e histórico MUST continuar funcionando com o mesmo comportamento; nenhum teste MUST ser removido, ignorado ou afrouxado (V.4). A regressão MUST abranger também os anúncios vinculados e o encerramento automático na conclusão (SPEC 039).
 - **FR-528**: A documentação MUST ser atualizada ao final da implementação: `specs/001-diecast-collector/spec.md` (FR-065/FR-066), `specs/002-manual-usuario/inventario.md`, `specs/002-manual-usuario/inventario-regras.md` e `docs/manual/MANUAL_USUARIO_COMPLETO.md` (§21, §22 e capítulo do detalhe do exemplar), deixando explícito que **duplicidade não é requisito para negociação** e ensinando a negociar exemplar único, uma unidade de duplicata, vários exemplares, exemplar disponível para venda e para troca.
 
 ### Requisitos não funcionais
 
-- **NFR-501**: Nenhuma migração de banco MUST ser necessária; a versão do esquema permanece **v4** e o teste de migração existente MUST continuar verde.
+- **NFR-501**: Nenhuma migração de banco MUST ser necessária para os fluxos próprios desta SPEC; a versão do esquema permanece **v4** e o teste de migração existente MUST continuar verde. Nota (2026-12-28): a migração 6 → 7 pertence à SPEC 039 e será tratada naquela feature.
 - **NFR-502**: Nenhuma dependência nova MUST ser adicionada (R.4, R.5).
 - **NFR-503**: A lista de exemplares MUST obter a disponibilidade de todas as unidades da variante em **uma** consulta e as negociações ativas em **outra**, sem consulta por linha; a ficha MUST obter oferta e negociação ativa com, no máximo, **duas** consultas (uma por assunto). Nenhuma consulta de duplicidade MUST ser alterada para acomodar essas leituras.
 - **NFR-504**: A abertura da lista de exemplares e da ficha MUST continuar abaixo de **1 segundo** com 10.000 exemplares e 50.000 fotos no aparelho (meta provisória de R.7, medida no aparelho de referência).
 - **NFR-505**: Salvar a disponibilidade MUST refletir o novo estado nas superfícies já abertas em menos de **300 ms** após a confirmação, sem recarregar a tela.
 - **NFR-506**: Tudo MUST funcionar offline, incluindo marcar disponibilidade e abrir negociação (VI.10).
-- **NFR-507**: A cobertura MUST incluir testes de domínio/dados (regra de disponibilidade para exemplar único e para repetido, unicidade de negociação ativa), instrumentados de interface (três pontos de acesso, aviso de exemplar único, consistência entre telas) e a regressão da suíte existente (V.2, V.10).
+- **NFR-507**: A cobertura MUST incluir testes de domínio/dados (regra de disponibilidade para exemplar único e para repetido, unicidade de negociação ativa, encerramento automático de anúncios, atomicidade e idempotência), instrumentados de interface (três pontos de acesso, aviso de exemplar único, consistência entre telas, cancelamento sem encerramento) e a regressão da suíte existente (V.2, V.10).
 - **NFR-508**: A arquitetura MUST ser preservada: regra de negócio no domínio/repositório, `core:ui` sem dependência de `core:data`/`app`, ViewModels expondo estado e intenção (II.1–II.6, VII.13).
 
 ### Key Entities
@@ -274,7 +276,7 @@ Concluída a negociação, o exemplar sai do acervo ativo por venda ou troca, ou
 - **BR-505 (RN-005)**: Um exemplar não pode ter duas negociações ativas; a segunda tentativa é recusada com mensagem acionável.
 - **BR-506 (RN-006)**: O usuário pode retirar a disponibilidade; com negociação ativa, a retirada é permitida mas não encerra a negociação nem libera o exemplar.
 - **BR-507 (RN-007)**: Histórico de negociação e eventos é append-only; mudar disponibilidade, concluir ou cancelar nunca apaga registros.
-- **BR-508 (RN-008)**: Venda concluída → `SOLD`; troca concluída → `TRADED`; cancelamento não altera `exemplar.status`; arquivamento continua sendo decisão separada.
+- **BR-508 (RN-008)**: Venda concluída → `SOLD`; troca concluída → `TRADED`; cancelamento não altera `exemplar.status`; arquivamento continua sendo decisão separada. Venda ou troca concluída, por qualquer origem, também encerra os anúncios ativos vinculados ao exemplar, conforme SPEC 039.
 - **BR-509 (RN-009)**: Duplicidade continua sendo "mesma variante com mais de um exemplar `OWNED`"; disponibilidade e negociação não criam nem removem duplicatas.
 - **BR-510 (RN-010)**: O estado exibido é único em todas as superfícies; divergência entre telas é defeito, não escolha de apresentação.
 - **BR-511**: A disponibilidade é intenção atual, não histórico: sobrescrever a oferta não gera trilha própria, mas as negociações já realizadas permanecem.
@@ -362,15 +364,16 @@ Regras de fluxo: o aviso de exemplar único é uma etapa **antes da gravação d
 | 3 — Duplicatas (3 unidades) | RN-002 / BR-502 | FR-502, FR-507, FR-509 | SC-501 | Instrumentado: marcar só a segunda unidade e conferir as outras duas |
 | 4 — Variantes diferentes do mesmo modelo | Art. I.3 / BR-509 | FR-503, FR-504 | SC-503 | Unitário de consulta (`DuplicateQueryTest`) |
 | 5 — Negociação simultânea | RN-005 / BR-505 | FR-513 | SC-506 | Unitário de repositório (já existe) + instrumentado de mensagem |
-| 6 — Cancelamento | RN-006/007 / BR-506, BR-507 | FR-510, FR-518, FR-519 | SC-507 | Unitário de repositório + instrumentado |
-| 7 — Venda concluída | RN-008 / BR-508 | FR-516 | SC-507 | Unitário de repositório + instrumentado (estado e financeiro) |
-| 8 — Troca concluída | RN-008 / BR-508 | FR-517 | SC-507 | Unitário de repositório + instrumentado |
+| 6 — Cancelamento | RN-006/007 / BR-506, BR-507 | FR-510, FR-518, FR-519 | SC-507 | Unitário de repositório + instrumentado (exemplar, disponibilidade e anúncios inalterados) |
+| 7 — Venda concluída | RN-008 / BR-508 | FR-516 | SC-507 | Unitário de repositório + instrumentado (estado, financeiro e encerramento dos anúncios ativos) |
+| 8 — Troca concluída | RN-008 / BR-508 | FR-517 | SC-507 | Unitário de repositório + instrumentado (estado e encerramento dos anúncios ativos) |
 | 9 — Duplicados preservados | RN-009 / BR-509 | FR-503, FR-504, FR-524 | SC-503 | `DuplicateQueryTest` + `DuplicatesFlowTest` |
-| 10 — Regressão | FR-527 | FR-525–FR-527 | SC-511, SC-512 | Suíte completa + `git diff` |
+| 10 — Regressão | FR-527 | FR-525–FR-527 | SC-511, SC-512 | Suíte completa + `git diff` + regressão de anúncios/SPEC 039 |
 | Extra — Consistência entre telas | RN-010 / BR-510 | FR-505, FR-520 | SC-508 | Instrumentado nas três superfícies |
 | Extra — Exemplar arquivado/vendido | BR-512 | FR-506 | SC-512 | Instrumentado de bloqueio |
 | Extra — Acessibilidade e responsividade | VII.2/VII.10 | FR-521, FR-522 | SC-513 | Instrumentado em 360/700/1.000 dp + fonte 200% |
-| Extra — Sem migração | Art. I.10 / R.8 | NFR-501 | SC-512 | `MigrationTest` inalterado + `git diff` do esquema |
+| Extra — Encerramento de anúncios na conclusão | SPEC 039 / BR-508 | FR-516–FR-519, FR-527 | SC-507 | Unitário + instrumentado (anúncios ativos encerrados, cancelamento não encerra, histórico preservado) |
+| Extra — Sem migração | Art. I.10 / R.8 | NFR-501 | SC-512 | `MigrationTest` inalterado + `git diff` do esquema; migração 6 → 7 pertence à SPEC 039 |
 
 **Inventário de testes existentes que precisam continuar verdes**: `core/data/.../DuplicateQueryTest`, `core/data/.../NegotiationRepositoryTest`, `core/data/.../MigrationTest`, `app/src/androidTest/.../DuplicatesFlowTest`, `DuplicatesResponsiveTest`, `ExemplarDetailScreenTest`, `FinanceScreenTest`, `AppShellResponsiveTest`, além da suíte completa de unidade e instrumentada.
 
@@ -401,6 +404,7 @@ Regras de fluxo: o aviso de exemplar único é uma etapa **antes da gravação d
 - Os caminhos e rótulos atuais (Duplicados, Negociar, Disponibilidade, Troca, Venda) são mantidos; a ampliação adiciona origens, não vocabulário novo.
 - O usuário continua sem poder negociar exemplar fora do acervo ativo, e essa restrição é comunicada quando a superfície permitir a tentativa.
 - Nenhuma alteração de schema, backup ou `applicationId` será necessária; se a implementação descobrir o contrário, a spec MUST ser revista antes do código (G2/G3).
+- A conclusão de venda/troca também encerra os anúncios ativos vinculados ao exemplar, conforme SPEC 039; esta SPEC não cria anúncios nem regras de anúncio.
 
 ## Critérios de conclusão
 
@@ -408,7 +412,7 @@ Regras de fluxo: o aviso de exemplar único é uma etapa **antes da gravação d
 2. Exemplar único recebe aviso de preservação ao confirmar disponibilidade para venda/troca e antes da negociação, pode continuar nos dois momentos, e o aviso não aparece para variantes com 2+ exemplares, para **Indisponível** nem com negociação ativa.
 3. A tela Duplicados mantém exatamente a regra e o comportamento atuais (mesma variante, mais de um `OWNED`).
 4. Estado consistente nas três superfícies, verificado por teste.
-5. Regras de negociação ativa, conclusão de venda/troca, cancelamento e histórico preservadas sem alteração.
-6. Nenhuma migração Room, nenhuma dependência nova, nenhuma rota nova, `applicationId` e identidade intactos.
+5. Regras de negociação ativa, conclusão de venda/troca, cancelamento e histórico preservadas; a conclusão passa a encerrar anúncios ativos vinculados, conforme SPEC 039.
+6. Nenhuma migração Room própria (a migração 6 → 7 pertence à SPEC 039), nenhuma dependência nova, nenhuma rota nova, `applicationId` e identidade intactos.
 7. Suíte existente verde e novos testes cobrindo os dez cenários do pedido e os extras.
 8. Documentação atualizada, deixando explícito que duplicidade não é requisito para negociar.

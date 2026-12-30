@@ -46,7 +46,7 @@ class HelpQuickHelpTest {
     @Test
     fun ajudaRapidaDoFabricanteMostraRegraEPreservaOValor() {
         composeRule.onNodeWithText("Catálogo").performClick()
-        waitForText("Coleção")
+        waitForText("Nenhuma miniatura ainda")
         composeRule.onNodeWithText("+ Mini").performClick()
         waitForText("Nova miniatura")
 
@@ -117,6 +117,8 @@ class HelpQuickHelpTest {
         composeRule.onNodeWithContentDescription("Voltar").performClick()
         composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
         waitForText("Continuar de onde parei")
+        // A central relê o histórico ao voltar: espera a leitura anterior aparecer.
+        waitForText("Cadastro inicial")
 
         // Mais recente primeiro: a retomada do capítulo 9 ficou acima do capítulo 8.
         val recent = composeRule

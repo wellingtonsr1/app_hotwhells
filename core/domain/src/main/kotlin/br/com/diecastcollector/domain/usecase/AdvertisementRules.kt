@@ -1,7 +1,12 @@
 package br.com.diecastcollector.domain.usecase
 
+import br.com.diecastcollector.domain.model.AdClosureReason
+import br.com.diecastcollector.domain.model.AdClosureTarget
+import br.com.diecastcollector.domain.model.AdClosureValidationError
 import br.com.diecastcollector.domain.model.AdDraft
-import br.com.diecastcollector.domain.model.AdDraftItem
+import br.com.diecastcollector.domain.model.AdExemplarBlock
+import br.com.diecastcollector.domain.model.AdShareBlock
+import br.com.diecastcollector.domain.model.ExemplarStatus
 import br.com.diecastcollector.domain.model.AdPaymentCondition
 import br.com.diecastcollector.domain.model.AdPickupPhrase
 import br.com.diecastcollector.domain.model.AdPreferences
@@ -33,6 +38,56 @@ public object AdvertisementRules {
     public const val MIN_QUANTITY: Int = 1
     public const val MAX_QUANTITY: Int = 99
     public const val MAX_VISIBLE_PHOTOS: Int = 6
+    public const val MAX_CLOSURE_DESCRIPTION: Int = 200
+
+    /** Valida motivo/descrição de encerramento. `SOLD`/`TRADED` só são aceitos pelo fluxo de negociação. */
+    public fun validateClosure(
+        reason: AdClosureReason,
+        description: String?,
+    ): Set<AdClosureValidationError> {
+        val errors = mutableSetOf<AdClosureValidationError>()
+        if (reason != AdClosureReason.GAVE_UP && reason != AdClosureReason.OTHER) {
+            errors += AdClosureValidationError.CLOSURE_REASON_INVALID
+        }
+        val text = description?.trim().orEmpty()
+        if (reason == AdClosureReason.OTHER && text.isEmpty()) {
+            errors += AdClosureValidationError.CLOSURE_DESCRIPTION_REQUIRED
+        }
+        if (text.length > MAX_CLOSURE_DESCRIPTION) {
+            errors += AdClosureValidationError.CLOSURE_DESCRIPTION_TOO_LONG
+        }
+        return errors
+    }
+
+    /** Primeiro bloqueio de reativação por exemplar (todos precisam existir e estar `OWNED`). */
+    public fun canReactivate(targets: List<AdClosureTarget>): AdExemplarBlock? {
+        if (targets.isEmpty()) return AdExemplarBlock.MISSING
+        for (target in targets) {
+            if (target.status == null) return AdExemplarBlock.MISSING
+            if (target.status != ExemplarStatus.OWNED) return AdExemplarBlock.NOT_OWNED
+        }
+        return null
+    }
+
+    /** Primeiro bloqueio de compartilhamento: anúncio ativo e todos os exemplares existentes `OWNED`. */
+    public fun canShare(
+        status: AdvertisementStatus,
+        targets: List<AdClosureTarget>,
+    ): AdShareBlock? {
+        if (status != AdvertisementStatus.AVAILABLE && status != AdvertisementStatus.RESERVED) {
+            return AdShareBlock.NOT_ACTIVE
+        }
+        if (targets.isEmpty()) return AdShareBlock.MISSING
+        for (target in targets) {
+            if (target.status == null) return AdShareBlock.MISSING
+            if (target.status != ExemplarStatus.OWNED) return AdShareBlock.NOT_OWNED
+        }
+        return null
+    }
+
+    /** Itens do anúncio selecionáveis para negociar; lote sem nenhum `OWNED` é bloqueado. */
+    public fun closureTargets(items: List<AdClosureTarget>): List<AdClosureTarget> =
+        items.filter { it.selectable }
 
     public fun availableTemplates(kind: AdvertisementKind): List<AdsTemplate> = when (kind) {
         AdvertisementKind.INDIVIDUAL -> listOf(AdsTemplate.SPORT, AdsTemplate.PREMIUM, AdsTemplate.PROMO)

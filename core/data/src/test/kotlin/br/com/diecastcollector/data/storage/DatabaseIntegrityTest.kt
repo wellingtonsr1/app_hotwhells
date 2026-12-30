@@ -71,6 +71,9 @@ class DatabaseIntegrityTest {
         )
         assertThat(result.items.all { it.passed }).isTrue()
         assertThat(result.issues).isEmpty()
+        assertThat(database.openHelper.readableDatabase.query(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'advertisement_closure'",
+        ).use { cursor -> cursor.moveToFirst(); cursor.getInt(0) }).isEqualTo(1)
         assertThat(result.checkedAt).isNotNull()
         assertThat(result.durationMs).isAtLeast(0)
     }

@@ -37,8 +37,8 @@ class HelpContextualTest {
     @Test
     fun duplicadosAbreOCapitulo21EVolta() {
         composeRule.onNodeWithText("Catálogo").performClick()
-        waitForText("Coleção")
-        composeRule.onNodeWithText("Duplicados").performScrollTo().performClick()
+        waitForText("Nenhuma miniatura ainda")
+        composeRule.onNodeWithText("Duplicados").performClick()
         waitForText("Duplicados")
 
         // O botão resolve a rota `duplicates` para o capítulo 21, sem passar pelo índice.

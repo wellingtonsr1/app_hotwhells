@@ -76,7 +76,7 @@ class CatalogRarityTest {
         tap("Busca de tesouro")
         tap("Super Treasure Hunt (STH)")
         tap("Confirmada")
-        tap("Salvar")
+        tap("Aplicar")
 
         val filter = applied
         assertEquals(setOf(RarityFamily.TREASURE_HUNT), filter?.families)

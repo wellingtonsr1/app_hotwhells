@@ -2,7 +2,9 @@ package br.com.diecastcollector.transfer
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -12,6 +14,7 @@ import br.com.diecastcollector.data.importexport.ImportPreview
 import br.com.diecastcollector.feature.transfer.ImportContent
 import br.com.diecastcollector.feature.transfer.ImportViewModel
 import br.com.diecastcollector.testing.WindowSizeFrame
+import br.com.diecastcollector.testing.WindowSizeFrameTags
 import br.com.diecastcollector.ui.theme.DiecastTheme
 import org.junit.Rule
 import org.junit.Test
@@ -73,8 +76,17 @@ class ImportFlowTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Pré-visualização").assertIsDisplayed()
-        composeRule.onNodeWithText("Importar válidas").assertIsDisplayed()
+        // A moldura de 1.000 dp é maior que a tela do aparelho e fica deslocada para a
+        // esquerda: os limites são conferidos contra a moldura, não contra a raiz.
+        val frame = composeRule.onNodeWithTag(WindowSizeFrameTags.FRAME)
+            .getUnclippedBoundsInRoot()
+        listOf("Pré-visualização", "Importar válidas").forEach { label ->
+            val bounds = composeRule.onNodeWithText(label).assertExists().getUnclippedBoundsInRoot()
+            org.junit.Assert.assertTrue(
+                "«$label» fora da moldura: $bounds",
+                bounds.left >= frame.left && bounds.right <= frame.right,
+            )
+        }
         composeRule.onNodeWithText("Não foi possível importar").assertDoesNotExist()
     }
 

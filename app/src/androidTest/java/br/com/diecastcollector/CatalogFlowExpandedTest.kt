@@ -78,7 +78,7 @@ class CatalogFlowExpandedTest {
         composeRule.onNodeWithText("Twin Mill").performScrollTo().performClick()
         waitForText("Aberta do acervo")
         composeRule.onNodeWithText("+ Exemplar").performScrollTo().performClick()
-        waitForText("Esta variante já tem 1 exemplar(es).")
+        waitForText("Esta variante já tem 1 exemplar.")
         composeRule.onNodeWithText("Salvar exemplar").performScrollTo().performClick()
         waitForText("2 exemplares", substring = true)
     }

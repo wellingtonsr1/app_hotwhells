@@ -96,7 +96,7 @@ class DemoRecordingTest {
         composeRule.onNodeWithText("Twin Mill").performScrollTo().performClick()
         waitForText("Aberta do acervo")
         composeRule.onNodeWithText("+ Exemplar").performScrollTo().performClick()
-        waitForText("Esta variante já tem 1 exemplar(es).")
+        waitForText("Esta variante já tem 1 exemplar.")
 
         // 9. Preço pago digitado e salvo.
         composeRule.onNodeWithText("Preço pago (R$)").performScrollTo().performClick()

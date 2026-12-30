@@ -101,7 +101,7 @@ class CadastroToquesTest {
         tocar("Twin Mill")
         waitForText("Aberta do acervo")
         tocar("+ Exemplar")
-        waitForText("Esta variante já tem 1 exemplar(es).")
+        waitForText("Esta variante já tem 1 exemplar.")
 
         // 7. Repetir a variante avisa, mas não bloqueia (FR-039).
         tocar("Salvar exemplar")

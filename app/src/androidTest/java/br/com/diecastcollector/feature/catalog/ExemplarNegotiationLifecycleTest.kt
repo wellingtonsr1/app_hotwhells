@@ -78,6 +78,9 @@ class ExemplarNegotiationLifecycleTest {
         // O exemplar vendido sai da lista ativa.
         pressBack()
         waitForText("Exemplares")
+        composeRule.waitUntil(timeoutMillis = TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("HW-0001").fetchSemanticsNodes().isEmpty()
+        }
         composeRule.onAllNodesWithText("HW-0001").assertCountEquals(0)
 
         // ---- Troca de HW-0003, recebendo HW-0004 (outra variante) -------------------
@@ -106,7 +109,11 @@ class ExemplarNegotiationLifecycleTest {
         composeRule.onAllNodesWithText("Em negociação").assertCountEquals(0)
         pressBack()
         waitForText("Exemplares")
+        composeRule.waitUntil(timeoutMillis = TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("HW-0003").fetchSemanticsNodes().isEmpty()
+        }
         composeRule.onAllNodesWithText("HW-0003").assertCountEquals(0)
+        waitForText("HW-0004")
         composeRule.onNodeWithText("HW-0004").assertExists()
 
         // ---- Cancelamento de HW-0005, com a disponibilidade anterior intacta --------
@@ -134,10 +141,13 @@ class ExemplarNegotiationLifecycleTest {
         waitForText("Disponível: Troca")
         pressBack()
         waitForText("Exemplares")
+        waitForText("HW-0005")
         composeRule.onNodeWithText("HW-0005").assertExists()
     }
 
     private fun abrirFicha(internalCode: String) {
+        // A lista carrega de forma assíncrona: espera o código aparecer antes de tocar.
+        waitForText(internalCode)
         composeRule.onNodeWithText(internalCode).performClick()
         waitForText("Negociação")
     }

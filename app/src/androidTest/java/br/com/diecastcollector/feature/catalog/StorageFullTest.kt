@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import br.com.diecastcollector.domain.model.Condition
 import br.com.diecastcollector.ui.theme.DiecastTheme
@@ -53,11 +54,11 @@ class StorageFullTest {
         composeRule.onNodeWithText("Novo exemplar").assertIsDisplayed()
         composeRule.onNodeWithText("etiqueta amassada").assertIsDisplayed()
 
-        composeRule.onNodeWithText("Salvar exemplar").performClick()
+        composeRule.onNodeWithText("Salvar exemplar").performScrollTo().performClick()
 
         // Sem navegação nem limpeza: o formulário continua na tela para tentar de novo.
         assert(saved)
-        composeRule.onNodeWithText("Novo exemplar").assertIsDisplayed()
-        composeRule.onNodeWithText("etiqueta amassada").assertIsDisplayed()
+        composeRule.onNodeWithText("Novo exemplar").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("etiqueta amassada").performScrollTo().assertIsDisplayed()
     }
 }

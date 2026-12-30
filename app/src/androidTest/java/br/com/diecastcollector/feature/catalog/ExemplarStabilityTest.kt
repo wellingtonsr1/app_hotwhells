@@ -61,7 +61,8 @@ class ExemplarStabilityTest {
         waitForText("Disponibilidade do exemplar")
         composeRule.onNodeWithText("Troca").performClick()
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("40,00")
-        composeRule.onNodeWithText("Salvar").performScrollTo().performClick()
+        // Os botões da folha ficam fora da área rolável.
+        composeRule.onNodeWithText("Salvar").performClick()
         waitForText("Último exemplar da variante")
 
         composeRule.activityRule.scenario.recreate()

@@ -138,7 +138,7 @@ class CatalogRarityPerformanceTest {
         composeRule.onNodeWithText(TYPE_NAME).performScrollTo().performClick()
 
         val start = SystemClock.uptimeMillis()
-        composeRule.onNodeWithText("Salvar").performClick()
+        composeRule.onNodeWithText("Aplicar").performClick()
         composeRule.waitUntil(timeoutMillis = TIMEOUT_MS) {
             composeRule.onAllNodesWithContentDescription("Filtros ativos: 1").fetchSemanticsNodes().isNotEmpty()
         }

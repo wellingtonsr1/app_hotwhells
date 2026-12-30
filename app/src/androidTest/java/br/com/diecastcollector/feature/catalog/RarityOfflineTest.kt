@@ -106,7 +106,7 @@ class RarityOfflineTest {
         composeRule.onNodeWithText("Busca de tesouro").performClick()
         composeRule.onNodeWithText("Chase").performClick()
         composeRule.onNodeWithText("Confirmada").performScrollTo().assertIsDisplayed().performClick()
-        composeRule.onNodeWithText("Salvar").performClick()
+        composeRule.onNodeWithText("Aplicar").performClick()
 
         val filtro = aplicado ?: error("O filtro não foi aplicado")
         assertEquals(setOf(RarityFamily.TREASURE_HUNT), filtro.families)

@@ -2,6 +2,8 @@ package br.com.diecastcollector
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -45,7 +47,7 @@ class NavigationBarTest {
 
         // 4. Financeiro: resumo e agrupamentos calculados a partir das aquisições.
         composeRule.onNodeWithText("Financeiro").performClick()
-        waitForText("Gastos por fabricante")
+        waitForText("Resumo financeiro")
 
         // 5. Ajustes: hub com Sobre e privacidade offline.
         composeRule.onNodeWithText("Ajustes").performClick()
@@ -57,10 +59,14 @@ class NavigationBarTest {
     }
 
     private fun waitForText(text: String, substring: Boolean = false) {
-        composeRule.waitUntil(timeoutMillis = TIMEOUT_MS) {
-            composeRule.onAllNodesWithText(text, substring = substring)
-                .fetchSemanticsNodes()
-                .isNotEmpty()
+        try {
+            composeRule.waitUntil(timeoutMillis = TIMEOUT_MS) {
+                composeRule.onAllNodesWithText(text, substring = substring)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+        } catch (timeout: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("texto «$text» não apareceu. Árvore:\n" + composeRule.onRoot().printToString(maxDepth = 12), timeout)
         }
     }
 

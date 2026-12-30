@@ -2,6 +2,7 @@ package br.com.diecastcollector.feature.reports
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
+import br.com.diecastcollector.testing.freshInstallRule
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -39,6 +40,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 
 /**
@@ -51,8 +54,11 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 public class ReportBenchmarkTest {
 
-    @get:Rule
     public val composeRule = createComposeRule()
+    private val freshInstall = freshInstallRule()
+
+    @get:Rule
+    public val rules: TestRule = RuleChain.outerRule(freshInstall).around(composeRule)
 
     @Test
     public fun aberturaFiltroEExportacaoNaBaseDe500() {

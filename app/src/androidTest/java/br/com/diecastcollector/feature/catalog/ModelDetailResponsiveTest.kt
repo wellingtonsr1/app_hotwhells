@@ -120,6 +120,11 @@ class ModelDetailResponsiveTest {
                         header.right.value <= frame.right.value + 1f,
                     )
 
+                    // Em fonte dobrada o cabeçalho ocupa a janela e os cartões ficam
+                    // fora da tela; rola até o primeiro cartão para que existam.
+                    composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(1)
+                    composeRule.waitForIdle()
+
                     // Os dois cartões repetem os rótulos: a primeira ocorrência basta
                     // para provar que a ação cabe e é alcançável.
                     listOf("Editar variante", "+ Exemplar").forEach { acao ->

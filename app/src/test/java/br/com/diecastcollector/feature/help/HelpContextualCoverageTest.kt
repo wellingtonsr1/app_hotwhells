@@ -45,6 +45,22 @@ public class HelpContextualCoverageTest {
     }
 
     @Test
+    public fun `capitulo de anuncios cobre o encerramento por motivo e nao cita acoes antigas`() {
+        val raw = RuntimeEnvironment.getApplication().assets
+            .open("manual/topics/41-anuncios.json").bufferedReader().use { it.readText() }
+        val json = JSONObject(raw)
+        val text = json.toString()
+        assertThat(text).contains("Encerrar anúncio")
+        assertThat(text).contains("Desisti de vender")
+        assertThat(text).contains("Outro motivo")
+        assertThat(text).contains("Ver histórico de encerramentos")
+        assertThat(text).contains("Motivo não informado")
+        assertThat(text).contains("Reative antes de compartilhar")
+        // Ações antigas foram substituídas pelo encerramento por motivo (Opção B).
+        assertThat(text).contains("não existem mais")
+    }
+
+    @Test
     public fun `capitulo de assunto nunca e devolvido`() {
         val subjects = manifest.topics.filter { it.subject }
         val routes = manifest.topics.flatMap { it.screens + it.covers }

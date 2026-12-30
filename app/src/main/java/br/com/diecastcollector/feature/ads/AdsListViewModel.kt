@@ -6,8 +6,13 @@ import androidx.lifecycle.viewModelScope
 import br.com.diecastcollector.R
 import br.com.diecastcollector.data.ads.AdsContentMapper
 import br.com.diecastcollector.data.ads.AdsRenderer
+import br.com.diecastcollector.domain.error.DomainError
+import br.com.diecastcollector.domain.error.ValidationTag
+import br.com.diecastcollector.domain.model.AdClosureReason
+import br.com.diecastcollector.domain.model.AdClosureTarget
 import br.com.diecastcollector.domain.model.AdFile
 import br.com.diecastcollector.domain.model.Advertisement
+import br.com.diecastcollector.domain.model.AdvertisementClosure
 import br.com.diecastcollector.domain.model.AdvertisementKind
 import br.com.diecastcollector.domain.model.AdvertisementStatus
 import br.com.diecastcollector.domain.repository.AdvertisementRepository
@@ -32,15 +37,17 @@ public data class AdsListUiState(
     val previews: Map<String, ByteArray> = emptyMap(),
     val busyId: String? = null,
     val message: UiMessage? = null,
-    val confirmClosed: Advertisement? = null,
     val shareEvent: AdFile? = null,
+    val closeTargetsAdId: String? = null,
+    val closeTargets: List<AdClosureTarget> = emptyList(),
+    val closures: Map<String, List<AdvertisementClosure>> = emptyMap(),
 )
 
 /**
- * Meus anúncios (spec 038, US5).
+ * Meus anúncios (spec 038, US5; SPEC 039).
  *
- * O estado do anúncio muda só aqui; nenhuma chamada altera exemplar, oferta ou negociação.
- * Anúncio Retirado não é compartilhado: a tela orienta reativar. Não há exclusão definitiva.
+ * O encerramento por motivo é a única ação que fecha o anúncio. A regra de negócio fica no
+ * domínio/repositório; esta ViewModel só coordena estado e intenção.
  */
 @HiltViewModel
 public class AdsListViewModel @Inject constructor(
@@ -98,19 +105,11 @@ public class AdsListViewModel @Inject constructor(
     public fun onRequestStatus(ad: Advertisement, status: AdvertisementStatus) {
         if (ad.status == status) return
         if (status == AdvertisementStatus.CLOSED) {
-            _state.update { it.copy(confirmClosed = ad) }
-        } else {
-            applyStatus(ad, status)
+            _state.update { it.copy(message = UiMessage(R.string.ads_close_use_action)) }
+            return
         }
+        applyStatus(ad, status)
     }
-
-    public fun onConfirmClosed() {
-        val ad = _state.value.confirmClosed ?: return
-        _state.update { it.copy(confirmClosed = null) }
-        applyStatus(ad, AdvertisementStatus.CLOSED)
-    }
-
-    public fun onDismissConfirm() = _state.update { it.copy(confirmClosed = null) }
 
     private fun applyStatus(ad: Advertisement, status: AdvertisementStatus) {
         if (_state.value.busyId != null) return
@@ -122,12 +121,80 @@ public class AdsListViewModel @Inject constructor(
                         it.copy(busyId = null, message = UiMessage(R.string.ads_status_updated))
                     }
                 },
-                onFailure = {
+                onFailure = { error ->
                     _state.update {
-                        it.copy(busyId = null, message = UiMessage(R.string.ads_error_status))
+                        it.copy(
+                            busyId = null,
+                            message = reactivationError(error),
+                        )
                     }
                 },
             )
+        }
+    }
+
+    /** Carrega itens e estado real dos exemplares para o seletor de lote. */
+    public fun onLoadCloseTargets(ad: Advertisement) {
+        _state.update { it.copy(busyId = ad.id, message = null) }
+        viewModelScope.launch {
+            repository.closureTargets(ad.id).fold(
+                onSuccess = { targets ->
+                    _state.update {
+                        it.copy(
+                            busyId = null,
+                            closeTargetsAdId = ad.id,
+                            closeTargets = targets,
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _state.update {
+                        it.copy(
+                            busyId = null,
+                            closeTargetsAdId = null,
+                            closeTargets = emptyList(),
+                            message = closeError(error),
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    public fun onCloseTargetsConsumed() =
+        _state.update { it.copy(closeTargetsAdId = null, closeTargets = emptyList()) }
+
+    /** Encerramento sem negociação (Desisti de vender / Outro motivo). */
+    public fun onCloseAd(
+        ad: Advertisement,
+        reason: AdClosureReason,
+        description: String? = null,
+    ) {
+        if (_state.value.busyId != null) return
+        _state.update { it.copy(busyId = ad.id, message = null) }
+        viewModelScope.launch {
+            repository.closeAd(ad.id, reason, description, ad.rowVersion).fold(
+                onSuccess = {
+                    _state.update {
+                        it.copy(
+                            busyId = null,
+                            message = UiMessage(R.string.ads_close_withdrawn_success),
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _state.update {
+                        it.copy(busyId = null, message = closeError(error))
+                    }
+                },
+            )
+        }
+    }
+
+    public fun onLoadClosures(ad: Advertisement) {
+        viewModelScope.launch {
+            val closures = runCatching { repository.closuresFor(ad.id) }.getOrDefault(emptyList())
+            _state.update { it.copy(closures = it.closures + (ad.id to closures)) }
         }
     }
 
@@ -154,16 +221,15 @@ public class AdsListViewModel @Inject constructor(
     }
 
     public fun onShare(ad: Advertisement) {
-        if (ad.status == AdvertisementStatus.WITHDRAWN) {
-            _state.update {
-                it.copy(message = UiMessage(R.string.ads_withdrawn_block_text))
-            }
-            return
-        }
         if (_state.value.busyId != null) return
         _state.update { it.copy(busyId = ad.id, message = null) }
         viewModelScope.launch {
             try {
+                // Revalidação imediata no domínio/persistência antes de renderizar (FR-622).
+                repository.validateShare(ad.id).getOrElse { error ->
+                    _state.update { it.copy(busyId = null, message = shareError(error)) }
+                    return@launch
+                }
                 val bytes = withContext(Dispatchers.IO) { render(ad) }
                 val fileName = AdsContentMapper.fileName(ad.id)
                 val file = withContext(Dispatchers.IO) {
@@ -183,6 +249,23 @@ public class AdsListViewModel @Inject constructor(
                     it.copy(busyId = null, message = UiMessage(R.string.ad_error_render))
                 }
             }
+        }
+    }
+
+    private fun shareError(error: Throwable): UiMessage = shareBlockedMessage(error)
+
+    private fun reactivationError(error: Throwable): UiMessage = reactivationBlockedMessage(error)
+
+    private fun closeError(error: Throwable): UiMessage {
+        val validation = error as? DomainError.Validation
+        return when (validation?.tag) {
+            ValidationTag.AD_CLOSE_DESCRIPTION_REQUIRED ->
+                UiMessage(R.string.ads_close_description_required)
+            ValidationTag.AD_CLOSE_DESCRIPTION_TOO_LONG ->
+                UiMessage(R.string.ads_close_description_too_long)
+            ValidationTag.AD_CLOSE_BATCH_EMPTY ->
+                UiMessage(R.string.ads_close_batch_empty)
+            else -> UiMessage(R.string.ads_close_error)
         }
     }
 

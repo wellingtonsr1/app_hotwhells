@@ -86,6 +86,8 @@ class HelpLastPositionTest {
         scrollToContinueReading()
 
         // Abrir o mesmo capítulo de novo (pelo item «Continuar leitura») e voltar.
+        // Espera o cartão mostrar a seção salva antes de tocar: a central relê o histórico.
+        waitForText("21. Duplicados · Como utilizar")
         composeRule.onNodeWithTag(HelpTestTags.CONTINUE_READING).performClick()
         waitForText("Seção atual: Como utilizar")
         composeRule.onNodeWithContentDescription("Voltar").performClick()

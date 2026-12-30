@@ -4126,8 +4126,9 @@ cobre: ads/edit
 
 Criar artes promocionais (JPEG vertical 1080×1920 ou quadrado 1080×1080) com os dados e
 fotos de exemplares próprios disponíveis para venda ou troca, em anúncio individual ou em
-lote. Nenhum dado do acervo, da oferta ou de negociação é alterado: o anúncio guarda só
-seu próprio estado comercial (Disponível, Reservado, Negociação concluída ou Retirado).
+lote. O anúncio guarda seu próprio estado comercial (Disponível, Reservado, Encerrado ou
+Retirado). O encerramento por motivo integra o anúncio com a negociação existente: vendido
+e trocado usam o fluxo de venda/troca; os demais motivos só mudam o anúncio.
 
 ### Como acessar
 
@@ -4158,7 +4159,9 @@ miniatura da arte e ações.
 | **Compartilhar** | botão | etapa 4 | grava o anúncio e abre o seletor do Android | escolha do aplicativo de destino |
 | **Visualizar** | botão | Meus anúncios | abre a arte do anúncio salvo em tela cheia | visualizador com botão de fechar |
 | **Editar** | botão | Meus anúncios | reabre o anúncio no editor | alterações no mesmo anúncio |
-| **Retirar** / **Reativar** | menu ⋮ / botão | Meus anúncios | tira de circulação ou reativa o anúncio (Retirado mostra **Reativar** no cartão) | estado Retirado ou Disponível |
+| **Encerrar anúncio** | menu ⋮ | Meus anúncios (anúncios ativos) | escolhe **Vendido**, **Trocado**, **Desisti de vender** ou **Outro motivo** | encerramento registrado com motivo e data |
+| **Reativar** | botão | Meus anúncios (Encerrado/Retirado) | reativa o anúncio se todos os exemplares estiverem no acervo | estado Disponível |
+| **Ver histórico de encerramentos** | menu ⋮ | Meus anúncios | abre a lista de encerramentos do anúncio | motivo, descrição, data e vínculo |
 
 ### Como utilizar
 
@@ -4188,14 +4191,25 @@ miniatura da arte e ações.
   condição e textos de retirada 60 caracteres.
 - A retirada ligada exige cidade e UF; o contato ligado exige texto.
 - Modelos: Esportivo, Premium e Promocional (individual) e Lote (lote).
-- Anúncio **Retirado** não é compartilhado: reative antes. Não existe exclusão definitiva.
+- **Encerrar anúncio → Vendido** reutiliza o fluxo de venda: conclui a venda, marca o exemplar como vendido e encerra todos os anúncios ativos do exemplar com motivo **Vendido**, data/hora e vínculo com a negociação. Com negociação ativa em aberto, ela é reaproveitada.
+- **Encerrar anúncio → Trocado** reutiliza o fluxo de troca, com exemplar recebido opcional e válido; encerra os anúncios ativos com motivo **Trocado** e não gera lançamento financeiro.
+- **Desisti de vender** e **Outro motivo** mudam só o anúncio selecionado para **Retirado**; o exemplar continua no acervo e pode ser reativado. **Outro motivo** exige descrição com até 200 caracteres.
+- Em anúncio de lote, **Vendido/Trocado** pede o item a negociar (somente exemplares no acervo) e avisa que o lote inteiro será encerrado; os demais exemplares permanecem no acervo.
+- Venda ou troca concluída pela ficha do exemplar também encerra automaticamente os anúncios ativos do exemplar.
+- **Reativar** só é permitido com todos os exemplares existentes e no acervo. **Compartilhar** só é permitido para anúncios ativos (`Disponível`/`Reservado`) com exemplares no acervo.
+- Anúncio **Encerrado** ou **Retirado** não é compartilhado: reative antes. Não existe exclusão definitiva. As ações antigas **Negociação concluída** e **Retirar** não existem mais.
+- Anúncios encerrados por versões anteriores ou ações antigas mostram «Motivo não informado», sem data ou vínculo inventados.
 - Exemplar com anúncio salvo não pode ser excluído do acervo.
 
 ### Mensagens e situações especiais
 
 - «Imagem salva na galeria.» após salvar a arte; após salvar, o app retorna à tela de origem e mostra «Anúncio salvo.».
 - «Descartar alterações?» com «As alterações não salvas serão descartadas. Deseja realmente sair?», «Continuar editando» e «Descartar e sair» ao cancelar com alterações pendentes.
-- «Este anúncio está retirado de circulação. Reative antes de compartilhar.»
+- «Este anúncio está retirado de circulação. Reative antes de compartilhar.» / «Este anúncio está encerrado. Reative antes de compartilhar.»
+- «Não é possível reativar: o exemplar X está fora do acervo / não existe mais.» e «Não é possível compartilhar: o exemplar X está fora do acervo / não existe mais.»
+- «Informe a descrição do motivo.» e «A descrição deve ter até 200 caracteres.» no motivo **Outro motivo**.
+- «Anúncio encerrado como vendido.» / «Anúncio encerrado como trocado.» / «Anúncio retirado. O exemplar continua no acervo.»
+- «Motivo não informado.» no histórico e no cartão de anúncio legado.
 - «Este exemplar não está disponível para venda ou troca.» quando o exemplar não atende aos requisitos.
 - «Exemplar sem foto»: a arte usa um marcador neutro; o editor avisa antes de continuar.
 - «Disponibilidade alterada» ao gerar: exemplar individual indisponível é informado e o app

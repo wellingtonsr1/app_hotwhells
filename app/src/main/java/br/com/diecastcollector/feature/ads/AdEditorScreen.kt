@@ -319,6 +319,7 @@ internal fun AdEditorContent(
     onOpenPreferences: () -> Unit,
     onAcknowledgeNoPhoto: () -> Unit,
     onSelectExemplar: (String) -> Unit = {},
+    onReactivate: () -> Unit = {},
     onDiscard: () -> Unit = onBack,
     modifier: Modifier = Modifier,
 ) {
@@ -428,6 +429,7 @@ internal fun AdEditorContent(
                             onUpdateDraft = onUpdateDraft,
                             onSave = onSave,
                             onShare = onShare,
+                            onReactivate = onReactivate,
                         )
                     }
 
@@ -490,28 +492,51 @@ internal fun AdEditorContent(
                                         .testTag(AdTags.SAVE),
                                 )
                             }
-                            if (state.existing?.status == AdvertisementStatus.WITHDRAWN) {
+                            val blockedStatus = state.existing?.status
+                            if (blockedStatus == AdvertisementStatus.WITHDRAWN ||
+                                blockedStatus == AdvertisementStatus.CLOSED
+                            ) {
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
                                     colors = CardDefaults.cardColors(
                                         containerColor = MaterialTheme.colorScheme.errorContainer,
                                     ),
                                 ) {
-                                    Row(
+                                    Column(
                                         modifier = Modifier.padding(12.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Warning,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp),
-                                            tint = MaterialTheme.colorScheme.onErrorContainer,
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.ads_withdrawn_block_text),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Warning,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(24.dp),
+                                                tint = MaterialTheme.colorScheme.onErrorContainer,
+                                            )
+                                            Text(
+                                                text = stringResource(
+                                                    if (blockedStatus == AdvertisementStatus.WITHDRAWN) {
+                                                        R.string.ads_withdrawn_block_text
+                                                    } else {
+                                                        R.string.ads_share_blocked_closed
+                                                    },
+                                                ),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                            )
+                                        }
+                                        // P-006: oferece Reativar quando o compartilhamento está bloqueado.
+                                        AppActionButton(
+                                            label = stringResource(R.string.ads_status_reactivate),
+                                            emphasis = ActionEmphasis.SECONDARY,
+                                            onClick = onReactivate,
+                                            enabled = !state.busy,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp),
                                         )
                                     }
                                 }
@@ -1220,6 +1245,7 @@ private fun StepPreviewAndActions(
     onUpdateDraft: ((br.com.diecastcollector.domain.model.AdDraft) -> br.com.diecastcollector.domain.model.AdDraft) -> Unit,
     onSave: () -> Unit,
     onShare: () -> Unit,
+    onReactivate: () -> Unit = {},
 ) {
     val draft = state.draft
     if (state.kind == AdvertisementKind.INDIVIDUAL) {
