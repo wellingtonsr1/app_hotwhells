@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-26
 
-**Status**: CONCLUÍDA COM RESSALVAS (2026-12-27) — parecer **APROVADO COM RESSALVAS** (auditoria v5: [auditoria-gerador-anuncios-2026-12-27-v5.md](../../docs/auditoria-gerador-anuncios-2026-12-27-v5.md)); execução 100% (69/69 cenários), aprovação 94,2% (65 aprovados, 4 parciais, 0 reprovados, 0 bloqueados, 0 não executados); 1.262/1.262 testes automatizados; 0 defeitos impeditivos conhecidos. Ressalvas não impeditivas: B-04, B-05, R-11 e R-12. Encerramento formal: [encerramento-spec-038.md](../../docs/encerramento-spec-038.md).
+**Status**: REVISADA (2026-12-31) — regras de troca pura (FR-008/009/011/013/014/021) e banco v9; auditoria AFTC vigente em [docs/testes/auditorias/038-gerador-anuncios-visuais/](../../docs/testes/auditorias/038-gerador-anuncios-visuais/) (substitui a auditoria v5 de 2026-12-27, mantida como histórico em [auditoria-gerador-anuncios-2026-12-27-v5.md](../../docs/auditoria-gerador-anuncios-2026-12-27-v5.md); encerramento anterior em [encerramento-spec-038.md](../../docs/encerramento-spec-038.md)).
 
 **Input**: User description: "Gerador de Anúncios Visuais: criar artes promocionais de miniaturas disponíveis para venda ou troca, com fotografias e dados já cadastrados, prontas para compartilhar por WhatsApp, Instagram e outros aplicativos. Inclui anúncio individual e de lote, informações comerciais, preferências, modelos visuais, formatos vertical e quadrado, pré-visualização, compartilhamento, área Meus anúncios e integração com Duplicados."
 
@@ -24,7 +24,7 @@
 - Q: Quando o anúncio é gravado em Meus anúncios? → A: automaticamente ao tocar em **Salvar** ou **Compartilhar** a arte; não há botão separado «Salvar anúncio» e rascunhos abandonados não entram na lista.
 - Q: O local de retirada é obrigatório? → A: o bloco de retirada é opcional, com seletor **Exibir retirada**; quando ligado, cidade e UF são obrigatórias e bairro, referência e frase seguem as regras da spec.
 - Q: No lote, a condição Fixo/Negociável é por anúncio ou por item? → A: uma condição para o anúncio inteiro; os preços por item e do conjunto continuam independentes.
-- Q: O preço pode ficar vazio («A combinar»)? → A: não; preço sempre obrigatório e maior que zero. No lote vale a regra de ao menos um preço informado (por unidade ou do conjunto).
+- Q: O preço pode ficar vazio («A combinar»)? → A: depende da disponibilidade. Venda e venda/troca (`BOTH`) exigem preço maior que zero; troca pura (`TRADE`) fica sem preço; na arte, o bloco de destaque mostra «Disponível para troca» no lugar do preço. No lote, venda/venda-troca seguem a regra de ao menos um preço informado (por unidade ou do conjunto); lote só de troca fica sem preço.
 - Q: Anúncio retirado pode ser excluído de vez? → A: não há exclusão definitiva; o anúncio vai para o estado **Retirado** e pode ser reativado.
 
 ### Sessão 2026-12-28 (revisão autorizada — SPEC 039, Opção B)
@@ -178,16 +178,16 @@ O exemplar disponível não tem foto. Ao gerar o anúncio, o colecionador é avi
 
 #### Preço e condição comercial
 
-- **FR-008**: O anúncio individual MUST exigir preço informado pelo usuário, maior que zero e até R$ 1.000.000,00, válido em centavos e exibido em formato monetário brasileiro (ex.: R$ 1.234,56).
-- **FR-009**: O colecionador MUST escolher a condição do preço: **Preço fixo** ou **Preço negociável**, sem valor padrão presumido. No lote, a condição vale para o anúncio inteiro; os preços por item e do conjunto continuam independentes entre si.
+- **FR-008**: O anúncio individual MUST exigir preço informado pelo usuário quando o exemplar estiver disponível para venda (`SALE`) ou venda e troca (`BOTH`), maior que zero e até R$ 1.000.000,00, válido em centavos e exibido em formato monetário brasileiro (ex.: R$ 1.234,56). Anúncio de exemplar disponível só para troca (`TRADE`) MUST dispensar o preço e MUST NOT exibir preço na arte.
+- **FR-009**: Quando o anúncio exigir preço, o colecionador MUST escolher a condição do preço: **Preço fixo** ou **Preço negociável**, sem valor padrão presumido. Em anúncio só de troca (todos os itens `TRADE`), a condição do preço MUST ser não aplicável (nula no banco) e os controles MUST NOT aparecer. No lote, a condição vale para o anúncio inteiro; os preços por item e do conjunto continuam independentes entre si.
 - **FR-010**: O sistema MUST NOT usar preço de aquisição nem valor estimado como preço do anúncio, e MUST NOT exibi-los na arte.
-- **FR-011**: No anúncio de lote, cada item MUST ter preço por unidade opcional e informado separadamente; o lote MUST ter preço do conjunto opcional; pelo menos um preço (por unidade ou do conjunto) MUST ser informado. O sistema MUST NOT copiar o preço de um item para outro.
+- **FR-011**: No anúncio de lote com venda ou venda/troca, cada item de venda/venda-troca MUST ter preço por unidade opcional e informado separadamente; item só de troca (`TRADE`) MUST NOT ter preço; o lote MUST ter preço do conjunto opcional; pelo menos um preço (por unidade de item de venda/venda-troca ou do conjunto) MUST ser informado. Lote só de troca (`TRADE` em todos os itens) MUST dispensar preço e condição do preço e MUST NOT exibir preço na arte. O sistema MUST NOT copiar o preço de um item para outro nem criar preço para item de troca.
 - **FR-012**: O lote MUST permitir indicar a quantidade disponível de cada item (inteiro de 1 a 99, padrão 1). A arte do lote MUST mostrar a quantidade de cada item quando maior que 1, além do total de exemplares do lote.
 
 #### Forma e condição de pagamento
 
-- **FR-013**: O colecionador MUST selecionar uma ou mais formas de pagamento: Pix, Dinheiro, Cartão de crédito, Cartão de débito, Transferência bancária e Outra forma. Pelo menos uma MUST ser selecionada; **Outra forma** MUST exigir descrição (até 40 caracteres).
-- **FR-014**: O colecionador MUST poder configurar a condição de pagamento (opcional, escolha única): **Pagamento na reserva**, **Pagamento na retirada** ou **Outra condição** com texto livre (até 60 caracteres, obrigatório se escolhida).
+- **FR-013**: Quando o anúncio exigir preço, o colecionador MUST selecionar uma ou mais formas de pagamento: Pix, Dinheiro, Cartão de crédito, Cartão de débito, Transferência bancária e Outra forma. Pelo menos uma MUST ser selecionada; **Outra forma** MUST exigir descrição (até 40 caracteres). Anúncio só de troca MUST dispensar forma de pagamento e MUST NOT exibir esses controles nem dados de pagamento na arte.
+- **FR-014**: Quando o anúncio exigir preço, o colecionador MUST poder configurar a condição de pagamento (opcional, escolha única): **Pagamento na reserva**, **Pagamento na retirada** ou **Outra condição** com texto livre (até 60 caracteres, obrigatório se escolhida). Em anúncio só de troca a condição de pagamento MUST ser não aplicável e os controles MUST NOT aparecer.
 - **FR-015**: O sistema MUST NOT presumir parcelamento nem oferecer campo de parcelas; cartão de crédito não implica parcelas.
 
 #### Local de retirada
@@ -203,7 +203,7 @@ O exemplar disponível não tem foto. Ao gerar o anúncio, o colecionador é avi
 
 #### Texto promocional
 
-- **FR-021**: O anúncio MUST oferecer sugestões automáticas de texto promocional (ex.: "Garanta já o seu!", "Disponível para venda!", "Aceito propostas de troca!", "Consulte disponibilidade!"), permitir texto personalizado e edição antes de gerar, com até 80 caracteres. Sugestões MUST NOT afirmar condição não confirmada pelo usuário ("Aceito propostas de troca!" só pode ser sugerida quando a oferta incluir `TRADE`; "Disponível para venda!" quando incluir `SALE`).
+- **FR-021**: O anúncio MUST oferecer sugestões automáticas de texto promocional (ex.: "Garanta já o seu!", "Disponível para venda!", "Aceito propostas de troca!", "Consulte disponibilidade!"), permitir texto personalizado e edição antes de gerar, com até 80 caracteres. Sugestões MUST NOT afirmar condição não confirmada pelo usuário ("Aceito propostas de troca!" só pode ser sugerida quando a oferta incluir `TRADE`; "Disponível para venda!" quando incluir `SALE`). Quando o texto promocional estiver vazio, a arte MUST exibir o rótulo padrão conforme a disponibilidade: "Disponível para troca" para troca pura, "Aceito propostas de troca!" para venda e troca (`BOTH`) e nenhum rótulo para venda pura.
 
 #### Preferências comerciais
 

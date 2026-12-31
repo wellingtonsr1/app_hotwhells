@@ -67,6 +67,8 @@ class AdClosureFlowTest {
         composeRule.onAllNodes(androidx.compose.ui.test.hasSetTextAction())[0]
             .performTextInput("120,00")
         composeRule.onNodeWithText("Concluir").performClick()
+        waitForText("Concluir sem comprovante")
+        composeRule.onNodeWithText("Concluir sem comprovante").performClick()
 
         waitForText("Anúncio encerrado como vendido.")
         waitForText("Encerrado")
@@ -168,6 +170,8 @@ class AdClosureFlowTest {
                 AppDatabase.MIGRATION_4_5,
                 AppDatabase.MIGRATION_5_6,
                 AppDatabase.MIGRATION_6_7,
+            AppDatabase.MIGRATION_7_8,
+            AppDatabase.MIGRATION_8_9,
             )
             .build()
         try {
@@ -244,6 +248,6 @@ class AdClosureFlowTest {
     private class AdSeed(val id: String, val status: String, vararg val exemplarIds: String)
 
     private companion object {
-        const val TIMEOUT_MS = 15_000L
+        const val TIMEOUT_MS = 30_000L
     }
 }

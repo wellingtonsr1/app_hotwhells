@@ -1,0 +1,29 @@
+AFTC SPEC 040 — Etapa 3 — Integridade e integração (2026-12-30)
+Ambiente: emulador hotwheels_test (API 36) e JVM JDK 17; branch main, commit d0d20a3 + working tree sem commit
+Procedimento: docs/testes/procedimentos/aftc/03-integridade-integracao.md
+
+1) Reuso de execuções válidas (EV-002, suíte :core:data:testDebugUnitTest — 607 testes, 0 falhas):
+- ReceiptMigrationTest (1/0) — migração 7→8 aditiva cria as 4 tabelas e preserva dados; nenhum comprovante inventado.
+- MigrationTest (14/0) — migrações existentes preservadas.
+- ReceiptDaoTest (3/0) — unicidade de snapshot, unicidade item por papel/ordem, FK restritiva (negociação com snapshot não é excluída).
+- ReceiptRepositoryTest (8/0) — prévia não cria registro; primeira emissão cria comprovante+revisão 1 sem tocar negociação; idempotência por request_id; reemissão preserva revisão 1; emissões simultâneas geram revisões distintas; falha de render não deixa estado parcial.
+- ReceiptRecoveryTest (2/0) — abertura limpa temporários da sessão anterior; morte durante geração não cria registro nem consome request id.
+- ReceiptFailureHandlingTest (5/0) — falha não persiste nem consome request id; cancelar prévia não cria registro; mensagens pt-BR.
+- ReceiptPreservationTest (3/0) — alteração de cadastro/foto e remoção do exemplar não alteram snapshot/revisão; legado gera snapshot LEGACY_AT_EMISSION.
+- NegotiationSnapshotRecorderTest (5/0) — snapshot na conclusão em transação, foto congelada, troca com última avaliação até o fechamento, falha de foto não bloqueia, snapshot não é sobrescrito.
+- ReceiptFileStoreTest (6/0) — logo/foto com SHA e caminho relativo, recusa caminho inválido, limpeza de cache e exclusão total preservando demais imagens.
+- ReceiptBackupTest (3/0) — backup inclui tabelas de comprovante, foto congelada, logotipo e exclui cache/temporários; ReferencedImagePaths reconhece fotos de snapshot e logos; limpeza total remove dados/arquivos/cache.
+- DatabaseIntegrityTest (9/0) — inclui «vinculo de comprovante invalido e reportado sem apagar dados» (estado FAILED, item FOREIGN_KEYS reprovado, mensagem comprovantes_vinculos_invalidos, linha preservada).
+- BackupServiceTest (20/0) — pacote/manifesto/restauração/mesclagem/rollback do backup em geral.
+
+2) Reuso de execuções instrumentadas (EV-004): fluxos de venda/troca/anúncios/financeiro/negociação sem escritas colaterais; NegotiationRegressionTest e AdClosureReceiptFlowTest aprovados.
+
+3) Revisão estática da restauração de backup (FileBackupService.kt, linhas 190–300 e 930–1000):
+- Diretório filesDir/receipts é movido para cópia pré-restauração, copiado do pacote restaurado e restaurado em rollback (cancelamento e falha).
+- Restauração remove comprovante/revisão/snapshot com vínculo de negociação inexistente, adiciona item WARN RECEIPT_LINKS em pt-BR e mantém os demais dados.
+- Não existe teste automatizado que crie backup com comprovantes, restaure em banco/arquivos descartáveis e verifique preservação de comprovantes, snapshots, revisões, preferências, logotipo e vínculo inválido. Não foi possível executar essa verificação sem adicionar teste/código (auditoria não altera código).
+
+4) Conclusão da Etapa 3:
+- T040-057, T040-058, T040-054, T040-060, T040-024, T040-026, T040-063: APROVADO (EV-002/EV-004).
+- T040-022 (restauração de backup com comprovantes) e T040-042 (vínculo inválido em backup restaurado): NÃO EXECUTADO — lacuna de teste automatizado de restauração com comprovantes registrada em P-007.
+- Nenhum código, spec ou dado real alterado nesta etapa.

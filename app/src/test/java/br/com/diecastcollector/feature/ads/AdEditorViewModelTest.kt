@@ -231,6 +231,49 @@ public class AdEditorViewModelTest {
     }
 
     @Test
+    public fun `anuncio so de troca avanca e salva sem preco`(): Unit = runBlocking {
+        repository.reset(exemplar(availability = DuplicateAvailability.TRADE))
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        withTimeout(5_000) { vm.state.first { !it.loading } }
+        assertThat(AdvertisementRules.isTradeOnly(vm.state.value.draft)).isTrue()
+        assertThat(AdvertisementRules.requiresPrice(vm.state.value.draft)).isFalse()
+
+        // Sem preço, sem condição do preço e sem forma de pagamento.
+        vm.nextStep()
+        vm.nextStep()
+        assertThat(vm.state.value.step).isEqualTo(2)
+        assertThat(vm.state.value.errors).doesNotContain(AdValidationError.PRICE_REQUIRED)
+        assertThat(vm.state.value.errors).doesNotContain(AdValidationError.PRICE_MODE_REQUIRED)
+        assertThat(vm.state.value.errors).doesNotContain(AdValidationError.PAYMENT_REQUIRED)
+
+        vm.onSave()
+        val saved = withTimeout(5_000) { vm.state.first { it.saved || it.error != null } }
+        assertThat(saved.error).isNull()
+        assertThat(saved.existing?.items?.single()?.unitPrice).isNull()
+        assertThat(saved.existing?.priceMode).isNull()
+        assertThat(saved.existing?.paymentMethods).isEmpty()
+    }
+
+    @Test
+    public fun `trocar disponibilidade para troca pura atualiza a regra de preco`(): Unit = runBlocking {
+        repository.reset(exemplar(availability = DuplicateAvailability.BOTH))
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        withTimeout(5_000) { vm.state.first { !it.loading } }
+        assertThat(AdvertisementRules.requiresPrice(vm.state.value.draft)).isTrue()
+
+        repository.catalog = listOf(exemplar(availability = DuplicateAvailability.TRADE))
+        repository.setAvailable(setOf(EXEMPLAR_ID))
+        val updated = withTimeout(5_000) {
+            vm.state.first {
+                it.draft.items.singleOrNull()?.availability == DuplicateAvailability.TRADE
+            }
+        }
+        assertThat(AdvertisementRules.isTradeOnly(updated.draft)).isTrue()
+        assertThat(updated.errors).doesNotContain(AdValidationError.PRICE_REQUIRED)
+        assertThat(updated.errors).doesNotContain(AdValidationError.PRICE_MODE_REQUIRED)
+    }
+
+    @Test
     public fun `salvar so acontece no clique e grava anuncio e imagem`(): Unit = runBlocking {
         val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
         withTimeout(5_000) { vm.state.first { !it.loading } }

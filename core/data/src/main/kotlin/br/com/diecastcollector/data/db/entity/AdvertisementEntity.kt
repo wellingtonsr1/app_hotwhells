@@ -42,8 +42,9 @@ public data class AdvertisementEntity(
     val format: String = "VERTICAL",
     @ColumnInfo(name = "promo_text")
     val promoText: String? = null,
+    /** Nulo em anúncio exclusivamente de troca (preço não aplicável). */
     @ColumnInfo(name = "price_mode")
-    val priceMode: String,
+    val priceMode: String? = null,
     @ColumnInfo(name = "batch_price_cents")
     val batchPriceCents: Long? = null,
     @ColumnInfo(name = "payment_condition")

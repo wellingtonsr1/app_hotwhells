@@ -156,6 +156,10 @@ public class NegotiationViewModelAdCloseTest {
 
         vm.onCloseSale("120,00", "")
         assertThat(negotiations.closedSales).containsExactly("n1")
+        // SPEC 040: a conclusão aguarda a escolha explícita sobre o comprovante.
+        assertThat(vm.state.value.offerPending?.negotiationId).isEqualTo("n1")
+        assertThat(vm.state.value.finished).isFalse()
+        vm.onDeclineReceipt()
         assertThat(vm.state.value.finished).isTrue()
         assertThat(vm.state.value.message).isNull()
     }
@@ -174,6 +178,8 @@ public class NegotiationViewModelAdCloseTest {
         vm.onCloseTrade(null, "")
 
         assertThat(negotiations.closedTrades).containsExactly("n1")
+        assertThat(vm.state.value.offerPending?.type).isEqualTo(NegotiationType.TRADE)
+        vm.onDeclineReceipt()
         assertThat(vm.state.value.finished).isTrue()
         assertThat(vm.state.value.closeReason).isEqualTo("TRADED")
         assertThat(vm.state.value.message).isNull()
@@ -186,8 +192,33 @@ public class NegotiationViewModelAdCloseTest {
 
         vm.onCloseSale("120,00", "")
 
+        assertThat(vm.state.value.offerPending).isNotNull()
+        assertThat(vm.state.value.finished).isFalse()
+        assertThat(vm.state.value.message).isNull()
+        vm.onDeclineReceipt()
         assertThat(vm.state.value.finished).isFalse()
         assertThat(vm.state.value.message).isNotNull()
+    }
+
+    @Test
+    fun `escolher emitir abre a tela de comprovante sem concluir`() = runTest {
+        negotiations.active.value = mapOf("e1" to negotiation("n1", "e1"))
+        val vm = viewModel(
+            NegotiationViewModel.ARG_AD_ID to "ad-1",
+            NegotiationViewModel.ARG_CLOSE_REASON to "SOLD",
+        )
+
+        vm.onCloseSale("120,00", "")
+        vm.onEmitReceipt()
+
+        assertThat(vm.state.value.offerPending).isNull()
+        assertThat(vm.state.value.receiptToOpen).isEqualTo("n1")
+        assertThat(vm.state.value.finished).isFalse()
+        vm.onReceiptOpened()
+        assertThat(vm.state.value.receiptToOpen).isNull()
+        vm.onReceiptFlowClosed()
+        assertThat(vm.state.value.finished).isTrue()
+        assertThat(vm.state.value.message).isNull()
     }
 
     @Test

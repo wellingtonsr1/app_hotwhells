@@ -43,6 +43,8 @@ public class BackupIntegrityTest {
                 AppDatabase.MIGRATION_4_5,
                 AppDatabase.MIGRATION_5_6,
                 AppDatabase.MIGRATION_6_7,
+            AppDatabase.MIGRATION_7_8,
+            AppDatabase.MIGRATION_8_9,
             )
             .build()
         service = FileBackupService(context, database, Clock.systemUTC())
@@ -68,7 +70,7 @@ public class BackupIntegrityTest {
         val validated = service.inspect(packageFile)
 
         assertEquals(1, validated.summary.counts["manufacturer"])
-        assertEquals(7, validated.summary.schemaVersion)
+        assertEquals(AppDatabase.VERSION, validated.summary.schemaVersion)
     }
 
     private companion object {

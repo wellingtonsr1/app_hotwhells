@@ -82,3 +82,18 @@ Todas as dependências externas utilizadas no projeto estão listadas com sua fi
 
 - **Dependências novas**: nenhuma. Reutiliza Room, coroutines, Compose e o fluxo existente
   de venda/troca; apenas migração aditiva v6→v7 e coluna/tabela de encerramento.
+
+
+### Spec 040 — Comprovantes de vendas e trocas
+
+- **Dependências novas**: nenhuma. PDF e PNG usam APIs nativas do Android (`PdfDocument`,
+  `Canvas`, `Bitmap`); não há biblioteca externa de PDF nem serviço de rede.
+- **Permissões novas**: nenhuma. PDF é salvo pelo SAF (seletor de destino); PNG usa
+  `MediaStore` em `Pictures/DiecastCollector` no Android 10+ e o mesmo tratamento de
+  permissão de armazenamento já existente para Android 8–9. Impressão usa o serviço do
+  sistema quando existe.
+- **Armazenamento**: `filesDir/receipts/` guarda fotos e logotipos congelados (entra no
+  backup); `cacheDir/receipts/` guarda temporários e não entra no backup.
+- **Banco**: migração aditiva v7→v8 com `negotiation_snapshot`,
+  `negotiation_snapshot_item`, `negotiation_receipt` e `negotiation_receipt_revision`;
+  preferências em `app_setting` (`receipts.preferences`).

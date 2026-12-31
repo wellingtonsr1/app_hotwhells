@@ -42,6 +42,10 @@ public data class AdvertisementClosure(
     public val negotiationId: String? = null,
     /** Valor da negociação vinculada (venda), quando houver (P-009). */
     public val linkedAmountCents: Long? = null,
+    /** Projeção somente leitura: vínculo com negociação concluída de venda/troca elegível ao comprovante (FR-746a). */
+    public val receiptEligible: Boolean = false,
+    /** Projeção somente leitura: já existe comprovante emitido para a negociação vinculada. */
+    public val hasReceipt: Boolean = false,
 )
 
 /** Bloqueio de reativação de anúncio por estado do exemplar. */
@@ -137,7 +141,8 @@ public data class Advertisement(
     public val template: AdsTemplate,
     public val format: AdsFormat = AdsFormat.VERTICAL,
     public val promoText: String? = null,
-    public val priceMode: AdPriceMode,
+    /** Nulo em anúncio exclusivamente de troca (preço não aplicável). */
+    public val priceMode: AdPriceMode? = null,
     public val batchPrice: MoneyCents? = null,
     public val paymentMethods: Set<AdPaymentMethod>,
     public val paymentOtherText: String? = null,
@@ -165,7 +170,7 @@ public data class Advertisement(
         if (closureReason == AdClosureReason.OTHER) {
             require(!closureDescription.isNullOrBlank()) { "Outro motivo exige descrição." }
         }
-        require(paymentMethods.isNotEmpty()) { "Informe ao menos uma forma de pagamento." }
+        // Troca pura pode não ter forma de pagamento; venda/venda-troca são validadas no rascunho.
         require(
             (promoText?.length ?: 0) <= 80 &&
                 (contactText?.length ?: 0) <= 80 &&
@@ -178,15 +183,21 @@ public data class Advertisement(
             AdvertisementKind.INDIVIDUAL -> {
                 require(items.size == 1) { "Anúncio individual tem exatamente um item." }
                 require(template != AdsTemplate.BATCH) { "Modelo Lote é exclusivo de lotes." }
-                require((items.first().unitPrice?.cents ?: 0L) > 0L) {
-                    "Informe o preço do anúncio."
+                // Preço obrigatório só existe em anúncio de venda ou venda/troca;
+                // anúncio só de troca é salvo sem preço (regra aplicada na validação do rascunho).
+                val unitPrice = items.first().unitPrice
+                require(unitPrice == null || unitPrice.cents > 0L) {
+                    "Preço do anúncio deve ser maior que zero."
                 }
             }
             AdvertisementKind.BATCH -> {
                 require(items.size >= 2) { "Lote exige dois ou mais exemplares." }
                 require(template == AdsTemplate.BATCH) { "Lote usa o modelo Lote." }
-                require(batchPrice != null || items.any { it.unitPrice != null }) {
-                    "Informe ao menos um preço no lote."
+                require(batchPrice == null || batchPrice.cents > 0L) {
+                    "Preço do lote deve ser maior que zero."
+                }
+                require(items.all { item -> item.unitPrice?.let { it.cents > 0L } != false }) {
+                    "Preço do item deve ser maior que zero."
                 }
             }
         }
@@ -205,6 +216,8 @@ public data class AdDraftItem(
     public val unitPriceInput: String = "",
     public val quantityInput: String = "1",
     public val sortOrder: Int = 0,
+    /** Disponibilidade atual do exemplar (`TRADE` puro dispensa preço). */
+    public val availability: DuplicateAvailability? = null,
 ) : java.io.Serializable
 
 public data class AdDraft(
@@ -295,7 +308,7 @@ public data class AdvertisementContent(
     public val template: AdsTemplate,
     public val format: AdsFormat,
     public val promoText: String? = null,
-    public val priceMode: AdPriceMode,
+    public val priceMode: AdPriceMode? = null,
     public val items: List<AdItemContent>,
     public val batchPrice: MoneyCents? = null,
     public val paymentMethods: List<AdPaymentMethod> = emptyList(),

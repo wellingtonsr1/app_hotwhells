@@ -25,6 +25,7 @@ import br.com.diecastcollector.data.db.dao.MovementDao
 import br.com.diecastcollector.data.db.dao.NegotiationDao
 import br.com.diecastcollector.data.db.dao.NegotiationEventDao
 import br.com.diecastcollector.data.db.dao.PhotoDao
+import br.com.diecastcollector.data.db.dao.ReceiptDao
 import br.com.diecastcollector.data.db.dao.RealVehicleDao
 import br.com.diecastcollector.data.db.dao.RecognitionResultDao
 import br.com.diecastcollector.data.db.dao.ReportDao
@@ -55,6 +56,10 @@ import br.com.diecastcollector.data.db.entity.ManufacturerEntity
 import br.com.diecastcollector.data.db.entity.MovementEntity
 import br.com.diecastcollector.data.db.entity.NegotiationEntity
 import br.com.diecastcollector.data.db.entity.NegotiationEventEntity
+import br.com.diecastcollector.data.db.entity.NegotiationReceiptEntity
+import br.com.diecastcollector.data.db.entity.NegotiationReceiptRevisionEntity
+import br.com.diecastcollector.data.db.entity.NegotiationSnapshotEntity
+import br.com.diecastcollector.data.db.entity.NegotiationSnapshotItemEntity
 import br.com.diecastcollector.data.db.entity.PhotoEntity
 import br.com.diecastcollector.data.db.dao.RarityDao
 import br.com.diecastcollector.data.db.entity.RarityClassificationEntity
@@ -83,6 +88,9 @@ import br.com.diecastcollector.data.db.entity.WishlistItemEntity
  * `advertisement_item` e `advertisement_payment`.
  * A v7 (SPEC 039) acrescenta colunas de encerramento em `advertisement` e a tabela
  * append-only `advertisement_closure`; tudo aditivo, sem backfill.
+ * A v8 (SPEC 040) acrescenta as quatro tabelas de comprovante: `negotiation_snapshot`,
+ * `negotiation_snapshot_item`, `negotiation_receipt` e `negotiation_receipt_revision`.
+ * A v9 (SPEC 038) torna `advertisement.price_mode` anulável para anúncios só de troca.
  *
  * Regras que valem para toda abertura:
  * - `PRAGMA foreign_keys = ON` — sem isso o SQLite ignora as FKs declaradas (Art. I.5);
@@ -128,6 +136,10 @@ import br.com.diecastcollector.data.db.entity.WishlistItemEntity
         AdvertisementItemEntity::class,
         AdvertisementPaymentEntity::class,
         AdvertisementClosureEntity::class,
+        NegotiationSnapshotEntity::class,
+        NegotiationSnapshotItemEntity::class,
+        NegotiationReceiptEntity::class,
+        NegotiationReceiptRevisionEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -209,9 +221,12 @@ public abstract class AppDatabase : RoomDatabase() {
     /** Anúncios comerciais (spec 038): nunca escreve no acervo. */
     public abstract fun advertisementDao(): AdvertisementDao
 
+    /** Comprovantes de negociação (SPEC 040). */
+    public abstract fun receiptDao(): ReceiptDao
+
     public companion object {
         public const val DATABASE_NAME: String = "diecast.db"
-        public const val VERSION: Int = 7
+        public const val VERSION: Int = 9
 
         /**
          * v1 → v2: nova tabela de disponibilidade e o vínculo do exemplar recebido.
@@ -507,6 +522,169 @@ public abstract class AppDatabase : RoomDatabase() {
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS `index_advertisement_closure_negotiation_id` " +
                         "ON `advertisement_closure` (`negotiation_id`)",
+                )
+            }
+        }
+
+        /**
+         * v7 → v8 (SPEC 040): tabelas de comprovante. Aditivo: nenhuma coluna ou linha
+         * existente muda; sem backfill de snapshots antigos (legado é capturado na 1ª emissão).
+         */
+        public val MIGRATION_7_8: Migration = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX IF EXISTS `index_variant_fingerprint_active`")
+                db.execSQL("DROP INDEX IF EXISTS `index_rarity_variant_type`")
+                db.execSQL("DROP INDEX IF EXISTS `index_rarity_exemplar_type`")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `negotiation_snapshot` (" +
+                        "`negotiation_id` TEXT NOT NULL, `source` TEXT NOT NULL, " +
+                        "`captured_at` INTEGER NOT NULL, `negotiation_type` TEXT NOT NULL, " +
+                        "`negotiation_status` TEXT NOT NULL, `started_at` INTEGER NOT NULL, " +
+                        "`closed_at` INTEGER NOT NULL, `counterparty` TEXT, `channel` TEXT, " +
+                        "`amount_cents` INTEGER, `currency` TEXT, `notes` TEXT, " +
+                        "`delivered_exemplar_id` TEXT, `received_exemplar_id` TEXT, " +
+                        "`row_version` INTEGER NOT NULL DEFAULT 0, " +
+                        "PRIMARY KEY(`negotiation_id`), " +
+                        "FOREIGN KEY(`negotiation_id`) REFERENCES `negotiation`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE RESTRICT)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `negotiation_snapshot_item` (" +
+                        "`id` TEXT NOT NULL, `negotiation_id` TEXT NOT NULL, " +
+                        "`role` TEXT NOT NULL, `sort_order` INTEGER NOT NULL, " +
+                        "`exemplar_id` TEXT, `internal_code` TEXT, `model_name` TEXT, " +
+                        "`manufacturer_name` TEXT, `series_name` TEXT, `scale` TEXT, " +
+                        "`manufacturer_code` TEXT, `color_name` TEXT, `variant_name` TEXT, " +
+                        "`condition` TEXT, `quantity` INTEGER NOT NULL DEFAULT 1, " +
+                        "`estimated_value_cents` INTEGER, `estimated_value_date` TEXT, " +
+                        "`notes` TEXT, `photo_snapshot_path` TEXT, `photo_sha256` TEXT, " +
+                        "`photo_unavailable` INTEGER NOT NULL DEFAULT 0, " +
+                        "PRIMARY KEY(`id`), " +
+                        "FOREIGN KEY(`negotiation_id`) REFERENCES `negotiation_snapshot`(`negotiation_id`) " +
+                        "ON UPDATE NO ACTION ON DELETE RESTRICT)",
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                        "`index_negotiation_snapshot_item_negotiation_id_role_sort_order` " +
+                        "ON `negotiation_snapshot_item` (`negotiation_id`, `role`, `sort_order`)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `negotiation_receipt` (" +
+                        "`id` TEXT NOT NULL, `negotiation_id` TEXT NOT NULL, " +
+                        "`display_code` TEXT NOT NULL, `created_at` INTEGER NOT NULL, " +
+                        "`updated_at` INTEGER NOT NULL, " +
+                        "`current_revision` INTEGER NOT NULL DEFAULT 1, " +
+                        "`row_version` INTEGER NOT NULL DEFAULT 0, " +
+                        "PRIMARY KEY(`id`), " +
+                        "FOREIGN KEY(`negotiation_id`) REFERENCES `negotiation`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE RESTRICT)",
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                        "`index_negotiation_receipt_negotiation_id` ON `negotiation_receipt` (`negotiation_id`)",
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                        "`index_negotiation_receipt_display_code` ON `negotiation_receipt` (`display_code`)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `negotiation_receipt_revision` (" +
+                        "`id` TEXT NOT NULL, `request_id` TEXT NOT NULL, `receipt_id` TEXT NOT NULL, " +
+                        "`revision_number` INTEGER NOT NULL, `issued_at` INTEGER NOT NULL, " +
+                        "`format` TEXT NOT NULL, `snapshot_source` TEXT NOT NULL, " +
+                        "`include_photos` INTEGER NOT NULL DEFAULT 1, " +
+                        "`include_values` INTEGER NOT NULL DEFAULT 1, " +
+                        "`include_participants` INTEGER NOT NULL DEFAULT 0, " +
+                        "`include_notes` INTEGER NOT NULL DEFAULT 1, " +
+                        "`include_manufacturer_code` INTEGER NOT NULL DEFAULT 1, " +
+                        "`include_series` INTEGER NOT NULL DEFAULT 1, " +
+                        "`include_scale` INTEGER NOT NULL DEFAULT 1, " +
+                        "`include_color` INTEGER NOT NULL DEFAULT 1, " +
+                        "`include_variant` INTEGER NOT NULL DEFAULT 1, " +
+                        "`include_condition` INTEGER NOT NULL DEFAULT 1, " +
+                        "`include_app_branding` INTEGER NOT NULL DEFAULT 1, " +
+                        "`display_name` TEXT, `collection_name` TEXT, `alias` TEXT, " +
+                        "`logo_snapshot_path` TEXT, `logo_sha256` TEXT, `content_hash` TEXT NOT NULL, " +
+                        "PRIMARY KEY(`id`), " +
+                        "FOREIGN KEY(`receipt_id`) REFERENCES `negotiation_receipt`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE RESTRICT)",
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                        "`index_negotiation_receipt_revision_receipt_id_revision_number` " +
+                        "ON `negotiation_receipt_revision` (`receipt_id`, `revision_number`)",
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS " +
+                        "`index_negotiation_receipt_revision_request_id` " +
+                        "ON `negotiation_receipt_revision` (`request_id`)",
+                )
+            }
+        }
+
+        /**
+         * v8 → v9 (SPEC 038): `advertisement.price_mode` passa a aceitar nulo para
+         * representar anúncio exclusivamente de troca (preço e condição não aplicáveis).
+         * Recriação não destrutiva da tabela: todas as linhas, preços, vínculos e o
+         * histórico são copiados sem alteração; as FKs são diferidas até o commit.
+         */
+        public val MIGRATION_8_9: Migration = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Índices criados pelo callback não existem no schema exportado; saem
+                // antes da validação e voltam em CALLBACK.onOpen.
+                db.execSQL("DROP INDEX IF EXISTS `index_variant_fingerprint_active`")
+                db.execSQL("DROP INDEX IF EXISTS `index_rarity_variant_type`")
+                db.execSQL("DROP INDEX IF EXISTS `index_rarity_exemplar_type`")
+                db.execSQL("PRAGMA defer_foreign_keys = ON")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `advertisement_new` (" +
+                        "`id` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+                        "`status` TEXT NOT NULL DEFAULT 'AVAILABLE', `template` TEXT NOT NULL, " +
+                        "`format` TEXT NOT NULL DEFAULT 'VERTICAL', `promo_text` TEXT, " +
+                        "`price_mode` TEXT, `batch_price_cents` INTEGER, " +
+                        "`payment_condition` TEXT, `payment_condition_text` TEXT, " +
+                        "`payment_other_text` TEXT, `pickup_phrase` TEXT, `pickup_city` TEXT, " +
+                        "`pickup_state` TEXT, `pickup_neighborhood` TEXT, " +
+                        "`pickup_reference` TEXT, " +
+                        "`contact_enabled` INTEGER NOT NULL DEFAULT 0, `contact_text` TEXT, " +
+                        "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, " +
+                        "`row_version` INTEGER NOT NULL DEFAULT 0, `closure_reason` TEXT, " +
+                        "`closure_description` TEXT, `closed_at` INTEGER, " +
+                        "`closed_negotiation_id` TEXT, PRIMARY KEY(`id`), " +
+                        "FOREIGN KEY(`closed_negotiation_id`) REFERENCES `negotiation`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE SET NULL)",
+                )
+                db.execSQL(
+                    "INSERT INTO `advertisement_new` (" +
+                        "`id`, `kind`, `status`, `template`, `format`, `promo_text`, " +
+                        "`price_mode`, `batch_price_cents`, `payment_condition`, " +
+                        "`payment_condition_text`, `payment_other_text`, `pickup_phrase`, " +
+                        "`pickup_city`, `pickup_state`, `pickup_neighborhood`, " +
+                        "`pickup_reference`, `contact_enabled`, `contact_text`, `created_at`, " +
+                        "`updated_at`, `row_version`, `closure_reason`, `closure_description`, " +
+                        "`closed_at`, `closed_negotiation_id`) " +
+                        "SELECT " +
+                        "`id`, `kind`, `status`, `template`, `format`, `promo_text`, " +
+                        "`price_mode`, `batch_price_cents`, `payment_condition`, " +
+                        "`payment_condition_text`, `payment_other_text`, `pickup_phrase`, " +
+                        "`pickup_city`, `pickup_state`, `pickup_neighborhood`, " +
+                        "`pickup_reference`, `contact_enabled`, `contact_text`, `created_at`, " +
+                        "`updated_at`, `row_version`, `closure_reason`, `closure_description`, " +
+                        "`closed_at`, `closed_negotiation_id` FROM `advertisement`",
+                )
+                db.execSQL("DROP TABLE `advertisement`")
+                db.execSQL("ALTER TABLE `advertisement_new` RENAME TO `advertisement`")
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_advertisement_status` " +
+                        "ON `advertisement` (`status`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_advertisement_updated_at` " +
+                        "ON `advertisement` (`updated_at`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_advertisement_closed_negotiation_id` " +
+                        "ON `advertisement` (`closed_negotiation_id`)",
                 )
             }
         }

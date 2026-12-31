@@ -1,0 +1,53 @@
+EV-013 — Fechamento — Android 8 (API 26): permissão de armazenamento e impressão nativa
+Data: 2026-12-30
+Ambiente: AVD hw_test_26 (Android 8.0, API 26, x86_64); app br.com.diecastcollector.debug; runner
+br.com.diecastcollector.debug.test/br.com.diecastcollector.DiecastTestRunner
+APKs: app/build/outputs/apk/debug/app-debug.apk e app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+
+1) Permissão revogada (estado inicial do Android 8)
+Comando:
+  adb -s emulator-5556 shell pm revoke br.com.diecastcollector.debug android.permission.WRITE_EXTERNAL_STORAGE
+  adb -s emulator-5556 shell am instrument -w -e class \
+    'br.com.diecastcollector.feature.receipts.ReceiptDeliveryFlowTest#salvarPngNoAndroid8SemPermissaoFalhaComSeguranca' \
+    br.com.diecastcollector.debug.test/br.com.diecastcollector.DiecastTestRunner
+Resultado observado:
+  br.com.diecastcollector.feature.receipts.ReceiptDeliveryFlowTest:.
+  Time: 0.036
+  OK (1 test)
+Conclusão: sem permissão, ReceiptImageSaver.save retorna falha, sem lançar exceção.
+
+2) Só WRITE concedido
+Comando:
+  adb -s emulator-5556 shell pm grant br.com.diecastcollector.debug android.permission.WRITE_EXTERNAL_STORAGE
+  adb -s emulator-5556 shell am instrument -w -e class \
+    'br.com.diecastcollector.feature.receipts.ReceiptDeliveryFlowTest#salvaPngNaGaleriaComNomeDoContrato' ...
+Resultado observado:
+  java.io.FileNotFoundException: /storage/emulated/0/Pictures/DiecastCollector/comprovante-CP-A1B2C3D4E5F6-rev1-teste.png (Permission denied)
+Conclusão: no Android 8 com targetSdk atual, conceder só WRITE não basta para gravar em Pictures.
+
+3) WRITE e READ concedidos (simula o aceite do diálogo do sistema)
+Comando:
+  adb -s emulator-5556 shell pm grant br.com.diecastcollector.debug android.permission.READ_EXTERNAL_STORAGE
+  adb -s emulator-5556 shell am force-stop br.com.diecastcollector.debug
+  adb -s emulator-5556 shell am instrument -w -e class \
+    'br.com.diecastcollector.feature.receipts.ReceiptDeliveryFlowTest#salvaPngNaGaleriaComNomeDoContrato' ...
+Resultado observado:
+  br.com.diecastcollector.feature.receipts.ReceiptDeliveryFlowTest:.
+  Time: 0.122
+  OK (1 test)
+Conclusão: com as duas permissões, o PNG é gravado em Pictures/DiecastCollector e lido de volta no Android 8.
+
+4) Impressão nativa no Android 8 (serviço de impressão presente: com.android.printspooler)
+Comando:
+  adb -s emulator-5556 shell am instrument -w -e class \
+    'br.com.diecastcollector.feature.receipts.ReceiptDeliveryFlowTest#imprimirEntregaPdfAoPrintManagerQuandoHaServico' ...
+Resultado observado:
+  br.com.diecastcollector.feature.receipts.ReceiptDeliveryFlowTest:.
+  Time: 3.303
+  OK (1 test)
+Conclusão: PrintManager recebe o PDF gerado e o comando de impressão conclui sem erro.
+
+Observações:
+- A falha do item 2 gerou o problema P-009: o fluxo de salvamento de PNG não pedia permissão no Android 8–9.
+  Correção aplicada: pedir WRITE_EXTERNAL_STORAGE e READ_EXTERNAL_STORAGE (RequestMultiplePermissions) antes de salvar PNG em API < 29; recusa chama onPngPermissionDenied com a mensagem receipt_error_permission.
+- A execução do teste de salvamento com permissão concedida foi feita com pm grant (READ e WRITE); o diálogo de permissão do sistema não foi clicado manualmente nesta execução.

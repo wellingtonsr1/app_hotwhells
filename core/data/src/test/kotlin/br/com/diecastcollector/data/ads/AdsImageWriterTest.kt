@@ -105,6 +105,28 @@ public class AdsImageWriterTest {
     }
 
     @Test
+    public fun `anuncio so de troca gera arte sem preco em todos os modelos e formatos`(): Unit {
+        val individuals = listOf(AdsTemplate.SPORT, AdsTemplate.PREMIUM, AdsTemplate.PROMO)
+        val templates = individuals.map { it to AdvertisementKind.INDIVIDUAL } +
+            (AdsTemplate.BATCH to AdvertisementKind.BATCH)
+        templates.forEach { (template, kind) ->
+            val base = content(kind, template)
+            val semPreco = base.copy(
+                promoText = "Disponível para troca",
+                priceMode = null,
+                batchPrice = null,
+                items = base.items.map { it.copy(unitPrice = null) },
+            )
+            listOf(AdsFormat.VERTICAL, AdsFormat.SQUARE).forEach { format ->
+                val bytes = writer.write(semPreco, template, format)
+                assertThat(bytes.size).isGreaterThan(1000)
+                assertThat(bytes[0]).isEqualTo(0xFF.toByte())
+                assertThat(bytes[1]).isEqualTo(0xD8.toByte())
+            }
+        }
+    }
+
+    @Test
     public fun `lote aceita varias fotos e quantidade`(): Unit {
         val bytes = writer.write(
             content(AdvertisementKind.BATCH, AdsTemplate.BATCH),

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +21,7 @@ import br.com.diecastcollector.domain.model.Negotiation
 import br.com.diecastcollector.domain.model.NegotiationEvent
 import br.com.diecastcollector.domain.model.NegotiationStatus
 import br.com.diecastcollector.domain.model.NegotiationType
+import br.com.diecastcollector.domain.model.ReceiptSummary
 import br.com.diecastcollector.ui.components.LocalWindowSizeClass
 import br.com.diecastcollector.ui.components.isMediumOrWider
 import br.com.diecastcollector.ui.format.formatMoneyPtBr
@@ -38,6 +41,8 @@ public fun NegotiationHistoryScreen(
     negotiations: List<Negotiation>,
     events: List<NegotiationEvent>,
     modifier: Modifier = Modifier,
+    receiptSummaries: Map<String, ReceiptSummary> = emptyMap(),
+    onOpenReceipt: ((String) -> Unit)? = null,
 ) {
     val eventsByNegotiation = events.groupBy { it.negotiationId }
 
@@ -74,6 +79,8 @@ public fun NegotiationHistoryScreen(
                             NegotiationCard(
                                 negotiation = negotiation,
                                 events = eventsByNegotiation[negotiation.id].orEmpty(),
+                                receiptSummary = receiptSummaries[negotiation.id],
+                                onOpenReceipt = onOpenReceipt,
                             )
                         }
                     }
@@ -89,6 +96,8 @@ public fun NegotiationHistoryScreen(
 private fun NegotiationCard(
     negotiation: Negotiation,
     events: List<NegotiationEvent>,
+    receiptSummary: ReceiptSummary? = null,
+    onOpenReceipt: ((String) -> Unit)? = null,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -137,6 +146,35 @@ private fun NegotiationCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            val action = receiptHistoryAction(negotiation, hasReceipt = receiptSummary != null)
+            if (action != null && onOpenReceipt != null) {
+                receiptSummary?.let { summary ->
+                    Text(
+                        text = stringResource(
+                            R.string.receipt_history_code_revision,
+                            summary.displayCode,
+                            summary.currentRevision,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.TextButton(
+                    onClick = { onOpenReceipt(negotiation.id) },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag(br.com.diecastcollector.feature.receipts.ReceiptTags.historyAction(negotiation.id)),
+                ) {
+                    Text(
+                        text = stringResource(
+                            when (action) {
+                                ReceiptHistoryAction.EMIT -> R.string.receipt_history_emit
+                                ReceiptHistoryAction.VIEW -> R.string.receipt_history_view
+                            },
+                        ),
+                    )
+                }
             }
         }
     }

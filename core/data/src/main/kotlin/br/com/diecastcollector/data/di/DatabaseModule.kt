@@ -22,6 +22,7 @@ import br.com.diecastcollector.data.repository.HistoryRepositoryImpl
 import br.com.diecastcollector.data.repository.ManufacturerRepositoryImpl
 import br.com.diecastcollector.data.repository.LocationRepositoryImpl
 import br.com.diecastcollector.data.repository.NegotiationRepositoryImpl
+import br.com.diecastcollector.data.receipt.ReceiptRepositoryImpl
 import br.com.diecastcollector.data.repository.PhotoRepositoryImpl
 import br.com.diecastcollector.data.repository.RarityRepositoryImpl
 import br.com.diecastcollector.data.repository.ReportRepositoryImpl
@@ -61,6 +62,7 @@ import br.com.diecastcollector.domain.repository.LocationRepository
 import br.com.diecastcollector.domain.repository.NegotiationRepository
 import br.com.diecastcollector.domain.repository.PhotoIntegrityRepository
 import br.com.diecastcollector.domain.repository.PhotoRepository
+import br.com.diecastcollector.domain.repository.ReceiptRepository
 import br.com.diecastcollector.domain.repository.RarityRepository
 import br.com.diecastcollector.domain.repository.RealVehicleRepository
 import br.com.diecastcollector.domain.repository.RecognitionRepository
@@ -102,6 +104,8 @@ public object DatabaseModule {
                 AppDatabase.MIGRATION_4_5,
                 AppDatabase.MIGRATION_5_6,
                 AppDatabase.MIGRATION_6_7,
+                AppDatabase.MIGRATION_7_8,
+                AppDatabase.MIGRATION_8_9,
             )
             .build()
 
@@ -148,6 +152,9 @@ public object DatabaseModule {
 
     @Provides
     public fun provideAdvertisementDao(database: AppDatabase) = database.advertisementDao()
+
+    @Provides
+    public fun provideReceiptDao(database: AppDatabase) = database.receiptDao()
 }
 
 /** Ligação interface de domínio → implementação de dados. */
@@ -308,6 +315,10 @@ public abstract class RepositoryModule {
     @Binds
     @Singleton
     public abstract fun bindFichaRenderer(impl: DefaultFichaRenderer): FichaRenderer
+
+    @Binds
+    @Singleton
+    public abstract fun bindReceiptRepository(impl: ReceiptRepositoryImpl): ReceiptRepository
 
     @Binds
     @Singleton

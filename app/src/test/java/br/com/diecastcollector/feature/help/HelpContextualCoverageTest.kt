@@ -33,8 +33,8 @@ public class HelpContextualCoverageTest {
         }
 
         // 30 telas da spec 012 + tipos de raridade, etiquetas, relatórios, diagnóstico,
-        // vitrine e anúncios (tela `ads` e cobertura `ads/edit`, spec 038).
-        assertThat(declared).hasSize(45)
+        // vitrine, anúncios (spec 038) e comprovantes (tela e ajustes, spec 040).
+        assertThat(declared).hasSize(47)
         declared.forEach { (route, expected) ->
             val target = HelpResolver.resolve(route, manifest)
             assertThat(target?.topicId).isEqualTo(expected)
@@ -110,10 +110,10 @@ public class HelpContextualCoverageTest {
         assertThat(declared.map { it.first }).containsNoDuplicates()
 
         // 30 telas da spec 012 + etiquetas (cap. 37) + RF01 (cap. 38) + diagnóstico
-        // + vitrine (cap. 40) + anúncios (cap. 41).
-        assertThat(manifest.topics.sumOf { it.screens.size }).isEqualTo(35)
-        // Edição de exemplar, tipos de raridade, 2 de etiquetas, 5 de relatórios e editor de anúncio.
-        assertThat(manifest.topics.sumOf { it.covers.size }).isEqualTo(10)
+        // + vitrine (cap. 40) + anúncios (cap. 41) + comprovantes (cap. 42).
+        assertThat(manifest.topics.sumOf { it.screens.size }).isEqualTo(36)
+        // Edição de exemplar, tipos de raridade, 2 de etiquetas, 5 de relatórios, editor de anúncio e ajustes de comprovante.
+        assertThat(manifest.topics.sumOf { it.covers.size }).isEqualTo(11)
 
         // O resolver devolve exatamente o capítulo declarado pelo metadado da tela.
         declared.forEach { (route, topicId) ->

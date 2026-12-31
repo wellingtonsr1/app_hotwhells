@@ -580,6 +580,107 @@ public class AdvertisementRepositoryImplTest {
     }
 
     @Test
+    public fun `040-A closuresFor projeta comprovante para negociacao concluida e preserva o resto`(): Unit = runBlocking {
+        seedCatalog()
+        val ad = repository.save(individualDraft("e1", "120,00")).getOrThrow()
+        database.negotiationDao().insert(
+            br.com.diecastcollector.data.db.entity.NegotiationEntity(
+                id = "n-1",
+                exemplarId = "e1",
+                type = "SALE",
+                counterparty = null,
+                channel = null,
+                status = "CLOSED",
+                startedAt = 1_000L,
+                closedAt = 2_000L,
+                amountCents = 12_000L,
+                currency = "BRL",
+                notes = null,
+                receivedExemplarId = null,
+            ),
+        )
+        database.advertisementDao().insertClosure(
+            br.com.diecastcollector.data.db.entity.AdvertisementClosureEntity(
+                id = "c-1",
+                adId = ad.id,
+                reason = "SOLD",
+                description = null,
+                closedAt = 2_000L,
+                negotiationId = "n-1",
+            ),
+        )
+
+        val before = repository.closuresFor(ad.id).single()
+        assertThat(before.receiptEligible).isTrue()
+        assertThat(before.hasReceipt).isFalse()
+
+        database.receiptDao().insertReceipt(
+            br.com.diecastcollector.data.db.entity.NegotiationReceiptEntity(
+                id = "r-1",
+                negotiationId = "n-1",
+                displayCode = "CP-A1B2C3D4E5F6",
+                createdAt = 3_000L,
+                updatedAt = 3_000L,
+            ),
+        )
+        val after = repository.closuresFor(ad.id).single()
+        assertThat(after.receiptEligible).isTrue()
+        assertThat(after.hasReceipt).isTrue()
+        // Somente leitura: anúncio, encerramento e exemplar continuam iguais.
+        assertThat(repository.closuresFor(ad.id)).hasSize(1)
+        assertThat(database.advertisementDao().findById(ad.id)?.status).isEqualTo(ad.status.name)
+        assertThat(database.exemplarDao().findById("e1")?.status).isEqualTo("OWNED")
+    }
+
+    @Test
+    public fun `040-A closuresFor nao projeta comprovante para vinculo nulo ou inelegivel`(): Unit = runBlocking {
+        seedCatalog()
+        val ad = repository.save(individualDraft("e1", "120,00")).getOrThrow()
+        database.advertisementDao().insertClosure(
+            br.com.diecastcollector.data.db.entity.AdvertisementClosureEntity(
+                id = "c-legado",
+                adId = ad.id,
+                reason = "SOLD",
+                description = null,
+                closedAt = 2_000L,
+                negotiationId = null,
+            ),
+        )
+        database.negotiationDao().insert(
+            br.com.diecastcollector.data.db.entity.NegotiationEntity(
+                id = "n-open",
+                exemplarId = "e1",
+                type = "SALE",
+                counterparty = null,
+                channel = null,
+                status = "OPEN",
+                startedAt = 1_000L,
+                closedAt = null,
+                amountCents = null,
+                currency = null,
+                notes = null,
+                receivedExemplarId = null,
+            ),
+        )
+        database.advertisementDao().insertClosure(
+            br.com.diecastcollector.data.db.entity.AdvertisementClosureEntity(
+                id = "c-open",
+                adId = ad.id,
+                reason = "TRADED",
+                description = null,
+                closedAt = 2_000L,
+                negotiationId = "n-open",
+            ),
+        )
+
+        val closures = repository.closuresFor(ad.id).associateBy { it.id }
+        assertThat(closures.getValue("c-legado").receiptEligible).isFalse()
+        assertThat(closures.getValue("c-legado").hasReceipt).isFalse()
+        assertThat(closures.getValue("c-open").receiptEligible).isFalse()
+        assertThat(closures.getValue("c-open").hasReceipt).isFalse()
+    }
+
+    @Test
     public fun `P-003 GAVE_UP nao grava descricao mesmo se informada`(): Unit = runBlocking {
         seedCatalog()
         val ad = repository.save(individualDraft("e1", "120,00")).getOrThrow()
@@ -592,6 +693,28 @@ public class AdvertisementRepositoryImplTest {
 
         assertThat(closed.closureDescription).isNull()
         assertThat(database.advertisementDao().closuresFor(ad.id).single().description).isNull()
+    }
+
+    @Test
+    public fun `salvar e reabrir anuncio so de troca persiste sem preco e sem priceMode`(): Unit = runBlocking {
+        seedCatalog()
+        database.openHelper.writableDatabase.execSQL(
+            "UPDATE duplicate_offer SET availability = 'TRADE' WHERE exemplar_id = 'e1'",
+        )
+        val draft = individualDraft("e1", "").copy(
+            priceMode = null,
+            items = listOf(AdDraftItem(exemplarId = "e1", availability = DuplicateAvailability.TRADE)),
+        )
+        val ad = repository.save(draft).getOrThrow()
+        assertThat(ad.priceMode).isNull()
+        assertThat(ad.items.single().unitPrice).isNull()
+
+        val loaded = repository.getById(ad.id)
+        assertThat(loaded).isEqualTo(ad)
+        assertThat(loaded?.priceMode).isNull()
+        assertThat(loaded?.items?.single()?.unitPrice).isNull()
+        val available = repository.getAvailableExemplars(listOf("e1"))
+        assertThat(available.single().availability).isEqualTo(DuplicateAvailability.TRADE)
     }
 
     private fun individualDraft(exemplarId: String, price: String, payment: Boolean = true): AdDraft =

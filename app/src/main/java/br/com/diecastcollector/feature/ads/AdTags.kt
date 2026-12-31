@@ -7,6 +7,7 @@ public object AdTags {
     public const val EDITOR: String = "ad_editor"
     public const val STEP: String = "ad_step"
     public const val PRICE: String = "ad_price"
+    public const val PRICE_MODE: String = "ad_price_mode"
     public const val PAYMENT_CHIPS: String = "ad_payment_chips"
     public const val PICKUP: String = "ad_pickup"
     public const val PICKUP_TOGGLE: String = "ad_pickup_toggle"

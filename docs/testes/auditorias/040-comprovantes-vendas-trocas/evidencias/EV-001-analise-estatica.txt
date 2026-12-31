@@ -1,0 +1,26 @@
+AFTC SPEC 040 — Etapa 1 — Análise estática (2026-12-30)
+Ambiente: branch main, commit d0d20a3 + alterações da SPEC 040 no working tree (sem commit)
+Procedimento: docs/testes/procedimentos/aftc/README.md v1.1 e 01-analise-planejamento.md
+
+Fontes analisadas:
+- specs/040-comprovantes-vendas-trocas/spec.md (FR-701…FR-763, NFR-701…715, CA-701…732, CT-701…732)
+- plan.md, quickstart.md, contracts/receipt-format.md, contracts/ui-contract.md, PROGRESSO.md
+- Core domínio: ReceiptModels.kt, ReceiptRules.kt, ReceiptContentBuilder.kt, ReceiptRepository.kt
+- Core dados: ReceiptRepositoryImpl.kt, NegotiationSnapshotRecorder.kt, ReceiptLayoutEngine.kt,
+  ReceiptPdfPngRenderer.kt, ReceiptFileStore.kt, ReceiptTempCleaner.kt, ReceiptDao.kt,
+  AppDatabase.MIGRATION_7_8, FileBackupService.kt
+- App: feature/receipts/*, NegotiationScreen/NegotiationViewModel/NegotiationHistoryScreen,
+  AdClosureDialogs/AdsListScreen/AdsListViewModel, AppNavHost, AndroidManifest.xml
+- Testes existentes mapeados (domínio, dados, app, instrumentados) e docs/manual
+
+Saída:
+- MATRIZ-TESTES.md: 68 cenários (T040-001…T040-068), 61 obrigatórios e 7 não obrigatórios; todos PENDENTE
+- PROBLEMAS.md: P-001 (Baixa/P3 — UUID da negociação oculto × FR-712/FR-715; contrato/decisão de revisão visual)
+  e P-002 (Média/P2 — horário 00:00 em venda concluída com data sem hora; limitação conhecida)
+- Nenhum teste de comportamento executado nesta etapa; nenhum código, spec ou dado real alterado.
+
+Riscos de execução anotados para as próximas etapas:
+- TalkBack/fonte 200%/tema escuro e Android 8–9 sem dispositivo disponível podem exigir BLOQUEADO/NÃO EXECUTADO com motivo.
+- Serviço de impressão e destino de compartilhamento no emulador podem limitar T040-029/T040-047.
+- Desempenho no dispositivo (T040-046) precisa de medição real; o teste JVM existente cobre apenas layout de 100 itens.
+- Lote real e troca multi-item não existem no fluxo; usar dados/API sintéticos e registrar como limitação.

@@ -414,4 +414,57 @@ class AdEditorNavigationTest {
             composeRule.onNodeWithTag(AdTags.CANCEL).assertExists()
         }
     }
+
+    @Test
+    fun trocaPuraOcultaPrecoECondicaoEExibeAviso() {
+        val sale = state(step = 1, dirty = false)
+        val trade = sale.copy(
+            draft = sale.draft.copy(
+                priceInput = "",
+                priceMode = null,
+                items = listOf(
+                    AdDraftItem(
+                        exemplarId = "e1",
+                        sortOrder = 0,
+                        availability = br.com.diecastcollector.domain.model.DuplicateAvailability.TRADE,
+                    ),
+                ),
+            ),
+        )
+        var current by mutableStateOf(trade)
+        composeRule.setContent {
+            DiecastTheme {
+                WindowSizeFrame(width = 360.dp, height = 640.dp) {
+                    AdEditorContent(
+                        state = current,
+                        onBack = {},
+                        onNext = {},
+                        onBackStep = {},
+                        onUpdateDraft = {},
+                        onSelectPhoto = { _, _ -> },
+                        onToggleExemplar = {},
+                        onRetry = {},
+                        onSave = {},
+                        onShare = {},
+                        onOpenPreferences = {},
+                        onAcknowledgeNoPhoto = {},
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag(AdTags.PRICE).assertDoesNotExist()
+        composeRule.onNodeWithTag(AdTags.PRICE_MODE).assertDoesNotExist()
+        composeRule.onNodeWithTag(AdTags.PAYMENT_CHIPS).assertDoesNotExist()
+        composeRule.onNodeWithText("Preço fixo").assertDoesNotExist()
+        composeRule.onNodeWithText("Preço negociável").assertDoesNotExist()
+        composeRule.onNodeWithText("Formas de pagamento").assertDoesNotExist()
+        composeRule.onNodeWithText("Anúncio para troca: sem preço nem pagamento.").assertExists()
+
+        composeRule.runOnIdle { current = sale }
+        composeRule.onNodeWithTag(AdTags.PRICE).assertExists()
+        composeRule.onNodeWithTag(AdTags.PRICE_MODE).assertExists()
+        composeRule.onNodeWithTag(AdTags.PAYMENT_CHIPS).assertExists()
+        composeRule.onNodeWithText("Preço fixo").assertExists()
+        composeRule.onNodeWithText("Anúncio para troca: sem preço nem pagamento.").assertDoesNotExist()
+    }
 }

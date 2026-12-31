@@ -19,6 +19,8 @@ public object DatabaseSchema {
         "rarity_source", "rarity_classification_photo",
         "advertisement", "advertisement_item", "advertisement_payment",
         "advertisement_closure",
+        "negotiation_snapshot", "negotiation_snapshot_item",
+        "negotiation_receipt", "negotiation_receipt_revision",
     )
 
     /** Tabelas exportadas em JSON/CSV; `search_index` é derivado e fica de fora. */
@@ -35,6 +37,8 @@ public object DatabaseSchema {
         "rarity_source", "rarity_classification_photo",
         "advertisement", "advertisement_item", "advertisement_payment",
         "advertisement_closure",
+        "negotiation_snapshot", "negotiation_snapshot_item",
+        "negotiation_receipt", "negotiation_receipt_revision",
     )
 
     /** Colunas da chave primária de cada tabela (só as que importam ao mesclar). */
@@ -45,6 +49,7 @@ public object DatabaseSchema {
         "advertisement_payment" to listOf("ad_id", "method"),
         "advertisement_closure" to listOf("id"),
         "app_setting" to listOf("key"),
+        "negotiation_snapshot" to listOf("negotiation_id"),
     ).withDefault { listOf("id") }
 
     /**

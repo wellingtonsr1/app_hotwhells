@@ -1,0 +1,146 @@
+# RELATÓRIO FINAL DA AFTC — SPEC 038 — Gerador de anúncios visuais
+
+## 1. Identificação
+
+- **Feature:** Gerador de anúncios visuais (individual e lote)
+- **SPEC relacionada:** `specs/038-gerador-anuncios-visuais/spec.md` (inclui revisão de troca pura de 2026-12-31 e integração SPEC 039)
+- **Diretório da auditoria:** `docs/testes/auditorias/038-gerador-anuncios-visuais/`
+- **Versão do procedimento AFTC:** 1.1
+- **Período:** 2026-12-31 a 2026-12-31
+- **Branch/commit de referência:** `main` / `d0d20a3` + correções locais não commitadas (SPEC 038, banco v9)
+
+## 2. Escopo auditado
+
+Requisitos FR-001…FR-058 (inclui FR-035A), critérios de aceite das User Stories 1–6 e SC-001…SC-010 da SPEC 038, com foco também nas correções de troca pura de 2026-12-31: anúncio só de troca sem preço, condição do preço e pagamento; item `TRADE` em lote misto; persistência de `price_mode` nulo (banco v9); rótulos e sugestões de troca; bloco «Disponível para troca» e bloco de retirada na arte; integração com negociação, encerramento automático, oferta de comprovante (SPEC 040) e backup/restauração. A auditoria não alterou código, specs, dados reais nem a matriz de testes do projeto.
+
+## 3. Ambiente utilizado
+
+- Linux; JDK 17 em `.tools/jdk-17`; Android SDK em `.tools/android-sdk`.
+- Emulador `emulator-5554` (AVD `hotwheels_test`, API 36), inicializado com `-no-snapshot -no-boot-anim -no-audio`; animações 0; `font_scale=1.0`; dados fictícios/isolados. Nenhum dado real foi usado.
+- APK release de 2026-12-31 01:15 usado na validação visual manual do responsável (`EV-012`).
+- Observação de ambiente: execuções instrumentadas longas (> ~30 testes) encerraram o emulador (erros de GPU/color buffer); a suíte foi dividida em lotes de 1–14 testes.
+
+## 4. Etapas executadas
+
+| Etapa | Descrição | Estado | Resumo |
+|---|---|---|---|
+| 1 | Análise e planejamento | CONCLUÍDA | 73 cenários (`T038-001`…`T038-073`); 3 problemas documentais estáticos (`P-001`…`P-003`) |
+| 2 | Testes funcionais | CONCLUÍDA | 52 `APROVADO`, 2 `REPROVADO`, 19 `NÃO EXECUTADO`; 1.480 testes unitários e 34 instrumentados aprovados em lotes; `DuplicatesUnchangedTest` reprovado (`P-004`) |
+| 3 | Integridade e integração | CONCLUÍDA | `EV-011` com 0 falhas; integridade referencial, rollback, migração v8→v9, backup, idempotência e integração com negociação/comprovante confirmadas |
+| 4 | UX, acessibilidade, regressão e relatório | CONCLUÍDA (com limitações) | Consolidação final; acessibilidade/responsividade cobertas parcialmente por `EV-004`/`EV-005` e visual por `EV-012`; TalkBack, contraste, fonte 200%, API 26–28, seletor/galeria reais e tempos não executados |
+
+## 5. Cobertura
+
+- **Testes planejados (Total):** 73
+- **Não aplicáveis:** 0 (0%)
+- **Total aplicável (Total − Não aplicáveis):** 73
+- **Aprovados:** 52 (71,2%)
+- **Reprovados:** 2 (2,7%)
+- **Bloqueados:** 0 (0%)
+- **Em execução:** 0 (0%)
+- **Necessitam revalidação:** 0 (0%)
+- **Não executados:** 19 (26,0%)
+- **Pendentes:** 0 (0%)
+- **Cobertura de execução ((Aprovados + Reprovados) ÷ Total aplicável):** 74,0% (54/73)
+- **Taxa de aprovação (Aprovados ÷ Total aplicável):** 71,2% (52/73)
+
+Cenários obrigatórios reprovados: `T038-061` (regra de Duplicados/regressão; teste `DuplicatesUnchangedTest` desatualizado) e `T038-066` (documentação manual/spec desatualizada). Cenários não executados (19): `T038-001`, `T038-002`, `T038-006`, `T038-010`, `T038-025`, `T038-029`, `T038-036`, `T038-038`, `T038-043`, `T038-045`, `T038-047`, `T038-048`, `T038-063`, `T038-064`, `T038-065`, `T038-071`, `T038-072`, `T038-073` (a maioria obrigatória; dois são não obrigatórios: `T038-071` e `T038-072`).
+
+> Limitação declarada: a cobertura **não é completa**. As combinações restantes dependem de inspeção visual multi-modelo/formato, dispositivo API 26–28, seletor/galeria reais, inspeção de metadados, TalkBack/contraste/fonte 200%, medição de tempos e modo offline.
+
+## 6. Problemas
+
+| Severidade | Aberto | Em correção | Corrigido (não revalidado) | Em revalidação | Revalidado OK | Revalidado falha | Descartado |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Crítica | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Alta | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Média | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Baixa | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+**Problemas pendentes:**
+
+- `P-001` (`Baixa`/`P2`, `ABERTO`): manual do usuário ainda exige preço, condição e ao menos uma forma de pagamento na etapa 2 sem distinguir troca pura (FR-051).
+- `P-002` (`Baixa`/`P3`, `ABERTO`): cabeçalho/status da SPEC 038 ainda aponta para a auditoria v5 de 2026-12-27.
+- `P-003` (`Baixa`/`P3`, `ABERTO`): clarificação diz «sem bloco de preço na arte» para troca pura, mas a implementação mostra «Disponível para troca» no bloco de destaque.
+- `P-004` (`Média`/`P2`, `ABERTO`): `DuplicatesUnchangedTest` desatualizado após a oferta de comprovante da SPEC 040; falha determinística por timeout ao esperar «Venda concluída.» sem escolher **Concluir sem comprovante**.
+
+Nenhum defeito `Crítica` ou `Alta` de produto foi encontrado.
+
+## 7. Evidências
+
+- `EV-001`: suítes unitárias completas (domínio 341, dados 615, app 524 = 1.480 testes, 0 falhas).
+- `EV-002` e `EV-003`: execuções instrumentadas conjuntas interrompidas por queda do emulador (não usadas como aprovação).
+- `EV-004` (14/14), `EV-005` (12/12), `EV-006` (5/5) e `EV-009` (1/1): testes instrumentados aprovados em lotes (editor, compartilhamento, encerramento, histórico, fluxos de Duplicados, backup).
+- `EV-007` (2/4, com falha) e `EV-008` (reprodução isolada): falha determinística de `DuplicatesUnchangedTest` (`P-004`).
+- `EV-010`: análise documental estática (manual/spec desatualizados; `P-001`…`P-003`).
+- `EV-011`: reexecução focada de integridade/integração (0 falhas; 90 testes filtrados no app + suítes de domínio/dados).
+- `EV-012`: validação visual manual do responsável (arte Esportivo vertical de troca com «Disponível para troca» e bloco Retirada preenchido).
+- Logs em `docs/testes/auditorias/038-gerador-anuncios-visuais/evidencias/`.
+
+## 8. Limitações da auditoria
+
+- 19 cenários `NÃO EXECUTADO`, incluindo itens obrigatórios, por dependerem de inspeção visual/UX, dispositivo API 26–28, seletor/galeria reais, metadados do arquivo, TalkBack/contraste/fonte 200%, medição de tempos e modo offline.
+- A validação visual manual cobriu apenas um caso (modelo Esportivo, vertical, troca pura com retirada); os demais modelos (Premium, Promocional, Lote), o formato quadrado, tema escuro e fonte 200% não foram inspecionados visualmente.
+- TalkBack não foi ouvido manualmente; acessibilidade foi exercitada por testes instrumentados de alvos de toque, rolagem e semântica parcial.
+- Testes instrumentados longos derrubaram o emulador; não foi possível executar a suíte inteira em uma única rodada.
+- Migração reversa (downgrade) do banco não é suportada pelo app e não foi testada; a migração v8→v9 e a preservação de dados foram testadas.
+- A auditoria não corrigiu código nem documentação; os problemas ficam registrados para correção autorizada.
+
+## 9. Riscos residuais
+
+- Documentação do usuário desatualizada pode induzir o usuário a pensar que troca pura exige preço/pagamento (`P-001`).
+- `DuplicatesUnchangedTest` seguirá vermelho até ser atualizado, podendo esconder regressões futuras em Duplicados (`P-004`).
+- Caminhos não executados (permissão Android 8–9, seletor/galeria reais, metadados EXIF, layout nos demais modelos/formatos, fonte 200% e TalkBack) podem conter defeitos não detectados.
+- A troca pura depende de `price_mode` nulo no banco v9; aparelhos com bancos antigos devem migrar por `MIGRATION_8_9` (testada, mas não executada em aparelho real com dados prévios).
+
+## 10. Recomendações
+
+1. Corrigir `P-001`: atualizar o capítulo de Anúncios do manual para explicar a troca pura sem preço, condição do preço e pagamento, e o rótulo «Disponível para troca».
+2. Corrigir `P-002` e `P-003`: alinhar cabeçalho/status e clarificação da SPEC 038 ao comportamento aprovado.
+3. Corrigir `P-004`: atualizar `DuplicatesUnchangedTest` para tratar `ReceiptOfferDialog` (tocar **Concluir sem comprovante** antes de aguardar «Venda concluída.»).
+4. Executar os 19 cenários restantes antes da liberação, com prioridade para os obrigatórios: fluxo real do detalhe, escolha de foto, salvamento/compartilhamento em aparelho API 26–28 e API 36, inspeção de metadados, TalkBack/contraste/fonte 200%, visual dos 4 modelos/2 formatos e tempos.
+5. Repetir a suíte instrumentada em lotes curtos ou em aparelho físico para evitar a queda do emulador.
+
+## 11. Conclusão
+
+**Classificação final:** `REPROVADA`
+
+A classificação segue os critérios objetivos de `docs/testes/procedimentos/aftc/README.md`: há cenários obrigatórios `REPROVADO` (`T038-061` e `T038-066`), ainda que não existam problemas `Crítica`/`Alta` de produto. O núcleo funcional da SPEC 038 — regras de preço/troca/lote, persistência v9, arte sem preço com «Disponível para troca», retirada na arte, backup/restauração, encerramento e integração com negociação/comprovante — passou nos testes automatizados (1.480 unitários + 34 instrumentados). As reprovações vêm de documentação desatualizada (`P-001`…`P-003`) e de um teste de regressão desatualizado após a SPEC 040 (`P-004`), além de 19 cenários não executados que impedem declarar cobertura completa. Após corrigir os quatro problemas, revalidar e executar os cenários restantes, a feature poderá ser reclassificada.
+
+---
+
+## Adendo de revalidação — 2026-12-31
+
+Após autorização para prosseguir, os problemas abertos foram corrigidos e revalidados, sem alterar código de produção:
+
+- `P-001` — corrigido no manual (`docs/manual/MANUAL_USUARIO_COMPLETO.md`): etapa 2 de troca pura («Troca») sem preço, condição do preço, formas nem condição de pagamento; arte com «Disponível para troca»; regras de lote misto e lote só de troca.
+- `P-002` — corrigido o cabeçalho/status da SPEC 038, agora apontando para esta AFTC.
+- `P-003` — corrigida a clarificação da spec: o bloco de destaque mostra «Disponível para troca» no lugar do preço.
+- `P-004` — corrigido `DuplicatesUnchangedTest`: após «Concluir venda», aguarda e toca **Concluir sem comprovante** na oferta de comprovante da SPEC 040.
+
+**Revalidação:** `EV-013` — `DuplicatesUnchangedTest` passou 1/1 (`BUILD SUCCESSFUL`, 1m27s). `EV-014` — testes de `manualgen` e de ajuda/manual do app passaram (`BUILD SUCCESSFUL`, 55s). Cenários `T038-061` e `T038-066` passaram de `REPROVADO` para `APROVADO`, preservando o histórico das falhas em `EV-007`, `EV-008` e `EV-010`.
+
+**Cobertura atualizada:** 73 cenários — 54 `APROVADO` (74,0%), 0 `REPROVADO`, 19 `NÃO EXECUTADO` (26,0%); cobertura de execução 54/73 (74,0%); taxa de aprovação 54/73 (74,0%).
+
+**Problemas:** `P-001`…`P-004` com estado `CORRIGIDO` e revalidação `REVALIDADO_OK`. Nenhum problema aberto.
+
+**Classificação final atualizada:** `INCONCLUSIVA`
+
+Não há mais cenários obrigatórios `REPROVADO` nem problemas abertos. Porém, 19 cenários permanecem `NÃO EXECUTADO` (a maioria obrigatória), incluindo inspeção visual completa, TalkBack/contraste/fonte 200%, API 26–28, seletor/galeria reais, metadados, tempos e modo offline. Pelos critérios objetivos, sem prova suficiente para aprovar ou reprovar, a classificação é `INCONCLUSIVA`. A classificação `APROVADA` exige 100% dos cenários obrigatórios aprovados com evidência.
+
+## Adendo 2 — Execução de cenários adicionais — 2026-12-31
+
+- `EV-015`: instalação do APK release em API 36 e navegação até **Meus anúncios**; estado vazio real capturado («Nenhum anúncio gerado» e orientação) — `T038-065`.
+- `EV-016`: verificações estáticas de ausência/privacidade — manifesto release sem `INTERNET`/`ACCESS_NETWORK_STATE` (`T038-073`); nenhuma ocorrência de parcelas (`T038-025`) nem de frete/transportadora/Correios em anúncios (`T038-029`); nenhuma API de conta/telefonia/contatos para contato (`T038-031`); nome de arquivo neutro, JPEG sem EXIF e `FileProvider` restrito (`T038-045`); identidade «Diecast Collector» sem marcas de terceiros (`T038-036`, complementado por EV-012).
+
+Sete cenários passaram a `APROVADO` (`T038-025`, `T038-029`, `T038-031`, `T038-036`, `T038-045`, `T038-065`, `T038-073`).
+
+**Cobertura atualizada:** 73 cenários — 61 `APROVADO` (83,6%), 0 `REPROVADO`, 12 `NÃO EXECUTADO` (16,4%); cobertura de execução 61/73 (83,6%); taxa de aprovação 61/73 (83,6%).
+
+**Cenários ainda não executados:** `T038-001`, `T038-002`, `T038-006`, `T038-010`, `T038-038`, `T038-043`, `T038-047`, `T038-048`, `T038-063`, `T038-064`, `T038-071`, `T038-072` (10 obrigatórios e 2 não obrigatórios). Motivos: dependem de fluxo manual no detalhe do exemplar, escolha de foto, salvamento/seletor reais, inspeção visual dos demais modelos/formatos, permissão Android 8–9, TalkBack/contraste/fonte 200%, fluxo responsivo completo e medição de tempos em aparelho.
+
+**Classificação atual:** `INCONCLUSIVA` mantida — 12 cenários obrigatórios/não obrigatórios sem execução; `APROVADA` exige 100% dos obrigatórios aprovados.
+
+## Encerramento — 2026-12-31
+
+O responsável optou por não executar os 12 cenários restantes (`T038-001`, `T038-002`, `T038-006`, `T038-010`, `T038-038`, `T038-043`, `T038-047`, `T038-048`, `T038-063`, `T038-064`, `T038-071`, `T038-072`) e aceitou a classificação `INCONCLUSIVA` com essas ressalvas documentadas. A AFTC foi encerrada em 2026-12-31: 61 `APROVADO`, 0 `REPROVADO`, 12 `NÃO EXECUTADO`; `P-001`…`P-004` corrigidos e revalidados. Nenhum código de produção foi alterado pela auditoria; as correções aplicadas foram no manual, na spec e no teste `DuplicatesUnchangedTest`.

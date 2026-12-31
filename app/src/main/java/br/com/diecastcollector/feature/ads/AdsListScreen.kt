@@ -80,6 +80,7 @@ public fun AdsListScreen(
     onAdSavedMessageShown: () -> Unit = {},
     onStartNegotiation: (exemplarId: String, adId: String, reason: String) -> Unit =
         { _, _, _ -> },
+    onOpenReceipt: (negotiationId: String) -> Unit = {},
     viewModel: AdsListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -109,6 +110,11 @@ public fun AdsListScreen(
     }
     LaunchedEffect(historyAdId, state.ads) {
         historyAd = state.ads.firstOrNull { it.id == historyAdId }
+    }
+    // Ao abrir o diálogo e ao voltar da tela de comprovante, o histórico é recarregado
+    // para refletir «Emitir comprovante» / «Ver comprovante» (FR-746a).
+    LaunchedEffect(historyAdId) {
+        historyAdId?.let(viewModel::onLoadClosures)
     }
 
     LaunchedEffect(state.message) {
@@ -291,6 +297,7 @@ public fun AdsListScreen(
         AdClosureHistoryDialog(
             closures = state.closures[ad.id].orEmpty(),
             onDismiss = { historyAdId = null },
+            onOpenReceipt = onOpenReceipt,
         )
     }
 
@@ -648,7 +655,7 @@ private fun priceLine(ad: Advertisement): String = when (ad.kind) {
             if (lowest != null) "a partir de ${AdsContentMapper.priceText(lowest)}" else ""
         }
     }
-}
+}.ifEmpty { "Disponível para troca" }
 
 @Composable
 private fun statusLabel(status: AdvertisementStatus): String = stringResource(

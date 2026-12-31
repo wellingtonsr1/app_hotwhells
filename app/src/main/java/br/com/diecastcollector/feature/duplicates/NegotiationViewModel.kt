@@ -12,7 +12,9 @@ import br.com.diecastcollector.domain.model.Negotiation
 import br.com.diecastcollector.domain.model.NegotiationEvent
 import br.com.diecastcollector.domain.model.NegotiationStatus
 import br.com.diecastcollector.domain.model.NegotiationType
+import br.com.diecastcollector.domain.model.ReceiptSummary
 import br.com.diecastcollector.domain.repository.DuplicateRepository
+import br.com.diecastcollector.domain.repository.ReceiptRepository
 import br.com.diecastcollector.domain.repository.ExemplarRepository
 import br.com.diecastcollector.domain.repository.NegotiationRepository
 import br.com.diecastcollector.domain.repository.NewNegotiation
@@ -30,6 +32,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** Negociação concluída aguardando a escolha explícita sobre o comprovante (SPEC 040). */
+public data class ReceiptOfferPending(
+    val negotiationId: String,
+    val type: NegotiationType,
+    val fromAd: Boolean,
+)
 
 public data class NegotiationUiState(
     val internalCode: String? = null,
@@ -50,6 +59,9 @@ public data class NegotiationUiState(
     val closeAdId: String? = null,
     val closeReason: String? = null,
     val finished: Boolean = false,
+    val offerPending: ReceiptOfferPending? = null,
+    val receiptToOpen: String? = null,
+    val receiptSummaries: Map<String, ReceiptSummary> = emptyMap(),
 ) {
     public val active: Negotiation? = negotiations.firstOrNull {
         it.status == NegotiationStatus.OPEN || it.status == NegotiationStatus.RESERVED
@@ -83,6 +95,7 @@ public class NegotiationViewModel @Inject constructor(
     private val closeSale: CloseSaleUseCase,
     private val closeTrade: CloseTradeUseCase,
     clock: Clock,
+    private val receipts: ReceiptRepository? = null,
 ) : ViewModel() {
 
     private val exemplarId: String =
@@ -139,6 +152,13 @@ public class NegotiationViewModel @Inject constructor(
         viewModelScope.launch {
             negotiations.observeEventsForExemplar(exemplarId).collect { list ->
                 _state.update { it.copy(events = list) }
+            }
+        }
+        viewModelScope.launch {
+            receipts?.observeReceiptForExemplar(exemplarId)?.collect { list ->
+                _state.update { current ->
+                    current.copy(receiptSummaries = list.associateBy { it.negotiationId })
+                }
             }
         }
     }
@@ -238,31 +258,84 @@ public class NegotiationViewModel @Inject constructor(
                 }
         }
 
+        val negotiationId = active.id
         runOperation(
             onSuccess = {
-                if (_state.value.closeAdId != null) {
-                    _state.update { it.copy(finished = true) }
-                } else {
-                    _state.update { it.copy(message = UiMessage(R.string.negotiation_sale_closed)) }
+                // Oferta de comprovante só depois da persistência; conclusão depende da escolha.
+                _state.update {
+                    it.copy(
+                        offerPending = ReceiptOfferPending(
+                            negotiationId = negotiationId,
+                            type = NegotiationType.SALE,
+                            fromAd = it.closeAdId != null,
+                        ),
+                    )
                 }
             },
         ) {
-            closeSale.close(active.id, amount, date).map { Unit }
+            closeSale.close(negotiationId, amount, date).map { Unit }
         }
     }
 
     public fun onCloseTrade(receivedExemplarId: String?, note: String) {
         val active = _state.value.active ?: return
+        val negotiationId = active.id
         runOperation(
             onSuccess = {
-                if (_state.value.closeAdId != null) {
-                    _state.update { it.copy(finished = true) }
-                } else {
-                    _state.update { it.copy(message = UiMessage(R.string.negotiation_trade_closed)) }
+                _state.update {
+                    it.copy(
+                        offerPending = ReceiptOfferPending(
+                            negotiationId = negotiationId,
+                            type = NegotiationType.TRADE,
+                            fromAd = it.closeAdId != null,
+                        ),
+                    )
                 }
             },
         ) {
-            closeTrade.close(active.id, receivedExemplarId, note).map { Unit }
+            closeTrade.close(negotiationId, receivedExemplarId, note).map { Unit }
+        }
+    }
+
+    /** **Emitir comprovante**: abre `receipts/{negotiationId}` sem criar registro. */
+    public fun onEmitReceipt() {
+        val pending = _state.value.offerPending ?: return
+        _state.update { it.copy(offerPending = null, receiptToOpen = pending.negotiationId) }
+    }
+
+    public fun onReceiptOpened() {
+        _state.update { it.copy(receiptToOpen = null) }
+    }
+
+    /** **Concluir sem comprovante**: segue o caminho atual sem criar comprovante. */
+    public fun onDeclineReceipt() {
+        val pending = _state.value.offerPending ?: return
+        _state.update { current ->
+            if (pending.fromAd || current.closeAdId != null) {
+                current.copy(offerPending = null, finished = true)
+            } else {
+                current.copy(
+                    offerPending = null,
+                    message = UiMessage(
+                        if (pending.type == NegotiationType.SALE) {
+                            R.string.negotiation_sale_closed
+                        } else {
+                            R.string.negotiation_trade_closed
+                        },
+                    ),
+                )
+            }
+        }
+    }
+
+    /** Retorno da tela de comprovante: no fluxo de anúncio, volta a Meus anúncios. */
+    public fun onReceiptFlowClosed() {
+        _state.update { current ->
+            if (current.closeAdId != null) {
+                current.copy(finished = true)
+            } else {
+                current.copy(message = UiMessage(R.string.negotiation_receipt_closed))
+            }
         }
     }
 

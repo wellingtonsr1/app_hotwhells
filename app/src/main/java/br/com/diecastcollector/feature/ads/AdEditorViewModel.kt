@@ -23,6 +23,7 @@ import br.com.diecastcollector.domain.model.Advertisement
 import br.com.diecastcollector.domain.model.AdvertisementItem
 import br.com.diecastcollector.domain.model.AdvertisementKind
 import br.com.diecastcollector.domain.model.AdvertisementStatus
+import br.com.diecastcollector.domain.model.DuplicateAvailability
 import br.com.diecastcollector.domain.repository.AdvertisementRepository
 import br.com.diecastcollector.domain.usecase.AdvertisementRules
 import br.com.diecastcollector.ui.UiMessage
@@ -128,7 +129,36 @@ public class AdEditorViewModel @Inject constructor(
         cleanCache()
         viewModelScope.launch {
             repository.observeAvailableExemplars().collect { list ->
-                _state.update { it.copy(availableExemplars = list) }
+                val fresh = list.associate { it.exemplarId to it.availability }
+                var changed = false
+                _state.update { current ->
+                    val items = current.draft.items.map { item ->
+                        val availability = fresh[item.exemplarId]
+                        if (availability != null && availability != item.availability) {
+                            changed = true
+                            item.copy(availability = availability)
+                        } else {
+                            item
+                        }
+                    }
+                    if (!changed) {
+                        current.copy(availableExemplars = list)
+                    } else {
+                        val draft = current.draft.copy(items = items)
+                        val errors = AdvertisementRules.validate(draft)
+                        current.copy(
+                            availableExemplars = list,
+                            draft = draft,
+                            errors = errors,
+                            stepErrors = if (current.validationShown) {
+                                errors.intersect(errorsForStep(current.step))
+                            } else {
+                                emptySet()
+                            },
+                        ).also { persist(draft, current.step) }
+                    }
+                }
+                if (changed) schedulePreview()
             }
         }
         if (restoredDraft != null) {
@@ -217,7 +247,9 @@ public class AdEditorViewModel @Inject constructor(
                             adId = ad.id,
                             existing = ad,
                             kind = ad.kind,
-                            draft = ad.toDraft(),
+                            draft = ad.toDraft(
+                                exemplars.mapValues { (_, exemplar) -> exemplar.availability },
+                            ),
                             exemplar = ad.items.firstOrNull()?.let { item -> exemplars[item.exemplarId] },
                         )
                     }
@@ -317,6 +349,7 @@ public class AdEditorViewModel @Inject constructor(
                 exemplarId = exemplar.exemplarId,
                 photoId = exemplar.defaultPhoto()?.photoId,
                 sortOrder = 0,
+                availability = exemplar.availability,
             ),
         ),
     )
@@ -330,6 +363,7 @@ public class AdEditorViewModel @Inject constructor(
                 exemplarId = exemplar.exemplarId,
                 photoId = exemplar.defaultPhoto()?.photoId,
                 sortOrder = index,
+                availability = exemplar.availability,
             )
         },
     )
@@ -463,6 +497,7 @@ public class AdEditorViewModel @Inject constructor(
                         exemplarId = exemplar.exemplarId,
                         photoId = exemplar.defaultPhoto()?.photoId,
                         sortOrder = 0,
+                        availability = exemplar.availability,
                     ),
                 ),
             )
@@ -495,6 +530,7 @@ public class AdEditorViewModel @Inject constructor(
                     exemplarId = exemplarId,
                     photoId = exemplar.defaultPhoto()?.photoId,
                     sortOrder = draft.items.size,
+                    availability = exemplar.availability,
                 ),
             )
         }
@@ -855,7 +891,14 @@ public class AdEditorViewModel @Inject constructor(
         }
     }
 
-    private fun Advertisement.toDraft(): AdDraft = AdDraft(
+    private fun Advertisement.toDraft(
+        availabilities: Map<String, DuplicateAvailability?> = emptyMap(),
+    ): AdDraft {
+        val storedWithoutPrice = when (kind) {
+            AdvertisementKind.INDIVIDUAL -> items.firstOrNull()?.unitPrice == null
+            AdvertisementKind.BATCH -> batchPrice == null && items.all { it.unitPrice == null }
+        }
+        return AdDraft(
         kind = kind,
         template = template,
         format = format,
@@ -889,9 +932,14 @@ public class AdEditorViewModel @Inject constructor(
                 },
                 quantityInput = item.quantity.toString(),
                 sortOrder = index,
+                // Sem disponibilidade atual (exemplar fora da oferta), anúncio salvo sem
+                // preço continua sendo de troca pura na reabertura.
+                availability = availabilities[item.exemplarId]
+                    ?: if (storedWithoutPrice) DuplicateAvailability.TRADE else null,
             )
         },
-    )
+        )
+    }
 
     private companion object {
         const val PREVIEW_DEBOUNCE_MS = 150L

@@ -76,6 +76,8 @@ public class ExemplarNegotiationAutoCloseTest {
 
         assertThat(negotiations.closedSales).containsExactly("n1")
         assertThat(negotiations.adClosedBySale).isEqualTo(1)
+        assertThat(vm.state.value.offerPending).isNotNull()
+        vm.onDeclineReceipt()
         assertThat(vm.state.value.finished).isFalse()
         assertThat(vm.state.value.message).isNotNull()
     }

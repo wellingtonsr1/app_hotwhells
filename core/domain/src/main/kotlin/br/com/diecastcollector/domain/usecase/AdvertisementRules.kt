@@ -127,8 +127,51 @@ public object AdvertisementRules {
         val hasTrade = known.isEmpty() || known.any {
             it == DuplicateAvailability.TRADE || it == DuplicateAvailability.BOTH
         }
+        // Troca pura não sugere frases de compra.
+        if (known.isNotEmpty() && !hasSale && hasTrade) {
+            return listOf(
+                "Disponível para troca",
+                "Aceito propostas de troca!",
+                "Consulte disponibilidade!",
+            )
+        }
         return suggestions(hasSale, hasTrade)
     }
+
+    /**
+     * Texto promocional padrão quando o usuário deixa o campo vazio.
+     *
+     * Troca pura mostra «Disponível para troca»; venda com troca (`BOTH`) mostra
+     * «Aceito propostas de troca!». Em venda pura não há rótulo, pois o preço já
+     * comunica a oferta.
+     */
+    public fun defaultPromoLabel(availabilities: List<DuplicateAvailability?>): String? {
+        val known = availabilities.filterNotNull()
+        if (known.isEmpty()) return null
+        val hasSale = known.any {
+            it == DuplicateAvailability.SALE || it == DuplicateAvailability.BOTH
+        }
+        val hasTrade = known.any {
+            it == DuplicateAvailability.TRADE || it == DuplicateAvailability.BOTH
+        }
+        return when {
+            hasSale && hasTrade -> "Aceito propostas de troca!"
+            hasTrade -> "Disponível para troca"
+            else -> null
+        }
+    }
+
+    /** Item de troca pura não tem preço; venda, venda/troca e disponibilidade desconhecida têm. */
+    public fun itemRequiresPrice(availability: DuplicateAvailability?): Boolean =
+        availability != DuplicateAvailability.TRADE
+
+    /** O anúncio exige preço e condição do preço se ao menos um item não for só de troca. */
+    public fun requiresPrice(draft: AdDraft): Boolean =
+        draft.items.any { itemRequiresPrice(it.availability) }
+
+    /** Anúncio só de troca: todos os itens com disponibilidade `TRADE`. */
+    public fun isTradeOnly(draft: AdDraft): Boolean =
+        draft.items.isNotEmpty() && !requiresPrice(draft)
 
     public fun suggestPickupPhrase(
         hasCity: Boolean,
@@ -142,46 +185,59 @@ public object AdvertisementRules {
 
     public fun validate(draft: AdDraft): Set<AdValidationError> {
         val errors = mutableSetOf<AdValidationError>()
+        val requiresPrice = requiresPrice(draft)
         when (draft.kind) {
             AdvertisementKind.INDIVIDUAL -> {
                 if (draft.template == AdsTemplate.BATCH) errors += AdValidationError.TEMPLATE_INVALID
                 if (draft.items.size != 1) errors += AdValidationError.ITEMS_INVALID
-                if (draft.priceInput.isNotBlank() && parsePrice(draft.priceInput) == null) {
-                    errors += AdValidationError.PRICE_INVALID
+                // Troca pura dispensa preço e condição do preço (FR-008/FR-009).
+                if (requiresPrice) {
+                    if (draft.priceInput.isNotBlank() && parsePrice(draft.priceInput) == null) {
+                        errors += AdValidationError.PRICE_INVALID
+                    }
+                    if (draft.priceInput.isBlank()) errors += AdValidationError.PRICE_REQUIRED
+                    if (draft.priceMode == null) errors += AdValidationError.PRICE_MODE_REQUIRED
                 }
-                if (draft.priceInput.isBlank()) errors += AdValidationError.PRICE_REQUIRED
-                if (draft.priceMode == null) errors += AdValidationError.PRICE_MODE_REQUIRED
             }
             AdvertisementKind.BATCH -> {
                 if (draft.items.size < MIN_BATCH_ITEMS) errors += AdValidationError.BATCH_MIN_ITEMS
                 if (draft.template != AdsTemplate.BATCH) errors += AdValidationError.TEMPLATE_INVALID
                 draft.items.forEach { item ->
-                    if (item.unitPriceInput.isNotBlank() && parsePrice(item.unitPriceInput) == null) {
+                    // Item só de troca ignora preço; item de venda/venda-troca valida o valor.
+                    if (itemRequiresPrice(item.availability) &&
+                        item.unitPriceInput.isNotBlank() && parsePrice(item.unitPriceInput) == null
+                    ) {
                         errors += AdValidationError.ITEM_PRICE_INVALID
                     }
                     if (parseQuantity(item.quantityInput) == null) {
                         errors += AdValidationError.ITEM_QUANTITY_INVALID
                     }
                 }
-                if (draft.batchPriceInput.isNotBlank() && parsePrice(draft.batchPriceInput) == null) {
-                    errors += AdValidationError.BATCH_PRICE_INVALID
+                if (requiresPrice) {
+                    if (draft.batchPriceInput.isNotBlank() && parsePrice(draft.batchPriceInput) == null) {
+                        errors += AdValidationError.BATCH_PRICE_INVALID
+                    }
+                    val hasAny = draft.batchPriceInput.isNotBlank() || draft.items.any {
+                        itemRequiresPrice(it.availability) && it.unitPriceInput.isNotBlank()
+                    }
+                    if (!hasAny) errors += AdValidationError.BATCH_PRICE_REQUIRED
+                    if (draft.priceMode == null) errors += AdValidationError.PRICE_MODE_REQUIRED
                 }
-                val hasAny = draft.batchPriceInput.isNotBlank() ||
-                    draft.items.any { it.unitPriceInput.isNotBlank() }
-                if (!hasAny) errors += AdValidationError.BATCH_PRICE_REQUIRED
-                if (draft.priceMode == null) errors += AdValidationError.PRICE_MODE_REQUIRED
             }
         }
-        if (draft.paymentMethods.isEmpty()) errors += AdValidationError.PAYMENT_REQUIRED
-        if (br.com.diecastcollector.domain.model.AdPaymentMethod.OTHER in draft.paymentMethods) {
-            val other = draft.paymentOtherText.trim()
-            if (other.isEmpty()) errors += AdValidationError.PAYMENT_OTHER_REQUIRED
-            if (other.length > MAX_OTHER_PAYMENT) errors += AdValidationError.PAYMENT_OTHER_TOO_LONG
-        }
-        if (draft.paymentCondition == AdPaymentCondition.OTHER) {
-            val text = draft.paymentConditionText.trim()
-            if (text.isEmpty()) errors += AdValidationError.PAYMENT_CONDITION_REQUIRED
-            if (text.length > MAX_CONDITION_TEXT) errors += AdValidationError.PAYMENT_CONDITION_TOO_LONG
+        // Troca pura não tem preço nem pagamento (FR-013/FR-014).
+        if (requiresPrice) {
+            if (draft.paymentMethods.isEmpty()) errors += AdValidationError.PAYMENT_REQUIRED
+            if (br.com.diecastcollector.domain.model.AdPaymentMethod.OTHER in draft.paymentMethods) {
+                val other = draft.paymentOtherText.trim()
+                if (other.isEmpty()) errors += AdValidationError.PAYMENT_OTHER_REQUIRED
+                if (other.length > MAX_OTHER_PAYMENT) errors += AdValidationError.PAYMENT_OTHER_TOO_LONG
+            }
+            if (draft.paymentCondition == AdPaymentCondition.OTHER) {
+                val text = draft.paymentConditionText.trim()
+                if (text.isEmpty()) errors += AdValidationError.PAYMENT_CONDITION_REQUIRED
+                if (text.length > MAX_CONDITION_TEXT) errors += AdValidationError.PAYMENT_CONDITION_TOO_LONG
+            }
         }
         if (draft.pickupEnabled) {
             if (draft.pickupCity.trim().isEmpty()) errors += AdValidationError.PICKUP_CITY_REQUIRED
@@ -216,14 +272,19 @@ public object AdvertisementRules {
     ): Advertisement {
         val errors = validate(draft)
         require(errors.isEmpty()) { "Rascunho inválido: $errors" }
+        val requiresPrice = requiresPrice(draft)
         val items = draft.items.mapIndexed { index, item ->
             AdvertisementItem(
                 exemplarId = item.exemplarId,
                 photoId = item.photoId,
-                unitPrice = when (draft.kind) {
-                    AdvertisementKind.INDIVIDUAL -> parsePrice(draft.priceInput)
-                    AdvertisementKind.BATCH -> item.unitPriceInput.takeIf { it.isNotBlank() }
-                        ?.let(::parsePrice)
+                unitPrice = if (!itemRequiresPrice(item.availability)) {
+                    null
+                } else {
+                    when (draft.kind) {
+                        AdvertisementKind.INDIVIDUAL -> parsePrice(draft.priceInput)
+                        AdvertisementKind.BATCH -> item.unitPriceInput.takeIf { it.isNotBlank() }
+                            ?.let(::parsePrice)
+                    }
                 },
                 quantity = parseQuantity(item.quantityInput) ?: 1,
                 sortOrder = index,
@@ -245,17 +306,28 @@ public object AdvertisementRules {
             template = draft.template,
             format = draft.format,
             promoText = draft.promoText.trim().takeIf { it.isNotEmpty() },
-            priceMode = draft.priceMode
-                ?: throw IllegalArgumentException("Condição do preço obrigatória."),
-            batchPrice = if (draft.kind == AdvertisementKind.BATCH) {
+            priceMode = if (requiresPrice) {
+                draft.priceMode ?: throw IllegalArgumentException("Condição do preço obrigatória.")
+            } else {
+                null
+            },
+            batchPrice = if (draft.kind == AdvertisementKind.BATCH && requiresPrice) {
                 draft.batchPriceInput.takeIf { it.isNotBlank() }?.let(::parsePrice)
             } else {
                 null
             },
-            paymentMethods = draft.paymentMethods,
-            paymentOtherText = draft.paymentOtherText.trim().takeIf { it.isNotEmpty() },
-            paymentCondition = draft.paymentCondition,
-            paymentConditionText = draft.paymentConditionText.trim().takeIf { it.isNotEmpty() },
+            paymentMethods = if (requiresPrice) draft.paymentMethods else emptySet(),
+            paymentOtherText = if (requiresPrice) {
+                draft.paymentOtherText.trim().takeIf { it.isNotEmpty() }
+            } else {
+                null
+            },
+            paymentCondition = if (requiresPrice) draft.paymentCondition else null,
+            paymentConditionText = if (requiresPrice) {
+                draft.paymentConditionText.trim().takeIf { it.isNotEmpty() }
+            } else {
+                null
+            },
             pickupPhrase = pickupPhrase,
             pickupCity = draft.pickupCity.trim().takeIf { it.isNotEmpty() && draft.pickupEnabled },
             pickupState = draft.pickupState.trim().uppercase()
@@ -353,7 +425,8 @@ public object AdvertisementRules {
             kind = ad.kind,
             template = ad.template,
             format = ad.format,
-            promoText = ad.promoText?.trim()?.takeIf { it.isNotEmpty() },
+            promoText = ad.promoText?.trim()?.takeIf { it.isNotEmpty() }
+                ?: defaultPromoLabel(exemplars.values.map { it.availability }),
             priceMode = ad.priceMode,
             items = items,
             batchPrice = ad.batchPrice,

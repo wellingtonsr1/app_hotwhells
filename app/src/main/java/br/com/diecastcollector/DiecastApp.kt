@@ -5,6 +5,7 @@ import android.app.Application
 import android.os.Bundle
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import br.com.diecastcollector.data.storage.ReceiptTempCleaner
 import br.com.diecastcollector.diagnostic.CrashHandler
 import br.com.diecastcollector.diagnostic.DiagnosticsSession
 import dagger.hilt.android.HiltAndroidApp
@@ -30,6 +31,9 @@ class DiecastApp : Application(), Configuration.Provider {
     @Inject
     lateinit var diagnosticsSession: DiagnosticsSession
 
+    @Inject
+    lateinit var receiptTempCleaner: ReceiptTempCleaner
+
     private var startedActivities: Int = 0
 
     override fun onCreate() {
@@ -37,6 +41,8 @@ class DiecastApp : Application(), Configuration.Provider {
         // O handler é instalado antes de qualquer trabalho que possa falhar (Spec 015, T027).
         crashHandler.install()
         diagnosticsSession.onStart()
+        // SPEC 040: temporários de comprovante de uma sessão anterior nunca ficam no cache.
+        receiptTempCleaner.cleanOnStartup()
         registerActivityLifecycleCallbacks(LifecycleStopReporter())
     }
 

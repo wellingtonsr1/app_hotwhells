@@ -96,6 +96,8 @@ import br.com.diecastcollector.feature.settings.DiagnosticsRoute
 import br.com.diecastcollector.feature.settings.RarityTypesRoute
 import br.com.diecastcollector.feature.settings.PrivacyPolicyScreen
 import br.com.diecastcollector.feature.settings.SettingsRoute
+import br.com.diecastcollector.feature.receipts.ReceiptPreferencesScreen
+import br.com.diecastcollector.feature.receipts.ReceiptPreviewScreen
 import br.com.diecastcollector.feature.reports.CompositionScreen
 import br.com.diecastcollector.feature.reports.DuplicatesScreen
 import br.com.diecastcollector.feature.reports.PriceRankingScreen
@@ -313,6 +315,11 @@ public sealed class Destination(public val route: String) {
         }
     }
 
+    /** Pré-visualização/emissão do comprovante de uma negociação (SPEC 040). */
+    public data object Receipts : Destination("receipts/{${RouteArgs.NEGOTIATION_ID}}") {
+        public fun routeFor(negotiationId: String): String = "receipts/$negotiationId"
+    }
+
     /** Lista de desejos (US6). */
     public data object Wishlist : Destination("wishlist")
 
@@ -410,6 +417,7 @@ public sealed class Destination(public val route: String) {
     public data object RarityTypes : Destination("settings/rarity-types")
     public data object SettingsAbout : Destination("settings/about")
     public data object SettingsPrivacy : Destination("settings/privacy")
+    public data object SettingsReceipts : Destination("settings/receipts")
 
     /** Central de ajuda (spec 012, T1019): índice, leitura e ajuda contextual. */
     public data object Help : Destination(
@@ -455,6 +463,8 @@ public sealed class Destination(public val route: String) {
 /** Nomes dos argumentos de navegação, iguais às chaves lidas do `SavedStateHandle`. */
 public object RouteArgs {
     public const val EXEMPLAR_ID: String = "exemplarId"
+    public const val NEGOTIATION_ID: String = "negotiationId"
+    public const val RECEIPT_RETURNED: String = "receiptReturned"
     public const val AD_ID: String = "adId"
     public const val CLOSE_REASON: String = "closeReason"
     public const val CLOSE_SOURCE: String = "closeSource"
@@ -730,6 +740,9 @@ public fun AppNavHost(
                                 ),
                             )
                         },
+                        onOpenReceipt = { negotiationId ->
+                            navController.navigate(Destination.Receipts.routeFor(negotiationId))
+                        },
                     )
                 }
                 composable(
@@ -836,8 +849,19 @@ public fun AppNavHost(
                     val closeReason = entry.arguments?.getString(RouteArgs.CLOSE_REASON)
                     val soldMessage = stringResource(R.string.ads_close_saved_running)
                     val tradedMessage = stringResource(R.string.ads_close_saved_trade)
+                    val receiptReturnedFlow = remember(entry) {
+                        entry.savedStateHandle.getStateFlow<Boolean>(RouteArgs.RECEIPT_RETURNED, false)
+                    }
+                    val receiptReturned by receiptReturnedFlow.collectAsState()
                     NegotiationScreen(
                         onBack = { navController.popBackStack() },
+                        onOpenReceipt = { negotiationId ->
+                            navController.navigate(Destination.Receipts.routeFor(negotiationId))
+                        },
+                        receiptReturned = receiptReturned,
+                        onReceiptReturnConsumed = {
+                            entry.savedStateHandle[RouteArgs.RECEIPT_RETURNED] = false
+                        },
                         onFinished = {
                             if (closeSource == "ADS") {
                                 val message = if (closeReason == "TRADED") tradedMessage else soldMessage
@@ -846,6 +870,22 @@ public fun AppNavHost(
                                     message,
                                 )
                             }
+                            navController.popBackStack()
+                        },
+                    )
+                }
+                composable(
+                    route = Destination.Receipts.route,
+                    arguments = listOf(
+                        navArgument(RouteArgs.NEGOTIATION_ID) { type = NavType.StringType },
+                    ),
+                ) {
+                    ReceiptPreviewScreen(
+                        onBack = {
+                            navController.previousBackStackEntry?.savedStateHandle?.set(
+                                RouteArgs.RECEIPT_RETURNED,
+                                true,
+                            )
                             navController.popBackStack()
                         },
                     )
@@ -1253,9 +1293,13 @@ public fun AppNavHost(
                         onDataControl = { navController.navigate(Destination.DataControl.route) },
                         onDiagnostics = { navController.navigate(Destination.Diagnostics.route) },
                         onRarityTypes = { navController.navigate(Destination.RarityTypes.route) },
+                        onReceipts = { navController.navigate(Destination.SettingsReceipts.route) },
                         onReports = { navController.navigate(Destination.Reports.route) },
                         onImport = { navController.navigate(Destination.Import.route) },
                     )
+                }
+                composable(Destination.SettingsReceipts.route) {
+                    ReceiptPreferencesScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Destination.Backup.route) {
                     BackupScreen(onBack = { navController.popBackStack() })

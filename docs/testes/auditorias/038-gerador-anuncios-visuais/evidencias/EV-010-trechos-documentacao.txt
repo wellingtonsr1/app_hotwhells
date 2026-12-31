@@ -1,0 +1,67 @@
+
+### Identificação visual
+
+O editor tem quatro etapas numeradas (Dados e foto; Preço e pagamento; Retirada, contato e
+texto; Pré-visualização e arte) com barra de progresso. A pré-visualização usa a mesma arte
+da imagem final. A lista **Meus anúncios** mostra cartões com título, preço, estado, data,
+miniatura da arte e ações.
+
+### Elementos da tela
+
+| Elemento | Tipo | Onde fica | O que faz | Resultado |
+|---|---|---|---|---|
+| **Gerar anúncio** | botão | Detalhe do exemplar | abre o editor já com o exemplar | dados da foto e do modelo preenchidos |
+| **Anúncios** | atalho | Catálogo | abre **Meus anúncios**, a lista de anúncios salvos | lista local |
+| **Continuar** | botão | editor | valida a etapa e avança | próxima etapa |
+| **Voltar** | seta | cabeçalho do editor | volta uma etapa; na etapa 1, sai do editor | etapa anterior ou origem |
+| **Cancelar** | botão | rodapé do editor (todas as etapas) | desiste do editor e volta à origem | confirmação se houver alterações não salvas |
+| **Exibir retirada** | chave | etapa 3 | liga ou desliga a retirada na arte | campos de cidade, UF e referência |
+| **Exibir contato** | chave | etapa 3 | liga ou desliga o contato na arte | campo de contato |
+| **Preferências comerciais** | botão | etapa 3 | abre a folha de preferências | salvar ou limpar preferências |
+| **Salvar** | botão | etapa 4 | grava o anúncio e salva a imagem na galeria | «Imagem salva na galeria.» |
+| **Compartilhar** | botão | etapa 4 | grava o anúncio e abre o seletor do Android | escolha do aplicativo de destino |
+| **Visualizar** | botão | Meus anúncios | abre a arte do anúncio salvo em tela cheia | visualizador com botão de fechar |
+| **Editar** | botão | Meus anúncios | reabre o anúncio no editor | alterações no mesmo anúncio |
+| **Encerrar anúncio** | menu ⋮ | Meus anúncios (anúncios ativos) | escolhe **Vendido**, **Trocado**, **Desisti de vender** ou **Outro motivo** | encerramento registrado com motivo e data |
+| **Reativar** | botão | Meus anúncios (Encerrado/Retirado) | reativa o anúncio se todos os exemplares estiverem no acervo | estado Disponível |
+| **Ver histórico de encerramentos** | menu ⋮ | Meus anúncios | abre a lista de encerramentos do anúncio | motivo, descrição, data e vínculo |
+
+### Como utilizar
+
+1. Abra um exemplar disponível e toque em **Gerar anúncio**, ou use **Catálogo → Anúncios** (tela **Meus anúncios**) e toque em **Anúncio individual** ou **Anúncio em lote**.
+2. Na etapa 1, confira o exemplar e escolha a foto (no lote, selecione ao menos 2 exemplares).
+3. Na etapa 2, informe o preço (obrigatório, maior que zero e até R$ 1.000.000,00), a
+   condição do preço e ao menos uma forma de pagamento.
+4. Na etapa 3, ligue **Exibir retirada** e/ou **Exibir contato** se quiser mostrá-los; salve
+   preferências comerciais se desejar reutilizá-las em novos anúncios.
+5. Na etapa 4, escolha modelo visual e formato e confira a pré-visualização.
+6. Toque em **Salvar** ou **Compartilhar**. O anúncio só é gravado nesse momento.
+   **Salvar** retorna à tela anterior com a confirmação «Anúncio salvo.»; **Compartilhar** mantém o editor na etapa 4 e abre o seletor do Android.
+7. Para desistir a qualquer momento, toque em **Cancelar** no rodapé. Sem alterações pendentes, o app volta direto à origem; com alterações pendentes, confirme em «Descartar e sair» ou mantenha a edição em «Continuar editando». A seta do cabeçalho e o botão Voltar do Android retornam à etapa anterior.
+
+### Regras e validações
+
+- O anúncio individual exige exatamente um exemplar; o lote exige ao menos 2 exemplares
+  (sem máximo) e a arte mostra no máximo 6 fotos, na ordem de seleção.
+- Antes de gerar, salvar ou compartilhar, o app reconfere a disponibilidade atual dos
+  exemplares. Se um exemplar individual ficou indisponível, a geração é bloqueada com aviso
+  e volta à seleção. No lote, se um ou mais exemplares ficaram indisponíveis e ainda restam
+  ao menos 2 disponíveis, o app lista os afetados e pede confirmação para continuar sem eles;
+  se restarem menos de 2, a geração é bloqueada com aviso e volta à seleção. Nada é salvo
+  sem confirmação, e o acervo não muda.
+- O lote aceita preço por unidade e/ou preço do conjunto; ao menos um preço é obrigatório.
+- Cada texto tem limite: promocional e contato 80, outra forma de pagamento 40, outra
+--- SPEC ---
+# Feature Specification: Gerador de anúncios visuais
+
+**Feature Branch**: `038-gerador-anuncios-visuais`
+
+**Created**: 2026-12-26
+
+**Status**: CONCLUÍDA COM RESSALVAS (2026-12-27) — parecer **APROVADO COM RESSALVAS** (auditoria v5: [auditoria-gerador-anuncios-2026-12-27-v5.md](../../docs/auditoria-gerador-anuncios-2026-12-27-v5.md)); execução 100% (69/69 cenários), aprovação 94,2% (65 aprovados, 4 parciais, 0 reprovados, 0 bloqueados, 0 não executados); 1.262/1.262 testes automatizados; 0 defeitos impeditivos conhecidos. Ressalvas não impeditivas: B-04, B-05, R-11 e R-12. Encerramento formal: [encerramento-spec-038.md](../../docs/encerramento-spec-038.md).
+
+- Q: Onde a regra de encerramento fica centralizada? → A: no domínio e no repositório, não na interface; a tela do anúncio e o fluxo de negociação iniciado pela tela da miniatura usam a mesma regra e o mesmo hook transacional, sem processamento duplicado.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Gerar anúncio individual (Priority: P1)

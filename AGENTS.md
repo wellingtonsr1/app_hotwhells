@@ -77,3 +77,7 @@ A economia de tokens não pode reduzir:
 Em caso de conflito, prevalecem a Constituição, o Documento Mestre, os requisitos aprovados e a qualidade técnica.
 
 Esta política deve ser aplicada continuamente durante todo o desenvolvimento.
+
+## 9. Auditoria Funcional e Técnica Completa (AFTC)
+
+Quando o usuário solicitar uma Auditoria Funcional e Técnica Completa (AFTC), o agente deverá seguir o procedimento permanente documentado em `docs/testes/procedimentos/aftc/README.md`, consultar os registros existentes antes de iniciar ou retomar uma auditoria, salvar checkpoints incrementais e respeitar as autorizações entre etapas. A auditoria não corrige código nem altera dados reais sem autorização explícita.

@@ -49,6 +49,7 @@ import br.com.diecastcollector.domain.model.MoneyCents
 import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.FormColumn
 import br.com.diecastcollector.ui.format.formatMoneyPtBr
+import br.com.diecastcollector.feature.receipts.ReceiptOfferDialog
 
 /**
  * Negociação do exemplar (T085–T087, FR-068–FR-071).
@@ -63,6 +64,9 @@ public fun NegotiationScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onFinished: () -> Unit = onBack,
+    onOpenReceipt: (String) -> Unit = {},
+    receiptReturned: Boolean = false,
+    onReceiptReturnConsumed: () -> Unit = {},
     viewModel: NegotiationViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -78,6 +82,24 @@ public fun NegotiationScreen(
     }
     LaunchedEffect(state.finished) {
         if (state.finished) onFinished()
+    }
+    LaunchedEffect(state.receiptToOpen) {
+        state.receiptToOpen?.let { negotiationId ->
+            viewModel.onReceiptOpened()
+            onOpenReceipt(negotiationId)
+        }
+    }
+    LaunchedEffect(receiptReturned) {
+        if (receiptReturned) {
+            viewModel.onReceiptFlowClosed()
+            onReceiptReturnConsumed()
+        }
+    }
+    if (state.offerPending != null) {
+        ReceiptOfferDialog(
+            onEmit = viewModel::onEmitReceipt,
+            onDecline = viewModel::onDeclineReceipt,
+        )
     }
 
     Scaffold(
@@ -166,6 +188,8 @@ public fun NegotiationScreen(
                             NegotiationHistoryScreen(
                 negotiations = state.negotiations,
                 events = state.events,
+                receiptSummaries = state.receiptSummaries,
+                onOpenReceipt = onOpenReceipt,
             )
             }
         }

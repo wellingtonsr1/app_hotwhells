@@ -1,0 +1,29 @@
+AFTC SPEC 040 — Etapa 4 — UI com fonte 200% e tema escuro (2026-12-30)
+Ambiente: emulador emulator-5554 (AVD hotwheels_test, API 36, 1080x2400)
+Configuração aplicada antes da execução:
+  adb shell settings put system font_scale 2.0
+  adb shell cmd uimode night yes
+Configuração restaurada ao final:
+  adb shell settings put system font_scale 1.0
+  adb shell cmd uimode night no
+
+Comando:
+JAVA_HOME=/home/wellington/.jdks/jdk-17.0.21.1+2 ./gradlew :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=<ReceiptSaleFlowTest,ReceiptTradeFlowTest,ReceiptOptionsFlowTest,ReceiptHistoryFlowTest,ReceiptPreservationFlowTest,ReceiptAccessibilityTest,ReceiptWindowClassTest,ReceiptPreferencesScreenTest> --console=plain
+
+Resultado: 16 testes, 0 falhas (BUILD SUCCESSFUL, 1m28s)
+- ReceiptSaleFlowTest: ofertaMostraDuasEscolhasEExigeDecisaoExplicita (4,818 s); ofertaUsaTextosPtBrECodigoNulloNaoEAparece (3,594 s)
+- ReceiptTradeFlowTest: ofertaDeTrocaAceitarAbrePreviaSemEmitir (4,333 s); previaDeTrocaTemSecoesDeEntreguesERecibidasSemPagamento (2,595 s)
+- ReceiptOptionsFlowTest: alternarOpcoesAtualizaResumoEEmiteComEscolhas (4,575 s); ajustesTemLinhaDeComprovantesQueAbreORota (3,922 s)
+- ReceiptHistoryFlowTest: concluidaSemComprovanteMostraEmitirEAcaoChamaAbertura (1,792 s); concluidaComComprovanteMostraVerCodigoERevisao (2,496 s); abertaReservadaECanceladaSemAcaoDeComprovante (2,616 s)
+- ReceiptPreservationFlowTest: dadosInsuficientesBloqueiamSemBotoesDeEntrega (3,289 s); previaDeLegadoMostraAvisoEMantemAcoesDisponiveis (3,918 s)
+- ReceiptAccessibilityTest: ofertaTemTituloEDuasAcoesRotuladas (2,979 s); telaTemRotulosEDescricaoTextualDoDocumento (1,972 s)
+- ReceiptWindowClassTest: acoesFicamDisponiveisNasTresClassesDeJanela (3,952 s) — larguras 360/700/1000 dp
+- ReceiptPreferencesScreenTest: camposOpcionaisSalvamComFeedbackEPadroesSaoAplicados (5,747 s); logotipoInvalidoMostraErroSemBloquearTela (2,696 s)
+
+Verificações complementares (PIL):
+- specs/040-comprovantes-vendas-trocas/evidencias/revisao-visual/comprovante-venda.png: 1080x1854 RGBA; canto e topo-centro (255,255,255,255) — fundo branco.
+- specs/040-comprovantes-vendas-trocas/evidencias/revisao-visual/comprovante-troca.png: 1080x2573 RGBA; canto e topo-centro (255,255,255,255) — fundo branco.
+
+Não executado: inspeção visual manual de corte/sobreposição, medição de alvos ≥ 48 dp, TalkBack falado, ordem de foco e contraste ≥ 4.5:1.
+Emulador possui TalkBack (com.google.android.marvin.talkback) e serviço de impressão (com.android.printspooler) instalados; a verificação manual desses fluxos não foi realizada.

@@ -192,9 +192,14 @@ public class AdsListViewModel @Inject constructor(
     }
 
     public fun onLoadClosures(ad: Advertisement) {
+        onLoadClosures(ad.id)
+    }
+
+    /** Recarrega o histórico de encerramentos (ex.: ao voltar da tela de comprovante). */
+    public fun onLoadClosures(adId: String) {
         viewModelScope.launch {
-            val closures = runCatching { repository.closuresFor(ad.id) }.getOrDefault(emptyList())
-            _state.update { it.copy(closures = it.closures + (ad.id to closures)) }
+            val closures = runCatching { repository.closuresFor(adId) }.getOrDefault(emptyList())
+            _state.update { it.copy(closures = it.closures + (adId to closures)) }
         }
     }
 

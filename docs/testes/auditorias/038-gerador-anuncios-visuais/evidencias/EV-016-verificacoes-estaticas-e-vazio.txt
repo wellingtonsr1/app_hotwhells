@@ -1,0 +1,55 @@
+== Manifesto mesclado release: permissões ==
+15:    <uses-permission android:name="android.permission.CAMERA" />
+17:    <uses-permission
+20:    <uses-permission
+23:    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+24:    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+25:    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+31:    <uses-permission android:name="android.permission.WAKE_LOCK" />
+32:    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+38:    <uses-permission android:name="br.com.diecastcollector.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+== INTERNET no manifesto release? ==
+AUSENTE (removido por tools:node=remove)
+== Termos proibidos (parcela/frete/transportadora/Correios) em anúncios ==
+core/data/src/main/kotlin/br/com/diecastcollector/data/ads/AdsContentMapper.kt:18: * Só o conteúdo permitido entra: nada de série, frete, aquisição, estimado, notas, código
+app/src/main/res/values/strings.xml:110:    <string name="add_exemplar_shipping">Frete (R$)</string>
+app/src/main/res/values/strings.xml:1303:    <string name="report_spending_acquisition_shipping">Frete: %1$s</string>
+== Nome de arquivo (FR-036) ==
+
+    /** Nome do arquivo: só o id curto, sem dado pessoal (FR-036). */
+    public fun fileName(adId: String): String {
+        val short = adId.take(8).ifBlank { "anuncio" }
+        return "anuncio-$short.jpg"
+    }
+}
+== Escrita JPEG (sem EXIF) ==
+        }
+        drawFooter(canvas, content, palette, format)
+        val out = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+        bitmap.recycle()
+        return out.toByteArray()
+    }
+NENHUM USO DE EXIF
+== FileProvider ==
+71:            android:name="androidx.core.content.FileProvider"
+72-            android:authorities="${applicationId}.fileprovider"
+73-            android:exported="false"
+74-            android:grantUriPermissions="true">
+75-            <meta-data
+== Identidade/marcas de terceiros ==
+package br.com.diecastcollector.data.ads
+
+import br.com.diecastcollector.domain.model.AdsTemplate
+
+/**
+ * Tokens visuais dos modelos (R-009). Cores fixas: a arte não segue o tema do app.
+ * Nenhuma marca de terceiro é desenhada; o nome exibido é Diecast Collector (IP.1/IP.3).
+ */
+public data class AdsPalette(
+    val background: Int,
+    val panel: Int,
+    val primary: Int,
+NENHUMA MARCA DE TERCEIRO NO WRITER
+== APIs de conta/dispositivo para contato ==
+NENHUMA API DE CONTA/TELEFONIA NO EDITOR DE ANÚNCIOS

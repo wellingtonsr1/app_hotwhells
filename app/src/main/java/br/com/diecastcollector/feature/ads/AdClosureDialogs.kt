@@ -50,6 +50,9 @@ import br.com.diecastcollector.domain.model.AdClosureValidationError
 import br.com.diecastcollector.domain.model.AdClosureTarget
 import br.com.diecastcollector.domain.model.AdvertisementClosure
 import br.com.diecastcollector.domain.usecase.AdvertisementRules
+import br.com.diecastcollector.feature.duplicates.ReceiptHistoryAction
+import br.com.diecastcollector.feature.duplicates.closureReceiptAction
+import br.com.diecastcollector.feature.receipts.ReceiptTags
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -389,6 +392,7 @@ public fun AdCloseBatchDialog(
 public fun AdClosureHistoryDialog(
     closures: List<AdvertisementClosure>,
     onDismiss: () -> Unit,
+    onOpenReceipt: ((String) -> Unit)? = null,
 ) {
     BackHandler { onDismiss() }
     val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
@@ -455,6 +459,25 @@ public fun AdClosureHistoryDialog(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                            }
+                            val receiptAction = closureReceiptAction(closure)
+                            val negotiationId = closure.negotiationId
+                            if (receiptAction != null && negotiationId != null && onOpenReceipt != null) {
+                                TextButton(
+                                    onClick = { onOpenReceipt(negotiationId) },
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag(ReceiptTags.closureAction(closure.id)),
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            when (receiptAction) {
+                                                ReceiptHistoryAction.EMIT -> R.string.receipt_history_emit
+                                                ReceiptHistoryAction.VIEW -> R.string.receipt_history_view
+                                            },
+                                        ),
+                                    )
+                                }
                             }
                         }
                     }

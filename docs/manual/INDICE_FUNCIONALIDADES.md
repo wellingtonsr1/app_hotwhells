@@ -41,6 +41,7 @@ Cada ligação aponta para a âncora do capítulo no documento principal.
 | 33 | Sobre | `settings/about` | [33. Sobre](MANUAL_USUARIO_COMPLETO.md#33-sobre) |
 | 34 | Privacidade | `settings/privacy` | [34. Privacidade](MANUAL_USUARIO_COMPLETO.md#34-privacidade) |
 | 41 | Anúncios (Meus anúncios) | `ads` | [41. Anúncios](MANUAL_USUARIO_COMPLETO.md#41-anuncios) |
+| 42 | Comprovantes | `receipts/{negotiationId}`, `settings/receipts` | [42. Comprovantes](MANUAL_USUARIO_COMPLETO.md#42-comprovantes) |
 
 ## Elementos de interface
 

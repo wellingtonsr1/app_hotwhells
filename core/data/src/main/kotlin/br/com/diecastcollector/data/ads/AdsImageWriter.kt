@@ -354,7 +354,6 @@ public class AdsImageWriter {
         val contentTop = margin
         val contentBottom = canvasHeight - footerHeight - (if (vertical) 28f else 18f)
         val isBatch = content.kind == AdvertisementKind.BATCH
-
         val title = AdsContentMapper.title(content)
         val subtitle = AdsContentMapper.subtitle(content)
         val blocks = buildInfoBlocks(content)
@@ -555,7 +554,7 @@ public class AdsImageWriter {
             y += summaryHeight + gap
         }
 
-        // Preço em maior destaque.
+        // Preço em maior destaque; em anúncio só de troca o mesmo bloco mostra a modalidade.
         drawPriceBlock(canvas, content, palette, margin, y, maxWidth, priceHeight, vertical)
         y += priceHeight
 
@@ -718,24 +717,33 @@ public class AdsImageWriter {
 
         val isBatch = content.kind == AdvertisementKind.BATCH
         val batchTotal = if (isBatch) content.batchPrice else null
+        val isTradeOnly = when (content.kind) {
+            AdvertisementKind.INDIVIDUAL -> content.items.firstOrNull()?.unitPrice == null
+            AdvertisementKind.BATCH -> batchTotal == null && content.items.none { it.unitPrice != null }
+        }
         val priceLabel: String? = when {
+            isTradeOnly -> null
             isBatch && batchTotal != null -> "Preço do lote completo"
             isBatch -> "Preço por unidade"
             else -> null
         }
-        val priceText: String = when (content.kind) {
-            AdvertisementKind.INDIVIDUAL -> AdsContentMapper.priceText(content.items.first().unitPrice)
-            AdvertisementKind.BATCH -> {
-                if (batchTotal != null) {
-                    AdsContentMapper.priceText(batchTotal)
-                } else {
-                    val lowest = content.items.mapNotNull { it.unitPrice }.minByOrNull { it.cents }
-                    if (lowest != null) "a partir de ${AdsContentMapper.priceText(lowest)}" else null
+        val priceText: String = if (isTradeOnly) {
+            "Disponível para troca"
+        } else {
+            when (content.kind) {
+                AdvertisementKind.INDIVIDUAL -> AdsContentMapper.priceText(content.items.first().unitPrice)
+                AdvertisementKind.BATCH -> {
+                    if (batchTotal != null) {
+                        AdsContentMapper.priceText(batchTotal)
+                    } else {
+                        val lowest = content.items.mapNotNull { it.unitPrice }.minByOrNull { it.cents }
+                        if (lowest != null) "a partir de ${AdsContentMapper.priceText(lowest)}" else null
+                    }
                 }
             }
         }.orEmpty()
 
-        val conditionLabel = AdsContentMapper.priceModeLabel(content.priceMode)
+        val conditionLabel = if (isTradeOnly) null else AdsContentMapper.priceModeLabel(content.priceMode)
         val padV = if (vertical) 18f else 11f
         val innerGap = if (vertical) 8f else 5f
         val centerX = left + width / 2f
@@ -747,7 +755,11 @@ public class AdsImageWriter {
         ).apply { textAlign = Paint.Align.CENTER }
         val condFm = conditionPaint.fontMetrics
         val conditionBaseline = top + height - padV - condFm.descent
-        val conditionTopY = conditionBaseline + condFm.ascent
+        val conditionTopY = if (conditionLabel != null) {
+            conditionBaseline + condFm.ascent
+        } else {
+            top + height - padV
+        }
 
         val labelPaint = if (priceLabel != null) {
             textPaint(
@@ -786,7 +798,9 @@ public class AdsImageWriter {
         val pFm = pricePaint.fontMetrics
         val baseline = priceAreaTop + (priceAreaHeight - (pFm.descent - pFm.ascent)) / 2f - pFm.ascent
         if (selected.isNotEmpty()) canvas.drawText(selected, centerX, baseline, pricePaint)
-        canvas.drawText(conditionLabel, centerX, conditionBaseline, conditionPaint)
+        if (conditionLabel != null) {
+            canvas.drawText(conditionLabel, centerX, conditionBaseline, conditionPaint)
+        }
     }
 
     private fun drawInfoBlock(

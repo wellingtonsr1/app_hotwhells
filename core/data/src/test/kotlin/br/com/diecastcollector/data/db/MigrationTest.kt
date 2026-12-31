@@ -573,6 +573,76 @@ public class MigrationTest {
         }
     }
 
+    /**
+     * v8 → v9 (SPEC 038): `advertisement.price_mode` anulável para anúncio só de troca.
+     * Preserva linhas, preços, itens, pagamentos e vínculos; aceita nulo depois.
+     */
+    @Test
+    public fun migracaoV8ParaV9PermitePriceModeNuloSemPerderDados() {
+        helper.createDatabase(TEST_DB_V8, 8).use { db ->
+            db.execSQL("INSERT INTO manufacturer (id, name, created_at, updated_at) VALUES ('m1', 'Mattel', 0, 0)")
+            db.execSQL(
+                "INSERT INTO car_model (id, manufacturer_id, name, scale, created_at, updated_at) " +
+                    "VALUES ('cm1', 'm1', 'Twin Mill', '1:64', 0, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO variant (id, model_id, fingerprint, created_at, updated_at) " +
+                    "VALUES ('v1', 'cm1', 'fp-v1', 0, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO exemplar (id, variant_id, internal_code, condition, status, row_version, created_at, updated_at) " +
+                    "VALUES ('e1', 'v1', 'HW-0001', 'LOOSE', 'OWNED', 0, 0, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO advertisement (id, kind, status, template, format, price_mode, created_at, updated_at, row_version) " +
+                    "VALUES ('ad-1', 'INDIVIDUAL', 'AVAILABLE', 'SPORT', 'VERTICAL', 'FIXED', 0, 0, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO advertisement_item (id, ad_id, exemplar_id, unit_price_cents, quantity, sort_order) " +
+                    "VALUES ('ai-1', 'ad-1', 'e1', 12000, 1, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO advertisement_payment (ad_id, method) VALUES ('ad-1', 'PIX')",
+            )
+        }
+
+        helper.runMigrationsAndValidate(TEST_DB_V8, 9, true, AppDatabase.MIGRATION_8_9).use { db ->
+            val priceModeNotNull = db.query("PRAGMA table_info(advertisement)").use { cursor ->
+                var found: Int? = null
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(1) == "price_mode") {
+                        found = cursor.getInt(3)
+                    }
+                }
+                found
+            }
+            assertThat(priceModeNotNull).isEqualTo(0)
+
+            val row = db.query(
+                "SELECT price_mode, template FROM advertisement WHERE id = 'ad-1'",
+            ).use { cursor ->
+                if (cursor.moveToNext()) cursor.getString(0) to cursor.getString(1) else null
+            }
+            assertThat(row).isEqualTo("FIXED" to "SPORT")
+            val itemCount = db.query("SELECT COUNT(*) FROM advertisement_item WHERE ad_id = 'ad-1'")
+                .use { cursor -> cursor.moveToFirst(); cursor.getInt(0) }
+            val paymentCount = db.query("SELECT COUNT(*) FROM advertisement_payment WHERE ad_id = 'ad-1'")
+                .use { cursor -> cursor.moveToFirst(); cursor.getInt(0) }
+            assertThat(itemCount).isEqualTo(1)
+            assertThat(paymentCount).isEqualTo(1)
+
+            db.execSQL(
+                "INSERT INTO advertisement (id, kind, status, template, format, price_mode, created_at, updated_at, row_version) " +
+                    "VALUES ('ad-2', 'INDIVIDUAL', 'AVAILABLE', 'SPORT', 'VERTICAL', NULL, 0, 0, 0)",
+            )
+            val stored = db.query("SELECT price_mode FROM advertisement WHERE id = 'ad-2'")
+                .use { cursor ->
+                    if (cursor.moveToNext()) cursor.isNull(0) else null
+                }
+            assertThat(stored).isTrue()
+        }
+    }
+
     private fun openRuntimeDatabase(): AppDatabase = Room
         .databaseBuilder(
             InstrumentationRegistry.getInstrumentation().targetContext,
@@ -591,6 +661,8 @@ public class MigrationTest {
             AppDatabase.MIGRATION_4_5,
             AppDatabase.MIGRATION_5_6,
             AppDatabase.MIGRATION_6_7,
+            AppDatabase.MIGRATION_7_8,
+            AppDatabase.MIGRATION_8_9,
         )
 
     private companion object {
@@ -602,6 +674,7 @@ public class MigrationTest {
         const val TEST_DB_V6 = "migration-v6-test.db"
         const val TEST_DB_V6_RUNTIME = "migration-v6-runtime-test.db"
         const val TEST_DB_V7 = "migration-v7-test.db"
+        const val TEST_DB_V8 = "migration-v8-test.db"
         const val RUNTIME_DB = "runtime-test.db"
         const val MIGRATED_DB = "migrated-runtime-test.db"
         const val PARTIAL_INDEX_SQL =

@@ -284,6 +284,54 @@ public class AdvertisementClosureBackupTest {
         assertThat(database.advertisementDao().closuresFor("ad-1").single().negotiationId).isNull()
     }
 
+    @Test
+    public fun roundtripPreservaAnuncioSoDeTrocaSemPrecoNemPriceMode(): Unit = runBlocking {
+        database.advertisementDao().insertAdvertisement(
+            AdvertisementEntity(
+                id = "ad-trade",
+                kind = "INDIVIDUAL",
+                status = "AVAILABLE",
+                template = "SPORT",
+                format = "VERTICAL",
+                priceMode = null,
+                createdAt = 0,
+                updatedAt = 0,
+            ),
+        )
+        database.advertisementDao().insertPayments(
+            listOf(AdvertisementPaymentEntity(adId = "ad-trade", method = "PIX")),
+        )
+        database.advertisementDao().insertItems(
+            listOf(
+                AdvertisementItemEntity(
+                    id = "it-trade",
+                    adId = "ad-trade",
+                    exemplarId = "e1",
+                    unitPriceCents = null,
+                    quantity = 1,
+                    sortOrder = 0,
+                ),
+            ),
+        )
+        val packageFile = createPackage()
+        database.openHelper.writableDatabase.execSQL("DELETE FROM advertisement")
+
+        service.restore(packageFile, RestoreMode.REPLACE)
+
+        val restored = openDatabase()
+        try {
+            val ad = restored.advertisementDao().findById("ad-trade")!!
+            assertThat(ad.priceMode).isNull()
+            val item = restored.advertisementDao().itemsFor("ad-trade").single()
+            assertThat(item.unitPriceCents).isNull()
+            assertThat(item.exemplarId).isEqualTo("e1")
+            assertThat(restored.advertisementDao().paymentsFor("ad-trade").map { it.method })
+                .containsExactly("PIX")
+        } finally {
+            restored.close()
+        }
+    }
+
     private fun openDatabase(): AppDatabase = Room
         .databaseBuilder(context, AppDatabase::class.java, DB_NAME)
         .addCallback(AppDatabase.CALLBACK)
@@ -294,6 +342,8 @@ public class AdvertisementClosureBackupTest {
             AppDatabase.MIGRATION_4_5,
             AppDatabase.MIGRATION_5_6,
             AppDatabase.MIGRATION_6_7,
+            AppDatabase.MIGRATION_7_8,
+            AppDatabase.MIGRATION_8_9,
         )
         .build()
 

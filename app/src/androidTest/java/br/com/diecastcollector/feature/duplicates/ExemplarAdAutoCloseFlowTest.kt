@@ -57,6 +57,9 @@ class ExemplarAdAutoCloseFlowTest {
         waitForText("Valor recebido (R$)")
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("90,00")
         composeRule.onNodeWithText("Concluir").performClick()
+        // A oferta de comprovante aparece depois da persistência (FR-745).
+        waitForText("Concluir sem comprovante")
+        composeRule.onNodeWithText("Concluir sem comprovante").performClick()
         waitForText("Venda concluída.")
 
         // Volta ao catálogo e abre Meus anúncios: os dois anúncios estão encerrados por venda.
@@ -95,6 +98,8 @@ class ExemplarAdAutoCloseFlowTest {
                 AppDatabase.MIGRATION_4_5,
                 AppDatabase.MIGRATION_5_6,
                 AppDatabase.MIGRATION_6_7,
+            AppDatabase.MIGRATION_7_8,
+            AppDatabase.MIGRATION_8_9,
             )
             .build()
         try {

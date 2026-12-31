@@ -6,6 +6,7 @@ import br.com.diecastcollector.data.db.TransactionRunner
 import br.com.diecastcollector.data.db.entity.AdvertisementClosureEntity
 import br.com.diecastcollector.data.db.entity.DuplicateOfferEntity
 import br.com.diecastcollector.data.db.entity.NegotiationEventEntity
+import br.com.diecastcollector.data.receipt.NegotiationSnapshotRecorder
 import br.com.diecastcollector.data.mapper.toDomain
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.error.DomainResult
@@ -142,6 +143,7 @@ public class NegotiationRepositoryImpl @Inject constructor(
     private val transactionRunner: TransactionRunner,
     private val auditLogWriter: AuditLogWriter,
     private val clock: Clock,
+    private val snapshotRecorder: NegotiationSnapshotRecorder? = null,
 ) : NegotiationRepository {
 
     override fun observeByExemplar(exemplarId: String): Flow<List<Negotiation>> =
@@ -227,7 +229,9 @@ public class NegotiationRepositoryImpl @Inject constructor(
         amount: MoneyCents,
         date: IsoDate?,
         counterparty: String?,
-    ): DomainResult<Unit> = try {
+    ): DomainResult<Unit> {
+        val promoted = mutableListOf<java.io.File>()
+        return try {
         transactionRunner.inTransaction {
             val current = activeNegotiation(negotiationId)
             if (current.type != NegotiationType.SALE.name) {
@@ -285,17 +289,22 @@ public class NegotiationRepositoryImpl @Inject constructor(
                 closedAtMillis = closedAt,
                 now = now,
             )
+            snapshotRecorder?.record(negotiationId)?.let { promoted += it }
         }
         Result.success(Unit)
-    } catch (error: Throwable) {
-        Result.failure(mapError(error))
+        } catch (error: Throwable) {
+            promoted.forEach { runCatching { it.delete() } }
+            Result.failure(mapError(error))
+        }
     }
 
     override suspend fun closeTrade(
         negotiationId: String,
         receivedExemplarId: String?,
         note: String?,
-    ): DomainResult<Unit> = try {
+    ): DomainResult<Unit> {
+        val promoted = mutableListOf<java.io.File>()
+        return try {
         transactionRunner.inTransaction {
             val current = activeNegotiation(negotiationId)
             if (current.type != NegotiationType.TRADE.name) {
@@ -375,10 +384,13 @@ public class NegotiationRepositoryImpl @Inject constructor(
                 closedAtMillis = millis,
                 now = now,
             )
+            snapshotRecorder?.record(negotiationId)?.let { promoted += it }
         }
         Result.success(Unit)
-    } catch (error: Throwable) {
-        Result.failure(mapError(error))
+        } catch (error: Throwable) {
+            promoted.forEach { runCatching { it.delete() } }
+            Result.failure(mapError(error))
+        }
     }
 
     /**

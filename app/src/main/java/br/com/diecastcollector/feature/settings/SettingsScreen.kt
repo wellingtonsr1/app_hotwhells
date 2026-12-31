@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -100,6 +101,7 @@ public fun SettingsRoute(
     onHelp: () -> Unit = {},
     onDiagnostics: () -> Unit = {},
     onRarityTypes: () -> Unit = {},
+    onReceipts: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val reminder by viewModel.reminder.collectAsState()
@@ -119,6 +121,7 @@ public fun SettingsRoute(
         onDataControl = onDataControl,
         onDiagnostics = onDiagnostics,
         onRarityTypes = onRarityTypes,
+        onReceipts = onReceipts,
         onReports = onReports,
         onImport = onImport,
         modifier = modifier,
@@ -144,6 +147,7 @@ public fun SettingsScreen(
     onDataControl: () -> Unit = {},
     onDiagnostics: () -> Unit = {},
     onRarityTypes: () -> Unit = {},
+    onReceipts: () -> Unit = {},
     onReports: () -> Unit = {},
     onImport: () -> Unit = {},
     reminder: BackupReminder? = null,
@@ -244,6 +248,14 @@ public fun SettingsScreen(
                     onClick = { showReminder = true },
                 )
             }
+            SettingsDivider()
+            SettingsRow(
+                title = stringResource(R.string.receipt_preferences_title),
+                subtitle = stringResource(R.string.receipt_preferences_subtitle),
+                icon = Icons.Filled.MenuBook,
+                onClick = onReceipts,
+                modifier = Modifier.testTag(br.com.diecastcollector.feature.receipts.ReceiptTags.SETTINGS),
+            )
             SettingsDivider()
             SettingsRow(
                 title = stringResource(R.string.settings_data_control),
@@ -726,9 +738,10 @@ private fun SettingsRow(
     onClick: () -> Unit,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     showChevron: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .heightIn(min = 56.dp)

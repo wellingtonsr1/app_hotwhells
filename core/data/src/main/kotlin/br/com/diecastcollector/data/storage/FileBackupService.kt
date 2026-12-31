@@ -88,8 +88,13 @@ public class FileBackupService @Inject constructor(
             ).use { it.version }
 
             val photos = readPhotoPaths(snapshot)
-            val missing = photos.count { !resolvePhoto(it).exists() }
-            val totalImages = photos.size - missing
+            val missingImages = photos.filter { it.removePrefix("/").startsWith("$IMAGES_DIR/") }
+                .count { !resolvePhoto(it).exists() }
+            val totalImages = photos.count { path ->
+                val relative = path.removePrefix("/")
+                relative.startsWith("$IMAGES_DIR/") && resolvePhoto(path).exists()
+            }
+            val missing = missingImages
 
             val entries = mutableListOf<Pair<String, File>>()
             entries += DATABASE_ENTRY to snapshot
@@ -197,6 +202,9 @@ public class FileBackupService @Inject constructor(
             val dbCopy = File(databaseDirectory, "${liveDb.name}.pre-restore-$stamp")
             val imagesCopy = File(context.filesDir, "$IMAGES_DIR.pre-restore-$stamp")
             val hadImages = imagesRoot.exists()
+            val receiptsRoot = File(context.filesDir, RECEIPTS_DIR)
+            val receiptsCopy = File(context.filesDir, "$RECEIPTS_DIR.pre-restore-$stamp")
+            val hadReceipts = receiptsRoot.exists()
 
             database.close()
 
@@ -208,6 +216,12 @@ public class FileBackupService @Inject constructor(
                     imagesCopy.deleteRecursively()
                     check(imagesRoot.renameTo(imagesCopy)) {
                         "Não foi possível mover as fotos atuais."
+                    }
+                }
+                if (hadReceipts) {
+                    receiptsCopy.deleteRecursively()
+                    check(receiptsRoot.renameTo(receiptsCopy)) {
+                        "Não foi possível mover os arquivos de comprovante atuais."
                     }
                 }
 
@@ -222,6 +236,10 @@ public class FileBackupService @Inject constructor(
                 imagesRoot.mkdirs()
                 File(workspace, IMAGES_DIR).takeIf { it.isDirectory }?.copyRecursively(
                     target = imagesRoot,
+                    overwrite = true,
+                )
+                File(workspace, RECEIPTS_DIR).takeIf { it.isDirectory }?.copyRecursively(
+                    target = receiptsRoot,
                     overwrite = true,
                 )
 
@@ -251,6 +269,10 @@ public class FileBackupService @Inject constructor(
                     if (hadImages && imagesCopy.exists()) {
                         imagesCopy.renameTo(imagesRoot) || imagesCopy.copyRecursively(imagesRoot, true)
                     }
+                    receiptsRoot.deleteRecursively()
+                    if (hadReceipts && receiptsCopy.exists()) {
+                        receiptsCopy.renameTo(receiptsRoot) || receiptsCopy.copyRecursively(receiptsRoot, true)
+                    }
                 }
                 throw cancelled
             } catch (failure: Throwable) {
@@ -261,6 +283,10 @@ public class FileBackupService @Inject constructor(
                     imagesRoot.deleteRecursively()
                     if (hadImages && imagesCopy.exists()) {
                         imagesCopy.renameTo(imagesRoot) || imagesCopy.copyRecursively(imagesRoot, true)
+                    }
+                    receiptsRoot.deleteRecursively()
+                    if (hadReceipts && receiptsCopy.exists()) {
+                        receiptsCopy.renameTo(receiptsRoot) || receiptsCopy.copyRecursively(receiptsRoot, true)
                     }
                 }
                 throw BackupException(
@@ -311,6 +337,7 @@ public class FileBackupService @Inject constructor(
                 ).use { backupDb ->
                     mergeTables(live, backupDb).also { merged ->
                         copyNewImages(File(workspace, IMAGES_DIR), imagesRoot)
+                        copyNewImages(File(workspace, RECEIPTS_DIR), File(context.filesDir, RECEIPTS_DIR))
                         recordMerge(live, packageFile.name, merged)
                     }
                 }
@@ -636,7 +663,16 @@ public class FileBackupService @Inject constructor(
 
     private fun readCounts(path: String): Map<String, Int> =
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            DatabaseSchema.TABLES.associateWith { table ->
+            val existing = db.rawQuery(
+                "SELECT name FROM sqlite_master WHERE type = 'table'",
+                null,
+            ).use { cursor ->
+                buildSet {
+                    while (cursor.moveToNext()) add(cursor.getString(0))
+                }
+            }
+            // Banco antigo pode não ter as tabelas que a versão atual ganhou.
+            DatabaseSchema.TABLES.filter { it in existing }.associateWith { table ->
                 db.rawQuery("SELECT COUNT(*) FROM \"$table\"", null).use { cursor ->
                     if (cursor.moveToFirst()) cursor.getInt(0) else 0
                 }
@@ -900,18 +936,9 @@ public class FileBackupService @Inject constructor(
                     "Vínculo de negociação inexistente removido do encerramento de anúncio.",
                 )
             }
-            val remainingFks = db.rawQuery("PRAGMA foreign_key_check", null).use { cursor: android.database.Cursor -> cursor.count }
-            if (remainingFks > 0) {
-                throw BackupException(
-                    BackupFailure.FOREIGN_KEY_BROKEN,
-                    "O banco do backup tem $remainingFks vínculo(s) quebrado(s).",
-                )
-            }
-            validationItems += BackupValidationItem("FOREIGN_KEYS", BackupCheckStatus.OK)
-            // Pacote de uma versão anterior não tem as tabelas que o schema atual
-            // ganhou. Só as tabelas que existem no banco do pacote entram na conferência;
-            // a migração do Room cria e popula as demais ao abrir o banco restaurado.
-            val existingTables = db.rawQuery(
+            // SPEC 040: comprovante cujo vínculo de negociação não existe fica indisponível.
+            // Remove só o comprovante inválido (e filhos) com aviso; os dados válidos ficam.
+            val presentTables = db.rawQuery(
                 "SELECT name FROM sqlite_master WHERE type = 'table'",
                 null,
             ).use { cursor ->
@@ -919,7 +946,9 @@ public class FileBackupService @Inject constructor(
                     while (cursor.moveToNext()) add(cursor.getString(0))
                 }
             }
-            DatabaseSchema.TABLES.filter { it in existingTables }.forEach { table ->
+            // Contagens do manifesto valem para o pacote como gravado; a limpeza de
+            // vínculos inválidos abaixo altera o banco depois desta conferência (P-008).
+            DatabaseSchema.TABLES.filter { it in presentTables }.forEach { table ->
                 val expected = declaredCounts[table]
                     ?: throw BackupException(
                         BackupFailure.COUNT_MISMATCH,
@@ -935,9 +964,58 @@ public class FileBackupService @Inject constructor(
                     )
                 }
             }
+            var invalidReceipts = 0
+            if ("negotiation_receipt" in presentTables || "negotiation_snapshot" in presentTables) {
+                if ("negotiation_receipt" in presentTables) {
+                    invalidReceipts += db.delete(
+                        "negotiation_receipt",
+                        "negotiation_id NOT IN (SELECT id FROM negotiation)",
+                        null,
+                    )
+                }
+                // Depois do comprovante: remove as revisões que ficaram sem comprovante (P-008).
+                if ("negotiation_receipt_revision" in presentTables) {
+                    invalidReceipts += db.delete(
+                        "negotiation_receipt_revision",
+                        "receipt_id NOT IN (SELECT id FROM negotiation_receipt)",
+                        null,
+                    )
+                }
+                if ("negotiation_snapshot" in presentTables) {
+                    invalidReceipts += db.delete(
+                        "negotiation_snapshot",
+                        "negotiation_id NOT IN (SELECT id FROM negotiation)",
+                        null,
+                    )
+                }
+                // Depois do snapshot: remove os itens que ficaram sem snapshot (P-008).
+                if ("negotiation_snapshot_item" in presentTables) {
+                    invalidReceipts += db.delete(
+                        "negotiation_snapshot_item",
+                        "negotiation_id NOT IN (SELECT negotiation_id FROM negotiation_snapshot)",
+                        null,
+                    )
+                }
+            }
+            if (invalidReceipts > 0) {
+                validationItems += BackupValidationItem(
+                    "RECEIPT_LINKS",
+                    BackupCheckStatus.WARN,
+                    "Comprovante com vínculo de negociação inválido ficou indisponível e foi removido do backup restaurado.",
+                )
+            }
+            val remainingFks = db.rawQuery("PRAGMA foreign_key_check", null).use { cursor: android.database.Cursor -> cursor.count }
+            if (remainingFks > 0) {
+                throw BackupException(
+                    BackupFailure.FOREIGN_KEY_BROKEN,
+                    "O banco do backup tem $remainingFks vínculo(s) quebrado(s).",
+                )
+            }
+            validationItems += BackupValidationItem("FOREIGN_KEYS", BackupCheckStatus.OK)
+            validationItems += BackupValidationItem("COUNTS", BackupCheckStatus.OK)
+            // Pacote de uma versão anterior não tem as tabelas que o schema atual
+            // ganhou; a migração do Room cria e popula as demais ao abrir o banco restaurado.
         }
-
-        validationItems += BackupValidationItem("COUNTS", BackupCheckStatus.OK)
 
         val imageEntries = extracted.keys.count { it.startsWith("$IMAGES_DIR/") }
         val declaredImages = declaredCounts[IMAGES_COUNT_KEY]
@@ -1058,6 +1136,7 @@ public class FileBackupService @Inject constructor(
 
     private companion object {
         const val IMAGES_DIR = "images"
+        const val RECEIPTS_DIR = "receipts"
         const val IMAGES_COUNT_KEY = "images"
         const val MANIFEST_ENTRY = "manifest.json"
         const val README_ENTRY = "README.txt"

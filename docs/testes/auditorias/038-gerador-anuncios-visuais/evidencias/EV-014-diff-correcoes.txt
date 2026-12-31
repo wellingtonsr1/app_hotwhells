@@ -1,0 +1,213 @@
+diff --git a/app/src/androidTest/java/br/com/diecastcollector/feature/duplicates/DuplicatesUnchangedTest.kt b/app/src/androidTest/java/br/com/diecastcollector/feature/duplicates/DuplicatesUnchangedTest.kt
+index cd8a7a1..82bf20f 100644
+--- a/app/src/androidTest/java/br/com/diecastcollector/feature/duplicates/DuplicatesUnchangedTest.kt
++++ b/app/src/androidTest/java/br/com/diecastcollector/feature/duplicates/DuplicatesUnchangedTest.kt
+@@ -110,6 +110,8 @@ class DuplicatesUnchangedTest {
+         waitForText("Valor recebido (R$)")
+         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("45,00")
+         composeRule.onNodeWithText("Concluir").performClick()
++        waitForText("Concluir sem comprovante")
++        composeRule.onNodeWithText("Concluir sem comprovante").performClick()
+         waitForText("Venda concluída.")
+         pressBack()
+         waitForText("3 exemplares nesta variante")
+diff --git a/docs/manual/MANUAL_USUARIO_COMPLETO.md b/docs/manual/MANUAL_USUARIO_COMPLETO.md
+index 1170e81..d9b2ed0 100644
+--- a/docs/manual/MANUAL_USUARIO_COMPLETO.md
++++ b/docs/manual/MANUAL_USUARIO_COMPLETO.md
+@@ -4138,9 +4138,9 @@ e trocado usam o fluxo de venda/troca; os demais motivos só mudam o anúncio.
+ 
+ ### Identificação visual
+ 
+-O editor tem quatro etapas numeradas (Dados e foto; Preço e pagamento; Retirada, contato e
+-texto; Pré-visualização e arte) com barra de progresso. A pré-visualização usa a mesma arte
+-da imagem final. A lista **Meus anúncios** mostra cartões com título, preço, estado, data,
++O editor tem quatro etapas numeradas (Dados e foto; Preço e pagamento — ou **Troca** quando
++todos os exemplares são só de troca; Retirada, contato e texto; Pré-visualização e arte) com
++barra de progresso. A pré-visualização usa a mesma arte da imagem final. A lista **Meus anúncios** mostra cartões com título, preço, estado, data,
+ miniatura da arte e ações.
+ 
+ ### Elementos da tela
+@@ -4168,7 +4168,10 @@ miniatura da arte e ações.
+ 1. Abra um exemplar disponível e toque em **Gerar anúncio**, ou use **Catálogo → Anúncios** (tela **Meus anúncios**) e toque em **Anúncio individual** ou **Anúncio em lote**.
+ 2. Na etapa 1, confira o exemplar e escolha a foto (no lote, selecione ao menos 2 exemplares).
+ 3. Na etapa 2, informe o preço (obrigatório, maior que zero e até R$ 1.000.000,00), a
+-   condição do preço e ao menos uma forma de pagamento.
++   condição do preço e ao menos uma forma de pagamento. Em anúncio só de troca (todos os
++exemplares com oferta **Troca**), a etapa 2 se chama **Troca** e não pede preço, condição do
++preço, formas nem condição de pagamento; a arte mostra «Disponível para troca» no lugar do
++preço e não exibe pagamento. Em lote misto, só os itens de venda/venda e troca pedem preço.
+ 4. Na etapa 3, ligue **Exibir retirada** e/ou **Exibir contato** se quiser mostrá-los; salve
+    preferências comerciais se desejar reutilizá-las em novos anúncios.
+ 5. Na etapa 4, escolha modelo visual e formato e confira a pré-visualização.
+@@ -4186,7 +4189,9 @@ miniatura da arte e ações.
+   ao menos 2 disponíveis, o app lista os afetados e pede confirmação para continuar sem eles;
+   se restarem menos de 2, a geração é bloqueada com aviso e volta à seleção. Nada é salvo
+   sem confirmação, e o acervo não muda.
+-- O lote aceita preço por unidade e/ou preço do conjunto; ao menos um preço é obrigatório.
++- O lote aceita preço por unidade e/ou preço do conjunto; ao menos um preço é obrigatório
++  quando há item de venda ou venda/troca. Item só de troca não tem preço; lote só de troca
++  dispensa preço, condição do preço e pagamento.
+ - Cada texto tem limite: promocional e contato 80, outra forma de pagamento 40, outra
+   condição e textos de retirada 60 caracteres.
+ - A retirada ligada exige cidade e UF; o contato ligado exige texto.
+@@ -4234,6 +4239,106 @@ miniatura da arte e ações.
+ 
+ ---
+ 
++# 42. Comprovantes
++
++<!-- help
++tela: receipts/{negotiationId}
++cobre: settings/receipts
++-->
++
++> **Tela**: `receipts/{negotiationId}` (pré-visualização e emissão) e `settings/receipts` (Ajustes → Comprovantes) · **Arquivo**: `feature/receipts/ReceiptPreviewScreen.kt` e `feature/receipts/ReceiptPreferencesScreen.kt` · **Acesso**: após concluir uma venda ou troca; histórico da negociação (**Emitir comprovante** / **Ver comprovante**); histórico de encerramentos do anúncio (**Emitir comprovante** / **Ver comprovante**); Ajustes → **Comprovantes** · **Capturas**: nenhuma
++
++### Finalidade
++
++Emitir um comprovante particular de uma venda ou troca concluída. O comprovante registra
++os dados da negociação no momento do fechamento e pode ser salvo em PDF ou PNG,
++compartilhado ou impresso. Ele não substitui documento fiscal, nota fiscal ou comprovante
++bancário. O comprovante não altera o acervo, a negociação, os anúncios nem o financeiro.
++
++### Como acessar
++
++- Ao concluir a venda ou a troca, escolha **Emitir comprovante** na oferta que aparece.
++- No histórico da negociação (Duplicados → negociação concluída), toque em **Emitir comprovante** ou **Ver comprovante**.
++- Em **Meus anúncios**, abra o menu do anúncio, toque em **Ver histórico de encerramentos** e use **Emitir comprovante** ou **Ver comprovante**. Essa opção funciona mesmo quando o exemplar já saiu do acervo ativo.
++- Para mudar os padrões, abra **Ajustes → Comprovantes**.
++
++### Identificação visual
++
++A pré-visualização mostra as páginas (PDF) ou partes (PNG) do documento, com fundo sempre
++claro. Em telas largas, os ajustes ficam à esquerda e a pré-visualização à direita. Cada
++página ou parte tem o número no rodapé. O resumo textual do documento fica disponível para
++leitores de tela.
++
++### Elementos da tela
++
++| Elemento | Tipo | Onde fica | O que faz | Resultado |
++|---|---|---|---|---|
++| **Emitir comprovante** / **Concluir sem comprovante** | botões | oferta após concluir | abrem a pré-visualização ou seguem sem criar registro | pré-visualização ou conclusão normal |
++| **Formato** | opções | pré-visualização | escolhe PDF ou PNG | pré-visualização atualizada |
++| **Fotos**, **Valores**, **Participantes**, **Observações** | chaves | pré-visualização | mostram ou ocultam blocos | documento atualizado |
++| **Detalhes** | expansão | pré-visualização | exibe código do fabricante, série, escala, cor, variante e estado | campos opcionais |
++| **Identidade** | campos | pré-visualização | nome, coleção e apelido opcionais | cabeçalho personalizado |
++| **Logotipo** | botão | pré-visualização e Ajustes | escolhe uma imagem PNG, JPEG ou WebP | imagem no cabeçalho |
++| **Salvar** | botão | pré-visualização | emite a revisão e salva o arquivo | PDF pelo seletor de destino ou PNG na galeria |
++| **Compartilhar** | botão | pré-visualização | emite a revisão e abre o seletor do Android | envio para outro aplicativo |
++| **Imprimir** | botão | pré-visualização | emite a revisão em PDF e abre a impressão | diálogo de impressão do Android |
++| **Tentar de novo** | botão | pré-visualização | repete a preparação após erro | pré-visualização recarregada |
++| **Voltar** | seta | cabeçalho | sai da pré-visualização | origem, sem emitir se nada foi confirmado |
++| **Salvar** | botão | Ajustes → Comprovantes | grava formato, identidade e padrões | «Preferências de comprovante salvas.» |
++
++### Como utilizar
++
++1. Conclua uma venda ou troca e toque em **Emitir comprovante**. Para emitir depois, use o histórico da negociação ou o histórico de encerramentos do anúncio.
++2. Confira a pré-visualização. Escolha PDF ou PNG e ligue ou desligue os blocos que deseja mostrar.
++3. Se quiser, preencha a identidade e escolha um logotipo. Nenhum campo é obrigatório.
++4. Toque em **Salvar**, **Compartilhar** ou **Imprimir**. O app emite a revisão antes de entregar o arquivo.
++5. Para emitir de novo com outras opções, toque na ação do histórico. O código do comprovante continua o mesmo e o número da revisão aumenta.
++
++### Regras e validações
++
++- Só gera comprovante a negociação **concluída** de **venda** ou **troca**. Negociação aberta, reservada ou cancelada não tem ação de comprovante.
++- A ação no histórico de encerramentos só aparece quando o encerramento tem uma negociação concluída de venda ou troca vinculada. Ela não reativa o anúncio nem devolve o exemplar ao acervo.
++- Abrir a pré-visualização não cria registro. O comprovante e o snapshot só são gravados ao tocar em **Salvar**, **Compartilhar** ou **Imprimir**.
++- O snapshot é congelado na conclusão da negociação. Mudanças posteriores no cadastro, na foto, na avaliação ou na negociação não alteram comprovantes já emitidos nem a pré-visualização de um comprovante emitido.
++- Negociações concluídas antes desta versão não têm snapshot. Na primeira emissão, o app usa os dados atuais e mostra o aviso de legado; depois, os dados ficam congelados.
++- O código do comprovante tem o formato `CP-` seguido de 12 letras ou números. Cada comprovante é único por negociação.
++- Opções padrão: fotos, valores, observações, detalhes e identificação do app ligados; participantes desligados.
++- Logotipo aceita PNG, JPEG ou WebP, até 256 KB e até 512×512 pixels. Logotipo inválido não bloqueia a emissão: ele é omitido.
++- Foto ausente ou corrompida aparece como **Sem foto**; a emissão continua.
++- Troca sem exemplar recebido é permitida; o documento mostra a seção de recebidas vazia.
++- Valor estimado vem da última avaliação até a data de fechamento. Diferença estimada é a soma das avaliadas dos entregues menos a das recebidas. Valor informado na troca é um complemento informado, sem afirmar pagamento.
++- Ajustes feitos na pré-visualização não mudam os padrões de Ajustes → Comprovantes. Padrões só mudam pela tela de Ajustes.
++- Nome de arquivo: `comprovante-<código>-rev<N>`, com `-parteX-deY` para PNG com mais de uma parte.
++- PDF e PNG ficam em arquivos privados temporários até a entrega; o cache é limpo ao abrir o app.
++- Backup inclui comprovantes, snapshot e arquivos congelados. PDF e PNG exportados não entram no backup.
++- **Dados da coleção → Apagar todos os dados** remove os comprovantes e seus arquivos.
++
++### Mensagens e situações especiais
++
++- «Comprovante emitido: CP-… (revisão N).» após emitir.
++- «Comprovante salvo.» após salvar PNG na galeria.
++- «Esta negociação ainda não foi concluída.», «Negociação cancelada não gera comprovante.», «Esta negociação não tem dados suficientes para um comprovante.» quando não é possível emitir.
++- «O logotipo precisa ser PNG, JPEG ou WebP.», «O logotipo deve ter até 256 KB.» e «O logotipo deve ter até 512×512 px.» quando o logotipo é recusado.
++- «Não foi possível salvar o comprovante. Verifique o espaço disponível e tente de novo.» quando o destino falha.
++- «Dados disponíveis na primeira emissão; o cadastro pode ter mudado após a negociação.» no comprovante de legado.
++
++### Dicas
++
++- Desligue valores ou participantes antes de compartilhar se não quiser mostrar essas informações.
++- Use **Ajustes → Comprovantes** para deixar o formato e a identidade prontos para várias emissões.
++
++### Problemas comuns
++
++| Sintoma | Causa provável | O que fazer |
++|---|---|---|
++| Não aparece ação de comprovante | negociação aberta, reservada ou cancelada | conclua a venda ou a troca primeiro |
++| Logotipo recusado | formato, tamanho ou dimensões fora do limite | use PNG, JPEG ou WebP até 256 KB e 512×512 px |
++| Foto aparece como «Sem foto» | foto ausente ou corrompida | o comprovante já pode ser emitido; a foto não foi copiada |
++| Erro ao salvar PNG | permissão negada ou pouco espaço | libere espaço ou use **Compartilhar** |
++| Arquivo não aparece na galeria | destino cancelado | repita **Salvar**; o comprovante já está registrado |
++
++---
++
+ ## Apêndice A — Registro de evidências
+ 
+ Todas as capturas abaixo foram feitas no emulador `diecast_test` (API 36), com o APK de
+diff --git a/specs/038-gerador-anuncios-visuais/spec.md b/specs/038-gerador-anuncios-visuais/spec.md
+index 7b04256..2207967 100644
+--- a/specs/038-gerador-anuncios-visuais/spec.md
++++ b/specs/038-gerador-anuncios-visuais/spec.md
+@@ -4,7 +4,7 @@
+ 
+ **Created**: 2026-12-26
+ 
+-**Status**: CONCLUÍDA COM RESSALVAS (2026-12-27) — parecer **APROVADO COM RESSALVAS** (auditoria v5: [auditoria-gerador-anuncios-2026-12-27-v5.md](../../docs/auditoria-gerador-anuncios-2026-12-27-v5.md)); execução 100% (69/69 cenários), aprovação 94,2% (65 aprovados, 4 parciais, 0 reprovados, 0 bloqueados, 0 não executados); 1.262/1.262 testes automatizados; 0 defeitos impeditivos conhecidos. Ressalvas não impeditivas: B-04, B-05, R-11 e R-12. Encerramento formal: [encerramento-spec-038.md](../../docs/encerramento-spec-038.md).
++**Status**: REVISADA (2026-12-31) — regras de troca pura (FR-008/009/011/013/014/021) e banco v9; auditoria AFTC vigente em [docs/testes/auditorias/038-gerador-anuncios-visuais/](../../docs/testes/auditorias/038-gerador-anuncios-visuais/) (substitui a auditoria v5 de 2026-12-27, mantida como histórico em [auditoria-gerador-anuncios-2026-12-27-v5.md](../../docs/auditoria-gerador-anuncios-2026-12-27-v5.md); encerramento anterior em [encerramento-spec-038.md](../../docs/encerramento-spec-038.md)).
+ 
+ **Input**: User description: "Gerador de Anúncios Visuais: criar artes promocionais de miniaturas disponíveis para venda ou troca, com fotografias e dados já cadastrados, prontas para compartilhar por WhatsApp, Instagram e outros aplicativos. Inclui anúncio individual e de lote, informações comerciais, preferências, modelos visuais, formatos vertical e quadrado, pré-visualização, compartilhamento, área Meus anúncios e integração com Duplicados."
+ 
+@@ -24,7 +24,7 @@
+ - Q: Quando o anúncio é gravado em Meus anúncios? → A: automaticamente ao tocar em **Salvar** ou **Compartilhar** a arte; não há botão separado «Salvar anúncio» e rascunhos abandonados não entram na lista.
+ - Q: O local de retirada é obrigatório? → A: o bloco de retirada é opcional, com seletor **Exibir retirada**; quando ligado, cidade e UF são obrigatórias e bairro, referência e frase seguem as regras da spec.
+ - Q: No lote, a condição Fixo/Negociável é por anúncio ou por item? → A: uma condição para o anúncio inteiro; os preços por item e do conjunto continuam independentes.
+-- Q: O preço pode ficar vazio («A combinar»)? → A: não; preço sempre obrigatório e maior que zero. No lote vale a regra de ao menos um preço informado (por unidade ou do conjunto).
++- Q: O preço pode ficar vazio («A combinar»)? → A: depende da disponibilidade. Venda e venda/troca (`BOTH`) exigem preço maior que zero; troca pura (`TRADE`) fica sem preço; na arte, o bloco de destaque mostra «Disponível para troca» no lugar do preço. No lote, venda/venda-troca seguem a regra de ao menos um preço informado (por unidade ou do conjunto); lote só de troca fica sem preço.
+ - Q: Anúncio retirado pode ser excluído de vez? → A: não há exclusão definitiva; o anúncio vai para o estado **Retirado** e pode ser reativado.
+ 
+ ### Sessão 2026-12-28 (revisão autorizada — SPEC 039, Opção B)
+@@ -178,16 +178,16 @@ O exemplar disponível não tem foto. Ao gerar o anúncio, o colecionador é avi
+ 
+ #### Preço e condição comercial
+ 
+-- **FR-008**: O anúncio individual MUST exigir preço informado pelo usuário, maior que zero e até R$ 1.000.000,00, válido em centavos e exibido em formato monetário brasileiro (ex.: R$ 1.234,56).
+-- **FR-009**: O colecionador MUST escolher a condição do preço: **Preço fixo** ou **Preço negociável**, sem valor padrão presumido. No lote, a condição vale para o anúncio inteiro; os preços por item e do conjunto continuam independentes entre si.
++- **FR-008**: O anúncio individual MUST exigir preço informado pelo usuário quando o exemplar estiver disponível para venda (`SALE`) ou venda e troca (`BOTH`), maior que zero e até R$ 1.000.000,00, válido em centavos e exibido em formato monetário brasileiro (ex.: R$ 1.234,56). Anúncio de exemplar disponível só para troca (`TRADE`) MUST dispensar o preço e MUST NOT exibir preço na arte.
++- **FR-009**: Quando o anúncio exigir preço, o colecionador MUST escolher a condição do preço: **Preço fixo** ou **Preço negociável**, sem valor padrão presumido. Em anúncio só de troca (todos os itens `TRADE`), a condição do preço MUST ser não aplicável (nula no banco) e os controles MUST NOT aparecer. No lote, a condição vale para o anúncio inteiro; os preços por item e do conjunto continuam independentes entre si.
+ - **FR-010**: O sistema MUST NOT usar preço de aquisição nem valor estimado como preço do anúncio, e MUST NOT exibi-los na arte.
+-- **FR-011**: No anúncio de lote, cada item MUST ter preço por unidade opcional e informado separadamente; o lote MUST ter preço do conjunto opcional; pelo menos um preço (por unidade ou do conjunto) MUST ser informado. O sistema MUST NOT copiar o preço de um item para outro.
++- **FR-011**: No anúncio de lote com venda ou venda/troca, cada item de venda/venda-troca MUST ter preço por unidade opcional e informado separadamente; item só de troca (`TRADE`) MUST NOT ter preço; o lote MUST ter preço do conjunto opcional; pelo menos um preço (por unidade de item de venda/venda-troca ou do conjunto) MUST ser informado. Lote só de troca (`TRADE` em todos os itens) MUST dispensar preço e condição do preço e MUST NOT exibir preço na arte. O sistema MUST NOT copiar o preço de um item para outro nem criar preço para item de troca.
+ - **FR-012**: O lote MUST permitir indicar a quantidade disponível de cada item (inteiro de 1 a 99, padrão 1). A arte do lote MUST mostrar a quantidade de cada item quando maior que 1, além do total de exemplares do lote.
+ 
+ #### Forma e condição de pagamento
+ 
+-- **FR-013**: O colecionador MUST selecionar uma ou mais formas de pagamento: Pix, Dinheiro, Cartão de crédito, Cartão de débito, Transferência bancária e Outra forma. Pelo menos uma MUST ser selecionada; **Outra forma** MUST exigir descrição (até 40 caracteres).
+-- **FR-014**: O colecionador MUST poder configurar a condição de pagamento (opcional, escolha única): **Pagamento na reserva**, **Pagamento na retirada** ou **Outra condição** com texto livre (até 60 caracteres, obrigatório se escolhida).
++- **FR-013**: Quando o anúncio exigir preço, o colecionador MUST selecionar uma ou mais formas de pagamento: Pix, Dinheiro, Cartão de crédito, Cartão de débito, Transferência bancária e Outra forma. Pelo menos uma MUST ser selecionada; **Outra forma** MUST exigir descrição (até 40 caracteres). Anúncio só de troca MUST dispensar forma de pagamento e MUST NOT exibir esses controles nem dados de pagamento na arte.
++- **FR-014**: Quando o anúncio exigir preço, o colecionador MUST poder configurar a condição de pagamento (opcional, escolha única): **Pagamento na reserva**, **Pagamento na retirada** ou **Outra condição** com texto livre (até 60 caracteres, obrigatório se escolhida). Em anúncio só de troca a condição de pagamento MUST ser não aplicável e os controles MUST NOT aparecer.
+ - **FR-015**: O sistema MUST NOT presumir parcelamento nem oferecer campo de parcelas; cartão de crédito não implica parcelas.
+ 
+ #### Local de retirada
+@@ -203,7 +203,7 @@ O exemplar disponível não tem foto. Ao gerar o anúncio, o colecionador é avi
+ 
+ #### Texto promocional
+ 
+-- **FR-021**: O anúncio MUST oferecer sugestões automáticas de texto promocional (ex.: "Garanta já o seu!", "Disponível para venda!", "Aceito propostas de troca!", "Consulte disponibilidade!"), permitir texto personalizado e edição antes de gerar, com até 80 caracteres. Sugestões MUST NOT afirmar condição não confirmada pelo usuário ("Aceito propostas de troca!" só pode ser sugerida quando a oferta incluir `TRADE`; "Disponível para venda!" quando incluir `SALE`).
++- **FR-021**: O anúncio MUST oferecer sugestões automáticas de texto promocional (ex.: "Garanta já o seu!", "Disponível para venda!", "Aceito propostas de troca!", "Consulte disponibilidade!"), permitir texto personalizado e edição antes de gerar, com até 80 caracteres. Sugestões MUST NOT afirmar condição não confirmada pelo usuário ("Aceito propostas de troca!" só pode ser sugerida quando a oferta incluir `TRADE`; "Disponível para venda!" quando incluir `SALE`). Quando o texto promocional estiver vazio, a arte MUST exibir o rótulo padrão conforme a disponibilidade: "Disponível para troca" para troca pura, "Aceito propostas de troca!" para venda e troca (`BOTH`) e nenhum rótulo para venda pura.
+ 
+ #### Preferências comerciais
+ 

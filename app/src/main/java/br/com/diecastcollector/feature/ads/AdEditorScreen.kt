@@ -374,7 +374,14 @@ internal fun AdEditorContent(
                 text = stringResource(
                     when (state.step) {
                         0 -> R.string.ad_step_1_title
-                        1 -> R.string.ad_step_2_title
+                        1 -> if (
+                            state.draft.items.isNotEmpty() &&
+                            !AdvertisementRules.requiresPrice(state.draft)
+                        ) {
+                            R.string.ad_step_2_title_trade
+                        } else {
+                            R.string.ad_step_2_title
+                        }
                         2 -> R.string.ad_step_3_title
                         else -> R.string.ad_step_4_title
                     },
@@ -892,17 +899,28 @@ private fun StepPriceAndPayment(
     onUpdateDraft: ((br.com.diecastcollector.domain.model.AdDraft) -> br.com.diecastcollector.domain.model.AdDraft) -> Unit,
 ) {
     val draft = state.draft
-    if (state.kind == AdvertisementKind.INDIVIDUAL) {
-        OutlinedTextField(
-            value = draft.priceInput,
-            onValueChange = { value -> onUpdateDraft { it.copy(priceInput = value) } },
-            label = { Text(stringResource(R.string.ad_price_label)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(AdTags.PRICE),
+    val tradeOnly = AdvertisementRules.isTradeOnly(draft)
+    val requiresPrice = AdvertisementRules.requiresPrice(draft)
+    if (tradeOnly) {
+        Text(
+            text = stringResource(R.string.ad_trade_no_price),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+    if (state.kind == AdvertisementKind.INDIVIDUAL) {
+        if (requiresPrice) {
+            OutlinedTextField(
+                value = draft.priceInput,
+                onValueChange = { value -> onUpdateDraft { it.copy(priceInput = value) } },
+                label = { Text(stringResource(R.string.ad_price_label)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(AdTags.PRICE),
+            )
+        }
     } else {
         draft.items.forEachIndexed { index, item ->
             val exemplar = state.availableExemplars.firstOrNull { it.exemplarId == item.exemplarId }
@@ -914,22 +932,24 @@ private fun StepPriceAndPayment(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedTextField(
-                    value = item.unitPriceInput,
-                    onValueChange = { value ->
-                        onUpdateDraft { current ->
-                            current.copy(
-                                items = current.items.mapIndexed { i, old ->
-                                    if (i == index) old.copy(unitPriceInput = value) else old
-                                },
-                            )
-                        }
-                    },
-                    label = { Text(stringResource(R.string.ad_unit_price_label)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
+                if (AdvertisementRules.itemRequiresPrice(item.availability)) {
+                    OutlinedTextField(
+                        value = item.unitPriceInput,
+                        onValueChange = { value ->
+                            onUpdateDraft { current ->
+                                current.copy(
+                                    items = current.items.mapIndexed { i, old ->
+                                        if (i == index) old.copy(unitPriceInput = value) else old
+                                    },
+                                )
+                            }
+                        },
+                        label = { Text(stringResource(R.string.ad_unit_price_label)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 OutlinedTextField(
                     value = item.quantityInput,
                     onValueChange = { value ->
@@ -948,104 +968,113 @@ private fun StepPriceAndPayment(
                 )
             }
         }
-        OutlinedTextField(
-            value = draft.batchPriceInput,
-            onValueChange = { value -> onUpdateDraft { it.copy(batchPriceInput = value) } },
-            label = { Text(stringResource(R.string.ad_batch_price_label)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-
-    Text(
-        text = stringResource(R.string.ad_price_mode),
-        style = MaterialTheme.typography.labelLarge,
-    )
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AdPriceMode.entries.forEach { mode ->
-            FilterChip(
-                selected = draft.priceMode == mode,
-                onClick = { onUpdateDraft { it.copy(priceMode = mode) } },
-                label = {
-                    Text(
-                        stringResource(
-                            if (mode == AdPriceMode.FIXED) R.string.ad_price_fixed
-                            else R.string.ad_price_negotiable,
-                        ),
-                    )
-                },
+        if (requiresPrice) {
+            OutlinedTextField(
+                value = draft.batchPriceInput,
+                onValueChange = { value -> onUpdateDraft { it.copy(batchPriceInput = value) } },
+                label = { Text(stringResource(R.string.ad_batch_price_label)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
 
-    Text(
-        text = stringResource(R.string.ad_payment_methods),
-        style = MaterialTheme.typography.labelLarge,
-    )
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.testTag(AdTags.PAYMENT_CHIPS),
-    ) {
-        AdPaymentMethod.entries.forEach { method ->
-            val selected = method in draft.paymentMethods
-            FilterChip(
-                selected = selected,
-                onClick = {
-                    onUpdateDraft { current ->
-                        val methods = current.paymentMethods.toMutableSet()
-                        if (selected) methods.remove(method) else methods.add(method)
-                        current.copy(paymentMethods = methods)
-                    }
-                },
-                label = { Text(paymentMethodLabel(method)) },
-            )
+    if (requiresPrice) {
+        Text(
+            text = stringResource(R.string.ad_price_mode),
+            style = MaterialTheme.typography.labelLarge,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.testTag(AdTags.PRICE_MODE),
+        ) {
+            AdPriceMode.entries.forEach { mode ->
+                FilterChip(
+                    selected = draft.priceMode == mode,
+                    onClick = { onUpdateDraft { it.copy(priceMode = mode) } },
+                    label = {
+                        Text(
+                            stringResource(
+                                if (mode == AdPriceMode.FIXED) R.string.ad_price_fixed
+                                else R.string.ad_price_negotiable,
+                            ),
+                        )
+                    },
+                )
+            }
         }
     }
-    if (AdPaymentMethod.OTHER in draft.paymentMethods) {
-        OutlinedTextField(
-            value = draft.paymentOtherText,
-            onValueChange = { value -> onUpdateDraft { it.copy(paymentOtherText = value) } },
-            label = { Text(stringResource(R.string.ad_other_payment_label)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
 
-    Text(
-        text = stringResource(R.string.ad_payment_condition),
-        style = MaterialTheme.typography.labelLarge,
-    )
-    Column(modifier = Modifier.fillMaxWidth()) {
-        ConditionRow(
-            label = stringResource(R.string.ad_condition_none),
-            selected = draft.paymentCondition == null,
-            onClick = { onUpdateDraft { it.copy(paymentCondition = null) } },
+    if (requiresPrice) {
+        Text(
+            text = stringResource(R.string.ad_payment_methods),
+            style = MaterialTheme.typography.labelLarge,
         )
-        ConditionRow(
-            label = stringResource(R.string.ad_condition_reservation),
-            selected = draft.paymentCondition == AdPaymentCondition.ON_RESERVATION,
-            onClick = { onUpdateDraft { it.copy(paymentCondition = AdPaymentCondition.ON_RESERVATION) } },
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.testTag(AdTags.PAYMENT_CHIPS),
+        ) {
+            AdPaymentMethod.entries.forEach { method ->
+                val selected = method in draft.paymentMethods
+                FilterChip(
+                    selected = selected,
+                    onClick = {
+                        onUpdateDraft { current ->
+                            val methods = current.paymentMethods.toMutableSet()
+                            if (selected) methods.remove(method) else methods.add(method)
+                            current.copy(paymentMethods = methods)
+                        }
+                    },
+                    label = { Text(paymentMethodLabel(method)) },
+                )
+            }
+        }
+        if (AdPaymentMethod.OTHER in draft.paymentMethods) {
+            OutlinedTextField(
+                value = draft.paymentOtherText,
+                onValueChange = { value -> onUpdateDraft { it.copy(paymentOtherText = value) } },
+                label = { Text(stringResource(R.string.ad_other_payment_label)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        Text(
+            text = stringResource(R.string.ad_payment_condition),
+            style = MaterialTheme.typography.labelLarge,
         )
-        ConditionRow(
-            label = stringResource(R.string.ad_condition_pickup),
-            selected = draft.paymentCondition == AdPaymentCondition.ON_PICKUP,
-            onClick = { onUpdateDraft { it.copy(paymentCondition = AdPaymentCondition.ON_PICKUP) } },
-        )
-        ConditionRow(
-            label = stringResource(R.string.ad_condition_other),
-            selected = draft.paymentCondition == AdPaymentCondition.OTHER,
-            onClick = { onUpdateDraft { it.copy(paymentCondition = AdPaymentCondition.OTHER) } },
-        )
-    }
-    if (draft.paymentCondition == AdPaymentCondition.OTHER) {
-        OutlinedTextField(
-            value = draft.paymentConditionText,
-            onValueChange = { value -> onUpdateDraft { it.copy(paymentConditionText = value) } },
-            label = { Text(stringResource(R.string.ad_condition_other_label)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            ConditionRow(
+                label = stringResource(R.string.ad_condition_none),
+                selected = draft.paymentCondition == null,
+                onClick = { onUpdateDraft { it.copy(paymentCondition = null) } },
+            )
+            ConditionRow(
+                label = stringResource(R.string.ad_condition_reservation),
+                selected = draft.paymentCondition == AdPaymentCondition.ON_RESERVATION,
+                onClick = { onUpdateDraft { it.copy(paymentCondition = AdPaymentCondition.ON_RESERVATION) } },
+            )
+            ConditionRow(
+                label = stringResource(R.string.ad_condition_pickup),
+                selected = draft.paymentCondition == AdPaymentCondition.ON_PICKUP,
+                onClick = { onUpdateDraft { it.copy(paymentCondition = AdPaymentCondition.ON_PICKUP) } },
+            )
+            ConditionRow(
+                label = stringResource(R.string.ad_condition_other),
+                selected = draft.paymentCondition == AdPaymentCondition.OTHER,
+                onClick = { onUpdateDraft { it.copy(paymentCondition = AdPaymentCondition.OTHER) } },
+            )
+        }
+        if (draft.paymentCondition == AdPaymentCondition.OTHER) {
+            OutlinedTextField(
+                value = draft.paymentConditionText,
+                onValueChange = { value -> onUpdateDraft { it.copy(paymentConditionText = value) } },
+                label = { Text(stringResource(R.string.ad_condition_other_label)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 

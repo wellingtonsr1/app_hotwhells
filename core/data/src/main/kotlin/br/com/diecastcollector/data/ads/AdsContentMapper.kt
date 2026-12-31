@@ -32,9 +32,10 @@ public object AdsContentMapper {
     public fun paymentLabels(methods: List<AdPaymentMethod>, otherText: String?): List<String> =
         methods.map { paymentLabel(it, otherText) }
 
-    public fun priceModeLabel(mode: AdPriceMode): String = when (mode) {
+    public fun priceModeLabel(mode: AdPriceMode?): String? = when (mode) {
         AdPriceMode.FIXED -> "Preço fixo"
         AdPriceMode.NEGOTIABLE -> "Preço negociável"
+        null -> null
     }
 
     public fun paymentConditionLabel(condition: AdPaymentCondition, otherText: String?): String =

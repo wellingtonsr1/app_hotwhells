@@ -4138,9 +4138,9 @@ e trocado usam o fluxo de venda/troca; os demais motivos só mudam o anúncio.
 
 ### Identificação visual
 
-O editor tem quatro etapas numeradas (Dados e foto; Preço e pagamento; Retirada, contato e
-texto; Pré-visualização e arte) com barra de progresso. A pré-visualização usa a mesma arte
-da imagem final. A lista **Meus anúncios** mostra cartões com título, preço, estado, data,
+O editor tem quatro etapas numeradas (Dados e foto; Preço e pagamento — ou **Troca** quando
+todos os exemplares são só de troca; Retirada, contato e texto; Pré-visualização e arte) com
+barra de progresso. A pré-visualização usa a mesma arte da imagem final. A lista **Meus anúncios** mostra cartões com título, preço, estado, data,
 miniatura da arte e ações.
 
 ### Elementos da tela
@@ -4168,7 +4168,10 @@ miniatura da arte e ações.
 1. Abra um exemplar disponível e toque em **Gerar anúncio**, ou use **Catálogo → Anúncios** (tela **Meus anúncios**) e toque em **Anúncio individual** ou **Anúncio em lote**.
 2. Na etapa 1, confira o exemplar e escolha a foto (no lote, selecione ao menos 2 exemplares).
 3. Na etapa 2, informe o preço (obrigatório, maior que zero e até R$ 1.000.000,00), a
-   condição do preço e ao menos uma forma de pagamento.
+   condição do preço e ao menos uma forma de pagamento. Em anúncio só de troca (todos os
+exemplares com oferta **Troca**), a etapa 2 se chama **Troca** e não pede preço, condição do
+preço, formas nem condição de pagamento; a arte mostra «Disponível para troca» no lugar do
+preço e não exibe pagamento. Em lote misto, só os itens de venda/venda e troca pedem preço.
 4. Na etapa 3, ligue **Exibir retirada** e/ou **Exibir contato** se quiser mostrá-los; salve
    preferências comerciais se desejar reutilizá-las em novos anúncios.
 5. Na etapa 4, escolha modelo visual e formato e confira a pré-visualização.
@@ -4186,7 +4189,9 @@ miniatura da arte e ações.
   ao menos 2 disponíveis, o app lista os afetados e pede confirmação para continuar sem eles;
   se restarem menos de 2, a geração é bloqueada com aviso e volta à seleção. Nada é salvo
   sem confirmação, e o acervo não muda.
-- O lote aceita preço por unidade e/ou preço do conjunto; ao menos um preço é obrigatório.
+- O lote aceita preço por unidade e/ou preço do conjunto; ao menos um preço é obrigatório
+  quando há item de venda ou venda/troca. Item só de troca não tem preço; lote só de troca
+  dispensa preço, condição do preço e pagamento.
 - Cada texto tem limite: promocional e contato 80, outra forma de pagamento 40, outra
   condição e textos de retirada 60 caracteres.
 - A retirada ligada exige cidade e UF; o contato ligado exige texto.
@@ -4231,6 +4236,106 @@ miniatura da arte e ações.
 | Não foi possível gerar a imagem | falha temporária | toque em **Tentar de novo** |
 | Permissão negada ao salvar | Android 8–9 sem permissão de armazenamento | use **Compartilhar** ou libere a permissão |
 | «Disponibilidade alterada» ao gerar | o exemplar deixou de estar disponível para venda/troca durante a edição | toque em **Voltar à seleção** ou, no lote com 2 ou mais válidos, em **Continuar sem eles** |
+
+---
+
+# 42. Comprovantes
+
+<!-- help
+tela: receipts/{negotiationId}
+cobre: settings/receipts
+-->
+
+> **Tela**: `receipts/{negotiationId}` (pré-visualização e emissão) e `settings/receipts` (Ajustes → Comprovantes) · **Arquivo**: `feature/receipts/ReceiptPreviewScreen.kt` e `feature/receipts/ReceiptPreferencesScreen.kt` · **Acesso**: após concluir uma venda ou troca; histórico da negociação (**Emitir comprovante** / **Ver comprovante**); histórico de encerramentos do anúncio (**Emitir comprovante** / **Ver comprovante**); Ajustes → **Comprovantes** · **Capturas**: nenhuma
+
+### Finalidade
+
+Emitir um comprovante particular de uma venda ou troca concluída. O comprovante registra
+os dados da negociação no momento do fechamento e pode ser salvo em PDF ou PNG,
+compartilhado ou impresso. Ele não substitui documento fiscal, nota fiscal ou comprovante
+bancário. O comprovante não altera o acervo, a negociação, os anúncios nem o financeiro.
+
+### Como acessar
+
+- Ao concluir a venda ou a troca, escolha **Emitir comprovante** na oferta que aparece.
+- No histórico da negociação (Duplicados → negociação concluída), toque em **Emitir comprovante** ou **Ver comprovante**.
+- Em **Meus anúncios**, abra o menu do anúncio, toque em **Ver histórico de encerramentos** e use **Emitir comprovante** ou **Ver comprovante**. Essa opção funciona mesmo quando o exemplar já saiu do acervo ativo.
+- Para mudar os padrões, abra **Ajustes → Comprovantes**.
+
+### Identificação visual
+
+A pré-visualização mostra as páginas (PDF) ou partes (PNG) do documento, com fundo sempre
+claro. Em telas largas, os ajustes ficam à esquerda e a pré-visualização à direita. Cada
+página ou parte tem o número no rodapé. O resumo textual do documento fica disponível para
+leitores de tela.
+
+### Elementos da tela
+
+| Elemento | Tipo | Onde fica | O que faz | Resultado |
+|---|---|---|---|---|
+| **Emitir comprovante** / **Concluir sem comprovante** | botões | oferta após concluir | abrem a pré-visualização ou seguem sem criar registro | pré-visualização ou conclusão normal |
+| **Formato** | opções | pré-visualização | escolhe PDF ou PNG | pré-visualização atualizada |
+| **Fotos**, **Valores**, **Participantes**, **Observações** | chaves | pré-visualização | mostram ou ocultam blocos | documento atualizado |
+| **Detalhes** | expansão | pré-visualização | exibe código do fabricante, série, escala, cor, variante e estado | campos opcionais |
+| **Identidade** | campos | pré-visualização | nome, coleção e apelido opcionais | cabeçalho personalizado |
+| **Logotipo** | botão | pré-visualização e Ajustes | escolhe uma imagem PNG, JPEG ou WebP | imagem no cabeçalho |
+| **Salvar** | botão | pré-visualização | emite a revisão e salva o arquivo | PDF pelo seletor de destino ou PNG na galeria |
+| **Compartilhar** | botão | pré-visualização | emite a revisão e abre o seletor do Android | envio para outro aplicativo |
+| **Imprimir** | botão | pré-visualização | emite a revisão em PDF e abre a impressão | diálogo de impressão do Android |
+| **Tentar de novo** | botão | pré-visualização | repete a preparação após erro | pré-visualização recarregada |
+| **Voltar** | seta | cabeçalho | sai da pré-visualização | origem, sem emitir se nada foi confirmado |
+| **Salvar** | botão | Ajustes → Comprovantes | grava formato, identidade e padrões | «Preferências de comprovante salvas.» |
+
+### Como utilizar
+
+1. Conclua uma venda ou troca e toque em **Emitir comprovante**. Para emitir depois, use o histórico da negociação ou o histórico de encerramentos do anúncio.
+2. Confira a pré-visualização. Escolha PDF ou PNG e ligue ou desligue os blocos que deseja mostrar.
+3. Se quiser, preencha a identidade e escolha um logotipo. Nenhum campo é obrigatório.
+4. Toque em **Salvar**, **Compartilhar** ou **Imprimir**. O app emite a revisão antes de entregar o arquivo.
+5. Para emitir de novo com outras opções, toque na ação do histórico. O código do comprovante continua o mesmo e o número da revisão aumenta.
+
+### Regras e validações
+
+- Só gera comprovante a negociação **concluída** de **venda** ou **troca**. Negociação aberta, reservada ou cancelada não tem ação de comprovante.
+- A ação no histórico de encerramentos só aparece quando o encerramento tem uma negociação concluída de venda ou troca vinculada. Ela não reativa o anúncio nem devolve o exemplar ao acervo.
+- Abrir a pré-visualização não cria registro. O comprovante e o snapshot só são gravados ao tocar em **Salvar**, **Compartilhar** ou **Imprimir**.
+- O snapshot é congelado na conclusão da negociação. Mudanças posteriores no cadastro, na foto, na avaliação ou na negociação não alteram comprovantes já emitidos nem a pré-visualização de um comprovante emitido.
+- Negociações concluídas antes desta versão não têm snapshot. Na primeira emissão, o app usa os dados atuais e mostra o aviso de legado; depois, os dados ficam congelados.
+- O código do comprovante tem o formato `CP-` seguido de 12 letras ou números. Cada comprovante é único por negociação.
+- Opções padrão: fotos, valores, observações, detalhes e identificação do app ligados; participantes desligados.
+- Logotipo aceita PNG, JPEG ou WebP, até 256 KB e até 512×512 pixels. Logotipo inválido não bloqueia a emissão: ele é omitido.
+- Foto ausente ou corrompida aparece como **Sem foto**; a emissão continua.
+- Troca sem exemplar recebido é permitida; o documento mostra a seção de recebidas vazia.
+- Valor estimado vem da última avaliação até a data de fechamento. Diferença estimada é a soma das avaliadas dos entregues menos a das recebidas. Valor informado na troca é um complemento informado, sem afirmar pagamento.
+- Ajustes feitos na pré-visualização não mudam os padrões de Ajustes → Comprovantes. Padrões só mudam pela tela de Ajustes.
+- Nome de arquivo: `comprovante-<código>-rev<N>`, com `-parteX-deY` para PNG com mais de uma parte.
+- PDF e PNG ficam em arquivos privados temporários até a entrega; o cache é limpo ao abrir o app.
+- Backup inclui comprovantes, snapshot e arquivos congelados. PDF e PNG exportados não entram no backup.
+- **Dados da coleção → Apagar todos os dados** remove os comprovantes e seus arquivos.
+
+### Mensagens e situações especiais
+
+- «Comprovante emitido: CP-… (revisão N).» após emitir.
+- «Comprovante salvo.» após salvar PNG na galeria.
+- «Esta negociação ainda não foi concluída.», «Negociação cancelada não gera comprovante.», «Esta negociação não tem dados suficientes para um comprovante.» quando não é possível emitir.
+- «O logotipo precisa ser PNG, JPEG ou WebP.», «O logotipo deve ter até 256 KB.» e «O logotipo deve ter até 512×512 px.» quando o logotipo é recusado.
+- «Não foi possível salvar o comprovante. Verifique o espaço disponível e tente de novo.» quando o destino falha.
+- «Dados disponíveis na primeira emissão; o cadastro pode ter mudado após a negociação.» no comprovante de legado.
+
+### Dicas
+
+- Desligue valores ou participantes antes de compartilhar se não quiser mostrar essas informações.
+- Use **Ajustes → Comprovantes** para deixar o formato e a identidade prontos para várias emissões.
+
+### Problemas comuns
+
+| Sintoma | Causa provável | O que fazer |
+|---|---|---|
+| Não aparece ação de comprovante | negociação aberta, reservada ou cancelada | conclua a venda ou a troca primeiro |
+| Logotipo recusado | formato, tamanho ou dimensões fora do limite | use PNG, JPEG ou WebP até 256 KB e 512×512 px |
+| Foto aparece como «Sem foto» | foto ausente ou corrompida | o comprovante já pode ser emitido; a foto não foi copiada |
+| Erro ao salvar PNG | permissão negada ou pouco espaço | libere espaço ou use **Compartilhar** |
+| Arquivo não aparece na galeria | destino cancelado | repita **Salvar**; o comprovante já está registrado |
 
 ---
 

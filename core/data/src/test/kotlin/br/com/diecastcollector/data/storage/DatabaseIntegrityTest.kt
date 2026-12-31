@@ -222,4 +222,26 @@ class DatabaseIntegrityTest {
     private companion object {
         const val DB_NAME = "integrity-test.db"
     }
+
+    @Test
+    fun `vinculo de comprovante invalido e reportado sem apagar dados`() = runBlocking<Unit> {
+        val db = database.openHelper.writableDatabase
+        db.execSQL("PRAGMA foreign_keys=OFF")
+        db.execSQL(
+            "INSERT INTO negotiation_snapshot (negotiation_id, source, captured_at, negotiation_type, " +
+                "negotiation_status, started_at, closed_at, row_version) " +
+                "VALUES ('neg-orfa', 'LEGACY_AT_EMISSION', 1, 'SALE', 'CLOSED', 0, 1, 0)",
+        )
+
+        val result = repository.check()
+
+        assertThat(result.state).isEqualTo(IntegrityState.FAILED)
+        val fk = result.items.first { it.kind == IntegrityCheckKind.FOREIGN_KEYS }
+        assertThat(fk.passed).isFalse()
+        assertThat(result.issues.any { it.message.contains("comprovantes_vinculos_invalidos") }).isTrue()
+        // Nenhum dado foi apagado pela verificação.
+        val count = db.query("SELECT COUNT(*) FROM negotiation_snapshot WHERE negotiation_id = 'neg-orfa'")
+            .use { cursor -> cursor.moveToFirst(); cursor.getInt(0) }
+        assertThat(count).isEqualTo(1)
+    }
 }

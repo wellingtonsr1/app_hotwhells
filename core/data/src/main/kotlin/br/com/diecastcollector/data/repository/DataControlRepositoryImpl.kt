@@ -2,6 +2,7 @@ package br.com.diecastcollector.data.repository
 
 import br.com.diecastcollector.data.db.AppDatabase
 import br.com.diecastcollector.data.storage.ImageStore
+import br.com.diecastcollector.data.storage.ReceiptFileStore
 import br.com.diecastcollector.domain.error.DomainError
 import br.com.diecastcollector.domain.error.DomainResult
 import br.com.diecastcollector.domain.repository.DataControlRepository
@@ -31,6 +32,7 @@ import kotlinx.coroutines.withContext
 public class DataControlRepositoryImpl @Inject constructor(
     private val database: AppDatabase,
     private val imageStore: ImageStore,
+    private val receiptFileStore: ReceiptFileStore? = null,
 ) : DataControlRepository {
 
     override fun observeCounts(): Flow<UserDataCounts> =
@@ -70,6 +72,8 @@ public class DataControlRepositoryImpl @Inject constructor(
 
     private suspend fun removeImages(): DomainResult<DeleteAllOutcome> = try {
         imageStore.deleteAll()
+        // SPEC 040: comprovantes privados (`filesDir/receipts/` e `cacheDir/receipts/`).
+        receiptFileStore?.deleteAll()
         Result.success(DeleteAllOutcome.Complete)
     } catch (error: Throwable) {
         // A contagem decide entre "tudo apagado" e "restaram fotos": a pasta pode ter sido

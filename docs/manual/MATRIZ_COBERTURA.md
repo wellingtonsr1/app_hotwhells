@@ -40,6 +40,8 @@ Colunas conforme `specs/002-manual-usuario/contracts/coverage-contract.md`.
 | 28 | Dados da coleção (`settings/data`) | destino | [32. Dados da coleção](MANUAL_USUARIO_COMPLETO.md#32-dados-da-colecao) | 9/9 | `capturas/` (Apêndice A) | DOCUMENTADO | — |
 | 29 | Sobre (`settings/about`) | destino | [33. Sobre](MANUAL_USUARIO_COMPLETO.md#33-sobre) | 4/4 | `capturas/` (Apêndice A) | DOCUMENTADO | — |
 | 30 | Privacidade (`settings/privacy`) | destino | [34. Privacidade](MANUAL_USUARIO_COMPLETO.md#34-privacidade) | 2/2 | `capturas/` (Apêndice A) | DOCUMENTADO | — |
+| 31 | Comprovantes — pré-visualização/emissão (`receipts/{negotiationId}`) | destino | [42. Comprovantes](MANUAL_USUARIO_COMPLETO.md#42-comprovantes) | 12/12 | sem captura (posterior a 22/11/2026) | DOCUMENTADO | spec 040 |
+| 32 | Ajustes → Comprovantes (`settings/receipts`) | destino | [42. Comprovantes](MANUAL_USUARIO_COMPLETO.md#42-comprovantes) | 12/12 | sem captura (posterior a 22/11/2026) | DOCUMENTADO | spec 040 |
 
 ## Funcionalidades transversais
 

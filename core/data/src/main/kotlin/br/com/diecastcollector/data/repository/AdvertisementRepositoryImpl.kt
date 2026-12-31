@@ -35,7 +35,10 @@ import br.com.diecastcollector.domain.model.AdvertisementKind
 import br.com.diecastcollector.domain.model.AdvertisementStatus
 import br.com.diecastcollector.domain.model.ExemplarStatus
 import br.com.diecastcollector.domain.model.MoneyCents
+import br.com.diecastcollector.domain.model.NegotiationStatus
+import br.com.diecastcollector.domain.model.NegotiationType
 import br.com.diecastcollector.domain.repository.AdvertisementRepository
+import br.com.diecastcollector.domain.usecase.ReceiptRules
 import br.com.diecastcollector.domain.usecase.AdvertisementRules
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -282,6 +285,21 @@ public class AdvertisementRepositoryImpl @Inject constructor(
             val negotiation = entity.negotiationId?.let {
                 runCatching { database.negotiationDao().findById(it) }.getOrNull()
             }
+            val negotiationType = negotiation?.type?.let { value ->
+                runCatching { NegotiationType.valueOf(value) }.getOrNull()
+            }
+            val negotiationStatus = negotiation?.status?.let { value ->
+                runCatching { NegotiationStatus.valueOf(value) }.getOrNull()
+            }
+            val eligible = entity.negotiationId != null &&
+                ReceiptRules.eligibility(
+                    negotiationExists = negotiation != null,
+                    type = negotiationType,
+                    status = negotiationStatus,
+                ) == null
+            val hasReceipt = entity.negotiationId != null && runCatching {
+                database.receiptDao().findReceiptForNegotiation(entity.negotiationId) != null
+            }.getOrDefault(false)
             AdvertisementClosure(
                 id = entity.id,
                 adId = entity.adId,
@@ -292,6 +310,8 @@ public class AdvertisementRepositoryImpl @Inject constructor(
                 closedAt = entity.closedAt?.let { Instant.ofEpochMilli(it) },
                 negotiationId = entity.negotiationId,
                 linkedAmountCents = negotiation?.amountCents,
+                receiptEligible = eligible,
+                hasReceipt = hasReceipt,
             )
         }
 
@@ -441,7 +461,7 @@ public class AdvertisementRepositoryImpl @Inject constructor(
         template = template.name,
         format = format.name,
         promoText = promoText,
-        priceMode = priceMode.name,
+        priceMode = priceMode?.name,
         batchPriceCents = batchPrice?.cents,
         paymentCondition = paymentCondition?.name,
         paymentConditionText = paymentConditionText,
@@ -465,7 +485,7 @@ public class AdvertisementRepositoryImpl @Inject constructor(
         val methods = payments.mapNotNull { entry ->
             runCatching { AdPaymentMethod.valueOf(entry.method) }.getOrNull()
         }.toSet()
-        if (methods.isEmpty()) throw DomainError.Validation("Anúncio sem forma de pagamento.")
+        // Anúncio exclusivamente de troca é salvo sem forma de pagamento.
         return Advertisement(
             id = id,
             kind = AdvertisementKind.valueOf(kind),
@@ -474,7 +494,7 @@ public class AdvertisementRepositoryImpl @Inject constructor(
             template = AdsTemplate.valueOf(template),
             format = runCatching { AdsFormat.valueOf(format) }.getOrDefault(AdsFormat.VERTICAL),
             promoText = promoText,
-            priceMode = AdPriceMode.valueOf(priceMode),
+            priceMode = priceMode?.let { runCatching { AdPriceMode.valueOf(it) }.getOrNull() },
             batchPrice = batchPriceCents?.let { money(it) },
             paymentMethods = methods,
             paymentOtherText = paymentOtherText,

@@ -1,0 +1,93 @@
+# PROBLEMAS — SPEC 038 — Gerador de anúncios visuais
+
+Severidades padronizadas: `Crítica`, `Alta`, `Média`, `Baixa`.
+Escala de prioridade: `P0`, `P1`, `P2`, `P3`. (Critérios em `docs/testes/procedimentos/aftc/README.md`.)
+
+Estados da correção: `ABERTO`, `EM_CORRECAO`, `CORRIGIDO`, `DESCARTADO`.
+Estados da revalidação: `NAO_REVALIDADO`, `EM_REVALIDACAO`, `REVALIDADO_OK`, `REVALIDADO_FALHA`.
+
+## Problemas registrados (Etapa 1 — análise estática)
+
+### P-001 — Manual do usuário desatualizado sobre anúncio só de troca
+
+- **Identificador:** P-001
+- **Título:** Manual do usuário desatualizado sobre anúncio só de troca
+- **Descrição:** O capítulo de Anúncios do `docs/manual/MANUAL_USUARIO_COMPLETO.md` (linhas ~4120–4215) ainda afirma que, na etapa 2, o preço, a condição do preço e ao menos uma forma de pagamento são sempre obrigatórios, e não menciona o fluxo de troca pura sem preço/pagamento/condição nem o rótulo «Disponível para troca». A implementação e a SPEC 038 (FR-008/009/013/014/021) já foram atualizadas.
+- **Severidade:** Baixa
+- **Prioridade:** P2
+- **Data de abertura:** 2026-12-31
+- **Data de correção:** 2026-12-31
+- **Data de revalidação:** 2026-12-31
+- **Funcionalidade afetada:** Gerador de anúncios visuais / documentação
+- **Requisito relacionado:** FR-051; US4; FR-008/009/013/014
+- **Teste relacionado:** `T038-066`
+- **Passos para reprodução:** Ler `docs/manual/MANUAL_USUARIO_COMPLETO.md`, capítulo 41 (Anúncios), seção de operação do editor.
+- **Resultado esperado:** Manual descreve que anúncio só de troca dispensa preço, condição do preço e formas/condição de pagamento, e mostra «Disponível para troca» na arte.
+- **Resultado obtido:** Texto orienta informar preço, condição e ao menos uma forma de pagamento sem distinguir troca pura.
+- **Evidências:** `docs/manual/MANUAL_USUARIO_COMPLETO.md` (linhas 4170–4200; análise estática, sem `EV` de execução).
+- **Possível impacto:** Usuário pode achar que troca pura exige preço/pagamento; requisito de documentação (FR-051) não atendido.
+- **Estado da correção:** `CORRIGIDO`
+- **Estado da revalidação:** `REVALIDADO_OK`
+
+### P-002 — Cabeçalho da SPEC 038 remete à auditoria anterior (2026-12-27)
+
+- **Identificador:** P-002
+- **Título:** Cabeçalho da SPEC 038 remete à auditoria anterior (2026-12-27)
+- **Descrição:** O campo **Status** de `specs/038-gerador-anuncios-visuais/spec.md` ainda informa «CONCLUÍDA COM RESSALVAS (2026-12-27)» e aponta para `docs/auditoria-gerador-anuncios-2026-12-27-v5.md`, anterior à revisão de troca pura (2026-12-31) e à auditoria AFTC atual.
+- **Severidade:** Baixa
+- **Prioridade:** P3
+- **Data de abertura:** 2026-12-31
+- **Data de correção:** 2026-12-31
+- **Data de revalidação:** 2026-12-31
+- **Funcionalidade afetada:** Documentação / rastreabilidade
+- **Requisito relacionado:** Rastreabilidade (AGENTS.md §8); FR-051 (documentação técnica)
+- **Teste relacionado:** `T038-066`
+- **Passos para reprodução:** Abrir o início de `specs/038-gerador-anuncios-visuais/spec.md`.
+- **Resultado esperado:** Status e referência de auditoria coerentes com a execução AFTC vigente.
+- **Resultado obtido:** Status e link apontam para a auditoria v5 de 2026-12-27.
+- **Evidências:** `specs/038-gerador-anuncios-visuais/spec.md` (linhas 5–7).
+- **Possível impacto:** Rastreabilidade documental desatualizada; sem impacto funcional.
+- **Estado da correção:** `CORRIGIDO`
+- **Estado da revalidação:** `REVALIDADO_OK`
+
+### P-003 — Clarificação da spec fala em «sem bloco de preço na arte», mas a arte mostra «Disponível para troca» no bloco
+
+- **Identificador:** P-003
+- **Título:** Clarificação da spec fala em «sem bloco de preço na arte», mas a arte mostra «Disponível para troca» no bloco
+- **Descrição:** A clarificação de 2026-12-26 em `spec.md` diz que troca pura «fica sem preço e sem bloco de preço na arte». A implementação corrigida mantém o bloco de destaque, substituindo o preço por «Disponível para troca», para garantir a identificação visível (FR-008/FR-021 e correção de 2026-12-31). Os FRs e o resultado visual são coerentes; a clarificação histórica ficou ambígua.
+- **Severidade:** Baixa
+- **Prioridade:** P3
+- **Data de abertura:** 2026-12-31
+- **Data de correção:** 2026-12-31
+- **Data de revalidação:** 2026-12-31
+- **Funcionalidade afetada:** Documentação / requisitos
+- **Requisito relacionado:** FR-008; FR-021; Clarifications Q-troca
+- **Teste relacionado:** `T038-013`, `T038-038`
+- **Passos para reprodução:** Comparar a seção **Clarifications** com `AdsImageWriter` e com a arte de troca pura.
+- **Resultado esperado:** Documento alinhado ao comportamento aprovado (bloco de destaque sem valor monetário, com «Disponível para troca»).
+- **Resultado obtido:** Clarificação diz «sem bloco de preço na arte»; implementação usa o bloco com o rótulo de troca.
+- **Evidências:** `specs/038-gerador-anuncios-visuais/spec.md` (Clarifications, Q do preço); `core/data/.../AdsImageWriter.kt`; arte validada manualmente pelo usuário em 2026-12-31 (imagem no histórico da conversa, não copiada para `evidencias/`).
+- **Possível impacto:** Interpretação divergente em testes futuros; sem impacto funcional.
+- **Estado da correção:** `CORRIGIDO`
+- **Estado da revalidação:** `REVALIDADO_OK`
+
+### P-004 — Teste DuplicatesUnchangedTest desatualizado após a oferta de comprovante (SPEC 040)
+
+- **Identificador:** P-004
+- **Título:** Teste DuplicatesUnchangedTest desatualizado após a oferta de comprovante (SPEC 040)
+- **Descrição:** `DuplicatesUnchangedTest.duplicadosMantemAsMassasEAsAcoes` conclui a venda pela negociação e espera diretamente a mensagem «Venda concluída.». Após a SPEC 040, o app abre primeiro a oferta de comprovante (`ReceiptOfferDialog`), que exige escolher **Emitir comprovante** ou **Concluir sem comprovante**. O teste não trata esse passo e falha deterministicamente por timeout, embora as verificações anteriores de Duplicados tenham passado. Não é defeito funcional da SPEC 038 nem de Duplicados; é um teste de regressão desatualizado.
+- **Severidade:** Média
+- **Prioridade:** P2
+- **Data de abertura:** 2026-12-31
+- **Data de correção:** 2026-12-31
+- **Data de revalidação:** 2026-12-31
+- **Funcionalidade afetada:** Duplicados / testes instrumentados (regressão da SPEC 038)
+- **Requisito relacionado:** FR-045; SC-006; SPEC 040 (oferta de comprovante)
+- **Teste relacionado:** `T038-061`
+- **Passos para reprodução:** Executar `DuplicatesUnchangedTest.duplicadosMantemAsMassasEAsAcoes` em emulador; após «Concluir venda» com valor 45,00, aguardar «Venda concluída.».
+- **Resultado esperado:** O teste atualiza o fluxo de conclusão (tocar **Concluir sem comprovante**) e valida a saída do grupo de Duplicados.
+- **Resultado obtido:** `ComposeTimeoutException` após 10 s em `DuplicatesUnchangedTest.kt:113`; a oferta de comprovante fica bloqueando a mensagem antiga.
+- **Evidências:** `evidencias/EV-007-instrumentados-responsivo-backup.log`, `evidencias/EV-008-repro-duplicados-unchanged.log`
+- **Possível impacto:** Suíte instrumentada de Duplicados não fecha verde; risco de falso negativo em futuras regressões. Sem impacto no comportamento do app.
+- **Estado da correção:** `CORRIGIDO`
+- **Estado da revalidação:** `REVALIDADO_OK`

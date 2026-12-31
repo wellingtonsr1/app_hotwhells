@@ -159,7 +159,8 @@ private val GROUP_RANGES = listOf(
     GroupRange("acervo", "Acervo", 2, (5..15).toSet() + 36),
     GroupRange("colecoes", "Coleções e séries", 3, (16..19).toSet()),
     // O capítulo 41 (anúncios visuais) nasce dos duplicados e do detalhe do exemplar.
-    GroupRange("consulta", "Código de barras, duplicados e anúncios", 4, (20..22).toSet() + 41),
+    // O capítulo 42 (comprovantes particulares) nasce das negociações concluídas (spec 040).
+    GroupRange("consulta", "Código de barras, duplicados e anúncios", 4, (20..22).toSet() + 41 + 42),
     GroupRange("desejos", "Lista de desejos", 5, (23..24).toSet()),
     GroupRange("financeiro", "Financeiro", 6, setOf(25)),
     // O capítulo 37 (etiquetas e identificação física) acompanha as localizações: a
