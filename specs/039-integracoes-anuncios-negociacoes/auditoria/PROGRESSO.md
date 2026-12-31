@@ -133,3 +133,71 @@ Nenhuma. Etapa 3 encerrada.
 - Verificação: suíte unitária completa + build debug verdes (`.tools/fix3-unit.log`); 12 instrumentados verdes no AVD (`AdClosureAccessibilityTest`, `AdClosureFlowTest`, `AdShareBlockedFlowTest`, `ExemplarAdAutoCloseFlowTest`; `.tools/fix3-instrumented.log`).
 - Abertos: riscos R-07/R-11/R-12 e tarefas T026/T031/T041/T057 (P-015, evidência instrumentada parcial).
 - Sem commit/push/merge.
+
+
+## Nova rodada de revalidação — Etapa 1 concluída (2026-12-31)
+
+- Pedido: «Execute a AFTC da SPEC 039.» Auditoria anterior concluída em 2026-12-29 neste mesmo diretório; reutilizada sem recriação (ponteiro no índice `docs/testes/auditorias/README.md`).
+- Verificação de estado: HEAD `228ded2` (2026-12-31), 58 entradas no `git status`; baseline da auditoria concluída: `d0d20a3`. O commit `228ded2` alterou áreas da SPEC 039 (comprovantes/SPEC 040 e troca pura/SPEC 038).
+- Etapa 1 (análise de impacto) concluída: cenários impactados voltam a `NECESSITA REVALIDAÇÃO` (ver MATRIZ-TESTES, seção «Revalidação — 2026-12-31»); problemas corrigidos que tocam arquivos alterados voltam a revalidação.
+- Evidência: `evidencias-revalidacao/EV-021-diff-revalidacao-2026-12-31.txt`; EVIDENCIAS.md seção 21.
+- Nenhum teste de comportamento executado; nenhum código/spec/teste alterado; sem commit/push/merge.
+- Etapa atual: Etapa 1 de 4 (nova rodada) — CONCLUÍDA. Próxima etapa: Etapa 2 (testes funcionais), aguardando autorização explícita.
+
+
+## Nova rodada de revalidação — Etapa 2 EM EXECUÇÃO (2026-12-31)
+
+- Autorização explícita recebida («Autorizo a Etapa 2 da AFTC da SPEC 039»).
+- Em execução: suíte unitária completa (T039-233), build/debug e testes instrumentados relacionados no AVD `diecast_test`.
+- Cenários-alvo: `NECESSITA REVALIDAÇÃO` (MATRIZ-TESTES, seção «Revalidação — 2026-12-31»).
+
+
+## Nova rodada de revalidação — Etapa 2 concluída (2026-12-31)
+
+- Suíte unitária completa: `BUILD SUCCESSFUL` (5m 19s); domain 341, data 1230, app 524 — 2095 execuções, 0 falhas (EV-022). T039-233 APROVADO.
+- Testes instrumentados direcionados (16 classes, 47 testes) no AVD `diecast_test`: 45 verdes, 2 reprovados (EV-023). Falhas determinísticas (EV-024): `ExemplarNegotiationFlowTest.abrirConcluirVendaPelaFichaAtualizaListaEDuplicados` e `ExemplarNegotiationLifecycleTest.vendaTrocaECancelamentoPelaFicha` — esperam «Venda concluída.» sem tratar a oferta de comprovante da SPEC 040.
+- Novo problema: **P-018** (Média/P1). T039-234 e T039-236 REPROVADOS.
+- Demais cenários da revalidação (blocos A–D) revalidados com testes verdes; P-001, P-002, P-003, P-004, P-005, P-006, P-007, P-008, P-009 e P-012 revalidados por testes. P-016/P-017: revisão estática ok; reexecução manual pendente.
+- Nenhum código, spec ou teste alterado; sem commit/push/merge.
+- Etapa atual: Etapa 2 de 4 (nova rodada) — CONCLUÍDA. Próxima etapa: Etapa 3 (integridade e integração), aguardando autorização explícita.
+
+
+## Nova rodada de revalidação — Etapa 3 EM EXECUÇÃO (2026-12-31)
+
+- Autorização explícita recebida («Autorizo a Etapa 3 da AFTC da SPEC 039»).
+- Em execução: revalidação de integridade, `MIGRATION_8_9`, FKs/vínculos, transações/rollback e concorrência em banco descartável.
+
+
+## Nova rodada de revalidação — Etapa 3 concluída (2026-12-31)
+
+- Simulação SQL em banco descartável (EV-026/EV-027): migração 8→9 preserva anúncios, itens, pagamentos, closures e valores; `price_mode` nulo aceito; índices/FK recriados; `foreign_key_check` vazio; CASCADE/RESTRICT/SET NULL; rollback em falha de FK; `row_version` obsoleto afeta 0 linhas. Comportamento do app (FKs desligadas no onUpgrade): 13 PASS / 0 FAIL.
+- Base automatizada verde da Etapa 2: MigrationTest 15, DatabaseIntegrityTest 9, AdvertisementClosureBackupTest 5, BackupServiceTest 20, AdvertisementRepositoryImplTest 25, NegotiationRepositoryTest 16, BackupIntegrityTest, AdClosureReceiptFlowTest, AdClosureHistoryReceiptTest.
+- Risco novo **R-13** (Baixo): `DROP TABLE advertisement` na migração cascateia se FKs ativas; no app não ocorre (migração antes do onOpen).
+- Nenhum problema novo; sem alteração de código/spec/testes; sem commit/push/merge.
+- Etapa atual: Etapa 3 de 4 (nova rodada) — CONCLUÍDA. Próxima etapa: Etapa 4 (UX, acessibilidade, regressão e relatório final), aguardando autorização explícita.
+
+
+## Nova rodada de revalidação — Etapa 4 EM EXECUÇÃO (2026-12-31)
+
+- Autorização explícita recebida («Autorizo a Etapa 4 da AFTC da SPEC 039»).
+- Em execução: revalidação manual de P-016/P-017 em UI, itens de responsividade/tema, regressão final e consolidação do relatório.
+
+
+## Nova rodada de revalidação — Etapa 4 concluída (2026-12-31)
+
+- Revalidação manual no AVD: P-017 (diálogo permanece aberto e seleção preservada após rotação — EV-029/EV-030) e P-016 (erro inline «Informe o valor recebido para concluir a venda.» com diálogo aberto — EV-033) APROVADOS.
+- TalkBack (207, 221), contraste (208), dobra (222) e aparelho físico/tablet (R-07) permanecem não executados/parciais (limitação de ambiente).
+- Contagens finais (250): 163 APROVADO (65,2%), 2 REPROVADO (T039-234 e T039-236 — P-018), 76 PARCIAL (30,4%), 0 BLOQUEADO, 9 NÃO EXECUTADO (3,6%). Cobertura de execução 66,0%.
+- Classificação final: **REPROVADA** (critério objetivo: cenário obrigatório REPROVADO — SC-613). Sem problemas Críticos/Altos.
+- Relatório final: `RELATORIO-FINAL.md`, Adendo 5. Pendência: P-018; riscos R-07, R-11, R-12, R-13.
+- Nenhum código/spec/teste alterado; sem commit/push/merge. Nova rodada encerrada; aguardando decisão do responsável.
+
+
+## Correção autorizada de P-018 e revalidação (2026-12-31)
+
+- Autorização recebida («corrija»): correção de P-018.
+- Ajustados `ExemplarNegotiationFlowTest` e `ExemplarNegotiationLifecycleTest`: após «Concluir», aguardam e tocam «Concluir sem comprovante» antes de verificar «Venda concluída.» / «Troca concluída.».
+- Execução: 2 classes / 2 testes verdes (`BUILD SUCCESSFUL in 38s`; EV-034) e 16 classes / 47 testes verdes (`BUILD SUCCESSFUL in 2m 52s`; EV-035), zero falhas.
+- **P-018 corrigido e revalidado**; T039-234 e T039-236 → APROVADO. Contagens finais: 165 APROVADO (66,0%), 0 REPROVADO, 76 PARCIAL (30,4%), 9 NÃO EXECUTADO (3,6%). **Classificação final: APROVADA COM RESSALVAS**.
+- Nenhum código de produção alterado; sem commit/push/merge. Auditoria encerrada.
+- Encerramento decidido pelo responsável em 2026-12-31 (opção 1 — encerrar como está): sem ações pendentes.

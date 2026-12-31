@@ -1,0 +1,70 @@
+Revalidação AFTC SPEC 039 — análise de impacto (Etapa 1), 2026-12-31 (somente leitura)
+HEAD: 228ded23e87a3514b9bb14d847cc5012dd120b0f
+Commit da auditoria concluída (baseline anterior): d0d20a3
+
+== git log d0d20a3..HEAD (todos) ==
+228ded2 Conclui anúncios de troca pura e implementa comprovantes de vendas e trocas
+
+== Arquivos alterados em d0d20a3..HEAD (áreas da SPEC 039 e vizinhas) ==
+ .../feature/ads/AdClosureDialogs.kt                |   23 +
+ .../diecastcollector/feature/ads/AdEditorScreen.kt |  261 ++--
+ .../feature/ads/AdEditorViewModel.kt               |   56 +-
+ .../br/com/diecastcollector/feature/ads/AdTags.kt  |    1 +
+ .../diecastcollector/feature/ads/AdsListScreen.kt  |    9 +-
+ .../feature/ads/AdsListViewModel.kt                |    9 +-
+ .../feature/duplicates/NegotiationHistoryScreen.kt |   38 +
+ .../feature/duplicates/NegotiationScreen.kt        |   24 +
+ .../feature/duplicates/NegotiationViewModel.kt     |   93 +-
+ .../feature/duplicates/ReceiptHistoryAction.kt     |   34 +
+ .../feature/receipts/ReceiptImageSaver.kt          |   65 +
+ .../feature/receipts/ReceiptOfferDialog.kt         |   58 +
+ .../feature/receipts/ReceiptPreferencesScreen.kt   |  331 ++++++
+ .../receipts/ReceiptPreferencesViewModel.kt        |  149 +++
+ .../feature/receipts/ReceiptPreviewScreen.kt       |  698 +++++++++++
+ .../feature/receipts/ReceiptPreviewViewModel.kt    |  496 ++++++++
+ .../feature/receipts/ReceiptPrint.kt               |   97 ++
+ .../feature/receipts/ReceiptShareLauncher.kt       |   55 +
+ .../feature/receipts/ReceiptTags.kt                |   43 +
+ .../com/diecastcollector/navigation/AppNavHost.kt  |   44 +
+ .../diecastcollector/data/ads/AdsContentMapper.kt  |    3 +-
+ .../diecastcollector/data/ads/AdsImageWriter.kt    |   40 +-
+ .../br/com/diecastcollector/data/db/AppDatabase.kt |  180 ++-
+ .../com/diecastcollector/data/db/DatabaseSchema.kt |    5 +
+ .../data/db/ReferencedImagePaths.kt                |   42 +-
+ .../com/diecastcollector/data/db/dao/ReceiptDao.kt |  217 ++++
+ .../data/db/entity/AdvertisementEntity.kt          |    3 +-
+ .../data/db/entity/NegotiationReceiptEntity.kt     |   45 +
+ .../db/entity/NegotiationReceiptRevisionEntity.kt  |   83 ++
+ .../data/db/entity/NegotiationSnapshotEntity.kt    |   55 +
+ .../db/entity/NegotiationSnapshotItemEntity.kt     |   75 ++
+ .../data/receipt/NegotiationSnapshotRecorder.kt    |  315 +++++
+ .../data/receipt/ReceiptLayoutEngine.kt            | 1249 ++++++++++++++++++++
+ .../data/receipt/ReceiptPdfPngRenderer.kt          |  213 ++++
+ .../data/receipt/ReceiptRepositoryImpl.kt          |  520 ++++++++
+ .../data/repository/AdvertisementRepositoryImpl.kt |   26 +-
+ .../data/repository/DataControlRepositoryImpl.kt   |    4 +
+ .../data/repository/DuplicateRepositories.kt       |   24 +-
+ .../domain/model/AdvertisementModels.kt            |   27 +-
+ .../diecastcollector/domain/model/ReceiptModels.kt |  326 +++++
+ .../domain/repository/ReceiptRepository.kt         |   48 +
+ .../domain/usecase/AdvertisementRules.kt           |  139 ++-
+ .../domain/usecase/ReceiptContentBuilder.kt        |  323 +++++
+ .../domain/usecase/ReceiptRules.kt                 |  198 ++++
+ 44 files changed, 6538 insertions(+), 206 deletions(-)
+
+== Migração / schema ==
+631:        public val MIGRATION_8_9: Migration = object : Migration(8, 9) {
+5.json
+6.json
+7.json
+8.json
+9.json
+
+== Working tree (git status --short; total: 59) ==
+ M app/src/main/java/br/com/diecastcollector/feature/ads/AdEditorScreen.kt
+ M core/data/src/main/kotlin/br/com/diecastcollector/data/ads/AdsImageWriter.kt
+
+== Diff não commitado em área de anúncios (stat) ==
+ .../diecastcollector/feature/ads/AdEditorScreen.kt | 63 ++++++++++++++--------
+ .../diecastcollector/data/ads/AdsImageWriter.kt    | 23 +++++---
+ 2 files changed, 55 insertions(+), 31 deletions(-)

@@ -15,7 +15,7 @@ Cada auditoria nova fica em `docs/testes/auditorias/<identificador-da-feature>/`
 
 | Auditoria | Caminho original | Situação |
 |---|---|---|
-| SPEC 039 — Integração de anúncios com negociações | [`specs/039-integracoes-anuncios-negociacoes/auditoria/`](../../../specs/039-integracoes-anuncios-negociacoes/auditoria/) | Concluída (4 etapas, 2026-12-29) |
+| SPEC 039 — Integração de anúncios com negociações | [`specs/039-integracoes-anuncios-negociacoes/auditoria/`](../../../specs/039-integracoes-anuncios-negociacoes/auditoria/) | Auditoria original concluída (4 etapas, 2026-12-29, `APROVADA COM RESSALVAS`); nova rodada de revalidação concluída em 2026-12-31 — `APROVADA COM RESSALVAS` (165 `APROVADO`, 0 `REPROVADO`, 76 `PARCIAL`, 9 `NÃO EXECUTADO`; P-018 corrigido e revalidado; relatório: Adendos 5 e 6) |
 | SPEC 038 — Gerador de anúncios visuais | [`docs/auditoria-gerador-anuncios-2026-12-27-v5.md`](../../auditoria-gerador-anuncios-2026-12-27-v5.md) | Concluída (formato anterior) |
 | Regressão SPEC 037 | [`docs/auditoria-regressao-spec-037-2026-12-27.md`](../../auditoria-regressao-spec-037-2026-12-27.md) | Concluída (formato anterior) |
 

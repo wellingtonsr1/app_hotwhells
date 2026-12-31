@@ -123,3 +123,53 @@ Descrições, requisitos, reprodução, resultados, evidências, impacto e suges
 - P-014: o diálogo de «Outro motivo» passou a usar `AdvertisementRules.validateClosure` do domínio em vez de repetir trim/obrigatoriedade/limite.
 - Verificação: testes focados verdes; suíte unitária completa + `assembleDebug` verdes (`.tools/fix3-unit.log`); 12 instrumentados verdes no AVD (`.tools/fix3-instrumented.log`).
 - Todos os problemas P-001 a P-017 estão corrigidos ou com definição registrada. Restam riscos R-07 (TalkBack/contraste/dobra/aparelho físico), R-11, R-12 e tarefas T026/T031/T041/T057 sem evidência completa.
+
+
+## Nova rodada de revalidação (2026-12-31)
+
+- O commit `228ded2` alterou arquivos envolvidos em P-001, P-002, P-004, P-005, P-006, P-007, P-008, P-009, P-016 e P-017. Pelo procedimento `06-revalidacao.md`, essas correções voltam a `NECESSITA REVALIDAÇÃO` até nova execução com evidência.
+- P-003, P-010, P-011, P-012, P-013, P-014 e P-015 (documentação/testes) são reavaliados na execução.
+- Riscos remanescentes sem alteração: R-07 (TalkBack/contraste/dobra/aparelho físico), R-11 (sem restrição única de banco) e R-12 (sem teste de concorrência simultânea).
+- Nenhum problema novo identificado na análise estática desta etapa (Etapa 1, 2026-12-31).
+
+
+## Etapa 2 da revalidação — problema novo (2026-12-31)
+
+### P-018 — Testes instrumentados de negociação pela ficha falham após a oferta de comprovante (SPEC 040)
+
+- **Identificador:** P-018.
+- **Severidade:** Média. **Prioridade:** P1.
+- **Requisito afetado:** SC-613 (regressão/qualidade); T039-234 (suíte instrumentada verde); T039-236 (regressão de negociação e Duplicados).
+- **Descrição:** `ExemplarNegotiationFlowTest.abrirConcluirVendaPelaFichaAtualizaListaEDuplicados` e `ExemplarNegotiationLifecycleTest.vendaTrocaECancelamentoPelaFicha` esperam «Venda concluída.» logo após «Concluir». A SPEC 040 inseriu a oferta de comprovante («Negociação concluída» → «Emitir comprovante» / «Concluir sem comprovante») antes da mensagem. Os dois testes não foram atualizados e falham por timeout de 10 s.
+- **Passos para reprodução:** executar os dois testes no AVD `diecast_test`; ou abrir ficha → Negociar → Abrir negociação → Concluir venda → informar valor → Concluir e observar o diálogo de oferta de comprovante.
+- **Resultado esperado:** testes instrumentados existentes verdes (atualizados para tratar a oferta de comprovante, como `AdClosureFlowTest` e `ExemplarAdAutoCloseFlowTest`).
+- **Resultado obtido:** 2 falhas determinísticas (`ComposeTimeoutException: Condition still not satisfied after 10000 ms`), confirmadas em repetição isolada.
+- **Evidências:** `evidencias-revalidacao/EV-023-instrumentados-2026-12-31.log`, `EV-024-instrumentados-repeticao-falhas-2026-12-31.log`, `EV-025-resumo-etapa2-2026-12-31.txt`; EVIDENCIAS.md seção 22.
+- **Impacto:** suíte instrumentada não verde; T039-234 e T039-236 ficam REPROVADOS. O comportamento exigido pela SPEC 039 (fechar anúncios, não forçar retorno) segue coberto por testes unitários e instrumentados verdes.
+- **Sugestão de correção (não implementar nesta auditoria):** atualizar os dois testes para aguardar e tocar «Concluir sem comprovante» (ou «Emitir comprovante») antes de verificar «Venda concluída.».
+- **Estado:** ABERTO (identificado na Etapa 2 da revalidação, 2026-12-31).
+- **Teste relacionado:** `ExemplarNegotiationFlowTest`, `ExemplarNegotiationLifecycleTest`.
+
+
+## Etapa 3 da revalidação — integridade (2026-12-31)
+
+- Nenhum problema novo identificado. Migração 8→9, schema 9, FKs/vínculos, rollback e `row_version` validados em banco descartável (EV-027: 13 PASS / 0 FAIL) e pelos testes verdes da Etapa 2 (MigrationTest 15, DatabaseIntegrityTest 9, AdvertisementClosureBackupTest 5, BackupServiceTest 20, AdvertisementRepositoryImplTest 25, NegotiationRepositoryTest 16).
+- **R-13 (Baixo, novo):** o `DROP TABLE advertisement` da `MIGRATION_8_9` dispara `ON DELETE CASCADE` e remove `advertisement_item`, `advertisement_payment` e `advertisement_closure` se a migração for executada com `foreign_keys = ON` (diagnóstico EV-026: 12 PASS / 1 FAIL). No app, o Room executa a migração no `onUpgrade` antes do `onOpen` (FKs desligadas; o `AppDatabase_Impl` liga FK no onOpen), então os dados são preservados — confirmado por `MigrationTest.migracaoV8ParaV9PermitePriceModeNuloSemPerderDados` e EV-027. **Sugestão (não implementar):** desligar a FK explicitamente na migração (ou evitar `DROP`/`CASCADE` com tabela auxiliar) para reduzir a dependência do comportamento do Room.
+- Riscos mantidos: R-07 (manual), R-11 (sem índice único de banco), R-12 (sem teste de concorrência simultânea).
+
+
+## Etapa 4 — revalidação manual e classificação (2026-12-31)
+
+- **P-016 e P-017 revalidados manualmente** no AVD (EV-030, EV-033): erro inline de valor vazio e diálogo preservado com seleção após rotação. Estado: resolvidos/revalidados (fechados).
+- **P-018 permanece ABERTO** (Média/P1, 2 testes instrumentados de negociação pela ficha falham — ver seção da Etapa 2).
+- **Classificação final da nova rodada: REPROVADA**, pelo critério objetivo: cenários obrigatórios T039-234 e T039-236 REPROVADOS (SC-613 — suíte de regressão verde). Não há problema Crítico nem Alto e não há regressão funcional comprovada da SPEC 039; a falha está em testes desatualizados pela oferta de comprovante da SPEC 040.
+- Riscos residuais: R-07 (TalkBack/contraste/dobra/aparelho físico), R-11, R-12, R-13.
+
+
+## Correção e revalidação de P-018 (2026-12-31)
+
+- **Data de correção:** 2026-12-31. **Data de revalidação:** 2026-12-31.
+- **Correção autorizada («corrija»):** atualizados `ExemplarNegotiationFlowTest` e `ExemplarNegotiationLifecycleTest` para aguardar e tocar «Concluir sem comprovante» após «Concluir» (venda e troca), antes de verificar «Venda concluída.» / «Troca concluída.».
+- **Revalidação:** 2 classes / 2 testes verdes (EV-034); 16 classes direcionadas / 47 testes verdes (EV-035), zero falhas.
+- **Estado:** **CORRIGIDO / REVALIDADO** (fechado). T039-234 e T039-236 → `APROVADO` (histórico preservado).
+- **Observação:** permanecem as ressalvas de acessibilidade manual (R-07) e os riscos R-11, R-12 e R-13; não há problema Crítico, Alto ou Médio aberto.

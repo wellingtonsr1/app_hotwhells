@@ -1,0 +1,259 @@
+Starting a Gradle Daemon, 1 incompatible and 1 stopped Daemons could not be reused, use --status for details
+Reusing configuration cache.
+> Task :core:data:preBuild UP-TO-DATE
+> Task :core:domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:data:preDebugBuild UP-TO-DATE
+> Task :core:data:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:domain:processResources NO-SOURCE
+> Task :core:domain:processTestResources NO-SOURCE
+> Task :core:data:generateDebugUnitTestAssets UP-TO-DATE
+> Task :core:data:generateDebugResValues
+> Task :core:data:generateDebugResources
+> Task :core:data:mergeDebugShaders
+> Task :core:data:compileDebugShaders NO-SOURCE
+> Task :core:data:generateDebugAssets UP-TO-DATE
+> Task :core:data:javaPreCompileDebug
+> Task :core:data:preDebugUnitTestBuild UP-TO-DATE
+> Task :core:data:mergeDebugAssets
+> Task :core:data:packageDebugResources
+> Task :core:data:writeDebugAarMetadata
+> Task :core:data:mergeDebugUnitTestAssets
+> Task :core:data:checkDebugUnitTestAarMetadata
+> Task :core:data:generateDebugUnitTestResValues
+> Task :core:data:compileDebugLibraryResources
+> Task :core:data:generateDebugUnitTestResources
+> Task :core:data:parseDebugLocalResources
+> Task :core:data:mapDebugUnitTestSourceSetPaths
+> Task :core:data:extractDeepLinksDebug
+> Task :core:data:generateDebugRFile
+> Task :core:data:javaPreCompileDebugUnitTest
+> Task :core:data:preReleaseBuild UP-TO-DATE
+> Task :core:data:generateReleaseResValues
+> Task :core:data:generateReleaseResources
+> Task :core:data:packageReleaseResources
+> Task :core:data:processDebugManifest
+> Task :core:data:parseReleaseLocalResources
+> Task :core:data:generateReleaseRFile
+> Task :core:data:javaPreCompileRelease
+> Task :core:data:generateReleaseUnitTestAssets UP-TO-DATE
+> Task :core:data:mergeReleaseShaders
+> Task :core:data:compileReleaseShaders NO-SOURCE
+> Task :core:data:generateReleaseAssets UP-TO-DATE
+> Task :core:data:mergeReleaseAssets
+> Task :core:data:preReleaseUnitTestBuild UP-TO-DATE
+> Task :core:data:mergeReleaseUnitTestAssets
+> Task :core:data:writeReleaseAarMetadata
+> Task :core:data:checkReleaseUnitTestAarMetadata
+> Task :core:data:compileReleaseLibraryResources
+> Task :core:data:generateReleaseUnitTestResValues
+> Task :core:data:mapReleaseUnitTestSourceSetPaths
+> Task :core:data:generateReleaseUnitTestResources
+> Task :core:data:processDebugUnitTestManifest
+> Task :core:data:extractDeepLinksRelease
+> Task :core:data:processReleaseManifest
+> Task :core:data:processReleaseUnitTestManifest
+> Task :core:data:javaPreCompileReleaseUnitTest
+> Task :core:ui:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:ui:preBuild UP-TO-DATE
+> Task :core:ui:preDebugBuild UP-TO-DATE
+> Task :core:ui:generateDebugResValues
+> Task :core:ui:generateDebugResources
+> Task :core:ui:packageDebugResources
+> Task :core:ui:parseDebugLocalResources
+> Task :core:ui:generateDebugRFile
+> Task :core:data:mergeDebugUnitTestResources
+> Task :core:data:mergeReleaseUnitTestResources
+> Task :core:data:processReleaseUnitTestResources
+> Task :core:data:processDebugUnitTestResources
+> Task :core:data:packageReleaseUnitTestForUnitTest
+> Task :core:data:packageDebugUnitTestForUnitTest
+> Task :core:data:generateReleaseUnitTestConfig
+> Task :core:data:generateDebugUnitTestConfig
+> Task :core:ui:preDebugUnitTestBuild UP-TO-DATE
+> Task :core:ui:javaPreCompileDebug
+> Task :core:ui:javaPreCompileDebugUnitTest
+> Task :core:ui:preReleaseBuild UP-TO-DATE
+> Task :core:ui:generateReleaseResValues
+> Task :core:ui:generateReleaseResources
+> Task :core:ui:packageReleaseResources
+> Task :core:ui:generateDebugUnitTestStubRFile
+> Task :core:ui:parseReleaseLocalResources
+> Task :core:ui:javaPreCompileRelease
+> Task :core:ui:preReleaseUnitTestBuild UP-TO-DATE
+> Task :core:ui:javaPreCompileReleaseUnitTest
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:ui:generateReleaseRFile
+> Task :app:generateDebugBuildConfig
+> Task :core:ui:generateReleaseUnitTestStubRFile
+> Task :core:ui:writeDebugAarMetadata
+> Task :app:checkDebugAarMetadata
+> Task :app:generateDebugResValues
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:mergeDebugResources
+> Task :app:packageDebugResources
+> Task :app:parseDebugLocalResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :core:ui:extractDeepLinksDebug
+> Task :core:ui:processDebugManifest
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :core:ui:compileDebugLibraryResources
+> Task :app:processDebugResources
+> Task :app:javaPreCompileDebug
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+
+> Task :app:manualRoutes
+manualRoutes: 47 destinos em /home/wellington/IA/app_hotwhells/app/build/generated/manual/routes.txt
+
+> Task :tools:manualgen:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:ui:compileDebugKotlin
+> Task :core:ui:compileReleaseKotlin
+> Task :core:ui:compileDebugJavaWithJavac NO-SOURCE
+> Task :core:ui:processDebugJavaRes
+> Task :core:ui:bundleLibRuntimeToJarDebug
+> Task :core:ui:bundleLibCompileToJarDebug
+> Task :core:ui:compileDebugUnitTestKotlin NO-SOURCE
+> Task :core:ui:compileReleaseJavaWithJavac NO-SOURCE
+> Task :core:ui:processDebugUnitTestJavaRes NO-SOURCE
+> Task :core:ui:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core:ui:bundleLibRuntimeToJarRelease
+> Task :core:ui:bundleLibCompileToJarRelease
+> Task :core:ui:testDebugUnitTest NO-SOURCE
+> Task :core:ui:compileReleaseUnitTestKotlin NO-SOURCE
+> Task :core:ui:compileReleaseUnitTestJavaWithJavac NO-SOURCE
+> Task :core:ui:processReleaseJavaRes
+> Task :core:ui:processReleaseUnitTestJavaRes NO-SOURCE
+> Task :core:ui:testReleaseUnitTest NO-SOURCE
+> Task :core:ui:test UP-TO-DATE
+> Task :tools:manualgen:processResources NO-SOURCE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :core:ui:mergeDebugShaders
+> Task :core:ui:compileDebugShaders NO-SOURCE
+> Task :core:ui:generateDebugAssets UP-TO-DATE
+> Task :core:ui:mergeDebugAssets
+> Task :core:domain:compileKotlin
+> Task :tools:manualgen:compileKotlin
+> Task :tools:manualgen:compileJava NO-SOURCE
+> Task :tools:manualgen:classes UP-TO-DATE
+> Task :tools:manualgen:jar
+
+> Task :app:generateManualHelp
+manualgen: 41 tópicos, 67 figuras (0 ausentes), 2071 termos, 8856 KB em /home/wellington/IA/app_hotwhells/app/build/generated/manual/assets/manual
+
+> Task :app:mergeDebugAssets
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:generateDebugUnitTestConfig
+> Task :core:domain:compileJava NO-SOURCE
+> Task :core:domain:classes UP-TO-DATE
+> Task :core:domain:jar
+> Task :core:domain:compileTestKotlin
+> Task :core:domain:compileTestJava NO-SOURCE
+> Task :core:domain:testClasses UP-TO-DATE
+> Task :core:domain:test
+> Task :core:data:kspDebugKotlin
+> Task :core:data:kspReleaseKotlin
+w: [ksp] /home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/db/dao/AdvertisementDao.kt:142:  br.com.diecastcollector.`data`.db.dao.AdAvailableRow has some fields [availability] which are not returned by the query. If they are not supposed to be read from the result, you can mark them with @Ignore annotation. You can suppress this warning by annotating the method with @SuppressWarnings(RoomWarnings.CURSOR_MISMATCH). Columns returned by the query: exemplar_id, internal_code, status, model_name, manufacturer_name, scale, photo_id, photo_path, photo_primary, photo_sort.
+
+> Task :core:data:kspDebugKotlin
+w: [ksp] /home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/db/dao/AdvertisementDao.kt:142:  br.com.diecastcollector.`data`.db.dao.AdAvailableRow has some fields [availability] which are not returned by the query. If they are not supposed to be read from the result, you can mark them with @Ignore annotation. You can suppress this warning by annotating the method with @SuppressWarnings(RoomWarnings.CURSOR_MISMATCH). Columns returned by the query: exemplar_id, internal_code, status, model_name, manufacturer_name, scale, photo_id, photo_path, photo_primary, photo_sort.
+
+> Task :core:data:compileDebugKotlin
+> Task :core:data:compileReleaseKotlin
+w: file:///home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/db/RaritySeed.kt:124:17 Type argument for reified type parameter 'T' was inferred to the intersection of ['kotlin.Comparable<*>' & 'java.io.Serializable']. Reification of an intersection type results in the common supertype being used. This may lead to subtle issues and an explicit type argument is encouraged. This will become an error in a future release.
+w: file:///home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/ficha/FichaTexts.kt:23:57 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/ficha/PdfFichaWriter.kt:75:44 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/ficha/PdfFichaWriter.kt:94:25 Condition is always 'true'.
+w: file:///home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/ficha/PdfFichaWriter.kt:94:44 Condition is always 'true'.
+w: file:///home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/ficha/PdfFichaWriter.kt:108:25 Condition is always 'true'.
+w: file:///home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/ficha/PdfFichaWriter.kt:108:44 Condition is always 'true'.
+w: file:///home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/storage/FileBackupService.kt:620:13 Type argument for reified type parameter 'T' was inferred to the intersection of ['kotlin.Comparable<*>?' & 'java.io.Serializable?']. Reification of an intersection type results in the common supertype being used. This may lead to subtle issues and an explicit type argument is encouraged. This will become an error in a future release.
+
+> Task :core:data:compileDebugKotlin
+w: file:///home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/db/RaritySeed.kt:124:17 Type argument for reified type parameter 'T' was inferred to the intersection of ['kotlin.Comparable<*>' & 'java.io.Serializable']. Reification of an intersection type results in the common supertype being used. This may lead to subtle issues and an explicit type argument is encouraged. This will become an error in a future release.
+w: file:///home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/ficha/FichaTexts.kt:23:57 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/ficha/PdfFichaWriter.kt:75:44 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/ficha/PdfFichaWriter.kt:94:25 Condition is always 'true'.
+w: file:///home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/ficha/PdfFichaWriter.kt:94:44 Condition is always 'true'.
+w: file:///home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/ficha/PdfFichaWriter.kt:108:25 Condition is always 'true'.
+w: file:///home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/ficha/PdfFichaWriter.kt:108:44 Condition is always 'true'.
+w: file:///home/wellington/IA/app_hotwhells/core/data/src/main/kotlin/br/com/diecastcollector/data/storage/FileBackupService.kt:620:13 Type argument for reified type parameter 'T' was inferred to the intersection of ['kotlin.Comparable<*>?' & 'java.io.Serializable?']. Reification of an intersection type results in the common supertype being used. This may lead to subtle issues and an explicit type argument is encouraged. This will become an error in a future release.
+
+> Task :core:data:processReleaseJavaRes
+> Task :core:data:processDebugJavaRes
+> Task :core:data:compileReleaseJavaWithJavac
+> Task :core:data:compileDebugJavaWithJavac
+> Task :core:data:transformDebugClassesWithAsm
+> Task :core:data:transformReleaseClassesWithAsm
+> Task :core:data:bundleLibCompileToJarDebug
+> Task :core:data:bundleLibRuntimeToJarDebug
+> Task :core:data:bundleLibRuntimeToJarRelease
+> Task :core:data:bundleLibCompileToJarRelease
+> Task :core:data:kspDebugUnitTestKotlin
+> Task :core:data:kspReleaseUnitTestKotlin
+> Task :app:kspDebugKotlin
+> Task :core:data:compileReleaseUnitTestKotlin
+> Task :core:data:compileReleaseUnitTestJavaWithJavac NO-SOURCE
+> Task :core:data:hiltAggregateDepsReleaseUnitTest
+> Task :core:data:hiltJavaCompileReleaseUnitTest NO-SOURCE
+> Task :core:data:compileDebugUnitTestKotlin
+> Task :core:data:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core:data:processReleaseUnitTestJavaRes
+> Task :core:data:hiltAggregateDepsDebugUnitTest
+> Task :core:data:hiltJavaCompileDebugUnitTest NO-SOURCE
+> Task :core:data:processDebugUnitTestJavaRes
+> Task :core:data:transformReleaseUnitTestClassesWithAsm
+> Task :core:data:transformDebugUnitTestClassesWithAsm
+> Task :app:compileDebugKotlin
+> Task :core:data:testReleaseUnitTest
+> Task :core:data:testDebugUnitTest
+
+> Task :app:compileDebugKotlin
+w: file:///home/wellington/IA/app_hotwhells/app/src/main/java/br/com/diecastcollector/feature/photoeditor/PhotoEditorScreen.kt:288:48 'val Icons.Filled.Undo: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Undo.
+w: file:///home/wellington/IA/app_hotwhells/app/src/main/java/br/com/diecastcollector/feature/photoeditor/PhotoEditorScreen.kt:294:48 'val Icons.Filled.Redo: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Redo.
+w: file:///home/wellington/IA/app_hotwhells/app/src/main/java/br/com/diecastcollector/feature/photoeditor/PhotoEditorScreen.kt:549:44 'val Icons.Filled.RotateLeft: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.RotateLeft.
+w: file:///home/wellington/IA/app_hotwhells/app/src/main/java/br/com/diecastcollector/feature/photoeditor/PhotoEditorScreen.kt:566:44 'val Icons.Filled.RotateRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.RotateRight.
+w: file:///home/wellington/IA/app_hotwhells/app/src/main/java/br/com/diecastcollector/feature/reports/CompletionScreen.kt:296:55 Condition is always 'true'.
+w: file:///home/wellington/IA/app_hotwhells/app/src/main/java/br/com/diecastcollector/feature/reports/CompositionScreen.kt:357:73 Condition is always 'true'.
+w: file:///home/wellington/IA/app_hotwhells/app/src/main/java/br/com/diecastcollector/feature/reports/PriceRankingScreen.kt:355:55 Condition is always 'true'.
+w: file:///home/wellington/IA/app_hotwhells/app/src/main/java/br/com/diecastcollector/feature/reports/ValuationScreen.kt:402:55 Condition is always 'true'.
+w: file:///home/wellington/IA/app_hotwhells/app/src/main/java/br/com/diecastcollector/feature/settings/BackupWarningCard.kt:95:31 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/wellington/IA/app_hotwhells/app/src/main/java/br/com/diecastcollector/feature/settings/SettingsScreen.kt:255:37 'val Icons.Filled.MenuBook: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.MenuBook.
+w: file:///home/wellington/IA/app_hotwhells/app/src/main/java/br/com/diecastcollector/feature/settings/SettingsScreen.kt:359:37 'val Icons.Filled.MenuBook: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.MenuBook.
+w: file:///home/wellington/IA/app_hotwhells/app/src/main/java/br/com/diecastcollector/feature/showcase/ShowcaseScreen.kt:81:26 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///home/wellington/IA/app_hotwhells/app/src/main/java/br/com/diecastcollector/navigation/AppNavHost.kt:550:71 'val Icons.Filled.ViewList: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ViewList.
+w: file:///home/wellington/IA/app_hotwhells/app/src/main/java/br/com/diecastcollector/ui/components/HelpFieldButton.kt:57:42 'val Icons.Outlined.HelpOutline: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.HelpOutline.
+w: file:///home/wellington/IA/app_hotwhells/app/src/main/java/br/com/diecastcollector/ui/components/HelpTopBarAction.kt:36:42 'val Icons.Outlined.HelpOutline: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.HelpOutline.
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:hiltAggregateDepsDebug
+> Task :core:data:test
+> Task :app:hiltJavaCompileDebug
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:transformDebugClassesWithAsm
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:kspDebugUnitTestKotlin
+
+> Task :app:compileDebugUnitTestKotlin
+w: file:///home/wellington/IA/app_hotwhells/app/src/test/java/br/com/diecastcollector/feature/transfer/FakeDocumentsProvider.kt:76:41 'fun <T : Parcelable!> getParcelable(p0: String?): T?' is deprecated. Deprecated in Java.
+w: file:///home/wellington/IA/app_hotwhells/app/src/test/java/br/com/diecastcollector/feature/transfer/FakeDocumentsProvider.kt:89:35 'fun <T : Parcelable!> getParcelable(p0: String?): T?' is deprecated. Deprecated in Java.
+
+> Task :app:compileDebugUnitTestJavaWithJavac
+> Task :app:hiltAggregateDepsDebugUnitTest
+> Task :app:hiltJavaCompileDebugUnitTest NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:transformDebugUnitTestClassesWithAsm
+> Task :app:testDebugUnitTest
+
+BUILD SUCCESSFUL in 5m 19s
+146 actionable tasks: 146 executed
+Configuration cache entry reused.
+EXIT:0

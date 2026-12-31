@@ -214,3 +214,72 @@ Outras observações E4:
 - P-016: `e5-fix-p016-venda-vazia.png` — diálogo «Concluir venda» com valor vazio e toque em «Concluir»: erro inline «Informe o valor recebido para concluir a venda.» exibido; diálogo permanece aberto; nada gravado.
 - P-017: `e5-fix-p017-rotacao.png` — diálogo «Encerrar anúncio» aberto em anúncio em lote e rotação para paisagem: diálogo permanece aberto com as opções.
 - Banco de teste do AVD recriado do seed de teste (`/tmp/seed039.sql`) e negociações de teste inseridas para e1 (TRADE) e e12 (SALE); configurações restauradas (retrato, rotação automática).
+
+## 21. Nova rodada de revalidação — análise de impacto (Etapa 1, 2026-12-31)
+
+- Pedido: «Execute a AFTC da SPEC 039.» Auditoria anterior (4 etapas, 2026-12-29) reutilizada no mesmo diretório; sem recriação (índice `docs/testes/auditorias/README.md`).
+- Baseline da auditoria concluída: commit `d0d20a3` (auditoria original registrada sobre `fd7446e` + working tree).
+- Novo baseline: HEAD `228ded2` (2026-12-31 03:05), branch `main`; working tree com 58 entradas (inclui `AdEditorScreen.kt` e `AdsImageWriter.kt` modificados — ajuste local de layout em fonte > 1,3 e arte; documentos/evidências da auditoria 038).
+- Evidência gerada (comandos somente leitura): `evidencias-revalidacao/EV-021-diff-revalidacao-2026-12-31.txt`.
+- Alterações em `d0d20a3..HEAD` que impactam a SPEC 039:
+  1. `NegotiationViewModel.kt` / `NegotiationScreen.kt` — após concluir venda/troca há oferta de comprovante (`ReceiptOfferPending`); no modo anúncio (`fromAd`) `finished` só ocorre em «Concluir sem comprovante»; «Emitir comprovante» abre a tela de comprovante e o retorno chama `onReceiptFlowClosed()`.
+  2. `AdsListViewModel.kt` / `AdsListScreen.kt` / `AdClosureDialogs.kt` — histórico recarrega ao abrir (`LaunchedEffect(historyAdId)`); ação «Emitir/Ver comprovante» por linha do histórico (`onOpenReceipt`); cartão de anúncio sem preço exibe «Disponível para troca».
+  3. `AdEditorViewModel.kt` / `AdEditorScreen.kt` — troca pura dispensa preço/condição/pagamento; sincronização de disponibilidade; reabertura infere `TRADE`; ajuste local de layout (campos empilhados com fonte > 1,3).
+  4. Persistência — `AdvertisementEntity.priceMode` anulável; `AppDatabase.MIGRATION_8_9` recria `advertisement` sem perda; schema `9.json`; `DatabaseSchema` e `ReferencedImagePaths` atualizados.
+  5. `AdvertisementRepositoryImpl.kt` não foi alterado em `d0d20a3..HEAD` (regras da 039 preservadas). `AppNavHost.kt` ganhou rotas de comprovante e retorno.
+- Ambiente no início desta etapa: `adb devices` sem dispositivos (emulador inativo); AVD `diecast_test` disponível em `.tools/avd`; JDK 17 em `.tools/jdk-17`. Nenhum teste de comportamento foi executado nesta etapa.
+- Nenhum arquivo de produção, spec ou teste foi alterado nesta etapa; sem commit, push ou merge.
+- Origem das alterações confirmada pelo responsável em 2026-12-31: os ajustes nas áreas da SPEC 039 decorrem da implementação da SPEC 040 (comprovantes de vendas e trocas) e são necessários. A revalidação confirma que a integração da SPEC 039 permanece correta após esses ajustes.
+
+## 22. Revalidação — Etapa 2 (execução, 2026-12-31)
+
+Arquivos em `auditoria/evidencias-revalidacao/`:
+
+- `EV-021-diff-revalidacao-2026-12-31.txt` — análise de impacto (Etapa 1).
+- `EV-022-suite-unitaria-2026-12-31.log` — suíte unitária completa (`BUILD SUCCESSFUL in 5m 19s`; EXIT 0).
+- `EV-023-instrumentados-2026-12-31.log` — 16 classes instrumentadas; 47 testes executados; 45 aprovados; 2 reprovados.
+- `EV-024-instrumentados-repeticao-falhas-2026-12-31.log` — repetição isolada das 2 classes com falha; falhas determinísticas.
+- `EV-025-resumo-etapa2-2026-12-31.txt` — resumo consolidado (contagens, classes, causa das falhas).
+
+Ambiente: emulador `diecast_test` (API 36, `emulator-5554`) iniciado em modo headless; banco de teste do app de debug (dados dos testes instrumentados; nenhum dado real).
+
+Resultados:
+- Suíte unitária: domain 341, data 1230 (debug+release), app 524 — 2095 execuções, 0 falhas, 0 erros, 0 ignorados; `core:ui` sem testes.
+- Instrumentados: 45/47 verdes. Falhas: `ExemplarNegotiationFlowTest.abrirConcluirVendaPelaFichaAtualizaListaEDuplicados` e `ExemplarNegotiationLifecycleTest.vendaTrocaECancelamentoPelaFicha` (timeout ao esperar «Venda concluída.», porque a oferta de comprovante da SPEC 040 antecede a mensagem). Problema **P-018**.
+- Revisão estática: `AdsListScreen.kt:93-96` mantém `rememberSaveable` (P-017); `NegotiationScreen.kt:429` mantém a validação inline de valor vazio (P-016).
+- Nenhum código, spec ou teste foi alterado; sem commit, push ou merge.
+
+## 23. Revalidação — Etapa 3 (integridade e integração, 2026-12-31)
+
+Arquivos em `auditoria/evidencias-revalidacao/`:
+
+- `EV-026-integridade-migracao-2026-12-31.txt` — diagnóstico da migração 8→9 com FKs ativas durante a migração (12 PASS / 1 FAIL; ver R-13).
+- `EV-027-integridade-migracao-app-2026-12-31.txt` — simulação com o comportamento do app (FKs desligadas no onUpgrade; ligadas no onOpen): **13 PASS / 0 FAIL**.
+- `EV-028-resumo-etapa3-2026-12-31.txt` — resumo consolidado.
+- Script descartável (fora do controle de versão): `.tools/audit039-e3-reval/run_e3_reval.py`; bancos descartáveis em `.tools/audit039-e3-reval/`.
+
+Resultados:
+- Migração 8→9 preserva `advertisement` (3 linhas, valores originais), `advertisement_item` (2), `advertisement_payment` (1), `advertisement_closure` (1), `negotiation`, `negotiation_event` e `exemplar`; `price_mode` aceita nulo e as colunas conferem com o schema 9; 3 índices e FK (`closed_negotiation_id` → `negotiation` SET NULL) recriados; `PRAGMA foreign_key_check` vazio.
+- Integridade: CASCADE (anúncio → itens/pagamentos/closures), RESTRICT (exemplar referenciado), SET NULL (negociação → vínculo do anúncio); rollback em falha de FK preserva o estado; `row_version` obsoleto afeta 0 linhas.
+- Base automatizada verde da Etapa 2: MigrationTest 15, DatabaseIntegrityTest 9, AdvertisementClosureBackupTest 5, BackupServiceTest 20, ReceiptBackupTest, AdvertisementRepositoryImplTest 25, NegotiationRepositoryTest 16, ExemplarAdAutoCloseTest 5, BackupIntegrityTest (instrumentado), AdClosureReceiptFlowTest e AdClosureHistoryReceiptTest.
+- Risco novo R-13 (Baixo): o `DROP TABLE advertisement` da migração 8→9 cascateia se executada com FKs ativas; no app a migração roda antes do onOpen, com FKs desligadas, então não ocorre.
+- Nenhum código, spec ou teste foi alterado; sem commit, push ou merge.
+
+## 24. Revalidação — Etapa 4 (UX, acessibilidade, regressão e consolidação, 2026-12-31)
+
+Ambiente: AVD `diecast_test` (API 36, `emulator-5554`); APK debug instalado (`br.com.diecastcollector.debug`), banco de teste próprio do app (v9) com dados fictícios semeados em cópia descartável (1 fabricante, 1 modelo, 1 variante, 1 exemplar `HW-9001` OWNED, 1 anúncio individual AVAILABLE a R$ 120,00). Configurações restauradas ao final (rotação automática e retrato). Scripts descartáveis em `.tools/audit039-e4-reval/` (fora do controle de versão).
+
+Revalidação manual (capturas em `auditoria/evidencias-revalidacao/`):
+- **P-017 / T039-205** — menu ⋮ → Encerrar anúncio em retrato (EV-029, «Continuar» desabilitado); tocar «Vendido» e girar para paisagem: o diálogo permaneceu aberto com «Vendido» selecionado e «Continuar» habilitado (EV-030). **REVALIDADO (APROVADO)**.
+- **P-016 / T039-036** — Encerrar anúncio → Vendido → Continuar para venda → Abrir negociação → Concluir venda; diálogo com «Valor recebido (R$)» vazio (EV-031). Tocar «Concluir»: mensagem inline «Informe o valor recebido para concluir a venda.» exibida e o diálogo permaneceu aberto; nenhum dado gravado (EV-033; EV-032 registra o diálogo antes do erro). **REVALIDADO (APROVADO)**.
+- Itens não viáveis no AVD headless permanecem como em 2026-12-29: TalkBack (T039-207, 221), contraste instrumental (T039-208), dobra (T039-222), aparelho físico/tablet (R-07). Paisagem/tema/fonte do diálogo mantêm as evidências da E4 anterior (o diálogo de encerramento não mudou visualmente). O histórico ganhou a ação de comprovante; coberta por `AdClosureHistoryReceiptTest` (3 testes verdes).
+- Evidências da nova rodada: EV-021 a EV-025 (E1/E2), EV-026 a EV-028 (E3), EV-029 a EV-033 (E4).
+- Nenhum código, spec ou teste foi alterado; sem commit, push ou merge.
+
+## 25. Correção de P-018 e revalidação (2026-12-31)
+
+- Autorização: «corrija» do responsável, após a recomendação da Etapa 4.
+- Alteração: em `app/src/androidTest/java/br/com/diecastcollector/feature/catalog/ExemplarNegotiationFlowTest.kt` e `ExemplarNegotiationLifecycleTest.kt`, após «Concluir» (venda e troca), os testes aguardam e tocam «Concluir sem comprovante» antes de verificar «Venda concluída.» / «Troca concluída.» (mesmo padrão de `AdClosureFlowTest` e `ExemplarAdAutoCloseFlowTest`).
+- Execução 1 (EV-034): as duas classes no AVD `diecast_test` — 2 testes, `BUILD SUCCESSFUL in 38s`, EXIT 0.
+- Execução 2 (EV-035): 16 classes direcionadas — `Starting 47 tests`, `Finished 47 tests`, `BUILD SUCCESSFUL in 2m 52s`, EXIT 0 (zero falhas).
+- Resultado: **P-018 corrigido e revalidado**; T039-234 e T039-236 passam a `APROVADO` (histórico de `REPROVADO`/P-018 preservado). Nenhum código de produção alterado; apenas testes instrumentados. Sem commit, push ou merge.

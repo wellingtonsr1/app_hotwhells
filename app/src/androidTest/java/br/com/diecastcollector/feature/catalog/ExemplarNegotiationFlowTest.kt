@@ -67,6 +67,9 @@ class ExemplarNegotiationFlowTest {
         waitForText("Valor recebido (R$)")
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("45,00")
         composeRule.onNodeWithText("Concluir").performClick()
+        // SPEC 040: a oferta de comprovante antecede a mensagem de conclusão.
+        waitForText("Concluir sem comprovante")
+        composeRule.onNodeWithText("Concluir sem comprovante").performClick()
         waitForText("Venda concluída.")
         waitForText("Venda · Concluída")
 

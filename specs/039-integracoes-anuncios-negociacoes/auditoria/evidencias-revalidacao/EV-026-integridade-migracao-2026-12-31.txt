@@ -1,0 +1,18 @@
+== Ação: MIGRATION_8_9 ==
+PASS - MIGRATION_8_9 executa sem erro 
+Contagens antes: {'advertisement': 3, 'advertisement_item': 2, 'advertisement_payment': 1, 'advertisement_closure': 1, 'negotiation': 1, 'negotiation_event': 1, 'exemplar': 1}
+Contagens depois: {'advertisement': 3, 'advertisement_item': 0, 'advertisement_payment': 0, 'advertisement_closure': 0, 'negotiation': 1, 'negotiation_event': 1, 'exemplar': 1}
+FAIL - Dados preservados em advertisement e tabelas relacionadas : ads=[('ad-1', 'CLOSED', 'FIXED', None, 'SOLD', 'n1'), ('ad-2', 'AVAILABLE', 'NEGOTIABLE', 9900, None, None), ('ad-3', 'AVAILABLE', 'FIXED', None, None, None)] closures=[]
+PASS - price_mode aceita nulo (notnull=0) e colunas conforme schema 9 : price_mode=('TEXT', 0) mismatch=[]
+PASS - Índices de advertisement recriados : ['index_advertisement_closed_negotiation_id', 'index_advertisement_status', 'index_advertisement_updated_at', 'sqlite_autoindex_advertisement_1']
+PASS - FK advertisement.closed_negotiation_id -> negotiation SET NULL : [('negotiation', 'closed_negotiation_id', 'id', 'SET NULL')]
+PASS - PRAGMA foreign_key_check vazio 
+PASS - Novo anúncio de troca pura com price_mode NULL : (None,)
+PASS - row_version: 1º update afeta 1; 2º com versão antiga afeta 0 (StaleWrite) : r1=1 r2=0
+PASS - Rollback em falha de FK preserva advertisement : status=('AVAILABLE', 0) err=FOREIGN KEY constraint failed
+PASS - CASCADE: excluir advertisement remove itens, pagamentos e closures : item=0 pay=0 cl=0
+PASS - RESTRICT: excluir exemplar referenciado é bloqueado : FOREIGN KEY constraint failed
+PASS - SET NULL: excluir negotiation anula advertisement.closed_negotiation_id : (None,)
+PASS - foreign_key_check final vazio 
+
+RESULTADO: 12 PASS / 1 FAIL

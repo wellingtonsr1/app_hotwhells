@@ -1,0 +1,34 @@
+Resumo da Etapa 3 — revalidação da AFTC da SPEC 039
+Data: 2026-12-31
+Baseline: branch main, HEAD 228ded2; working tree com registros da auditoria; nenhum código, spec ou teste alterado nesta etapa.
+
+Escopo: integridade, migração 8→9, schema 9, chaves estrangeiras/vínculos, transações e rollback, concorrência/row_version e integração.
+
+1) Base automatizada já executada e verde na Etapa 2 (EV-022/EV-025):
+- MigrationTest 15 (inclui migracaoV8ParaV9PermitePriceModeNuloSemPerderDados e migracoesCobremTodasAsVersoesDoSchema)
+- DatabaseIntegrityTest 9
+- AdvertisementClosureBackupTest 5
+- BackupServiceTest 20
+- ReceiptBackupTest (suíte)
+- AdvertisementRepositoryImplTest 25 (rollback P-012 em closeAd e reativação; GAVE_UP sem descrição; closuresFor/040-A)
+- NegotiationRepositoryTest 16 (rollback da venda; encerramento automático)
+- ExemplarAdAutoCloseTest 5
+- BackupIntegrityTest (instrumentado verde), AdClosureReceiptFlowTest e AdClosureHistoryReceiptTest (instrumentados verdes).
+
+2) Simulação SQL em banco descartável (script .tools/audit039-e3-reval/run_e3_reval.py; banco .tools/audit039-e3-reval/v8_9_reval_app.db; schemas 8.json/9.json; SQL da MIGRATION_8_9 de AppDatabase.kt):
+- EV-027 (comportamento do app: FKs desligadas durante a migração, como no onUpgrade do Room; onOpen liga FK — AppDatabase_Impl.kt:441): 13 PASS / 0 FAIL.
+  * Migração 8→9 executa sem erro e preserva advertisement (3), advertisement_item (2), advertisement_payment (1), advertisement_closure (1), negotiation, negotiation_event e exemplar, com valores originais (price_mode, batch_price_cents, closure_reason, closed_negotiation_id).
+  * advertisement.price_mode aceita nulo (notnull=0) e colunas conferem com o schema 9.
+  * 3 índices recriados (status, updated_at, closed_negotiation_id); FK closed_negotiation_id → negotiation com SET NULL.
+  * PRAGMA foreign_key_check vazio (antes e depois).
+  * Novo anúncio de troca pura com price_mode NULL aceito.
+  * row_version: 1º update afeta 1; repetição com versão antiga afeta 0 (StaleWrite).
+  * Rollback: falha de FK no meio da transação preserva advertisement (AVAILABLE, row_version 0).
+  * Ações: excluir advertisement remove itens, pagamentos e closures (CASCADE); excluir exemplar referenciado é bloqueado (RESTRICT); excluir negotiation anula closed_negotiation_id (SET NULL).
+- EV-026 (diagnóstico com FKs ativas durante a migração): 12 PASS / 1 FAIL — o DROP TABLE advertisement dispara ON DELETE CASCADE e remove advertisement_item, advertisement_payment e advertisement_closure. Não é o caminho do app: a migração roda no onUpgrade antes do onOpen, com FKs desligadas; o teste MigrationTest (Room) confirma a preservação. Registrado como risco de manutenção R-13 (Baixo).
+
+3) Integração com a SPEC 040 e privacidade:
+- ReferencedImagePaths inclui snapshot/logotipo de comprovante sem remover as origens anteriores; ReceiptBackupTest e BackupIntegrityTest verdes.
+- Histórico de encerramento com ação de comprovante coberto por AdClosureHistoryReceiptTest (3 testes) e AdClosureReceiptFlowTest (verde).
+
+4) Conclusão: sem regressão de integridade ou migração no caminho do app. Riscos: R-07 (manual), R-11/R-12 (sem teste de concorrência simultânea/índice único), R-13 (novo, baixo).

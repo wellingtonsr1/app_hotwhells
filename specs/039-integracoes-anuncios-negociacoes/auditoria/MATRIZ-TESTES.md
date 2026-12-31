@@ -727,3 +727,101 @@ Classificação por cenário após as quatro etapas. Aprovado exige evidência d
 
 - P-009 corrigido (histórico mostra valor da negociação vinculada: «Venda concluída · R$ …»); T039-179 passa a **APROVADO**, confirmado por teste de dados (`AdvertisementRepositoryImplTest.P-009 closuresFor carrega valor da negociacao vinculada`) e código da UI (`AdClosureDialogs`). Matriz final = 165 aprovados (66,0%), 0 reprovados, 76 parciais (30,4%), 0 bloqueados, 9 não executados (3,6%).
 - P-004, P-007, P-008, P-011, P-013 e P-015 corrigidos/reconciliados (ver PROBLEMAS.md).
+
+
+## Revalidação — 2026-12-31 (nova rodada, baseline `228ded2`)
+
+Motivo: o commit `228ded2` (2026-12-31, «Conclui anúncios de troca pura e implementa comprovantes de vendas e trocas») alterou arquivos das áreas da SPEC 039 depois da auditoria concluída em 2026-12-29 (baseline `d0d20a3`). O estado anterior (matriz consolidada de 2026-12-29) é preservado como histórico. Os cenários abaixo voltam a `NECESSITA REVALIDAÇÃO` até nova execução com evidência (procedimento `06-revalidacao.md`). Os demais mantêm o status anterior até evidência em contrário.
+
+### A. Conclusão de venda/troca pelo anúncio e pela ficha — `NegotiationViewModel`/`NegotiationScreen` (oferta de comprovante após concluir; `finished` no modo anúncio só após «Concluir sem comprovante»; retorno de tela de comprovante)
+
+`NECESSITA REVALIDAÇÃO`: T039-025, 027, 034, 035, 036, 037, 039, 041, 042, 043, 044, 045, 046, 048, 049, 051, 054, 055, 057, 058, 059, 067, 068, 069, 070, 071, 072, 073, 074, 075, 076, 078, 079, 158, 199, 200, 201, 202, 206, 215.
+
+### B. Histórico de encerramentos e cartão — `AdsListScreen`/`AdsListViewModel`/`AdClosureDialogs` (recarga do histórico ao abrir; ação Emitir/Ver comprovante por linha; cartão de anúncio sem preço)
+
+`NECESSITA REVALIDAÇÃO`: T039-174, 175, 177, 178, 179, 180, 181, 205, 216, 222, 223.
+
+### C. Editor, lista, compartilhamento e reativação — `AdEditorScreen`/`AdEditorViewModel`/`AdsListScreen` (troca pura sem preço/condição/pagamento; sincronização de disponibilidade; reabertura; layout local em fonte > 1,3)
+
+`NECESSITA REVALIDAÇÃO`: T039-084, 115, 122, 123, 130, 131, 132, 133, 134, 136, 137, 138, 139, 140, 141, 142, 143, 144, 146, 147, 148, 250.
+
+### D. Persistência, migração e backup — `AdvertisementEntity.priceMode` anulável; `MIGRATION_8_9` (recriação não destrutiva de `advertisement`); schema `9.json`; `DatabaseSchema`/`ReferencedImagePaths`
+
+`NECESSITA REVALIDAÇÃO`: T039-167, 168, 169, 170, 171, 173, 176, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 194, 195, 197, 198.
+
+### E. Regressão, suítes e desempenho
+
+`NECESSITA REVALIDAÇÃO`: T039-233 (suíte unitária completa), T039-234 (suíte instrumentada completa), T039-235, T039-236, T039-237, T039-238, T039-239, T039-242, T039-248 (R-11/R-12).
+
+### F. Correções de problemas a conferir após o novo commit
+
+P-001, P-002, P-004, P-005, P-006, P-007, P-008, P-009, P-016 e P-017 tocam arquivos alterados por `228ded2` e voltam a `NECESSITA REVALIDAÇÃO` (procedimento `06-revalidacao.md`). P-003, P-010, P-011, P-012, P-013, P-014 e P-015 (documentação/testes) são reavaliados na execução. Riscos remanescentes: R-07 (TalkBack/contraste/dobra/aparelho físico), R-11, R-12.
+
+### Observação de análise (Etapa 1)
+
+- `AdvertisementRepositoryImpl.kt` não foi alterado em `d0d20a3..HEAD`; as regras de `closeAd`, `validateShare`, `closuresFor` e reativação permanecem as da auditoria de 2026-12-29.
+- Evidência desta análise: `evidencias-revalidacao/EV-021-diff-revalidacao-2026-12-31.txt`; EVIDENCIAS.md seção 21.
+
+### Resultado da revalidação — Etapa 2 (2026-12-31)
+
+Evidências: EV-022 a EV-025 (resumo em EV-025).
+
+- **Suíte unitária completa (T039-233): APROVADO.** `BUILD SUCCESSFUL` em 5m 19s; domain 341, data 1230, app 524 (2095 execuções; 0 falhas, 0 ignorados). Classes da 039 verdes: AdvertisementRepositoryImplTest 25, NegotiationRepositoryTest 16, ExemplarAdAutoCloseTest 5, AdvertisementClosureRulesTest 4, AdvertisementRulesTest 26, AdvertisementClosureBackupTest 5, MigrationTest 15 (inclui v8→v9), DatabaseIntegrityTest 9, BackupServiceTest 20, FinanceRepositoryTest 5, AdValidationPerformanceTest 1 (1,341 s), AdsListViewModelTest 12, AdEditorViewModelTest 45, NegotiationViewModelAdCloseTest 12, ExemplarNegotiationAutoCloseTest 4, HelpContextualCoverageTest 6.
+- **Testes instrumentados direcionados (16 classes; 47 testes): 45 verdes, 2 reprovados.** Classes verdes: AdClosureAccessibilityTest, AdClosureFlowTest, AdClosureHistoryReceiptTest, AdEditorNavigationTest, AdShareBlockedFlowTest, ExemplarAdAutoCloseFlowTest, NegotiationRegressionTest, DuplicatesUnchangedTest, AdClosureReceiptFlowTest, ReceiptHistoryFlowTest, ExemplarNegotiationResponsiveTest, ExemplarStateConsistencyTest, ExemplarAvailabilityFlowTest, BackupIntegrityTest. Reprovados: `ExemplarNegotiationFlowTest.abrirConcluirVendaPelaFichaAtualizaListaEDuplicados` e `ExemplarNegotiationLifecycleTest.vendaTrocaECancelamentoPelaFicha` (P-018; falha determinística).
+- **Blocos A–D:** revalidados sem regressão nos fluxos cobertos pelos testes verdes (conclusão pelo anúncio e pela ficha com oferta de comprovante; histórico/cartão; editor/lista/compartilhamento/reativação; migração 8→9, integridade e backup). Cenários com evidência direta verde voltam a `APROVADO`; os que não têm execução direta nesta rodada mantêm o status de 2026-12-29.
+- **Bloco E:** T039-233, 235, 237, 238, 239 e 242 `APROVADO`; **T039-234 e T039-236 `REPROVADO`** (2 falhas instrumentadas — P-018). T039-248/R-11/R-12 sem execução nova.
+- **Problemas revalidados por testes verdes:** P-001, P-002, P-003, P-004, P-005, P-006, P-007, P-008, P-009, P-012 (e Aspectos 040-A de closuresFor). **P-016 e P-017:** confirmados por revisão estática (validação inline e `rememberSaveable` preservados); sem teste automatizado direto — reexecução manual pendente. P-010, P-011, P-013, P-014 e P-015: sem nova execução direta nesta etapa.
+- **Novo problema:** P-018 (Média/P1). Riscos mantidos: R-07 (TalkBack/contraste/dobra/aparelho físico), R-11, R-12.
+- **Pendências manuais (Etapa 4):** acessibilidade/responsividade (207, 208, 221, 222, 223), paisagem/tema/fonte, P-016/P-017 em UI.
+
+### Resultado da Etapa 3 — integridade e integração (2026-12-31)
+
+Evidências: EV-026 a EV-028.
+
+- **Migração 8→9 e schema 9 (T039-167..171, 185, 198 / D):** `APROVADO` — EV-027 (13 PASS / 0 FAIL) + `MigrationTest` 15 (inclui v8→v9 e a cobertura de todas as versões do schema). Preserva anúncios, itens, pagamentos, closures, negociação, eventos e exemplar; `price_mode` aceita nulo; índices e FK recriados; `foreign_key_check` vazio.
+- **Integridade/FKs/rollback/concorrência (T039-149..154, 248):** revalidado sem novo problema. Simulação: CASCADE, RESTRICT, SET NULL, rollback em falha de FK e `row_version` obsoleto (0 linhas) corretos; rollbacks de closeAd/reativação e da venda cobertos por testes verdes (P-012, NegotiationRepositoryTest). R-11/R-12 permanecem (sem teste de concorrência simultânea/índice único).
+- **Backup/restauração e privacidade (T039-187..198):** AdvertisementClosureBackupTest 5, DatabaseIntegrityTest 9, BackupServiceTest 20, ReceiptBackupTest e BackupIntegrityTest verdes; `ReferencedImagePaths` inclui comprovantes sem perder as origens anteriores.
+- **Integração com comprovantes (SPEC 040):** `AdClosureHistoryReceiptTest` (3) e `AdClosureReceiptFlowTest` verdes.
+- **Risco novo R-13 (Baixo):** `DROP TABLE advertisement` da migração cascateia se as FKs estiverem ativas; no app a migração roda antes do `onOpen` (FKs desligadas), sem perda (EV-027 + teste). Sem impacto observado.
+- Sem código, spec ou teste alterado; sem commit/push/merge.
+
+### Resultado da Etapa 4 — UX, acessibilidade, regressão e consolidação (2026-12-31)
+
+Evidências: EV-029 a EV-033 (revalidação manual) e EV-021 a EV-028.
+
+- **P-016 (T039-036) e P-017 (T039-205):** revalidados manualmente no AVD — erro inline de valor vazio e diálogo preservado com seleção após rotação (EV-030, EV-033). `APROVADO`.
+- **Acessibilidade/responsividade:** TalkBack (207, 221), contraste (208), dobra (222) e aparelho físico/tablet (R-07) permanecem `NÃO EXECUTADO`/`PARCIAL` (limitação de ambiente, sem AVD headless). Paisagem/tema/fonte do diálogo de encerramento mantêm as evidências da E4 de 2026-12-29. Histórico com ação de comprovante coberto por teste instrumentado verde.
+- **Regressão:** suíte unitária completa verde (2095 execuções; T039-233 `APROVADO`); instrumentados direcionados 45/47 verdes; **T039-234 e T039-236 `REPROVADO`** (P-018).
+- **Contagens finais (250 cenários):**
+
+| Status | Quantidade | Percentual |
+|---|---:|---:|
+| APROVADO | 163 | 65,2% |
+| REPROVADO | 2 | 0,8% |
+| PARCIAL | 76 | 30,4% |
+| BLOQUEADO | 0 | 0,0% |
+| NÃO EXECUTADO | 9 | 3,6% |
+| **Total** | **250** | **100%** |
+
+- Total aplicável = 250 − 0 (NÃO APLICÁVEL) = 250. Cobertura de execução = (163 + 2) ÷ 250 = 66,0%. Taxa de aprovação = 163 ÷ 250 = 65,2%.
+- **Classificação final: REPROVADA** — cenários obrigatórios T039-234 e T039-236 REPROVADOS (vinculados a SC-613), por P-018 (Média/P1). Zero problemas Críticos/Altos. A reprovação é de testes instrumentados desatualizados pela SPEC 040; os fluxos da SPEC 039 seguem cobertos por testes verdes.
+- Sem código, spec ou teste alterado; sem commit/push/merge.
+
+### Correção de P-018 — revalidação (2026-12-31)
+
+- Ajuste nos testes `ExemplarNegotiationFlowTest` e `ExemplarNegotiationLifecycleTest` (tratam a oferta de comprovante da SPEC 040). Evidências: EV-034 (2 classes, 2 testes verdes) e EV-035 (16 classes, 47 testes verdes, zero falhas).
+- **T039-234 e T039-236:** `REPROVADO` → `APROVADO` (histórico de P-018 preservado).
+- **Contagens finais (250 cenários):**
+
+| Status | Quantidade | Percentual |
+|---|---:|---:|
+| APROVADO | 165 | 66,0% |
+| REPROVADO | 0 | 0,0% |
+| PARCIAL | 76 | 30,4% |
+| BLOQUEADO | 0 | 0,0% |
+| NÃO EXECUTADO | 9 | 3,6% |
+| **Total** | **250** | **100%** |
+
+- Total aplicável = 250; cobertura de execução = 165 ÷ 250 = 66,0%; taxa de aprovação = 165 ÷ 250 = 66,0%.
+- **Classificação final: APROVADA COM RESSALVAS** — cenários obrigatórios aprovados; zero problemas Críticos/Altos abertos; restam 76 parciais e 9 não executados (limitações de ambiente/acessibilidade manual) e riscos R-07, R-11, R-12 e R-13.
+- Sem commit/push/merge.

@@ -182,3 +182,28 @@ Verificações: `AdvertisementRepositoryImplTest`, `AdsListViewModelTest`, `Nego
 - Verificação: suíte unitária completa e build debug verdes; 12 instrumentados verdes no AVD. Ver `.tools/fix3-unit.log` e `.tools/fix3-instrumented.log`.
 - Todos os problemas P-001 a P-017 foram corrigidos ou documentados. Permanecem como ressalvas: R-07 (TalkBack/contraste/dobra/aparelho físico), R-11, R-12 e as tarefas T026/T031/T041/T057 sem evidência instrumentada completa (P-015).
 - Recomendação mantida: **aprovada com ressalvas**; sem problemas críticos, altos ou médios abertos.
+
+
+## Adendo 5 — Nova rodada de revalidação AFTC (2026-12-31)
+
+- **Identificação:** AFTC da SPEC 039 — nova rodada de revalidação (procedimento AFTC v1.1), no diretório original `specs/039-integracoes-anuncios-negociacoes/auditoria/`, sem recriação.
+- **Baseline:** branch `main`, HEAD `228ded2` (2026-12-31); baseline da auditoria anterior `d0d20a3`. Working tree preservado; nenhum código, spec ou teste alterado nas etapas.
+- **Escopo:** revalidar a integração anúncios↔negociações após o commit `228ded2` (SPEC 040 — comprovantes; SPEC 038 — anúncios de troca pura). Origem dos ajustes na 039 confirmada pelo responsável em 2026-12-31.
+- **Etapas:** E1 análise de impacto (EV-021); E2 suíte unitária, instrumentados e revalidação manual de P-016/P-017 (EV-022 a EV-025, EV-029 a EV-033); E3 integridade/migração 8→9 em banco descartável (EV-026 a EV-028); E4 UX/acessibilidade/regressão/consolidação.
+- **Contagens finais (matriz de 250 cenários):** APROVADO 163 (65,2%), REPROVADO 2 (0,8%), PARCIAL 76 (30,4%), BLOQUEADO 0, NÃO EXECUTADO 9 (3,6%). Total aplicável 250; cobertura de execução 66,0%; taxa de aprovação 65,2%.
+- **Execução:** suíte unitária completa com 2095 execuções verdes (domain 341, data 1230, app 524; 0 falhas); instrumentados direcionados 45/47 verdes (16 classes); P-016 e P-017 revalidados manualmente; migração 8→9 e integridade com 13 PASS / 0 FAIL no caminho do app.
+- **Problemas:** P-001 a P-017 corrigidos/documentados na rodada anterior e revalidados (testes verdes; P-016/P-017 manual). **P-018 ABERTO (Média/P1):** `ExemplarNegotiationFlowTest.abrirConcluirVendaPelaFichaAtualizaListaEDuplicados` e `ExemplarNegotiationLifecycleTest.vendaTrocaECancelamentoPelaFicha` falham (timeout) porque esperam «Venda concluída.» sem tratar a oferta de comprovante da SPEC 040.
+- **Riscos residuais:** R-07 (TalkBack/contraste/dobra/aparelho físico), R-11 (sem índice único de banco), R-12 (sem teste de concorrência simultânea), R-13 (migração 8→9 depende de FK desligada no onUpgrade; sem impacto no app).
+- **Classificação final: REPROVADA.** Critério objetivo do procedimento: cenários obrigatórios T039-234 (suíte instrumentada verde) e T039-236 (regressão de negociação e Duplicados), vinculados a SC-613, REPROVADOS por P-018. Não há problema Crítico nem Alto e não há regressão funcional comprovada da SPEC 039; a reprovação decorre de testes instrumentados desatualizados pela oferta de comprovante da SPEC 040.
+- **Recomendação:** corrigir P-018 (atualizar os dois testes para aguardar e tocar «Concluir sem comprovante» ou «Emitir comprovante» antes de verificar «Venda concluída.», como em `AdClosureFlowTest` e `ExemplarAdAutoCloseFlowTest`) e reexecutar os testes instrumentados; em seguida revalidar pelo procedimento `06-revalidacao.md`. As demais pendências (R-07) exigem validação manual futura. Nenhuma correção nesta auditoria sem autorização expressa.
+
+
+## Adendo 6 — Correção de P-018 e revalidação (2026-12-31)
+
+- **Autorização:** «corrija» do responsável, após a recomendação do Adendo 5.
+- **Correção:** `ExemplarNegotiationFlowTest` e `ExemplarNegotiationLifecycleTest` passaram a aguardar e tocar «Concluir sem comprovante» após «Concluir» (venda e troca), antes de verificar «Venda concluída.» / «Troca concluída.». Nenhum código de produção foi alterado.
+- **Revalidação:** EV-034 (2 classes, 2 testes verdes) e EV-035 (16 classes, 47 testes verdes, zero falhas). **P-018 → CORRIGIDO/REVALIDADO.** T039-234 e T039-236 → `APROVADO`.
+- **Contagens finais:** APROVADO 165 (66,0%), REPROVADO 0, PARCIAL 76 (30,4%), BLOQUEADO 0, NÃO EXECUTADO 9 (3,6%), total 250; cobertura de execução 66,0%; taxa de aprovação 66,0%.
+- **Classificação final da nova rodada: APROVADA COM RESSALVAS.** Cenários obrigatórios aprovados (inclusive T039-234 e T039-236); zero problemas Críticos/Altos abertos. Ressalvas: itens manuais de acessibilidade/responsividade (R-07), cenários parciais/não executados e riscos R-11, R-12 e R-13.
+- **Recomendação:** encerrar a revalidação e manter as ressalvas e riscos registrados. Sem commit, push ou merge.
+- **Encerramento:** decidido pelo responsável em 2026-12-31 (opção 1 — encerrar como está). Auditoria encerrada, sem ações pendentes.

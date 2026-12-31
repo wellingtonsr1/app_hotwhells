@@ -1,0 +1,48 @@
+Resumo da Etapa 2 — revalidação da AFTC da SPEC 039
+Data: 2026-12-31
+Ambiente: Linux; JDK 17 em .tools/jdk-17; AVD diecast_test (API 36, emulator-5554) iniciado em modo headless; banco de teste do app de debug (dados dos testes instrumentados, sem dados reais).
+Baseline: branch main, HEAD 228ded2, 58 entradas no git status (nenhum código/spec/teste alterado nesta etapa; somente registros de auditoria).
+
+1) SUÍTE UNITÁRIA COMPLETA (T039-233)
+Comando: JAVA_HOME=$PWD/.tools/jdk-17 ./gradlew :core:domain:test :core:data:test :core:ui:test :app:testDebugUnitTest --rerun-tasks
+Resultado: BUILD SUCCESSFUL in 5m 19s (EXIT 0). Log: EV-022-suite-unitaria-2026-12-31.log.
+Contagem por módulo (XML em build/test-results):
+- domain: 341 testes, 0 falhas, 0 erros, 0 ignorados
+- data: 1230 testes (debug + release), 0 falhas, 0 erros, 0 ignorados
+- app: 524 testes, 0 falhas, 0 erros, 0 ignorados
+- core:ui: sem testes
+Total: 2095 execuções, 0 falhas.
+(Comparação: rodada de 2026-12-29 registrou 1326 execuções; o aumento vem de testes das SPECs 038/040.)
+
+Classes relevantes da SPEC 039 (todas verdes):
+- AdvertisementRepositoryImplTest 25 (P-003, P-008, P-009, P-012 rollback closeAd/reativação, 040-A closuresFor, troca sem preço/priceMode nulo, closeAd, reativação)
+- NegotiationRepositoryTest 16
+- ExemplarAdAutoCloseTest 5
+- AdvertisementClosureRulesTest 4
+- AdvertisementRulesTest 26
+- AdvertisementClosureBackupTest 5
+- MigrationTest 15 (inclui migracaoV8ParaV9PermitePriceModeNuloSemPerderDados)
+- DatabaseIntegrityTest 9
+- BackupServiceTest 20
+- FinanceRepositoryTest 5
+- AdValidationPerformanceTest 1 (validacoesEListagemComDezMilExemplaresECinquentaMilFotos, 1,341 s)
+- AdsListViewModelTest 12 (inclui «reservar muda direto e encerrar direto e bloqueado pelo caminho legado» = P-001; compartilhar/reativar/histórico)
+- AdEditorViewModelTest 45 (inclui P-006, «anuncio so de troca avanca e salva sem preco», troca disponibilidade, compartilhar revalida exemplares)
+- NegotiationViewModelAdCloseTest 12 (P-002 x3, oferta de comprovante, cancelar/voltar, sem adId mantém mensagem local)
+- ExemplarNegotiationAutoCloseTest 4 (venda/troca sem adId fecham anúncios e não forçam retorno; recriar não duplica; cancelar não fecha)
+- HelpContextualCoverageTest 6
+
+2) TESTES INSTRUMENTADOS DIRECIONADOS (T039-234/T039-235/T039-236; blocos A–D)
+Comando: ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=<16 classes>
+Classes: AdClosureAccessibilityTest, AdClosureFlowTest, AdClosureHistoryReceiptTest, AdEditorNavigationTest, AdShareBlockedFlowTest, ExemplarAdAutoCloseFlowTest, NegotiationRegressionTest, DuplicatesUnchangedTest, AdClosureReceiptFlowTest, ReceiptHistoryFlowTest, ExemplarNegotiationFlowTest, ExemplarNegotiationLifecycleTest, ExemplarNegotiationResponsiveTest, ExemplarStateConsistencyTest, ExemplarAvailabilityFlowTest, BackupIntegrityTest.
+Resultado: 47 testes executados; 45 aprovados; 2 reprovados. Log: EV-023-instrumentados-2026-12-31.log.
+Reprovações (determinísticas; repetição isolada das 2 classes confirmou 2/2 falhas — EV-024):
+- ExemplarNegotiationFlowTest.abrirConcluirVendaPelaFichaAtualizaListaEDuplicados (linha 70: waitForText("Venda concluída.")) — ComposeTimeoutException após 10 s.
+- ExemplarNegotiationLifecycleTest.vendaTrocaECancelamentoPelaFicha (linha 68: waitForText("Venda concluída.")) — ComposeTimeoutException após 10 s.
+Causa: a SPEC 040 introduziu a oferta de comprovante («Negociação concluída» / «Emitir comprovante» / «Concluir sem comprovante») após concluir venda/troca; os dois testes esperam «Venda concluída.» diretamente e não tratam o diálogo. Os testes equivalentes atualizados (AdClosureFlowTest, ExemplarAdAutoCloseFlowTest) clicam em «Concluir sem comprovante» e passaram.
+Problema novo: P-018 (Média / P1 — testes instrumentados existentes de negociação pela ficha falham; funcionalidade coberta pelos testes atualizados).
+
+3) REVALIDAÇÃO ESTÁTICA DE P-016/P-017 (sem teste automatizado direto)
+- P-017: app/src/main/java/br/com/diecastcollector/feature/ads/AdsListScreen.kt linhas 93–96 mantêm rememberSaveable para closeAdId, batchAdId, batchReasonName e historyAdId.
+- P-016: app/src/main/java/br/com/diecastcollector/feature/duplicates/NegotiationScreen.kt linha 429 mantém a validação inline `saleAmount.isBlank() -> R.string.negotiation_value_required`.
+- A verificação manual de 2026-12-29 permanece como evidência; não houve reexecução manual nesta rodada.
