@@ -167,6 +167,33 @@ public class LocationBatchMoveViewModelTest {
     }
 
     @Test
+    public fun `desmarcar resultados remove so os visiveis e preserva o resto`(): Unit = runTest {
+        val items = listOf(
+            item("e1", "Porsche 911", "loc1"),
+            item("e2", "Twin Mill", "loc1"),
+            item("e3", "Deora", "loc1"),
+        )
+        val locations = FakeLocations(listOf(loc("loc1", "Caixa 01")), items)
+        val vm = newViewModel(locations)
+        val collector = launch(dispatcher) { vm.state.collect {} }
+        advanceUntilIdle()
+        vm.onStartSelection()
+        advanceUntilIdle()
+        vm.onToggleSelection("e1")
+        vm.onToggleSelection("e2")
+        vm.onToggleSelection("e3")
+        vm.onQueryChange("twin")
+        advanceUntilIdle()
+        assertThat(vm.state.value.visibleItems.map { it.exemplarId }).containsExactly("e2")
+
+        vm.onClearResults()
+        advanceUntilIdle()
+        assertThat(vm.state.value.selected.keys).containsExactly("e1", "e3")
+        assertThat(vm.state.value.query).isEqualTo("twin")
+        collector.cancel()
+    }
+
+    @Test
     public fun `destino exige escolha explicita incluindo sem localizacao`(): Unit = runTest {
         val locations = FakeLocations(listOf(loc("loc1", "Caixa 01")), listOf(item("e1", "Porsche 911", "loc1")))
         val vm = newViewModel(locations)

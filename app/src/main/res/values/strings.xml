@@ -1672,8 +1672,8 @@
     <string name="location_batch_action_move">Mover exemplares</string>
     <string name="location_batch_title_select">Selecionar exemplares</string>
     <plurals name="location_batch_selected_count">
-        <item quantity="one">%1$d selecionado</item>
-        <item quantity="other">%1$d selecionados</item>
+        <item quantity="one">%1$d exemplar selecionado</item>
+        <item quantity="other">%1$d exemplares selecionados</item>
     </plurals>
     <plurals name="location_batch_move_button">
         <item quantity="one">Mover %1$d exemplar</item>
@@ -1682,6 +1682,10 @@
     <plurals name="location_batch_select_results">
         <item quantity="one">Selecionar resultados (%1$d)</item>
         <item quantity="other">Selecionar resultados (%1$d)</item>
+    </plurals>
+    <plurals name="location_batch_clear_results">
+        <item quantity="one">Desmarcar resultados (%1$d)</item>
+        <item quantity="other">Desmarcar resultados (%1$d)</item>
     </plurals>
     <plurals name="location_batch_select_all">
         <item quantity="one">Selecionar todos (%1$d)</item>

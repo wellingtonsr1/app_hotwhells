@@ -181,7 +181,7 @@ public class LocationContentsBatchSelectionTest {
             actions = BatchActions(onMoveClick = { moveClicks++ }),
         )
 
-        compose.onNodeWithText("2 selecionados").assertIsDisplayed()
+        compose.onNodeWithText("2 exemplares selecionados").assertIsDisplayed()
         compose.onNodeWithText("Mover 2 exemplares").assertIsEnabled().performClick()
         assertThat(moveClicks).isEqualTo(1)
     }
@@ -190,37 +190,64 @@ public class LocationContentsBatchSelectionTest {
     public fun barraInferiorDesabilitaBotaoSemSelecao() {
         setContent(state = baseState(selectionMode = true))
 
-        compose.onNodeWithText("0 selecionados").assertIsDisplayed()
+        compose.onNodeWithText("0 exemplares selecionados").assertIsDisplayed()
         compose.onNodeWithText("Mover 0 exemplares").assertIsNotEnabled()
     }
 
     @Test
-    public fun pesquisaMostraSelecionarResultadosEDistintosDeTodos() {
+    public fun pesquisaMostraAcaoSoDosResultadosEOcultaSelecionarTodos() {
         var results = 0
+        var clearResults = 0
         var all = 0
-        var clear = 0
-        setContent(
-            state = baseState(
+        var state by mutableStateOf(
+            baseState(
                 selectionMode = true,
                 query = "por",
                 visible = listOf(items.first()),
                 selected = mapOf("e3" to SelectedItem("e3", "loc2", 0L)),
             ),
-            actions = BatchActions(
-                onSelectResults = { results++ },
-                onSelectAllClick = { all++ },
-                onClearSelection = { clear++ },
-            ),
         )
+        val actions = BatchActions(
+            onSelectResults = { results++ },
+            onClearResults = { clearResults++ },
+            onSelectAllClick = { all++ },
+        )
+        compose.setContent {
+            DiecastTheme {
+                LocationContentsContent(
+                    state = state,
+                    onBack = {},
+                    onOpenExemplar = {},
+                    actions = actions,
+                )
+            }
+        }
 
+        // Sob pesquisa o escopo é só o resultado visível; «Selecionar todos» global some.
         compose.onNodeWithText("Selecionar resultados (1)").assertIsDisplayed().performClick()
-        compose.onNodeWithText("Selecionar todos (3)").assertIsDisplayed().performClick()
-        compose.onNodeWithText("Desmarcar todos").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Selecionar todos (3)").assertDoesNotExist()
+        compose.onNodeWithText("Desmarcar todos").assertDoesNotExist()
+        compose.waitForIdle()
+        assertThat(results).isEqualTo(1)
+
+        compose.runOnUiThread {
+            state = state.copy(
+                selected = mapOf(
+                    "e1" to SelectedItem("e1", "loc1", 0L),
+                    "e3" to SelectedItem("e3", "loc2", 0L),
+                ),
+            )
+        }
         compose.waitForIdle()
 
-        assertThat(results).isEqualTo(1)
-        assertThat(all).isEqualTo(1)
-        assertThat(clear).isEqualTo(1)
+        // Todos os resultados visíveis marcados: a ação vira «Desmarcar resultados»,
+        // mesmo com itens fora do filtro ainda desmarcados.
+        compose.onNodeWithText("Selecionar resultados (1)").assertDoesNotExist()
+        compose.onNodeWithText("Selecionar todos (3)").assertDoesNotExist()
+        compose.onNodeWithText("Desmarcar resultados (1)").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        assertThat(clearResults).isEqualTo(1)
+        assertThat(all).isEqualTo(0)
     }
 
     @Test
@@ -235,7 +262,12 @@ public class LocationContentsBatchSelectionTest {
         )
 
         compose.onNodeWithText("Nenhum exemplar encontrado").assertIsDisplayed()
-        compose.onNodeWithText("1 selecionado").assertIsDisplayed()
+        compose.onNodeWithText("Selecionar resultados (0)").assertDoesNotExist()
+        compose.onNodeWithText("Selecionar resultados (1)").assertDoesNotExist()
+        compose.onNodeWithText("Selecionar todos (3)").assertDoesNotExist()
+        compose.onNodeWithText("Desmarcar resultados (1)").assertDoesNotExist()
+        compose.onNodeWithText("Desmarcar resultados (0)").assertDoesNotExist()
+        compose.onNodeWithText("1 exemplar selecionado").assertIsDisplayed()
         compose.onNodeWithText("Mover 1 exemplar").assertIsEnabled()
     }
 
@@ -482,7 +514,7 @@ public class LocationContentsBatchSelectionTest {
 
         // Só o exemplar que existe é listado e contado; a sublocalização vazia não cria linha.
         compose.onNodeWithText("1 exemplar · Inclui as sublocalizações").assertIsDisplayed()
-        compose.onNodeWithText("Selecionar todos (1)").assertIsDisplayed()
+        compose.onNodeWithText("Desmarcar todos").assertIsDisplayed()
         compose.onNodeWithTag("location_batch_item_e1").assertIsDisplayed()
 
         compose.runOnUiThread { step = BatchStep.DESTINATION }
@@ -521,10 +553,10 @@ public class LocationContentsBatchSelectionTest {
         }
 
         // Rotação (retrato → paisagem) no meio da seleção: contagem e ação continuam iguais.
-        compose.onNodeWithText("2 selecionados").assertIsDisplayed()
+        compose.onNodeWithText("2 exemplares selecionados").assertIsDisplayed()
         compose.runOnUiThread { janela = Janela("paisagem compacta", 640.dp, 360.dp) }
         compose.waitForIdle()
-        compose.onNodeWithText("2 selecionados").assertExists()
+        compose.onNodeWithText("2 exemplares selecionados").assertExists()
         compose.onNodeWithTag("location_batch_bottom_bar").assertIsDisplayed()
         compose.onNodeWithTag("location_batch_move_button").assertIsDisplayed().assertIsEnabled()
 
@@ -616,7 +648,20 @@ public class LocationContentsBatchSelectionTest {
                 "${alvo.nome}: último item (fim ${ultimo.bottom}) atrás da barra (início ${barra.top})",
                 ultimo.bottom.value <= barra.top.value + 1f,
             )
-            compose.onNodeWithTag("location_batch_move_button").assertIsDisplayed()
+            // Em janelas simuladas maiores que a tela, o frame fica centrado e a borda
+            // esquerda pode cair fora do viewport; conferir os limites dentro da barra.
+            val botao = compose.onNodeWithTag("location_batch_move_button")
+                .assertExists()
+                .getUnclippedBoundsInRoot()
+            assertWithMessage("${alvo.nome}: botão fora da barra")
+                .that(
+                    botao.left.value >= barra.left.value - 1f &&
+                        botao.right.value <= barra.right.value + 1f,
+                )
+                .isTrue()
+            assertWithMessage("${alvo.nome}: altura do botão")
+                .that(botao.height.value >= 48f)
+                .isTrue()
         }
     }
 
@@ -661,7 +706,7 @@ public class LocationContentsBatchSelectionTest {
         compose.onNodeWithTag("location_batch_item_e1").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Selecionado"),
         )
-        compose.onNodeWithText("1 selecionado").assertIsDisplayed()
+        compose.onNodeWithText("1 exemplar selecionado").assertIsDisplayed()
 
         compose.runOnUiThread {
             state = state.copy(
@@ -705,7 +750,7 @@ public class LocationContentsBatchSelectionTest {
         }
 
         val frame = compose.onNodeWithTag(WindowSizeFrameTags.FRAME).getUnclippedBoundsInRoot()
-        compose.onNodeWithText("1 selecionado").assertIsDisplayed()
+        compose.onNodeWithText("1 exemplar selecionado").assertIsDisplayed()
         val botao = compose.onNodeWithTag("location_batch_move_button")
             .assertIsDisplayed()
             .getUnclippedBoundsInRoot()
@@ -764,7 +809,7 @@ public class LocationContentsBatchSelectionTest {
         compose.onNodeWithTag("location_batch_item_e2").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Não selecionado"),
         )
-        compose.onNodeWithText("1 selecionado").assert(
+        compose.onNodeWithText("1 exemplar selecionado").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite),
         )
 
@@ -805,7 +850,7 @@ public class LocationContentsBatchSelectionTest {
                 )
             }
             compose.waitForIdle()
-            compose.onNodeWithText("$total selecionados").assertIsDisplayed()
+            compose.onNodeWithText("$total exemplares selecionados").assertIsDisplayed()
             compose.onNodeWithText("Mover $total exemplares").assertIsDisplayed()
             compose.onNodeWithTag("location_contents_grid")
                 .performScrollToNode(hasTestTag("location_batch_item_v${total - 1}"))

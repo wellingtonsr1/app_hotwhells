@@ -81,7 +81,7 @@ class LocationBatchPerformanceTest {
         waitForText("Selecionar todos (1000)")
 
         composeRule.onNodeWithText("Selecionar todos (1000)").performClick()
-        waitForText("1000 selecionados")
+        waitForText("1000 exemplares selecionados")
         confirmarLote("1000 exemplares movimentados para Sem localização.", META_LOTE_MIL_MS)
         waitForText("Nenhum exemplar nesta localização.")
     }
@@ -94,7 +94,7 @@ class LocationBatchPerformanceTest {
         composeRule.onNodeWithText("Mover exemplares").performClick()
         waitForText("Selecionar todos (100)")
         composeRule.onNodeWithText("Selecionar todos (100)").performClick()
-        waitForText("100 selecionados")
+        waitForText("100 exemplares selecionados")
         confirmarLote("100 exemplares movimentados para Sem localização.", META_LOTE_CEM_MS)
     }
 

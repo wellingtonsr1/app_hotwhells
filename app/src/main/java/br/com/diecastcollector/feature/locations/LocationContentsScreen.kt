@@ -1,8 +1,10 @@
 package br.com.diecastcollector.feature.locations
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -19,6 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
@@ -78,6 +82,7 @@ internal data class BatchActions(
     val onQueryChange: (String) -> Unit = {},
     val onClearSearch: () -> Unit = {},
     val onSelectResults: () -> Unit = {},
+    val onClearResults: () -> Unit = {},
     val onSelectAllClick: () -> Unit = {},
     val onConfirmSelectAll: () -> Unit = {},
     val onDismissSelectAll: () -> Unit = {},
@@ -128,6 +133,7 @@ public fun LocationContentsScreen(
             onQueryChange = viewModel::onQueryChange,
             onClearSearch = viewModel::onClearSearch,
             onSelectResults = viewModel::onSelectResults,
+            onClearResults = viewModel::onClearResults,
             onSelectAllClick = viewModel::onSelectAllClick,
             onConfirmSelectAll = viewModel::onConfirmSelectAll,
             onDismissSelectAll = viewModel::onDismissSelectAll,
@@ -208,7 +214,8 @@ internal fun LocationContentsContent(
                     title = stringResource(R.string.location_batch_title_select),
                     onBack = { requestExitMode() },
                     backContentDescription = stringResource(R.string.common_cancel),
-                    titleMaxLines = 2,
+                    titleMaxLines = 1,
+                    fitTitle = true,
                 ) {
                     IconButton(
                         onClick = actions.onOpenSearch,
@@ -406,44 +413,66 @@ private fun SelectionActionRow(
     } else {
         state.visibleItems
     }
+    val searching = state.query.isNotBlank()
+    val allSelected = state.items.isNotEmpty() &&
+        state.items.all { state.selected.containsKey(it.exemplarId) }
+    val allShownSelected = shown.isNotEmpty() &&
+        shown.all { state.selected.containsKey(it.exemplarId) }
     val items = buildList {
-        if (state.query.isNotBlank()) {
+        if (searching) {
+            // Sob pesquisa só age sobre os resultados visíveis; «Selecionar todos» global
+            // fica oculto para não misturar os dois escopos.
+            if (shown.isNotEmpty()) {
+                if (allShownSelected) {
+                    add(
+                        CardAction(
+                            label = pluralStringResource(
+                                R.plurals.location_batch_clear_results,
+                                shown.size,
+                                shown.size,
+                            ),
+                            onClick = actions.onClearResults,
+                        ),
+                    )
+                } else {
+                    add(
+                        CardAction(
+                            label = pluralStringResource(
+                                R.plurals.location_batch_select_results,
+                                shown.size,
+                                shown.size,
+                            ),
+                            onClick = actions.onSelectResults,
+                        ),
+                    )
+                }
+            }
+        } else if (state.items.isNotEmpty()) {
+            // Ação contextual única: alterna entre selecionar todos e desmarcar, sem
+            // mostrar os dois botões ao mesmo tempo.
             add(
-                CardAction(
-                    label = pluralStringResource(
-                        R.plurals.location_batch_select_results,
-                        shown.size,
-                        shown.size,
-                    ),
-                    onClick = actions.onSelectResults,
-                    enabled = shown.isNotEmpty(),
-                ),
-            )
-        }
-        add(
-            CardAction(
-                label = pluralStringResource(
-                    R.plurals.location_batch_select_all,
-                    state.items.size,
-                    state.items.size,
-                ),
-                onClick = actions.onSelectAllClick,
-                enabled = state.items.isNotEmpty(),
-            ),
-        )
-        if (state.selected.isNotEmpty()) {
-            add(
-                CardAction(
-                    label = stringResource(R.string.labels_clear_all),
-                    onClick = actions.onClearSelection,
-                ),
+                if (allSelected) {
+                    CardAction(
+                        label = stringResource(R.string.labels_clear_all),
+                        onClick = actions.onClearSelection,
+                    )
+                } else {
+                    CardAction(
+                        label = pluralStringResource(
+                            R.plurals.location_batch_select_all,
+                            state.items.size,
+                            state.items.size,
+                        ),
+                        onClick = actions.onSelectAllClick,
+                    )
+                },
             )
         }
     }
     CompactActionRow(
         actions = items,
         modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = 16.dp)
             .testTag("location_batch_actions"),
     )
 }
@@ -496,31 +525,47 @@ private fun BatchBottomBar(
     onMove: () -> Unit,
 ) {
     Surface(
-        tonalElevation = 3.dp,
-        shadowElevation = 3.dp,
-        modifier = Modifier.testTag("location_batch_bottom_bar"),
+        color = MaterialTheme.colorScheme.background,
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .testTag("location_batch_bottom_bar"),
     ) {
-        Column(
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            Text(
-                text = pluralStringResource(R.plurals.location_batch_selected_count, count, count),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            Button(
-                onClick = onMove,
-                enabled = count > 0 && !executing,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag("location_batch_move_button"),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(pluralStringResource(R.plurals.location_batch_move_button, count, count))
+                Text(
+                    text = pluralStringResource(R.plurals.location_batch_selected_count, count, count),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                Button(
+                    onClick = onMove,
+                    enabled = count > 0 && !executing,
+                    shape = CircleShape,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("location_batch_move_button"),
+                ) {
+                    Text(
+                        text = pluralStringResource(R.plurals.location_batch_move_button, count, count),
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
@@ -809,8 +854,12 @@ private fun InventoryRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .then(if (selectionMode) Modifier.heightIn(min = 48.dp) else Modifier)
+                .padding(
+                    horizontal = if (selectionMode) 12.dp else 14.dp,
+                    vertical = if (selectionMode) 4.dp else 10.dp,
+                ),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (selectionMode) {
@@ -821,7 +870,11 @@ private fun InventoryRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = if (selectionMode) {
+                        MaterialTheme.typography.bodyMedium
+                    } else {
+                        MaterialTheme.typography.titleMedium
+                    },
                 )
                 Text(
                     text = listOfNotNull(

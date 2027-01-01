@@ -135,8 +135,8 @@ class LocationBatchTalkBackTest {
             antes.any { it.textos.contains("Mattel · Twin Mill") },
         )
         assertTrue(
-            "contagem «0 selecionados» não está na árvore",
-            antes.any { it.textos.any { t -> t.contains("0 selecionados") } },
+            "contagem «0 exemplares selecionados» não está na árvore",
+            antes.any { it.textos.any { t -> t.contains("0 exemplares selecionados") } },
         )
 
         // Seleciona o primeiro exemplar pela ação de acessibilidade (ACTION_CLICK), como
@@ -153,15 +153,15 @@ class LocationBatchTalkBackTest {
         linha.assert(
             SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Selecionado"),
         )
-        composeRule.onAllNodesWithText("1 selecionado")[0].assert(
+        composeRule.onAllNodesWithText("1 exemplar selecionado")[0].assert(
             SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite),
         )
         composeRule.onAllNodesWithText("Mover 1 exemplar")[0].assert(
             SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button),
         )
         assertTrue(
-            "contagem «0 selecionados» ainda está na tela",
-            composeRule.onAllNodesWithText("0 selecionados").fetchSemanticsNodes().isEmpty(),
+            "contagem «0 exemplares selecionados» ainda está na tela",
+            composeRule.onAllNodesWithText("0 exemplares selecionados").fetchSemanticsNodes().isEmpty(),
         )
 
         println("TALKBACK: eventos após a ação (${eventos.size}):")

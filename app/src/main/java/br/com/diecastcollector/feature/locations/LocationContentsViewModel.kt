@@ -258,6 +258,15 @@ public class LocationContentsViewModel @Inject constructor(
         updateSession { it.copy(selected = withItems(s.selected, shown), validation = null) }
     }
 
+    /** «Desmarcar resultados (N)»: remove da seleção só os itens exibidos pela pesquisa. */
+    public fun onClearResults() {
+        val s = session.value
+        if (!s.selectionMode || s.executing) return
+        val shownIds = visibleItems(latestItems.value, s.query)
+            .mapTo(mutableSetOf()) { it.exemplarId }
+        updateSession { it.copy(selected = s.selected - shownIds, validation = null) }
+    }
+
     /** «Selecionar todos (M)»: marca todo o escopo; sob pesquisa pede confirmação (D-041-04). */
     public fun onSelectAllClick() {
         val s = session.value

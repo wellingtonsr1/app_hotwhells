@@ -5,7 +5,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -79,7 +78,7 @@ class LocationBatchContrastTest {
                     buttonContent = button.contentColor,
                     buttonDisabledContainer = button.disabledContainerColor,
                     buttonDisabledContent = button.disabledContentColor,
-                    bottomBar = scheme.surfaceColorAtElevation(3.dp),
+                    bottomBar = scheme.surfaceContainerHigh,
                 )
             }
         }
@@ -97,7 +96,7 @@ class LocationBatchContrastTest {
             medir("$label contorno do checkbox não marcado", m.checkboxUnchecked, m.card, 3.0)
             medir("$label marca do checkbox selecionado", m.checkboxCheckmark, m.checkboxChecked, 3.0)
             // Barra inferior fixa (Surface com tonalElevation = 3 dp) e botão «Mover N».
-            medir("$label contagem selecionada sobre a barra", s.onSurface, m.bottomBar, 4.5)
+            medir("$label contagem selecionada sobre o cartão da barra", s.onSurfaceVariant, m.bottomBar, 4.5)
             medir("$label botão Mover habilitado", m.buttonContent, m.buttonContainer, 4.5)
             // Diálogo de confirmação (AlertDialog): título, corpo e botões de texto.
             medir("$label título do diálogo", m.dialogTitle, m.dialogContainer, 4.5)
