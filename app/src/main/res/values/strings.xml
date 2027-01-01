@@ -2266,6 +2266,8 @@
     <string name="ad_format">Formato</string>
     <string name="ad_format_vertical">Vertical (9:16)</string>
     <string name="ad_format_square">Quadrado (1:1)</string>
+    <string name="ad_format_vertical_short">9:16</string>
+    <string name="ad_format_square_short">1:1</string>
     <string name="ad_tpl_sport">Esportivo</string>
     <string name="ad_tpl_premium">Premium</string>
     <string name="ad_tpl_promo">Promocional</string>

@@ -1,5 +1,6 @@
 package br.com.diecastcollector.feature.ads
 
+import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.getValue
@@ -35,6 +36,7 @@ import br.com.diecastcollector.testing.WindowSizeFrame
 import br.com.diecastcollector.testing.assertWindowWidthClass
 import br.com.diecastcollector.ui.theme.DiecastTheme
 import br.com.diecastcollector.ui.theme.ThemeMode
+import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -594,9 +596,14 @@ class AdEditorNavigationTest {
             }
         }
 
-        // Etapa 1 sem rolagem não precisa de degradê; etapa 4 com rolagem exibe o degradê.
+        // Etapa 1 sem rolagem não precisa de degradê; etapa 4 com prévia (9:16) e rolagem exibe o degradê.
         composeRule.onNodeWithTag(AdTags.FOOTER_FADE).assertDoesNotExist()
-        state = state.copy(step = 3)
+        val previewBytes = ByteArrayOutputStream().use { out ->
+            Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+                .compress(Bitmap.CompressFormat.PNG, 100, out)
+            out.toByteArray()
+        }
+        state = state.copy(step = 3, previewBytes = previewBytes)
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(AdTags.FOOTER_FADE).assertExists()
     }

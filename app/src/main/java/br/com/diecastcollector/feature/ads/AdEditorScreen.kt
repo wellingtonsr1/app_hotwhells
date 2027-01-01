@@ -7,13 +7,17 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,8 +25,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,6 +41,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
@@ -60,7 +68,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -76,6 +86,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.diecastcollector.R
+import br.com.diecastcollector.data.ads.AdsStyle
 import br.com.diecastcollector.domain.model.AdAvailableExemplar
 import br.com.diecastcollector.domain.model.AdPaymentCondition
 import br.com.diecastcollector.domain.model.AdPaymentMethod
@@ -90,6 +101,7 @@ import br.com.diecastcollector.domain.usecase.AdvertisementRules
 import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.FilterChip
+import br.com.diecastcollector.ui.components.HorizontalScrollHintBox
 import br.com.diecastcollector.ui.components.LocalWindowSizeClass
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -1368,7 +1380,7 @@ private fun StepPickupContactText(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 private fun StepPreviewAndActions(
     state: AdEditorUiState,
@@ -1376,18 +1388,49 @@ private fun StepPreviewAndActions(
 ) {
     val draft = state.draft
     if (state.kind == AdvertisementKind.INDIVIDUAL) {
+        val templates = remember(state.kind) {
+            AdvertisementRules.availableTemplates(state.kind)
+        }
+        val templateScrollState = rememberScrollState()
+        val requesters = remember(templates) {
+            templates.associateWith { BringIntoViewRequester() }
+        }
+        LaunchedEffect(Unit) {
+            requesters[draft.template]?.bringIntoView()
+        }
         Text(
             text = stringResource(R.string.ad_template),
             style = MaterialTheme.typography.labelLarge,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AdvertisementRules.availableTemplates(state.kind).forEach { template ->
-                FilterChip(
-                    selected = draft.template == template,
-                    onClick = { onUpdateDraft { it.copy(template = template) } },
-                    label = { Text(templateLabel(template)) },
-                    modifier = Modifier.testTag(AdTags.TEMPLATE),
-                )
+        HorizontalScrollHintBox(
+            state = templateScrollState,
+            moreStartContentDescription = stringResource(
+                R.string.report_composition_grouping_more_start,
+            ),
+            moreEndContentDescription = stringResource(
+                R.string.report_composition_grouping_more_end,
+            ),
+            fadeWidth = 56.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(templateScrollState),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                templates.forEach { template ->
+                    val requester = requesters.getValue(template)
+                    FilterChip(
+                        selected = draft.template == template,
+                        onClick = { onUpdateDraft { it.copy(template = template) } },
+                        leadingIcon = { TemplateColorSwatch(template = template) },
+                        label = { Text(templateLabel(template)) },
+                        modifier = Modifier
+                            .bringIntoViewRequester(requester)
+                            .testTag(AdTags.TEMPLATE),
+                    )
+                }
             }
         }
     } else {
@@ -1397,26 +1440,88 @@ private fun StepPreviewAndActions(
             style = MaterialTheme.typography.bodyMedium,
         )
     }
-    Text(
-        text = stringResource(R.string.ad_format),
-        style = MaterialTheme.typography.labelLarge,
-    )
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AdsFormat.entries.forEach { format ->
-            FilterChip(
-                selected = draft.format == format,
-                onClick = { onUpdateDraft { it.copy(format = format) } },
-                label = {
-                    Text(
-                        stringResource(
-                            if (format == AdsFormat.VERTICAL) R.string.ad_format_vertical
-                            else R.string.ad_format_square,
-                        ),
-                    )
-                },
-                modifier = Modifier.testTag(AdTags.FORMAT),
-            )
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.ad_format),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.align(Alignment.CenterVertically),
+        )
+        Row(
+            modifier = Modifier.align(Alignment.CenterVertically),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AdsFormat.entries.forEach { format ->
+                val isVertical = format == AdsFormat.VERTICAL
+                val shortLabel = stringResource(
+                    if (isVertical) R.string.ad_format_vertical_short
+                    else R.string.ad_format_square_short,
+                )
+                val fullLabel = stringResource(
+                    if (isVertical) R.string.ad_format_vertical
+                    else R.string.ad_format_square,
+                )
+                FilterChip(
+                    selected = draft.format == format,
+                    onClick = { onUpdateDraft { it.copy(format = format) } },
+                    leadingIcon = { FormatAspectIcon(vertical = isVertical) },
+                    label = { Text(shortLabel) },
+                    modifier = Modifier
+                        .semantics { contentDescription = fullLabel }
+                        .testTag(AdTags.FORMAT),
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun FormatAspectIcon(vertical: Boolean) {
+    val tint = LocalContentColor.current
+    Box(
+        modifier = Modifier.size(16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(
+                    width = if (vertical) 9.dp else 12.dp,
+                    height = if (vertical) 14.dp else 12.dp,
+                )
+                .border(
+                    width = 1.5.dp,
+                    color = tint,
+                    shape = RoundedCornerShape(2.dp),
+                ),
+        )
+    }
+}
+
+@Composable
+private fun TemplateColorSwatch(template: AdsTemplate) {
+    val palette = remember(template) { AdsStyle.palette(template) }
+    val borderColor = LocalContentColor.current.copy(alpha = 0.4f)
+    Row(
+        modifier = Modifier
+            .size(14.dp)
+            .clip(CircleShape)
+            .border(width = 1.dp, color = borderColor, shape = CircleShape),
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .background(Color(palette.background)),
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .background(Color(palette.primary)),
+        )
     }
 }
 
