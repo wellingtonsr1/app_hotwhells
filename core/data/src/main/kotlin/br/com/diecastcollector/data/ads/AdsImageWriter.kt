@@ -749,7 +749,6 @@ public class AdsImageWriter {
         val extra = if (gapSlots > 0) min(leftover / gapSlots, maxExtra) else 0f
         val leftoverAfterGaps = max(0f, leftover - extra * gapSlots)
         val centeredSlack = if (hasHero) leftoverAfterGaps else 0f
-        val bodyTopSlack = if (hasHero && vertical) min(centeredSlack * 0.35f, 80f) else 0f
         // Sem foto, o painel do marcador não ocupa a arte inteira.
         val placeholderCap = if (vertical) 620f else 400f
         val photoPanelH = when {
@@ -781,7 +780,7 @@ public class AdsImageWriter {
             y += titleSubGap
             y = drawLinesAt(canvas, subLines, margin, y, subPaint, maxWidth)
         }
-        y += gap + bodyTopSlack
+        y += gap
 
         // Foto retrato no individual quadrado: lado a lado com preço e dados, para a foto
         // continuar sendo o elemento principal (P-23). Se não couber, segue o empilhado.
