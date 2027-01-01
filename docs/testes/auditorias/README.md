@@ -9,7 +9,7 @@ Cada auditoria nova fica em `docs/testes/auditorias/<identificador-da-feature>/`
 | Auditoria | Caminho | Situação |
 |---|---|---|
 | SPEC 041 — Movimentação em lote de exemplares | [`041-movimentacao-lote-exemplares/`](041-movimentacao-lote-exemplares/) | Auditoria concluída e revalidada (2027-01-01): 93/93 `APROVADO`; `APROVADA` (`P-001` e `P-002` corrigidos/revalidados); relatório final com adendo |
-| SPEC 040 — Comprovantes de vendas e trocas | [`040-comprovantes-vendas-trocas/`](040-comprovantes-vendas-trocas/) | Concluída, revalidada e fechada (2026-12-30) — classificação `APROVADA COM RESSALVAS` (68/68 cenários aprovados; problemas corrigidos; ressalva de áudio do TalkBack) |
+| SPEC 040 — Comprovantes de vendas e trocas | [`040-comprovantes-vendas-trocas/`](040-comprovantes-vendas-trocas/) | Concluída, revalidada e fechada (2026-12-30) — classificação `APROVADA COM RESSALVAS` (68/68 cenários aprovados; problemas corrigidos; ressalva de áudio do TalkBack); estado verificado em 2026-12-31 (HEAD `9fb077c`): sem alterações na SPEC 040 desde o fechamento (`EV-016`) |
 | SPEC 038 — Gerador de anúncios visuais | [`038-gerador-anuncios-visuais/`](038-gerador-anuncios-visuais/) | Encerrada e revalidada (2026-12-31) — classificação `INCONCLUSIVA` (61 `APROVADO`, 0 `REPROVADO`, 12 `NÃO EXECUTADO`; `P-001`…`P-004` corrigidos e revalidados; 12 cenários aceitos como ressalva pelo responsável) |
 
 ## Auditorias existentes fora deste diretório (somente referência, sem recriação)

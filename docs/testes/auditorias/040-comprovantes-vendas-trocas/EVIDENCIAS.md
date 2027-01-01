@@ -144,3 +144,12 @@ Evidências pré-existentes da revisão visual (fora deste diretório, apenas re
 - **Resultado obtido:** BUILD SUCCESSFUL — domínio 334/0 falhas; dados 611/0; app 522/0. Com 500 itens, nome longo no primeiro e código longo no último, nos alvos PDF A4 e PNG 1080: todos os 500 itens aparecem uma vez, código longo presente, rodapé numerado e ressalva em toda página, alturas dentro do limite e operações dentro da página, sem «null».
 - **Arquivo de evidência:** `evidencias/EV-015-fechamento-043-jvm.log`
 - **Observações:** Nenhuma falha; limite de 500 itens respeitado.
+
+### EV-016 — Verificação de estado da auditoria (2026-12-31)
+
+- **Data:** 2026-12-31
+- **Cenário(s):** todos (verificação de impacto; nenhum cenário reaberto)
+- **Comando/procedimento:** `git log` e `git diff --name-status` entre o baseline `d0d20a3`, o commit `228ded2` (que consolidou as correções auditadas) e o HEAD `9fb077c`, limitados a código, testes e specs.
+- **Resultado obtido:** nenhum arquivo de código, teste ou spec da SPEC 040 foi alterado após `228ded2`. O commit `9fb077c` alterou apenas 2 testes instrumentados de `feature/catalog` (SPEC 039) e registros da auditoria da SPEC 039/índice. A auditoria fechada em 2026-12-30 permanece válida, sem cenários que voltem a `NECESSITA REVALIDAÇÃO`. A suíte unitária de 2026-12-31 (EV-022 da 039) passou com 2095 execuções e 0 falhas; 16 classes instrumentadas (EV-035 da 039) passaram com 47 testes e 0 falhas, incluindo `AdClosureReceiptFlowTest` e `ReceiptHistoryFlowTest`.
+- **Arquivo de evidência:** `evidencias/EV-016-verificacao-estado-2026-12-31.txt`
+- **Observações:** Verificação de estado sem execução de nova rodada. Nenhum código, spec ou teste da SPEC 040 foi alterado.

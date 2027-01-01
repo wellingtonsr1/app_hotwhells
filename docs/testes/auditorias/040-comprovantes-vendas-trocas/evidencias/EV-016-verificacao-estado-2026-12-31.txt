@@ -1,0 +1,75 @@
+# EV-016 — Verificação de estado da auditoria — SPEC 040 (2026-12-31)
+
+- Data: 2026-12-31
+- Branch/HEAD: main / 9fb077c
+- Fechamento da auditoria: 2026-12-30 (baseline d0d20a3 + working tree; EV-011 a EV-015)
+- Procedimento: verificar se houve alteração de código/testes/specs da SPEC 040 após o fechamento
+
+## Commits após o baseline
+9fb077c 2026-12-31 Revalida a AFTC da SPEC 039 e corrige P-018
+228ded2 2026-12-31 Conclui anúncios de troca pura e implementa comprovantes de vendas e trocas
+
+## Arquivos alterados em 228ded2..9fb077c (após o commit que consolidou as correções auditadas)
+M	app/src/androidTest/java/br/com/diecastcollector/feature/catalog/ExemplarNegotiationFlowTest.kt
+M	app/src/androidTest/java/br/com/diecastcollector/feature/catalog/ExemplarNegotiationLifecycleTest.kt
+M	docs/testes/auditorias/README.md
+M	specs/039-integracoes-anuncios-negociacoes/auditoria/EVIDENCIAS.md
+M	specs/039-integracoes-anuncios-negociacoes/auditoria/MATRIZ-TESTES.md
+M	specs/039-integracoes-anuncios-negociacoes/auditoria/PROBLEMAS.md
+M	specs/039-integracoes-anuncios-negociacoes/auditoria/PROGRESSO.md
+M	specs/039-integracoes-anuncios-negociacoes/auditoria/RELATORIO-FINAL.md
+M	specs/039-integracoes-anuncios-negociacoes/auditoria/RETOMADA.md
+A	specs/039-integracoes-anuncios-negociacoes/auditoria/evidencias-revalidacao/EV-021-diff-revalidacao-2026-12-31.txt
+A	specs/039-integracoes-anuncios-negociacoes/auditoria/evidencias-revalidacao/EV-022-suite-unitaria-2026-12-31.log
+A	specs/039-integracoes-anuncios-negociacoes/auditoria/evidencias-revalidacao/EV-023-instrumentados-2026-12-31.log
+A	specs/039-integracoes-anuncios-negociacoes/auditoria/evidencias-revalidacao/EV-024-instrumentados-repeticao-falhas-2026-12-31.log
+A	specs/039-integracoes-anuncios-negociacoes/auditoria/evidencias-revalidacao/EV-025-resumo-etapa2-2026-12-31.txt
+A	specs/039-integracoes-anuncios-negociacoes/auditoria/evidencias-revalidacao/EV-026-integridade-migracao-2026-12-31.txt
+A	specs/039-integracoes-anuncios-negociacoes/auditoria/evidencias-revalidacao/EV-027-integridade-migracao-app-2026-12-31.txt
+A	specs/039-integracoes-anuncios-negociacoes/auditoria/evidencias-revalidacao/EV-028-resumo-etapa3-2026-12-31.txt
+A	specs/039-integracoes-anuncios-negociacoes/auditoria/evidencias-revalidacao/EV-029-p017-antes-rotacao.png
+A	specs/039-integracoes-anuncios-negociacoes/auditoria/evidencias-revalidacao/EV-030-p017-apos-rotacao.png
+A	specs/039-integracoes-anuncios-negociacoes/auditoria/evidencias-revalidacao/EV-031-p016-dialogo-venda-vazio.png
+A	specs/039-integracoes-anuncios-negociacoes/auditoria/evidencias-revalidacao/EV-032-p016-erro-inline.png
+A	specs/039-integracoes-anuncios-negociacoes/auditoria/evidencias-revalidacao/EV-033-p016-erro-inline.png
+A	specs/039-integracoes-anuncios-negociacoes/auditoria/evidencias-revalidacao/EV-034-correcao-p018-2classes-2026-12-31.log
+A	specs/039-integracoes-anuncios-negociacoes/auditoria/evidencias-revalidacao/EV-035-revalidacao-16classes-2026-12-31.log
+
+## Arquivos de código/testes/specs da SPEC 040 alterados em 228ded2..9fb077c
+(nenhum)
+
+## Arquivos da SPEC 040 consolidados em 228ded2 (d0d20a3..228ded2)
+app/src/main/java/br/com/diecastcollector/feature/duplicates/ReceiptHistoryAction.kt
+app/src/main/java/br/com/diecastcollector/feature/receipts/ReceiptImageSaver.kt
+app/src/main/java/br/com/diecastcollector/feature/receipts/ReceiptOfferDialog.kt
+app/src/main/java/br/com/diecastcollector/feature/receipts/ReceiptPreferencesScreen.kt
+app/src/main/java/br/com/diecastcollector/feature/receipts/ReceiptPreferencesViewModel.kt
+app/src/main/java/br/com/diecastcollector/feature/receipts/ReceiptPreviewScreen.kt
+app/src/main/java/br/com/diecastcollector/feature/receipts/ReceiptPreviewViewModel.kt
+app/src/main/java/br/com/diecastcollector/feature/receipts/ReceiptPrint.kt
+app/src/main/java/br/com/diecastcollector/feature/receipts/ReceiptShareLauncher.kt
+app/src/main/java/br/com/diecastcollector/feature/receipts/ReceiptTags.kt
+core/data/src/main/kotlin/br/com/diecastcollector/data/receipt/NegotiationSnapshotRecorder.kt
+core/data/src/main/kotlin/br/com/diecastcollector/data/receipt/ReceiptLayoutEngine.kt
+core/data/src/main/kotlin/br/com/diecastcollector/data/receipt/ReceiptPdfPngRenderer.kt
+core/data/src/main/kotlin/br/com/diecastcollector/data/receipt/ReceiptRepositoryImpl.kt
+specs/040-comprovantes-vendas-trocas/PROGRESSO.md
+specs/040-comprovantes-vendas-trocas/analysis.md
+specs/040-comprovantes-vendas-trocas/checklists/requirements.md
+specs/040-comprovantes-vendas-trocas/contracts/receipt-format.md
+specs/040-comprovantes-vendas-trocas/contracts/ui-contract.md
+specs/040-comprovantes-vendas-trocas/data-model.md
+specs/040-comprovantes-vendas-trocas/evidencias/revisao-visual/comprovante-troca.png
+specs/040-comprovantes-vendas-trocas/evidencias/revisao-visual/comprovante-venda.png
+specs/040-comprovantes-vendas-trocas/plan.md
+specs/040-comprovantes-vendas-trocas/quickstart.md
+specs/040-comprovantes-vendas-trocas/research.md
+specs/040-comprovantes-vendas-trocas/spec.md
+specs/040-comprovantes-vendas-trocas/tasks.md
+
+## Resultado
+Nenhum arquivo de código, teste ou spec da SPEC 040 foi alterado após o commit 228ded2. O commit 9fb077c alterou apenas 2 testes instrumentados de feature/catalog (SPEC 039) e registros de auditoria da SPEC 039/índice. A auditoria fechada em 2026-12-30 permanece válida, sem cenários que voltem a NECESSITA REVALIDAÇÃO.
+
+## Evidências recentes que exercitaram a área de comprovantes (2026-12-31, auditoria da SPEC 039)
+- EV-022 (suíte unitária completa): 2095 execuções, 0 falhas (domain 341, data 1230, app 524).
+- EV-035 (16 classes instrumentadas, 47 testes): 0 falhas; inclui AdClosureReceiptFlowTest e ReceiptHistoryFlowTest.

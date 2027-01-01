@@ -56,3 +56,10 @@
 2. Todos os cenários obrigatórios estão aprovados; resta apenas `T040-043` (não obrigatório).
 3. Todos os 68 cenários estão aprovados; resta apenas a ressalva de áudio do TalkBack em `T040-052`.
 4. Não fazer commit/push/merge sem pedido expresso.
+
+## Verificação de estado (2026-12-31)
+
+- **HEAD:** `9fb077c` (main). Baseline da auditoria: `d0d20a3` + working tree; correções consolidadas em `228ded2`.
+- **Resultado (EV-016):** nenhum arquivo de código, teste ou spec da SPEC 040 foi alterado após `228ded2`. O commit `9fb077c` alterou apenas 2 testes instrumentados de `feature/catalog` (SPEC 039) e registros da auditoria 039/índice.
+- **Estado:** auditoria permanece **fechada**; classificação `APROVADA COM RESSALVAS`; 68/68 cenários aprovados; nenhum problema aberto; sem cenários `NECESSITA REVALIDAÇÃO`. Nenhuma nova rodada foi necessária.
+- **Evidência:** `evidencias/EV-016-verificacao-estado-2026-12-31.txt`.

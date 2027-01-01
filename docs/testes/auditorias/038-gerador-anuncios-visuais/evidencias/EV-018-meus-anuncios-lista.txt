@@ -1,0 +1,16 @@
+'' 'Voltar' [43,202][106,265] click=false View
+'Meus anúncios' '' [148,191][576,275] click=false TextView
+'Anúncio individual' '' [131,365][453,418] click=false TextView
+'Anúncio em lote' '' [646,365][931,418] click=false TextView
+'Lote com 2 exemplares' '' [79,528][572,584] click=false TextView
+'R$ 120,00' '' [79,589][237,632] click=false TextView
+'Disponível • 31/12/2026 11:37' '' [79,637][524,679] click=false TextView
+'' 'Mais ações' [907,560][970,623] click=false View
+'Visualizar' '' [142,761][315,814] click=false TextView
+'Editar' '' [462,761][564,814] click=false TextView
+'Gol Quadrado' '' [79,950][366,1006] click=false TextView
+'R$ 120,00' '' [79,1011][237,1054] click=false TextView
+'Disponível • 31/12/2026 11:28' '' [79,1059][524,1101] click=false TextView
+'' 'Mais ações' [907,982][970,1045] click=false View
+'Visualizar' '' [142,1183][315,1236] click=false TextView
+'Editar' '' [462,1183][564,1236] click=false TextView

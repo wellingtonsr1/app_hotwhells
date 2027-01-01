@@ -144,3 +144,40 @@ Sete cenários passaram a `APROVADO` (`T038-025`, `T038-029`, `T038-031`, `T038-
 ## Encerramento — 2026-12-31
 
 O responsável optou por não executar os 12 cenários restantes (`T038-001`, `T038-002`, `T038-006`, `T038-010`, `T038-038`, `T038-043`, `T038-047`, `T038-048`, `T038-063`, `T038-064`, `T038-071`, `T038-072`) e aceitou a classificação `INCONCLUSIVA` com essas ressalvas documentadas. A AFTC foi encerrada em 2026-12-31: 61 `APROVADO`, 0 `REPROVADO`, 12 `NÃO EXECUTADO`; `P-001`…`P-004` corrigidos e revalidados. Nenhum código de produção foi alterado pela auditoria; as correções aplicadas foram no manual, na spec e no teste `DuplicatesUnchangedTest`.
+
+## Adendo 3 — Execução dos 12 cenários restantes — 2026-12-31
+
+Após autorização do responsável, a AFTC foi retomada e os 12 cenários restantes foram executados manualmente em emuladores API 36 (`hotwheels_test`, APK release) e API 26 (`hw_test_26`, APK debug x86_64, pois o release é arm-only), com dados fictícios e backups das alterações no ambiente isolado.
+
+- `EV-017`: `T038-001` (**Gerar anúncio** visível em SALE, TRADE e BOTH) e `T038-002` (ausente em UNAVAILABLE com texto de orientação; exemplar SOLD fora da lista ativa, sem a ação).
+- `EV-018`: `T038-006` (atalho «Anúncios» ao lado de «Duplicados»; Meus anúncios com ações e lista de anúncios individuais e de lote).
+- `EV-019`: `T038-010` (só fotos do próprio exemplar; padrão Principal; troca para Foto 2 refletida na prévia).
+- `EV-020`: `T038-038` (prévias dos 4 modelos × 2 formatos sem corte, sobreposição ou distorção; 1080×1920 e 1080×1080).
+- `EV-021`: `T038-043` (salvar em `Pictures/DiecastCollector`, JPEG sem EXIF; seletor do Android abriu com a imagem em modo avião).
+- `EV-022`: `T038-047` (API 26 pede permissão em contexto; negar mantém compartilhamento com mensagem de orientação; permitir salva; API 36 salva sem permissão nova).
+- `EV-023`: `T038-048` (foto removida → «Sem foto» na etapa 1 e na arte, sem erro).
+- `EV-024`: `T038-063` (tema escuro e fonte 200% na lista e nas 4 etapas; contrastes calculados com mínimo 4,60:1 em texto e 3,13:1 em borda; semântica/alvos ≥48 dp em dumps e EV-004/EV-005; TalkBack instalado, não exercitado por áudio em emulador headless).
+- `EV-025`: `T038-064` (compacto 411 dp, médio 800 dp e expandido/paisagem 914 dp; sem corte, sobreposição ou rolagem horizontal).
+- `EV-026`: `T038-071` (prévia 0,92–1,00 s, uma medição 1,004 s incluindo latência do ADB; imagem final 0,27 s) e `T038-072` (15,3 s com preferências; 18,7 s no primeiro uso; ambos com latência das ferramentas e dentro de 30 s/60 s).
+
+**Novo problema:** `P-005` (`Baixa`/`P3`, `ABERTO`) — rótulo «Quantidade» quebra no meio da palavra em fonte 200% na etapa 2 do lote (`EV-024-fonte200-editor-etapa2.png`). Demais problemas `P-001`…`P-004` seguem `REVALIDADO_OK`.
+
+**Cobertura atualizada:** 73 cenários — 73 `APROVADO` (100%), 0 `REPROVADO`, 0 `NÃO EXECUTADO`; cobertura de execução 100%; taxa de aprovação 100%.
+
+**Classificação final atualizada:** `APROVADA COM RESSALVAS`
+
+Critérios objetivos atendidos: 100% dos cenários obrigatórios `APROVADO` com evidência; zero problemas `Crítica` ou `Alta`; há um problema `Baixa` aberto (`P-005`) e ressalvas documentadas (TalkBack não exercitado por áudio; medições de tempo em emulador; API 26 testado com APK debug x86_64). Nenhum código de produção foi alterado pela auditoria; as alterações no banco de teste (status SOLD e remoção temporária de foto) foram revertidas.
+
+## Adendo 4 — Correção e revalidação de P-005 — 2026-12-31
+
+Com autorização do responsável, `P-005` foi corrigido em `app/src/main/java/br/com/diecastcollector/feature/ads/AdEditorScreen.kt` (etapa 2 do lote): com fonte do sistema acima de 130%, «Preço por unidade (R$)» e «Quantidade» são empilhados em largura total; em fonte normal permanecem lado a lado como antes. Correção feita pela auditoria apenas neste ponto, após autorização explícita; a regra geral de auditoria continua sem corrigir código por conta própria.
+
+**Revalidação (`EV-027`):** `:app:assembleDebug` e `AdEditorViewModelTest` aprovados (`BUILD SUCCESSFUL` em 2m12s); em API 36, etapa 2 do lote com fonte 200% mostra «Quantidade» em linha única e campos empilhados; com fonte normal o layout lado a lado está preservado. Histórico da falha mantido em `EV-024-fonte200-editor-etapa2.png`.
+
+**Problemas:** `P-001`…`P-005` com estado `CORRIGIDO` e revalidação `REVALIDADO_OK`. Nenhum problema aberto.
+
+**Cobertura:** 73/73 `APROVADO` (100%); 0 `REPROVADO`; 0 `NÃO EXECUTADO`.
+
+**Classificação final:** `APROVADA`
+
+Critérios objetivos atendidos: 100% dos cenários obrigatórios `APROVADO` com evidência; nenhum problema `Crítica`, `Alta`, `Média` ou `Baixa` aberto. Permanecem como limitações documentadas: TalkBack não exercitado por áudio (emulador headless), tempos medidos em emulador e API 26 validado com APK debug x86_64 (release é arm-only).

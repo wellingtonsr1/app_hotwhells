@@ -1,0 +1,9 @@
+T038-001 — Detalhe do exemplar OWNED (HW-000001) com oferta SALE, TRADE e BOTH:
+- SALE (captura EV-017-detalhe-gerar-anuncio-sale.png): ação "Gerar anúncio" visível em [42,749][1038,875].
+- TRADE: ação "Gerar anúncio" visível (mesmo nó).
+- BOTH: ação "Gerar anúncio" visível (mesmo nó).
+
+T038-002 — Ausência da ação:
+- UNAVAILABLE (captura EV-017-detalhe-sem-gerar-anuncio-indisponivel.png): sem "Gerar anúncio"; texto "Marque a disponibilidade como venda ou troca para gerar anúncio." em [42,749][1031,791].
+- Sem oferta: mesmo estado de UNAVAILABLE (oferta nula); a condição em ExemplarDetailScreen.kt:376 exige status OWNED e oferta SALE/TRADE/BOTH.
+- Não OWNED: HW-000002 alterado para status SOLD no banco de teste (ambiente isolado, depois restaurado para OWNED) deixou de aparecer na lista ativa de exemplares, não havendo detalhe com a ação; condição de código confirma exigência de status OWNED.

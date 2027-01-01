@@ -100,6 +100,7 @@
 - Revalidação (2026-12-30): `T040-022`, `T040-041`, `T040-042`, `T040-047`, `T040-055` passaram a `APROVADO` (`EV-009`, `EV-010`).
 - Fechamento (2026-12-30): `T040-017`, `T040-029`, `T040-030`, `T040-040`, `T040-052` passaram a `APROVADO` (`EV-011`…`EV-014`); problemas `P-009` e `P-010` corrigidos e revalidados.
 - Fechamento complementar (2026-12-30): `T040-043` passou a `APROVADO` (`EV-015`); 68/68 cenários aprovados. Permanece a ressalva de acessibilidade de `T040-052` (fala/ordem do TalkBack não ouvida manualmente).
+- Verificação de estado (2026-12-31): nenhum cenário impactado pelos commits `228ded2` e `9fb077c`; matriz mantida com 68 `APROVADO` (`EV-016`).
 - Fórmulas: `Total aplicável = Total − NÃO APLICÁVEL`; `Cobertura de execução = (APROVADO + REPROVADO) ÷ Total aplicável`; `Taxa de aprovação = APROVADO ÷ Total aplicável`.
 
 > - Só classificar como `APROVADO` com evidência de execução (`EV-NNN`). Testes não executados não são aprovados.

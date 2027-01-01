@@ -9,7 +9,7 @@
 
 ## Estado atual
 
-- **Etapa atual:** 4 de 4 (concluída) + revalidação + fechamento concluídos
+- **Etapa atual:** 4 de 4 (concluída) + revalidação + fechamento concluídos + verificação de estado (2026-12-31)
 - **Estado:** CONCLUIDA
 - **Último teste concluído:** fechamento — EV-014 (acessibilidade com TalkBack ativo)
 - **Próximo teste:** — (todos os 68 cenários executados)
@@ -50,3 +50,4 @@
 | 2026-12-30 | F | Matriz e relatório consolidados | CONCLUÍDO | 67 `APROVADO`, 0 `REPROVADO`, 1 `NÃO EXECUTADO` (`T040-043`); cobertura 98,5%; classificação `APROVADA COM RESSALVAS` |
 | 2026-12-30 | C | `T040-043` — 500 itens (EV-015) | APROVADO | Layout PDF A4 e PNG 1080 sem estouro; JVM domínio 334/0, dados 611/0, app 522/0 |
 | 2026-12-30 | C | Matriz consolidada | CONCLUÍDO | 68 `APROVADO`, 0 `REPROVADO`, 0 `NÃO EXECUTADO`; cobertura 100%; classificação `APROVADA COM RESSALVAS` |
+| 2026-12-31 | V | Verificação de estado pós-commit (EV-016) | SEM MUDANÇAS | HEAD `9fb077c`; nenhum arquivo da SPEC 040 alterado desde o fechamento; 68/68 mantidos |

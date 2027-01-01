@@ -149,3 +149,102 @@
 - **Resultado obtido:** manifesto release sem `INTERNET` e sem `ACCESS_NETWORK_STATE` (removidos com `tools:node="remove"`); nenhuma ocorrência de «parcela» em anúncios; nenhuma ocorrência de frete/transportadora/Correios em textos, regras ou arte de anúncios (apenas comentário de conteúdo proibido e strings de outras features); nome de arquivo `anuncio-<8 primeiros caracteres do id>.jpg`; imagem escrita só com `Bitmap.compress(JPEG)` sem uso de `ExifInterface`; `FileProvider` não exportado com `grantUriPermissions`; `AdsStyle` declara que nenhuma marca de terceiro é desenhada e o writer não contém marcas/logotipos; nenhuma API de conta/telefonia/contatos no editor de anúncios (contato só vem de digitação ou preferência).
 - **Arquivo de evidência:** `evidencias/EV-016-verificacoes-estaticas-e-vazio.txt`
 - **Observações:** Evidência de ausência por análise estática, complementada por execução dos testes indicados; não substitui inspeção visual de todos os modelos/formatos nem teste em aparelho físico de galeria.
+
+### EV-017 — Execução manual: ação «Gerar anúncio» por oferta e ausência com UNAVAILABLE/não OWNED
+
+- **Data:** 2026-12-31
+- **Cenário(s):** `T038-001`, `T038-002`
+- **Comando/procedimento:** APK release em API 36; exemplar fictício HW-000001 (`OWNED`, 3 fotos) com oferta alterada em Disponibilidade para SALE, TRADE, BOTH e UNAVAILABLE; detalhe aberto em cada oferta; HW-000002 alterado para status SOLD no banco de teste via `sqlite3` (ambiente isolado, depois restaurado para OWNED).
+- **Resultado obtido:** **Gerar anúncio** visível nas três ofertas válidas; em UNAVAILABLE a ação some e aparece «Marque a disponibilidade como venda ou troca para gerar anúncio.»; exemplar SOLD sai da lista ativa (sem detalhe com a ação). Condição em `ExemplarDetailScreen.kt:376` exige `status == OWNED` e oferta SALE/TRADE/BOTH.
+- **Arquivo de evidência:** `evidencias/EV-017-detalhe-gerar-anuncio-sale.png`, `evidencias/EV-017-detalhe-gerar-anuncio-sale.txt`, `evidencias/EV-017-detalhe-sem-gerar-anuncio-indisponivel.png`, `evidencias/EV-017-detalhe-gerar-anuncio-observacoes.txt`
+- **Observações:** HW-000002 restaurado para OWNED após o teste.
+
+### EV-018 — Execução manual: Catálogo com atalho «Anúncios» e Meus anúncios com lista
+
+- **Data:** 2026-12-31
+- **Cenário(s):** `T038-006`
+- **Comando/procedimento:** API 36 e API 26; Catálogo → aba «Anúncios» (ao lado de «Duplicados»); captura de Meus anúncios com anúncios individuais e de lote, ações e menu; estado vazio reaproveitado de EV-015.
+- **Resultado obtido:** aba «Anúncios» presente ao lado de «Duplicados» no Catálogo; Meus anúncios exibe «Anúncio individual» e «Anúncio em lote», cartões («Gol Quadrado» e «Lote com 2 exemplares») e ações Visualizar/Editar e menu com Compartilhar/Reservar/Encerrar/Histórico.
+- **Arquivo de evidência:** `evidencias/EV-018-meus-anuncios-lista.png`, `evidencias/EV-018-meus-anuncios-lista.txt`, `evidencias/EV-018-catalogo-atalho-anuncios-api26.png`
+- **Observações:** —
+
+### EV-019 — Execução manual: escolha de foto do próprio exemplar na etapa 1
+
+- **Data:** 2026-12-31
+- **Cenário(s):** `T038-010`
+- **Comando/procedimento:** API 36; exemplar HW-000001 com 3 fotos (retrato, quadrado e paisagem); editor etapa 1 com Principal selecionada; toque em «Foto 2»; comparação de pixels da prévia.
+- **Resultado obtido:** etapa 1 lista apenas Principal, Foto 2 e Foto 3 do exemplar; Principal é o padrão (prévia vermelha, foto de retrato); Foto 2 alterou a prévia para verde (foto quadrada); não existe seletor de fotos de outro exemplar.
+- **Arquivo de evidência:** `evidencias/EV-019-editor-etapa1-foto-principal.png`, `evidencias/EV-019-editor-etapa1-foto2.png`, `evidencias/EV-019-editor-etapa2.png`, `evidencias/EV-019-editor-etapa3.png`
+- **Observações:** —
+
+### EV-020 — Execução manual: prévias dos 4 modelos × 2 formatos
+
+- **Data:** 2026-12-31
+- **Cenário(s):** `T038-038`
+- **Comando/procedimento:** API 36; editor etapa 4; capturas de Esportivo, Premium e Promocional (vertical e quadrado) e de Lote (vertical e quadrado), com rolagem para ver o trecho inferior do vertical.
+- **Resultado obtido:** nenhum corte, sobreposição ou distorção nas prévias; foto mantém proporção; blocos de preço/pagamento/itens/retirada e texto legíveis nos dois formatos.
+- **Arquivo de evidência:** `evidencias/EV-020-esportivo-vertical.png`, `EV-020-esportivo-quadrado.png`, `EV-020-premium-vertical.png`, `EV-020-premium-quadrado.png`, `EV-020-promocional-vertical.png`, `EV-020-promocional-quadrado.png`, `EV-020-promocional-vertical-inferior.png`, `EV-020-lote-vertical.png`, `EV-020-lote-vertical-inferior.png`, `EV-020-lote-quadrado.png`
+- **Observações:** Arte validada nos modelos e formatos do editor; troca pura consta em EV-012 e EV-001.
+
+### EV-021 — Execução manual: salvar na galeria e compartilhar offline
+
+- **Data:** 2026-12-31
+- **Cenário(s):** `T038-043`
+- **Comando/procedimento:** API 36 em modo avião (`cmd connectivity airplane-mode enable`); Salvar no anúncio individual vertical (Esportivo) e no lote quadrado; verificação de arquivo e metadados; Compartilhar pelo menu do anúncio.
+- **Resultado obtido:** arquivos `Pictures/DiecastCollector/anuncio-a43b74f2.jpg` (1080×1920) e `anuncio-5d89c0ee.jpg` (1080×1080), JPEG sem EXIF; nova gravação offline também funcionou; seletor do Android abriu com «Sharing image», Quick Share/Print/Drive/Messages etc.
+- **Arquivo de evidência:** `evidencias/EV-021-imagem-salva-anuncio-a43b74f2.jpg`, `evidencias/EV-021-imagem-salva-lote-anuncio-5d89c0ee.jpg`, `evidencias/EV-021-seletor-compartilhamento.png`
+- **Observações:** —
+
+### EV-022 — Execução manual: permissão de escrita em API 26 e salvamento sem permissão em API 36
+
+- **Data:** 2026-12-31
+- **Cenário(s):** `T038-047`, `T038-043` (API 26)
+- **Comando/procedimento:** Emulador `hw_test_26` (API 26, x86_64) com `app-debug.apk` (package debug); dados limpos; Salvar sem permissão; negar; Compartilhar; Salvar e permitir.
+- **Resultado obtido:** diálogo «Allow Diecast Collector to access photos, media, and files on your device?»; ao negar, mensagem «Permissão negada. Use «Compartilhar» para enviar a imagem.» e seletor do Android abriu com `anuncio-5f529452.jpg`; ao permitir, `WRITE_EXTERNAL_STORAGE: granted=true` e arquivo salvo em `Pictures/DiecastCollector`; em API 36 salvou sem pedir permissão.
+- **Arquivo de evidência:** `evidencias/EV-022-api26-dialogo-permissao.png`, `EV-022-api26-apos-negacao.png`, `EV-022-api26-seletor-apos-negacao.png`, `EV-022-api26-apos-permitir.png`
+- **Observações:** APK release é arm-only e não instala em API 26 x86_64; usado o APK debug x86_64 do mesmo código.
+
+### EV-023 — Execução manual: foto removida usa espaço reservado «Sem foto»
+
+- **Data:** 2026-12-31
+- **Cenário(s):** `T038-048`
+- **Comando/procedimento:** API 36; backup e remoção do arquivo da foto escolhida do anúncio salvo no armazenamento interno do app; reabertura do anúncio em Editar até a etapa 1 e a etapa 4.
+- **Resultado obtido:** etapa 1 mostra «Sem foto» no lugar da foto; prévia da arte mostra «Sem foto» no painel da foto; sem erro nem quebra dos demais dados; arquivo restaurado depois.
+- **Arquivo de evidência:** `evidencias/EV-023-foto-removida-preview.png`, `evidencias/EV-023-foto-removida-etapa1-sem-foto.png`
+- **Observações:** O aviso observado é o rótulo «Sem foto» no campo e na arte; não há diálogo/toast adicional.
+
+### EV-024 — Execução manual: tema escuro e fonte 200%
+
+- **Data:** 2026-12-31
+- **Cenário(s):** `T038-063`
+- **Comando/procedimento:** API 36; `cmd uimode night yes` e `settings put system font_scale 2.0`; capturas de Meus anúncios e das etapas 1–4 do editor; cálculo de contraste dos tokens de `Theme.kt`/`Color.kt`.
+- **Resultado obtido:** tema escuro consistente em lista e editor; fonte 200% legível e rolável, sem corte/sobreposição; observada quebra de palavra em «Quantidade» na etapa 2 do lote (`P-005`). Contrastes: texto mínimo 4,60:1 (FlameRed sobre Chalk), onPrimary/primary 5,18:1 no claro e 6,75:1 no escuro, chips selecionados 6,16:1; chips não selecionados no escuro (#B0B0B0 sobre #121212) > 4,5:1; bordas 3,13:1.
+- **Arquivo de evidência:** `evidencias/EV-024-tema-escuro-lista.png`, `EV-024-tema-escuro-editor-etapa1.png`, `EV-024-tema-escuro-editor-etapa2.png`, `EV-024-tema-escuro-editor-etapa4.png`, `EV-024-fonte200-meus-anuncios.png`, `EV-024-fonte200-editor-etapa1.png`, `EV-024-fonte200-editor-etapa2.png`, `EV-024-fonte200-editor-etapa3.png`, `EV-024-fonte200-editor-etapa4.png`, `EV-024-fonte200-preview-editor.png`
+- **Observações:** TalkBack está instalado no emulador, mas não foi exercitado por áudio (emulador headless); rótulos semânticos foram verificados por `content-desc` nos dumps e alvos ≥48 dp em EV-004/EV-005.
+
+### EV-025 — Execução manual: responsividade (compacto, médio, expandido e paisagem)
+
+- **Data:** 2026-12-31
+- **Cenário(s):** `T038-064`
+- **Comando/procedimento:** API 36; paisagem (`user_rotation=1`), depois `wm size 1600x2560` + `wm density 320` (≈800 dp, classe média); navegação por Meus anúncios e pelas 4 etapas do editor; restauração de `wm size/density reset`.
+- **Resultado obtido:** compacto retrato (411 dp), expandido em paisagem (≈914 dp, duas colunas/painel duplo) e médio (800 dp, duas colunas) sem corte, sobreposição ou rolagem horizontal; conteúdo rolável; insets respeitados.
+- **Arquivo de evidência:** `evidencias/EV-025-paisagem-meus-anuncios.png`, `EV-025-paisagem-editor-etapa1.png`, `EV-025-paisagem-editor-etapa2.png`, `EV-025-paisagem-editor-etapa3.png`, `EV-025-paisagem-editor-etapa4.png`, `EV-025-medio-meus-anuncios.png`, `EV-025-medio-editor-etapa1.png`, `EV-025-medio-editor-etapa4.png`
+- **Observações:** —
+
+### EV-026 — Medição de tempos: prévia, imagem final e roteiro até a prévia
+
+- **Data:** 2026-12-31
+- **Cenário(s):** `T038-071`, `T038-072`
+- **Comando/procedimento:** API 36: alternância de modelo (Esportivo/Premium/Promocional) e formato com polling de `screencap` bruto; salvamento com polling de `ls` em `Pictures/DiecastCollector`; roteiro automatizado de Meus anúncios → Anúncio individual → prévia com preferências salvas. API 26 (dados limpos, sem preferências): roteiro do detalhe → Gerar anúncio → prévia com dumps `uiautomator` e IME desativado.
+- **Resultado obtido:** troca de prévia 925–951–1004–959 ms (uma medição 1,004 s, dentro da margem de erro da ferramenta); geração+salvamento da imagem final 267 ms; roteiro com preferências 15,27 s; primeiro uso 18,72 s. Todos os tempos incluem latência das ferramentas de auditoria (ADB/uiautomator).
+- **Arquivo de evidência:** resultados registrados nesta entrada (saída de terminal); sem arquivo dedicado.
+- **Observações:** Medições em emulador, não em aparelho físico de médio porte; nenhum indicador de andamento apareceu porque a prévia renderiza em <1 s.
+
+### EV-027 — Revalidação de P-005: etapa 2 do lote em fonte 200% e fonte normal
+
+- **Data:** 2026-12-31
+- **Cenário(s):** `T038-063`
+- **Comando/procedimento:** após corrigir `AdEditorScreen.kt` (empilhar preço/quantidade quando `fontScale > 1.3f`), `JAVA_HOME=.tools/jdk-17 ./gradlew :app:assembleDebug :app:testDebugUnitTest --tests "br.com.diecastcollector.feature.ads.AdEditorViewModelTest" --no-daemon --console=plain`; instalação do APK debug em API 36; lote com 2 exemplares `Venda`; etapa 2 capturada em fonte normal (1,0) e em fonte 200% (`settings put system font_scale 2.0`).
+- **Resultado obtido:** `BUILD SUCCESSFUL` em 2m12s; `AdEditorViewModelTest` aprovado. Em fonte 200%, «Preço por unidade (R$)» e «Quantidade» ficam empilhados em largura total e «Quantidade» aparece em linha única; em fonte normal permanecem lado a lado como antes.
+- **Arquivo de evidência:** `evidencias/EV-027-revalidacao-P005-fonte200.png`, `evidencias/EV-027-revalidacao-P005-fonte-normal.png`
+- **Observações:** Evidência anterior da falha preservada em `EV-024-fonte200-editor-etapa2.png`.

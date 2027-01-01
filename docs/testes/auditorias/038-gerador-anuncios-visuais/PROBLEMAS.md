@@ -91,3 +91,27 @@ Estados da revalidação: `NAO_REVALIDADO`, `EM_REVALIDACAO`, `REVALIDADO_OK`, `
 - **Possível impacto:** Suíte instrumentada de Duplicados não fecha verde; risco de falso negativo em futuras regressões. Sem impacto no comportamento do app.
 - **Estado da correção:** `CORRIGIDO`
 - **Estado da revalidação:** `REVALIDADO_OK`
+
+## Problemas registrados (Etapa 4 — execução complementar de 2026-12-31)
+
+### P-005 — Rótulo «Quantidade» quebra no meio da palavra com fonte 200% na etapa 2 do lote
+
+- **Identificador:** P-005
+- **Título:** Rótulo «Quantidade» quebra no meio da palavra com fonte 200% na etapa 2 do lote
+- **Descrição:** Na etapa 2 do editor de anúncio de lote, com fonte do sistema em 200%, o campo «Quantidade» fica estreito ao lado de «Preço por unidade (R$)» e o rótulo se parte como «Quantidad» / «e». O texto continua legível e o campo não e cortado, mas a quebra no meio da palavra prejudica a apresentação.
+- **Severidade:** Baixa
+- **Prioridade:** P3
+- **Data de abertura:** 2026-12-31
+- **Data de correção:** 2026-12-31
+- **Data de revalidação:** 2026-12-31
+- **Funcionalidade afetada:** Editor de anúncio (lote) / acessibilidade visual
+- **Requisito relacionado:** FR-047; FR-049
+- **Teste relacionado:** `T038-063`
+- **Passos para reprodução:** Ajustes → Fonte 200%; abrir Meus anúncios → Editar um anúncio de lote → etapa 2 (Preço e pagamento); observar o rótulo do campo Quantidade.
+- **Resultado esperado:** Rótulo «Quantidade» em linha única ou quebra apenas entre palavras, sem partir a palavra.
+- **Resultado obtido:** Rótulo exibido como «Quantidad» e «e» em linhas separadas.
+- **Evidências:** `evidencias/EV-024-fonte200-editor-etapa2.png` (antes); `evidencias/EV-027-revalidacao-P005-fonte200.png`, `evidencias/EV-027-revalidacao-P005-fonte-normal.png` (depois)
+- **Possível impacto:** Cosmético; sem perda de dado nem bloqueio de fluxo.
+- **Estado da correção:** `CORRIGIDO`
+- **Estado da revalidação:** `REVALIDADO_OK`
+- **Correção:** `AdEditorScreen.kt` (etapa 2): com `LocalDensity.current.fontScale > 1.3f`, os campos «Preço por unidade (R$)» e «Quantidade» do item do lote são empilhados em `Column` com `fillMaxWidth`; em fonte normal permanecem lado a lado em `Row` com os mesmos pesos (1f/0,7f).
