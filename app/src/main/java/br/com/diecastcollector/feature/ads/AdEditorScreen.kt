@@ -32,8 +32,10 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -59,8 +61,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -68,6 +68,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -92,7 +94,6 @@ import br.com.diecastcollector.ui.components.LocalWindowSizeClass
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import java.io.File
-import kotlin.math.ln
 
 @Composable
 public fun AdEditorScreen(
@@ -190,6 +191,7 @@ public fun AdEditorScreen(
                     onOpenPreferences = viewModel::onPreferencesOpen,
                     onAcknowledgeNoPhoto = viewModel::acknowledgeNoPhoto,
                     onSelectExemplar = viewModel::selectExemplar,
+                    onReactivate = viewModel::onReactivate,
                     modifier = Modifier
                         .fillMaxWidth()
                         .then(Modifier.widthIn(max = 1100.dp)),
@@ -357,13 +359,58 @@ internal fun AdEditorContent(
     // Cada etapa inicia no topo; a rolagem da etapa anterior não é reaproveitada (P-09).
     LaunchedEffect(state.step) { scrollState.scrollTo(0) }
     val scheme = MaterialTheme.colorScheme
-    // Mesmo tom do Material 3 para elevação tonal de 3 dp, usado no rodapé e no degradê.
-    val footerColor = remember(scheme.surface, scheme.surfaceTint) {
-        if (scheme.surfaceTint == Color.Unspecified) {
-            scheme.surface
-        } else {
-            val alpha = ((4.5f * ln(3f + 1f)) + 2f) / 100f
-            scheme.surfaceTint.copy(alpha = alpha).compositeOver(scheme.surface)
+    // Superfície neutra do tema (sem surfaceTint) para evitar tom avermelhado no rodapé escuro.
+    val footerColor = scheme.surface
+    val blockedStatus = state.existing?.status?.takeIf {
+        it == AdvertisementStatus.WITHDRAWN || it == AdvertisementStatus.CLOSED
+    }
+    val blockedNotice: @Composable () -> Unit = {
+        val status = blockedStatus
+        if (status != null) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                ),
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Warning,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                        Text(
+                            text = stringResource(
+                                if (status == AdvertisementStatus.WITHDRAWN) {
+                                    R.string.ads_withdrawn_block_text
+                                } else {
+                                    R.string.ads_share_blocked_closed
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                    }
+                    // P-006: oferece Reativar quando o compartilhamento está bloqueado.
+                    AppActionButton(
+                        label = stringResource(R.string.ads_status_reactivate),
+                        emphasis = ActionEmphasis.SECONDARY,
+                        onClick = onReactivate,
+                        enabled = !state.busy,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    )
+                }
+            }
         }
     }
 
@@ -390,8 +437,8 @@ internal fun AdEditorContent(
                     start = 16.dp,
                     end = 16.dp,
                     top = 12.dp,
-                    // Espaço extra no fim da etapa 4: a pré-visualização não encosta no rodapé.
-                    bottom = if (state.step == 3) 24.dp else 12.dp,
+                    // Espaço extra no fim da rolagem para o último item não encostar no rodapé fixo.
+                    bottom = 24.dp,
                 ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -475,31 +522,6 @@ internal fun AdEditorContent(
                             onUpdateDraft = onUpdateDraft,
                         )
                     }
-                    if (state.step < 3) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            AppActionButton(
-                                label = stringResource(R.string.ad_cancel),
-                                emphasis = ActionEmphasis.SECONDARY,
-                                onClick = requestExit,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag(AdTags.CANCEL),
-                            )
-                            AppActionButton(
-                                label = stringResource(R.string.ad_next),
-                                emphasis = ActionEmphasis.PRIMARY,
-                                onClick = onNext,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag(AdTags.NEXT),
-                            )
-                        }
-                    }
                 }
             }
 
@@ -516,6 +538,7 @@ internal fun AdEditorContent(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        blockedNotice()
                         AdPreview(
                             bytes = state.previewBytes,
                             format = draft.format,
@@ -526,6 +549,7 @@ internal fun AdEditorContent(
             } else {
                 form()
                 if (state.step == 3) {
+                    blockedNotice()
                     AdPreview(
                         bytes = state.previewBytes,
                         format = draft.format,
@@ -534,136 +558,124 @@ internal fun AdEditorContent(
                 }
             }
         }
-        if (state.step == 3) {
-            // Degradê no fim da rolagem: indica que há mais conteúdo e suaviza o corte no rodapé.
+        if (scrollState.canScrollForward) {
+            // Degradê condicional no fim da rolagem: aparece só enquanto há mais conteúdo abaixo.
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(16.dp)
+                    .height(32.dp)
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(footerColor.copy(alpha = 0f), footerColor),
+                            colors = listOf(
+                                footerColor.copy(alpha = 0f),
+                                footerColor.copy(alpha = 0.72f),
+                                footerColor,
+                            ),
                         ),
                     )
                     .testTag(AdTags.FOOTER_FADE),
             )
         }
         }
-        if (state.step == 3) {
-            // Rodapé fixo para as ações finais; o Scaffold externo já aplica os insets do sistema.
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = footerColor,
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    HorizontalDivider()
-                    Column(
+        // Rodapé fixo em uma linha nas quatro etapas; o Scaffold externo aplica os insets.
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = footerColor,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.6f))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AppActionButton(
+                        label = stringResource(R.string.ad_cancel),
+                        emphasis = ActionEmphasis.SECONDARY,
+                        // Mantém aparência ativa durante busy para evitar "piscar"; o clique é ignorado.
+                        onClick = { if (!state.busy) requestExit() },
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) {
-                    // Duas linhas: em uma linha de três botões o rótulo «Compartilhar» não cabe.
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            AppActionButton(
-                                label = stringResource(R.string.ad_cancel),
-                                emphasis = ActionEmphasis.SECONDARY,
-                                onClick = requestExit,
-                                enabled = !state.busy,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag(AdTags.CANCEL),
-                            )
-                            AppActionButton(
-                                label = stringResource(R.string.ad_save),
-                                emphasis = ActionEmphasis.PRIMARY,
-                                onClick = {
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag(AdTags.CANCEL),
+                    )
+                    if (state.step < 3) {
+                        AppActionButton(
+                            label = stringResource(R.string.ad_next),
+                            emphasis = ActionEmphasis.PRIMARY,
+                            onClick = { if (!state.busy) onNext() },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag(AdTags.NEXT),
+                        )
+                    } else {
+                        val saveLoading = state.busy &&
+                            (pendingAction == AdTags.SAVE || pendingAction == null)
+                        val shareLoading = state.busy && pendingAction == AdTags.SHARE
+                        AppActionButton(
+                            label = stringResource(R.string.ad_save),
+                            emphasis = ActionEmphasis.PRIMARY,
+                            onClick = {
+                                if (!state.busy) {
                                     pendingAction = AdTags.SAVE
                                     onSave()
-                                },
-                                enabled = !state.busy && !state.previewing,
-                                loading = state.busy &&
-                                    (pendingAction == AdTags.SAVE || pendingAction == null),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag(AdTags.SAVE),
-                            )
-                        }
-                        val blockedStatus = state.existing?.status
-                        if (blockedStatus == AdvertisementStatus.WITHDRAWN ||
-                            blockedStatus == AdvertisementStatus.CLOSED
-                        ) {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                ),
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Warning,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp),
-                                            tint = MaterialTheme.colorScheme.onErrorContainer,
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                if (blockedStatus == AdvertisementStatus.WITHDRAWN) {
-                                                    R.string.ads_withdrawn_block_text
-                                                } else {
-                                                    R.string.ads_share_blocked_closed
-                                                },
-                                            ),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onErrorContainer,
-                                        )
+                                }
+                            },
+                            // Não apaga Salvar enquanto Compartilhar executa; evita flash visual.
+                            enabled = !state.previewing,
+                            loading = saveLoading,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag(AdTags.SAVE),
+                        )
+                        // Ação compacta em ícone (48×48 dp) para manter o rodapé em uma linha.
+                        if (blockedStatus == null) {
+                            val shareLabel = stringResource(R.string.ad_share)
+                            val shareEnabled = !state.previewing
+                            OutlinedIconButton(
+                                onClick = {
+                                    if (!state.busy && !shareLoading) {
+                                        pendingAction = AdTags.SHARE
+                                        onShare()
                                     }
-                                    // P-006: oferece Reativar quando o compartilhamento está bloqueado.
-                                    AppActionButton(
-                                        label = stringResource(R.string.ads_status_reactivate),
-                                        emphasis = ActionEmphasis.SECONDARY,
-                                        onClick = onReactivate,
-                                        enabled = !state.busy,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 48.dp),
+                                },
+                                enabled = shareEnabled,
+                                colors = IconButtonDefaults.outlinedIconButtonColors(
+                                    contentColor = scheme.primary,
+                                ),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (shareEnabled) {
+                                        scheme.outline
+                                    } else {
+                                        scheme.onSurface.copy(alpha = 0.12f)
+                                    },
+                                ),
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .semantics { contentDescription = shareLabel }
+                                    .testTag(AdTags.SHARE),
+                            ) {
+                                if (shareLoading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = scheme.primary,
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Filled.Share,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
                                     )
                                 }
                             }
-                        } else {
-                            AppActionButton(
-                                label = stringResource(R.string.ad_share),
-                                emphasis = ActionEmphasis.TERTIARY,
-                                icon = Icons.Filled.Share,
-                                onClick = {
-                                    pendingAction = AdTags.SHARE
-                                    onShare()
-                                },
-                                enabled = !state.busy && !state.previewing,
-                                loading = state.busy && pendingAction == AdTags.SHARE,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .testTag(AdTags.SHARE),
-                            )
                         }
-                    }
                     }
                 }
             }

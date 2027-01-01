@@ -164,7 +164,7 @@ class AdEditorNavigationTest {
                 composeRule.onNodeWithText("Salvar").assertExists()
                 assertTouchTargetAtLeast48Dp(AdTags.SAVE, "Salvar")
                 composeRule.onNodeWithTag(AdTags.SHARE).assertExists()
-                composeRule.onNodeWithText("Compartilhar").assertExists()
+                composeRule.onNodeWithContentDescription("Compartilhar").assertExists()
                 assertTouchTargetAtLeast48Dp(AdTags.SHARE, "Compartilhar")
             }
             // A confirmação não aparece quando não há dados preenchidos.
@@ -209,7 +209,7 @@ class AdEditorNavigationTest {
             onDiscard = { discards++ },
         )
 
-        composeRule.onNodeWithTag(AdTags.CANCEL).performScrollTo().performClick()
+        composeRule.onNodeWithTag(AdTags.CANCEL).performClick()
         composeRule.onAllNodesWithText("Descartar alterações?").assertCountEquals(1)
         composeRule.onNodeWithText(
             "As alterações não salvas serão descartadas. Deseja realmente sair?",
@@ -223,7 +223,7 @@ class AdEditorNavigationTest {
         assertEquals(0, exits)
         assertEquals(0, discards)
 
-        composeRule.onNodeWithTag(AdTags.CANCEL).performScrollTo().performClick()
+        composeRule.onNodeWithTag(AdTags.CANCEL).performClick()
         composeRule.onNodeWithText("Descartar e sair").performClick()
         composeRule.onNodeWithText("Descartar alterações?").assertDoesNotExist()
         // Confirmar descarte descarta o rascunho e retorna direto à origem.
@@ -256,7 +256,7 @@ class AdEditorNavigationTest {
             onDiscard = { discards++ },
         )
 
-        composeRule.onNodeWithTag(AdTags.CANCEL).performScrollTo().performClick()
+        composeRule.onNodeWithTag(AdTags.CANCEL).performClick()
 
         composeRule.onNodeWithText("Descartar alterações?").assertDoesNotExist()
         assertEquals(1, exits)
@@ -566,16 +566,16 @@ class AdEditorNavigationTest {
             "Mensagem da pré-visualização deve ficar acima de Cancelar",
             emptyHint.bottom <= cancel.top,
         )
-        assertTrue("Cancelar deve ficar acima de Compartilhar", cancel.bottom <= share.top)
         assertTrue("Salvar deve ficar ao lado de Cancelar", save.left >= cancel.right)
+        assertTrue("Compartilhar deve ficar ao lado de Salvar", share.left >= save.right)
     }
 
     @Test
-    fun degradeDoRodapeApareceSoNaEtapa4() {
-        var state by mutableStateOf(state(step = 2, dirty = false))
+    fun degradeDoRodapeApareceQuandoHaRolagem() {
+        var state by mutableStateOf(state(step = 0, dirty = false))
         composeRule.setContent {
             DiecastTheme {
-                WindowSizeFrame(width = 360.dp, height = 640.dp) {
+                WindowSizeFrame(width = 360.dp, height = 560.dp) {
                     AdEditorContent(
                         state = state,
                         onBack = {},
@@ -594,10 +594,19 @@ class AdEditorNavigationTest {
             }
         }
 
+        // Etapa 1 sem rolagem não precisa de degradê; etapa 4 com rolagem exibe o degradê.
         composeRule.onNodeWithTag(AdTags.FOOTER_FADE).assertDoesNotExist()
         state = state.copy(step = 3)
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(AdTags.FOOTER_FADE).assertExists()
+    }
+
+    @Test
+    fun acoesDasEtapas1A3FicamFixasNoRodape() {
+        show(initialState = state(step = 2, dirty = false), height = 400.dp)
+
+        composeRule.onNodeWithTag(AdTags.CANCEL).assertIsDisplayed()
+        composeRule.onNodeWithTag(AdTags.NEXT).assertIsDisplayed()
     }
 
     @Test
