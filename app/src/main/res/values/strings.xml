@@ -1668,6 +1668,75 @@
     <string name="labels_action_exemplars">Etiquetar</string>
     <string name="labels_action_location">Etiquetar esta localização</string>
     <string name="labels_action_location_tree">Etiquetar itens</string>
+    <!-- Movimentação em lote de exemplares (spec 041) -->
+    <string name="location_batch_action_move">Mover exemplares</string>
+    <string name="location_batch_title_select">Selecionar exemplares</string>
+    <plurals name="location_batch_selected_count">
+        <item quantity="one">%1$d selecionado</item>
+        <item quantity="other">%1$d selecionados</item>
+    </plurals>
+    <plurals name="location_batch_move_button">
+        <item quantity="one">Mover %1$d exemplar</item>
+        <item quantity="other">Mover %1$d exemplares</item>
+    </plurals>
+    <plurals name="location_batch_select_results">
+        <item quantity="one">Selecionar resultados (%1$d)</item>
+        <item quantity="other">Selecionar resultados (%1$d)</item>
+    </plurals>
+    <plurals name="location_batch_select_all">
+        <item quantity="one">Selecionar todos (%1$d)</item>
+        <item quantity="other">Selecionar todos (%1$d)</item>
+    </plurals>
+    <string name="location_batch_select_all_confirm_title">Selecionar todos os exemplares?</string>
+    <plurals name="location_batch_select_all_confirm_body">
+        <item quantity="one">Inclui %1$d exemplar fora da pesquisa. Deseja selecionar todos os %2$d exemplares da localização?</item>
+        <item quantity="other">Inclui %1$d exemplares fora da pesquisa. Deseja selecionar todos os %2$d exemplares da localização?</item>
+    </plurals>
+    <string name="location_batch_destination_label">Destino</string>
+    <string name="location_batch_continue">Continuar</string>
+    <string name="location_batch_confirm_title">Confirmar movimentação</string>
+    <string name="location_batch_confirm_question">Deseja movimentar os exemplares selecionados?</string>
+    <string name="location_batch_confirm_button">Confirmar movimentação</string>
+    <plurals name="location_batch_success">
+        <item quantity="one">%1$d exemplar movimentado para %2$s.</item>
+        <item quantity="other">%1$d exemplares movimentados para %2$s.</item>
+    </plurals>
+    <string name="location_batch_summary_origin">Origem: %1$s</string>
+    <string name="location_batch_summary_origins">Origens:</string>
+    <plurals name="location_batch_summary_origin_line">
+        <item quantity="one">%1$s: %2$d exemplar</item>
+        <item quantity="other">%1$s: %2$d exemplares</item>
+    </plurals>
+    <string name="location_batch_summary_origin_locations">Localizações de origem: %1$d</string>
+    <string name="location_batch_summary_destination">Destino: %1$s</string>
+    <string name="location_batch_summary_count">Exemplares selecionados: %1$d</string>
+    <string name="location_batch_summary_note">Observação: %1$s</string>
+    <string name="location_batch_destination_required">Escolha o destino antes de continuar.</string>
+    <plurals name="location_batch_same_origin">
+        <item quantity="one">%1$d exemplar selecionado já está nesta localização. Desmarque-o ou escolha outro destino.</item>
+        <item quantity="other">%1$d exemplares selecionados já estão nesta localização. Desmarque-os ou escolha outro destino.</item>
+    </plurals>
+    <plurals name="location_batch_unavailable_items">
+        <item quantity="one">%1$d exemplar da seleção não está mais disponível. Revise a seleção.</item>
+        <item quantity="other">%1$d exemplares da seleção não estão mais disponíveis. Revise a seleção.</item>
+    </plurals>
+    <string name="location_batch_unselect_at_destination">Desmarcar exemplares já no destino</string>
+    <string name="location_batch_remove_unavailable">Remover indisponíveis</string>
+    <string name="location_batch_progress">Movendo exemplares…</string>
+    <string name="location_batch_discard_title">Descartar seleção?</string>
+    <string name="location_batch_discard_body">Descartar a seleção e sair da movimentação em lote?</string>
+    <string name="location_batch_discard_confirm">Descartar</string>
+    <string name="location_batch_error_empty">Nenhum exemplar selecionado.</string>
+    <string name="location_batch_error_duplicates">A seleção contém exemplares repetidos. Revise a seleção.</string>
+    <string name="location_batch_error_destination_missing">A localização de destino não existe mais. Escolha outro destino.</string>
+    <string name="location_batch_error_destination_archived">A localização de destino está arquivada. Escolha outro destino.</string>
+    <string name="location_batch_error_item_missing">Um ou mais exemplares não existem mais. Revise a seleção.</string>
+    <string name="location_batch_error_item_changed">Um ou mais exemplares foram alterados durante a seleção. Revise a seleção.</string>
+    <string name="location_batch_error_unavailable">Um ou mais exemplares não estão disponíveis no acervo. Revise a seleção.</string>
+    <string name="location_batch_error_same_origin">Um ou mais exemplares já estão na localização de destino. Revise a seleção.</string>
+    <string name="location_batch_error_failed">Não foi possível movimentar os exemplares. Nada foi alterado. Tente novamente.</string>
+    <string name="location_batch_state_selected">Selecionado</string>
+    <string name="location_batch_state_not_selected">Não selecionado</string>
     <string name="labels_action_results">Etiquetar resultados</string>
     <string name="labels_config_template">Modelo</string>
     <string name="labels_config_width">Largura (mm)</string>

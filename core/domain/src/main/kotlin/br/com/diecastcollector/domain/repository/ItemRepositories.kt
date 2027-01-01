@@ -65,6 +65,20 @@ public interface ExemplarRepository {
     ): DomainResult<Unit>
 
     /**
+     * Movimenta vários exemplares em **uma única transação** (FR-824, FR-835–FR-836, FR-838;
+     * D-041-11). Tudo ou nada: qualquer falha desfaz o lote inteiro. Cada exemplar gera um
+     * `movement` e uma trilha de auditoria. O destino `NULL` é «Sem localização». O destino
+     * não pode ser a origem real de nenhum exemplar (D-041-06). A lista não pode ser vazia
+     * nem conter IDs repetidos (nesse caso devolve [DomainError.Validation]).
+     * Retorna a quantidade movida.
+     */
+    public suspend fun moveMany(
+        requests: List<ExemplarMoveRequest>,
+        toLocationId: String?,
+        note: String?,
+    ): DomainResult<Int>
+
+    /**
      * Corrige a variante de um exemplar sem tocar em aquisição, avaliações, fotos ou
      * movimentações (FR-042). A versão lida é checada na escrita (Art. I.12).
      */
@@ -87,6 +101,12 @@ public interface ExemplarRepository {
      */
     public suspend fun delete(id: String): DomainResult<Unit>
 }
+
+/** Pedido de movimentação de um exemplar em lote (objeto transitório; D-041-09). */
+public data class ExemplarMoveRequest(
+    val exemplarId: String,
+    val expectedRowVersion: Long,
+)
 
 /**
  * Dependentes do exemplar, contados nas tabelas com FK `RESTRICT` (Art. I.6).

@@ -25,6 +25,7 @@ import br.com.diecastcollector.testing.WindowSizeFrameTags
 import br.com.diecastcollector.ui.theme.DiecastTheme
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,17 +74,21 @@ public class LocationsTest {
     }
 
     @Test
-    public fun acoesFrequentesFicamVisiveisEMenuSoTemExcluir() {
+    public fun acoesFrequentesFicamVisiveisEMenuTemMoverExemplaresEExcluir() {
+        var movido: String? = null
         compose.setContent {
             DiecastTheme {
                 LocationsContent(
-                    state = state(rows = listOf(row("box", "Caixa 12", LocationType.CRATE, depth = 0))),
+                    state = state(
+                        rows = listOf(row("box", "Caixa 12", LocationType.CRATE, depth = 0, own = 2)),
+                    ),
                     onBack = {},
                     onOpenContents = {},
                     onAdd = { _, _, _ -> },
                     onEdit = { _, _, _ -> },
                     onArchive = { _, _ -> },
                     onMessageShown = {},
+                    onMoveExemplars = { movido = it },
                 )
             }
         }
@@ -94,7 +99,34 @@ public class LocationsTest {
 
         abrirMenuDoPrimeiroCartao()
         compose.onNodeWithText("Excluir").assertIsDisplayed()
+        compose.onNodeWithText("Mover exemplares").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        assertEquals("box", movido)
         compose.onAllNodesWithText("Editar").assertCountEquals(1)
+    }
+
+    @Test
+    public fun menuDeLocalizacaoVaziaNaoOfereceMoverExemplares() {
+        var movido: String? = null
+        compose.setContent {
+            DiecastTheme {
+                LocationsContent(
+                    state = state(rows = listOf(row("vazia", "Caixa Vazia", LocationType.CRATE, depth = 0))),
+                    onBack = {},
+                    onOpenContents = {},
+                    onAdd = { _, _, _ -> },
+                    onEdit = { _, _, _ -> },
+                    onArchive = { _, _ -> },
+                    onMessageShown = {},
+                    onMoveExemplars = { movido = it },
+                )
+            }
+        }
+
+        abrirMenuDoPrimeiroCartao()
+        compose.onNodeWithText("Excluir").assertIsDisplayed()
+        compose.onNodeWithText("Mover exemplares").assertDoesNotExist()
+        assertNull(movido)
     }
 
     @Test

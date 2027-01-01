@@ -78,6 +78,8 @@ public fun LocationsScreen(
     modifier: Modifier = Modifier,
     // Ponto de entrada da geração de etiquetas: a localização da linha entra selecionada.
     onLabel: (preset: String) -> Unit = {},
+    // Abre o conteúdo da localização já no modo de seleção em lote (spec 041, D-041-01).
+    onMoveExemplars: (locationId: String) -> Unit = {},
     viewModel: LocationsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -87,6 +89,7 @@ public fun LocationsScreen(
         onBack = onBack,
         onOpenContents = onOpenContents,
         onLabel = onLabel,
+        onMoveExemplars = onMoveExemplars,
         onAdd = viewModel::onAdd,
         onEdit = viewModel::onEdit,
         onArchive = viewModel::onArchive,
@@ -106,6 +109,7 @@ internal fun LocationsContent(
     onMessageShown: () -> Unit,
     modifier: Modifier = Modifier,
     onLabel: (String) -> Unit = {},
+    onMoveExemplars: (String) -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var addOpen by remember { mutableStateOf(false) }
@@ -227,6 +231,7 @@ internal fun LocationsContent(
                             row = row,
                             onOpen = { onOpenContents(row.id) },
                             onLabel = { onLabel(LabelPreset.forLocationItems(row.id)) },
+                            onMove = { onMoveExemplars(row.id) },
                             onAddChild = {
                                 addParentId = row.id
                                 addOpen = true
@@ -296,10 +301,15 @@ internal fun locationSearchMatches(name: String, query: String): Boolean {
 
 private val LOCATION_NON_ALPHANUMERIC = Regex("[^\\p{L}\\p{N}]+")
 
-private fun String.withoutAccents(): String =
-    java.text.Normalizer.normalize(this, java.text.Normalizer.Form.NFD)
-        .replace(Regex("\\p{M}+"), "")
+private val ACCENT_MARKS = Regex("\\p{M}+")
+
+private fun String.withoutAccents(): String {
+    // ASCII não tem marcas combinantes: evita Normalizer e regex na maioria dos nomes.
+    if (all { it.code < 0x80 }) return lowercase()
+    return java.text.Normalizer.normalize(this, java.text.Normalizer.Form.NFD)
+        .replace(ACCENT_MARKS, "")
         .lowercase()
+}
 
 /**
  * Campo de pesquisa inline, com lupa à esquerda e X à direita dentro do campo.
@@ -395,6 +405,7 @@ private fun LocationRow(
     onRename: () -> Unit,
     onDelete: () -> Unit,
     onLabel: () -> Unit = {},
+    onMove: () -> Unit = {},
 ) {
     Card(
         modifier = Modifier
@@ -443,6 +454,17 @@ private fun LocationRow(
                         expanded = menuOpen,
                         onDismissRequest = { menuOpen = false },
                     ) {
+                        // BR-824: a ação «Mover exemplares» só é oferecida quando há
+                        // exemplares no escopo (sem exemplares, o menu mostra só «Excluir»).
+                        if (row.exemplarCount > 0) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.location_batch_action_move)) },
+                                onClick = {
+                                    menuOpen = false
+                                    onMove()
+                                },
+                            )
+                        }
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.locations_delete)) },
                             onClick = {

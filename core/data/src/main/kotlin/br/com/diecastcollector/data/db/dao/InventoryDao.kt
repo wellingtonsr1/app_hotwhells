@@ -75,6 +75,8 @@ public interface LocationDao {
                mf.name AS manufacturer_name,
                e.internal_code AS internal_code,
                e.condition AS condition,
+               e.location_id AS location_id,
+               e.row_version AS row_version,
                loc.name AS location_name
         FROM exemplar e
         JOIN variant v ON v.id = e.variant_id
@@ -106,6 +108,8 @@ public data class InventoryRow(
     @ColumnInfo(name = "internal_code") val internalCode: String,
     @ColumnInfo(name = "condition") val condition: String,
     @ColumnInfo(name = "location_name") val locationName: String?,
+    @ColumnInfo(name = "location_id") val locationId: String? = null,
+    @ColumnInfo(name = "row_version") val rowVersion: Long = 0L,
 )
 
 @Dao

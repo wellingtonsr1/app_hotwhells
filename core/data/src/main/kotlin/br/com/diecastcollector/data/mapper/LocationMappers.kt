@@ -19,4 +19,6 @@ internal fun InventoryRow.toDomain(): InventoryItem = InventoryItem(
     internalCode = internalCode,
     condition = runCatching { Condition.valueOf(condition) }.getOrDefault(Condition.LOOSE),
     locationName = locationName,
+    locationId = locationId,
+    rowVersion = rowVersion,
 )

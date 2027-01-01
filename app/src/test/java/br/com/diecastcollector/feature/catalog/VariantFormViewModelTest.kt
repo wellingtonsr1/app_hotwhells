@@ -19,6 +19,7 @@ import br.com.diecastcollector.domain.repository.AddExemplarOutcome
 import br.com.diecastcollector.domain.repository.CarModelRepository
 import br.com.diecastcollector.domain.repository.ColorRepository
 import br.com.diecastcollector.domain.repository.ExemplarDependents
+import br.com.diecastcollector.domain.repository.ExemplarMoveRequest
 import br.com.diecastcollector.domain.repository.ExemplarRepository
 import br.com.diecastcollector.domain.repository.NewExemplar
 import br.com.diecastcollector.domain.repository.PhotoRepository
@@ -526,6 +527,12 @@ internal class FakeExemplarRepository : ExemplarRepository {
         expectedRowVersion: Long,
         note: String?,
     ): DomainResult<Unit> = Result.success(Unit)
+
+    override suspend fun moveMany(
+        requests: List<ExemplarMoveRequest>,
+        toLocationId: String?,
+        note: String?,
+    ): DomainResult<Int> = error("moveMany não usado neste teste")
 
     override suspend fun reassignVariant(id: String, toVariantId: String): DomainResult<Unit> {
         reassignCalls++

@@ -2616,6 +2616,7 @@ Título **Localizações**, **Voltar**, árvore com nome, tipo, contagem e açõ
 | **+ Local** | botão | canto inferior | cria localização raiz | diálogo |
 | **Sublocal** | botão | item | cria sublocalização | diálogo |
 | **Renomear** | botão | item | renomeia | diálogo |
+| **Mover exemplares** | item de menu | menu do cartão | abre o conteúdo da localização em modo de seleção | seleção em lote |
 | **Excluir** | botão | item | exclui com política | diálogo |
 | **Nome** | campo | diálogo | nome | — |
 | **Tipo** | seletor | diálogo | **Ambiente**, **Armário**, **Estante**, **Prateleira**, **Caixa**, **Gaveta**, **Vitrine**, **Compartimento**, **Personalizado** | — |
@@ -2629,6 +2630,8 @@ Título **Localizações**, **Voltar**, árvore com nome, tipo, contagem e açõ
 2. Use **Sublocal** para criar `Caixa 12` dentro dela.
 3. Ao excluir, escolha **Mover os exemplares para outra localização** ou
    **Arquivar os exemplares**.
+4. No menu do cartão, **Mover exemplares** abre a localização já no modo de seleção em
+lote; a movimentação individual pela ficha do exemplar continua igual.
 
 ### Exemplos
 
@@ -2696,6 +2699,8 @@ variante e «código · localização · condição» e **Voltar**.
 |---|---|---|---|---|
 | **Voltar** | botão | topo | retorna à árvore | — |
 | item do inventário | área tocável | corpo | abre o detalhe do exemplar | tela do exemplar |
+| **Mover exemplares** | botão | linha de ações | entra no modo de seleção em lote | seleção de exemplares |
+| seleção em lote | caixa de seleção | linha do item | marca ou desmarca o exemplar | contagem e botão **Mover N exemplares** |
 | «Inclui as sublocalizações» | indicador | topo | escopo da contagem | — |
 
 ### Como utilizar
@@ -2703,6 +2708,13 @@ variante e «código · localização · condição» e **Voltar**.
 1. Abra a localização.
 2. Confira a contagem e a lista.
 3. Toque em um item para abrir o exemplar e movê-lo, se necessário.
+4. Para mover vários de uma vez, toque em **Mover exemplares** (ou no item **Mover
+exemplares** do menu do cartão, na árvore).
+5. Marque os exemplares na lista; use **Selecionar resultados** ou **Selecionar todos**
+quando houver pesquisa.
+6. Toque em **Mover N exemplares**, escolha o destino (ou **Sem localização**) e,
+se quiser, escreva uma observação.
+7. Confira o resumo e toque em **Confirmar movimentação**.
 
 ### Exemplos
 
@@ -2712,6 +2724,11 @@ variante e «código · localização · condição» e **Voltar**.
 
 - A lista inclui exemplares das sublocalizações.
 - Somente exemplares ativos aparecem.
+- A movimentação em lote vale para todos os exemplares selecionados ao mesmo tempo: se
+  um deles não puder ser movido, nada é alterado.
+- O destino não pode ser a mesma localização real de um exemplar selecionado.
+- Cada exemplar movido ganha um registro próprio no histórico; a observação é a mesma
+  para o lote e não substitui a observação do exemplar.
 
 ### Mensagens e situações especiais
 
@@ -2719,6 +2736,10 @@ variante e «código · localização · condição» e **Voltar**.
 |---|---|---|
 | «Nenhum exemplar nesta localização.» | vazia | mova unidades para cá |
 | «Carregando inventário…» | leitura | aguarde |
+| «N exemplares movimentados para …» | lote concluído | — |
+| «Escolha o destino antes de continuar.» | sem destino | escolha o destino |
+| «Um ou mais exemplares já estão na localização de destino. Revise a seleção.» | destino igual à origem | desmarque os exemplares já no destino |
+| «Não foi possível movimentar os exemplares. Nada foi alterado. Tente novamente.» | falha | tente de novo |
 
 ### Dicas
 

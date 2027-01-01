@@ -1,0 +1,6 @@
+01-01 12:16:36.742  5875  5889 I System.out: TALKBACK: servicos=com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService enabled=true touchExploration=true
+01-01 12:16:40.106  5875  5889 I System.out: TALKBACK: antes linha=textos=[] stateDescription=Não selecionado checkable=true checked=false clickable=true class=android.view.View bounds=[44,587][1036,753]
+01-01 12:16:40.115  5875  5889 I System.out: TALKBACK: ACTION_CLICK em checkable stateDescription=Não selecionado retornou=true
+01-01 12:16:40.984  5875  5889 I System.out: TALKBACK: eventos após a ação (0):
+01-01 12:16:40.988  5875  5889 I System.out: TALKBACK: depois(uiAutomation) selecionada=null
+01-01 12:16:40.988  5875  5889 I System.out: TALKBACK: depois(uiAutomation) contagens=[[0 selecionados]]

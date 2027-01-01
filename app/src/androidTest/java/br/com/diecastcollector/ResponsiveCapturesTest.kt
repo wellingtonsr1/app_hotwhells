@@ -8,11 +8,14 @@ import android.graphics.Paint
 import android.view.KeyEvent
 import android.os.Build
 import android.provider.MediaStore
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -25,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -47,6 +51,8 @@ import br.com.diecastcollector.navigation.AppNavHost
 import br.com.diecastcollector.navigation.Destination
 import br.com.diecastcollector.testing.DeviceWindow
 import br.com.diecastcollector.testing.freshInstallRule
+import br.com.diecastcollector.ui.theme.DiecastTheme
+import br.com.diecastcollector.ui.theme.ThemeMode
 import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.runBlocking
@@ -129,6 +135,100 @@ class ResponsiveCapturesTest {
     @Test
     fun capturasSemeadasPaisagem() {
         capturarSemeadas(classe = "p", widthDp = 640, heightDp = 360)
+    }
+
+    /**
+     * Capturas do modo de seleção em lote nos temas claro e escuro (T082; T041-090):
+     * seleção e diálogo de confirmação. Usa o app real, os dados semeados e o tema do
+     * `AppearancePreferences`, como o usuário escolhe em Ajustes.
+     */
+    @Test
+    fun capturasSelecaoClaroEEscuro() {
+        DeviceWindow.use(widthDp = 411, heightDp = 914)
+        seed()
+        adicionarExemplaresParaSelecao()
+        montarHost()
+        irPara(Destination.LocationContents.routeFor("loc1"))
+        esperar(1_200)
+        composeRule.onNodeWithText("Mover exemplares").performClick()
+        composeRule.waitForIdle()
+        esperar(400)
+        composeRule.onNodeWithTag("location_contents_grid")
+            .performScrollToNode(hasTestTag("location_batch_item_e6"))
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("location_batch_item_e5").performClick()
+        composeRule.onNodeWithTag("location_batch_item_e6").performClick()
+        composeRule.waitForIdle()
+        esperar(400)
+
+        definirTema(ThemeMode.LIGHT)
+        capturar("c-selecao-claro")
+        definirTema(ThemeMode.DARK)
+        capturar("c-selecao-escuro")
+
+        composeRule.onNodeWithTag("location_batch_move_button").performClick()
+        composeRule.waitForIdle()
+        esperar(400)
+        composeRule.onNodeWithTag("location_batch_destination").performClick()
+        composeRule.waitForIdle()
+        esperar(400)
+        composeRule.onNodeWithText("Sem localização").performClick()
+        composeRule.waitForIdle()
+        esperar(400)
+        composeRule.onNodeWithText("Continuar").performClick()
+        composeRule.waitForIdle()
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithText("Confirmar movimentação").fetchSemanticsNodes().isNotEmpty()
+        }
+        esperar(600)
+        // A tela inteira pelo UiAutomation: o diálogo é outra janela, e a captura pela raiz
+        // do Compose devolvia o recorte errado.
+        capturarTela("c-selecao-confirmacao-escuro")
+        definirTema(ThemeMode.LIGHT)
+        esperar(600)
+        capturarTela("c-selecao-confirmacao-claro")
+
+        definirTema(ThemeMode.SYSTEM)
+        voltarRota()
+    }
+
+    private fun definirTema(mode: ThemeMode) {
+        runBlocking { composeRule.activity.appearance.setMode(mode) }
+        composeRule.waitForIdle()
+        esperar(800)
+        composeRule.waitForIdle()
+    }
+
+    /** Mais exemplares em loc1 para a captura do modo de seleção (além dos já semeados). */
+    private fun adicionarExemplaresParaSelecao(): Unit = runBlocking {
+        val contexto = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room
+            .databaseBuilder(contexto, AppDatabase::class.java, AppDatabase.DATABASE_NAME)
+            .addCallback(AppDatabase.CALLBACK)
+            .build()
+        try {
+            val t = 1_700_000_000_000L
+            listOf("e5" to "variant-a", "e6" to "variant-a", "e7" to "variant-b", "e8" to "variant-b")
+                .forEachIndexed { index, (id, variantId) ->
+                    database.exemplarDao().insert(
+                        ExemplarEntity(
+                            id = id,
+                            variantId = variantId,
+                            internalCode = "HW-%04d".format(100 + index),
+                            condition = "LOOSE",
+                            packagingCondition = null,
+                            locationId = "loc1",
+                            status = "OWNED",
+                            notes = null,
+                            rowVersion = 0L,
+                            createdAt = t + 100 + index,
+                            updatedAt = t + 100 + index,
+                        ),
+                    )
+                }
+        } finally {
+            database.close()
+        }
     }
 
     // ------------------------------------------------------------------ caminhada vazia
@@ -294,9 +394,16 @@ class ResponsiveCapturesTest {
             val raiz = composeRule.activity.findViewById<android.view.ViewGroup>(android.R.id.content)
             val view = procurarComposeView(raiz) ?: error("MainActivity sem ComposeView")
             view.setContent {
+                // Mesmo tema do MainActivity: o host substituído mantém a aparência real,
+                // inclusive quando o teste troca o modo em `appearance`.
+                val mode by composeRule.activity.appearance.mode.collectAsState(
+                    initial = ThemeMode.SYSTEM,
+                )
                 val controller = rememberNavController()
                 nav = controller
-                AppNavHost(navController = controller)
+                DiecastTheme(mode = mode) {
+                    AppNavHost(navController = controller)
+                }
             }
         }
         // A composição roda no próximo quadro: espera o controlador existir antes de navegar.

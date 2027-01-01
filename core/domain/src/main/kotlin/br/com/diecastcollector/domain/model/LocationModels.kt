@@ -85,4 +85,8 @@ public data class InventoryItem(
     val internalCode: String,
     val condition: Condition,
     val locationName: String?,
+    /** ID da localização real do exemplar (NULL = sem localização): origem real no lote. */
+    val locationId: String? = null,
+    /** Versão do exemplar no instante da leitura: base da checagem de concorrência (Art. I.12). */
+    val rowVersion: Long = 0L,
 )

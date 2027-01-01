@@ -6,6 +6,7 @@ import br.com.diecastcollector.data.db.AppDatabase
 import br.com.diecastcollector.data.db.AuditLogWriter
 import br.com.diecastcollector.data.db.TransactionRunner
 import br.com.diecastcollector.data.db.entity.CarModelEntity
+import br.com.diecastcollector.data.db.entity.ExemplarEntity
 import br.com.diecastcollector.data.db.entity.LocationEntity
 import br.com.diecastcollector.data.db.entity.ManufacturerEntity
 import br.com.diecastcollector.data.db.entity.VariantEntity
@@ -16,6 +17,7 @@ import br.com.diecastcollector.domain.model.IsoDate
 import br.com.diecastcollector.domain.model.LocationType
 import br.com.diecastcollector.domain.model.MoneyCents
 import br.com.diecastcollector.domain.model.PackagingCondition
+import br.com.diecastcollector.domain.repository.ExemplarMoveRequest
 import br.com.diecastcollector.domain.repository.NewAcquisition
 import br.com.diecastcollector.domain.repository.NewExemplar
 import com.google.common.truth.Truth.assertThat
@@ -317,6 +319,197 @@ public class ExemplarRepositoryTest {
         assertThat(deleted.isSuccess).isTrue()
         assertThat(database.exemplarDao().findById(outcome.exemplar.id)).isNull()
         assertThat(database.exemplarDao().countAll()).isEqualTo(0)
+    }
+
+    @Test
+    public fun `lote move varios exemplares com movimento individual e auditoria em uma transacao`(): Unit = runBlocking {
+        seedCatalog()
+        insertLocation("loc2", "Caixa Preta - 02")
+        insertExemplar("b1", LOCATION_ID)
+        insertExemplar("b2", LOCATION_ID)
+        insertExemplar("b3", LOCATION_ID)
+
+        val result = repository.moveMany(
+            requests = listOf(
+                ExemplarMoveRequest("b1", 0L),
+                ExemplarMoveRequest("b2", 0L),
+                ExemplarMoveRequest("b3", 0L),
+            ),
+            toLocationId = "loc2",
+            note = "  Reorganização da coleção  ",
+        )
+
+        assertThat(result.isSuccess).isTrue()
+        assertThat(result.getOrThrow()).isEqualTo(3)
+        listOf("b1", "b2", "b3").forEach { id ->
+            val exemplar = database.exemplarDao().findById(id)!!
+            assertThat(exemplar.locationId).isEqualTo("loc2")
+            assertThat(exemplar.rowVersion).isEqualTo(1L)
+            assertThat(exemplar.status).isEqualTo(ExemplarStatus.OWNED.name)
+            val movement = database.movementDao().observeByExemplar(id).first().single()
+            assertThat(movement.fromLocationId).isEqualTo(LOCATION_ID)
+            assertThat(movement.toLocationId).isEqualTo("loc2")
+            assertThat(movement.note).isEqualTo("Reorganização da coleção")
+            assertThat(database.historyDao().observeFor("exemplar", id).first().map { it.field })
+                .contains("location_id")
+        }
+    }
+
+    @Test
+    public fun `lote para sem localizacao mantem exemplar owned e nao altera observacoes`(): Unit =
+        runBlocking {
+            seedCatalog()
+            insertExemplar("b1", LOCATION_ID, notes = "Observação própria do exemplar")
+
+            val result = repository.moveMany(
+                requests = listOf(ExemplarMoveRequest("b1", 0L)),
+                toLocationId = null,
+                note = "   ",
+            )
+
+            assertThat(result.getOrThrow()).isEqualTo(1)
+            val exemplar = database.exemplarDao().findById("b1")!!
+            assertThat(exemplar.locationId).isNull()
+            assertThat(exemplar.status).isEqualTo(ExemplarStatus.OWNED.name)
+            assertThat(exemplar.notes).isEqualTo("Observação própria do exemplar")
+            val movement = database.movementDao().observeByExemplar("b1").first().single()
+            assertThat(movement.fromLocationId).isEqualTo(LOCATION_ID)
+            assertThat(movement.toLocationId).isNull()
+            assertThat(movement.note).isNull()
+        }
+
+    @Test
+    public fun `lote com versao desatualizada no meio desfaz tudo`(): Unit = runBlocking {
+        seedCatalog()
+        insertLocation("loc2", "Caixa Preta - 02")
+        insertExemplar("b1", LOCATION_ID)
+        insertExemplar("b2", LOCATION_ID)
+
+        val result = repository.moveMany(
+            requests = listOf(
+                ExemplarMoveRequest("b1", 0L),
+                ExemplarMoveRequest("b2", 99L),
+            ),
+            toLocationId = "loc2",
+            note = null,
+        )
+
+        assertThat(result.exceptionOrNull()).isEqualTo(DomainError.StaleWrite)
+        listOf("b1", "b2").forEach { id ->
+            val exemplar = database.exemplarDao().findById(id)!!
+            assertThat(exemplar.locationId).isEqualTo(LOCATION_ID)
+            assertThat(exemplar.rowVersion).isEqualTo(0L)
+            assertThat(database.movementDao().observeByExemplar(id).first()).isEmpty()
+        }
+    }
+
+    @Test
+    public fun `lote recusa exemplar que nao esta owned sem gravar nada`(): Unit = runBlocking {
+        seedCatalog()
+        insertLocation("loc2", "Caixa Preta - 02")
+        insertExemplar("b1", LOCATION_ID)
+        insertExemplar("b2", LOCATION_ID, status = ExemplarStatus.SOLD.name)
+
+        val result = repository.moveMany(
+            requests = listOf(ExemplarMoveRequest("b1", 0L), ExemplarMoveRequest("b2", 0L)),
+            toLocationId = "loc2",
+            note = null,
+        )
+
+        assertThat(result.exceptionOrNull()).isInstanceOf(DomainError.Validation::class.java)
+        assertThat(database.exemplarDao().findById("b1")!!.locationId).isEqualTo(LOCATION_ID)
+        assertThat(database.movementDao().observeByExemplar("b1").first()).isEmpty()
+    }
+
+    @Test
+    public fun `lote recusa destino inexistente arquivado igual a origem duplicados e vazio`(): Unit =
+        runBlocking {
+            seedCatalog()
+            insertLocation("loc2", "Caixa Preta - 02")
+            insertLocation("locArq", "Caixa Arquivada", archivedAt = 1L)
+            insertExemplar("b1", LOCATION_ID)
+
+            val missing = repository.moveMany(listOf(ExemplarMoveRequest("b1", 0L)), "locX", null)
+            val archived = repository.moveMany(listOf(ExemplarMoveRequest("b1", 0L)), "locArq", null)
+            val same = repository.moveMany(listOf(ExemplarMoveRequest("b1", 0L)), LOCATION_ID, null)
+            val duplicated = repository.moveMany(
+                listOf(ExemplarMoveRequest("b1", 0L), ExemplarMoveRequest("b1", 0L)),
+                "loc2",
+                null,
+            )
+            val empty = repository.moveMany(emptyList(), "loc2", null)
+
+            assertThat(missing.exceptionOrNull()).isEqualTo(DomainError.NotFound)
+            assertThat(archived.exceptionOrNull()).isInstanceOf(DomainError.Validation::class.java)
+            assertThat(same.exceptionOrNull()).isInstanceOf(DomainError.Validation::class.java)
+            assertThat(duplicated.exceptionOrNull()).isInstanceOf(DomainError.Validation::class.java)
+            assertThat(empty.exceptionOrNull()).isInstanceOf(DomainError.Validation::class.java)
+            val exemplar = database.exemplarDao().findById("b1")!!
+            assertThat(exemplar.locationId).isEqualTo(LOCATION_ID)
+            assertThat(exemplar.rowVersion).isEqualTo(0L)
+            assertThat(database.movementDao().observeByExemplar("b1").first()).isEmpty()
+        }
+
+    @Test
+    public fun `lote de 1000 exemplares move todos em uma transacao`(): Unit = runBlocking {
+        seedCatalog()
+        insertLocation("loc2", "Caixa Preta - 02")
+        val ids = (0 until 1000).map { "bulk-$it" }
+        ids.forEach { id -> insertExemplar(id, LOCATION_ID) }
+
+        val result = repository.moveMany(
+            requests = ids.map { ExemplarMoveRequest(it, 0L) },
+            toLocationId = "loc2",
+            note = "Carga",
+        )
+
+        assertThat(result.getOrThrow()).isEqualTo(1000)
+        val moved = database.exemplarDao().observeByVariant(VARIANT_ID).first()
+        assertThat(moved).hasSize(1000)
+        assertThat(moved.all { it.locationId == "loc2" && it.rowVersion == 1L }).isTrue()
+        assertThat(database.movementDao().countByExemplar("bulk-0")).isEqualTo(1)
+        assertThat(database.movementDao().countByExemplar("bulk-999")).isEqualTo(1)
+    }
+
+    private suspend fun insertLocation(
+        id: String,
+        name: String,
+        archivedAt: Long? = null,
+    ) {
+        database.locationDao().insert(
+            LocationEntity(
+                id = id,
+                type = LocationType.RACK.name,
+                name = name,
+                parentId = null,
+                archivedAt = archivedAt,
+                createdAt = 0L,
+                updatedAt = 0L,
+            ),
+        )
+    }
+
+    private suspend fun insertExemplar(
+        id: String,
+        locationId: String?,
+        status: String = ExemplarStatus.OWNED.name,
+        notes: String? = null,
+    ) {
+        database.exemplarDao().insert(
+            ExemplarEntity(
+                id = id,
+                variantId = VARIANT_ID,
+                internalCode = "HW-B-$id",
+                condition = "SEALED",
+                packagingCondition = null,
+                locationId = locationId,
+                status = status,
+                notes = notes,
+                rowVersion = 0L,
+                createdAt = 0L,
+                updatedAt = 0L,
+            ),
+        )
     }
 
     private suspend fun seedCatalog() {

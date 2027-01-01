@@ -346,8 +346,9 @@ public sealed class Destination(public val route: String) {
     public data object Locations : Destination("locations")
 
     /** Inventário da localização e das sublocalizações (FR-094–FR-095). */
-    public data object LocationContents : Destination("locations/{${RouteArgs.LOCATION_ID}}") {
-        public fun routeFor(locationId: String): String = "locations/$locationId"
+    public data object LocationContents : Destination("locations/{${RouteArgs.LOCATION_ID}}?${RouteArgs.MOVER}={${RouteArgs.MOVER}}") {
+        public fun routeFor(locationId: String, mover: Boolean = false): String =
+            "locations/$locationId" + if (mover) "?${RouteArgs.MOVER}=true" else ""
     }
 
     /**
@@ -476,6 +477,9 @@ public object RouteArgs {
     public const val WISHLIST_ITEM_ID: String = "itemId"
     public const val COLLECTION_ID: String = "collectionId"
     public const val LOCATION_ID: String = "locationId"
+
+    /** Abre o conteúdo da localização já no modo de movimentação em lote (spec 041, D-041-02). */
+    public const val MOVER: String = "mover"
 
     /** Código de barras lido que acompanha o cadastro (FR-112). */
     public const val CODE: String = "code"
@@ -1234,12 +1238,20 @@ public fun AppNavHost(
                         },
                         // T045: «Etiquetar itens» na árvore (FR-4047).
                         onLabel = { preset -> navController.navigate(Destination.Labels.routeFor(preset)) },
+                        // Spec 041: «Mover exemplares» abre o conteúdo já no modo de seleção.
+                        onMoveExemplars = { locationId ->
+                            navController.navigate(Destination.LocationContents.routeFor(locationId, mover = true))
+                        },
                     )
                 }
                 composable(
                     route = Destination.LocationContents.route,
                     arguments = listOf(
                         navArgument(RouteArgs.LOCATION_ID) { type = NavType.StringType },
+                        navArgument(RouteArgs.MOVER) {
+                            type = NavType.BoolType
+                            defaultValue = false
+                        },
                     ),
                 ) {
                     LocationContentsScreen(

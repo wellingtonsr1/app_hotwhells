@@ -17,6 +17,7 @@ import br.com.diecastcollector.domain.model.PageResult
 import br.com.diecastcollector.domain.model.PackagingCondition
 import br.com.diecastcollector.domain.repository.AddExemplarOutcome
 import br.com.diecastcollector.domain.repository.ExemplarDependents
+import br.com.diecastcollector.domain.repository.ExemplarMoveRequest
 import br.com.diecastcollector.domain.repository.ExemplarRepository
 import br.com.diecastcollector.domain.repository.NewAcquisition
 import br.com.diecastcollector.domain.repository.NewExemplar
@@ -204,37 +205,114 @@ public class ExemplarRepositoryImpl @Inject constructor(
         transactionRunner.inTransaction {
             val current = database.exemplarDao().findById(id)
                 ?: throw DomainError.NotFound
-            val now = Instant.now(clock)
-            val updated = database.exemplarDao().setLocation(
-                id = id,
-                locationId = toLocationId,
-                at = now.toEpochMilli(),
-                expectedVersion = expectedRowVersion,
-            )
-            if (updated == 0) throw DomainError.StaleWrite
-            database.movementDao().insert(
-                MovementEntity(
-                    id = UUID.randomUUID().toString(),
-                    exemplarId = id,
-                    at = now.toEpochMilli(),
-                    fromLocationId = current.locationId,
-                    toLocationId = toLocationId,
-                    note = note,
-                ),
-            )
-            auditLogWriter.record(
-                entityType = ENTITY_TYPE,
-                entityId = id,
-                field = "location_id",
-                oldValue = current.locationId,
-                newValue = toLocationId,
-                source = "app",
-                at = now,
+            changeLocation(
+                current = current,
+                toLocationId = toLocationId,
+                expectedRowVersion = expectedRowVersion,
+                now = Instant.now(clock),
+                note = note,
             )
         }
         Result.success(Unit)
     } catch (error: Throwable) {
         Result.failure(mapError(error))
+    }
+
+    /**
+     * Movimentação em lote em uma única transação (FR-824, FR-835–FR-836, FR-838, FR-843–FR-844;
+     * D-041-11). Valida tudo sobre o estado lido dentro da própria transação: lista vazia ou com
+     * IDs repetidos, destino inexistente/arquivado, exemplar ausente/não OWNED, versão divergente
+     * e destino igual à origem real de qualquer exemplar (D-041-06). Qualquer falha desfaz tudo.
+     * A observação é trimada uma vez e replicada em cada `movement.note`; `exemplar.notes` não
+     * é tocado (FR-828–FR-829).
+     */
+    override suspend fun moveMany(
+        requests: List<ExemplarMoveRequest>,
+        toLocationId: String?,
+        note: String?,
+    ): DomainResult<Int> = try {
+        val moved = transactionRunner.inTransaction {
+            if (requests.isEmpty()) {
+                throw DomainError.Validation("Nenhum exemplar selecionado.")
+            }
+            if (requests.map { it.exemplarId }.toSet().size != requests.size) {
+                throw DomainError.Validation("A seleção contém exemplares repetidos.")
+            }
+            if (toLocationId != null) {
+                val destination = database.locationDao().findById(toLocationId)
+                    ?: throw DomainError.NotFound
+                if (destination.archivedAt != null) {
+                    throw DomainError.Validation("A localização de destino está arquivada.")
+                }
+            }
+            val now = Instant.now(clock)
+            val normalizedNote = note?.trim()?.ifBlank { null }
+            val exemplarDao = database.exemplarDao()
+            requests.forEach { request ->
+                val current = exemplarDao.findById(request.exemplarId)
+                    ?: throw DomainError.NotFound
+                if (current.status != ExemplarStatus.OWNED.name) {
+                    throw DomainError.Validation("Um ou mais exemplares não estão disponíveis no acervo.")
+                }
+                if (current.rowVersion != request.expectedRowVersion) {
+                    throw DomainError.StaleWrite
+                }
+                if (current.locationId == toLocationId) {
+                    throw DomainError.Validation("Um ou mais exemplares já estão na localização de destino.")
+                }
+                changeLocation(
+                    current = current,
+                    toLocationId = toLocationId,
+                    expectedRowVersion = request.expectedRowVersion,
+                    now = now,
+                    note = normalizedNote,
+                )
+            }
+            requests.size
+        }
+        Result.success(moved)
+    } catch (error: Throwable) {
+        Result.failure(mapError(error))
+    }
+
+    /**
+     * Efetiva a troca de localização de um exemplar já lido: vínculo, histórico e auditoria.
+     * Quem chama decide a regra (o individual aceita a mesma origem com observação; o lote não).
+     */
+    private suspend fun changeLocation(
+        current: ExemplarEntity,
+        toLocationId: String?,
+        expectedRowVersion: Long,
+        now: Instant,
+        note: String?,
+    ) {
+        val millis = now.toEpochMilli()
+        val updated = database.exemplarDao().setLocation(
+            id = current.id,
+            locationId = toLocationId,
+            at = millis,
+            expectedVersion = expectedRowVersion,
+        )
+        if (updated == 0) throw DomainError.StaleWrite
+        database.movementDao().insert(
+            MovementEntity(
+                id = UUID.randomUUID().toString(),
+                exemplarId = current.id,
+                at = millis,
+                fromLocationId = current.locationId,
+                toLocationId = toLocationId,
+                note = note,
+            ),
+        )
+        auditLogWriter.record(
+            entityType = ENTITY_TYPE,
+            entityId = current.id,
+            field = "location_id",
+            oldValue = current.locationId,
+            newValue = toLocationId,
+            source = "app",
+            at = now,
+        )
     }
 
     override suspend fun reassignVariant(id: String, toVariantId: String): DomainResult<Unit> = try {

@@ -72,6 +72,8 @@ import br.com.diecastcollector.ui.components.ActionPresentation
 import br.com.diecastcollector.ui.components.AppActionButton
 import br.com.diecastcollector.ui.components.HelpTopBarAction
 import br.com.diecastcollector.ui.components.ItemThumbnail
+import br.com.diecastcollector.ui.components.LocationTargetField
+import br.com.diecastcollector.ui.components.LocationTargetOption
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import br.com.diecastcollector.ui.theme.LocalStatusColors
 import java.io.File
@@ -1089,7 +1091,6 @@ private fun MoveSheet(
     onMove: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var locationMenuOpen by remember { mutableStateOf(false) }
     val targetName = state.targetLocationId?.let { id ->
         state.locations.firstOrNull { it.id == id }?.name
     } ?: stringResource(R.string.add_exemplar_no_location)
@@ -1098,44 +1099,18 @@ private fun MoveSheet(
         title = { Text(stringResource(R.string.exemplar_move)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                ExposedDropdownMenuBox(
-                    expanded = locationMenuOpen,
-                    onExpandedChange = { locationMenuOpen = !locationMenuOpen },
-                ) {
-                    OutlinedTextField(
-                        value = targetName,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(R.string.exemplar_move_target)) },
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = locationMenuOpen)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .menuAnchor(MenuAnchorType.PrimaryNotEditable),
-                    )
-                    ExposedDropdownMenu(
-                        expanded = locationMenuOpen,
-                        onDismissRequest = { locationMenuOpen = false },
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.add_exemplar_no_location)) },
-                            onClick = {
-                                onTargetChange(null)
-                                locationMenuOpen = false
-                            },
-                        )
-                        state.locations.forEach { location ->
-                            DropdownMenuItem(
-                                text = { Text(location.name) },
-                                onClick = {
-                                    onTargetChange(location.id)
-                                    locationMenuOpen = false
-                                },
-                            )
-                        }
-                    }
-                }
+                // Campo de destino extraído de forma neutra (D-041-07): no individual
+                // mantém os mesmos textos, ordem e opções de antes.
+                LocationTargetField(
+                    label = stringResource(R.string.exemplar_move_target),
+                    selectedLabel = targetName,
+                    options = listOf(
+                        LocationTargetOption(null, stringResource(R.string.add_exemplar_no_location)),
+                    ) + state.locations.map { location ->
+                        LocationTargetOption(location.id, location.name)
+                    },
+                    onSelect = onTargetChange,
+                )
                 OutlinedTextField(
                     value = state.moveNote,
                     onValueChange = onNoteChange,

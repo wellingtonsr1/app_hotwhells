@@ -1,0 +1,5 @@
+EXIT br.com.diecastcollector.feature.locations.LocationContentsBatchSelectionTest = 0
+EXIT br.com.diecastcollector.feature.locations.LocationsTest = 0
+EXIT br.com.diecastcollector.feature.catalog.ExemplarDetailScreenTest = 0
+EXIT br.com.diecastcollector.feature.locations.LabelLocationItemsTest = 0
+EXIT br.com.diecastcollector.feature.catalog.CatalogScreenTest = 0

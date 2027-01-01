@@ -87,6 +87,24 @@ public class LocationRepositoryTest {
         assertThat(contents.single().title).isEqualTo("Mattel · Twin Mill")
         assertThat(contents.single().locationName).isEqualTo("Prateleira 3")
         assertThat(contents.single().condition.name).isEqualTo("SEALED")
+        assertThat(contents.single().locationId).isEqualTo("shelf")
+        assertThat(contents.single().rowVersion).isEqualTo(0L)
+    }
+
+    @Test
+    public fun `inventario traz a versao atualizada do exemplar depois de mover`(): Unit = runBlocking {
+        seed()
+        database.exemplarDao().setLocation(
+            id = "e1",
+            locationId = "rack",
+            at = 10L,
+            expectedVersion = 0L,
+        )
+
+        val item = repository.observeContents("rack").first().single()
+
+        assertThat(item.locationId).isEqualTo("rack")
+        assertThat(item.rowVersion).isEqualTo(1L)
     }
 
     @Test
