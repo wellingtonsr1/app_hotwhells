@@ -571,6 +571,36 @@ class AdEditorNavigationTest {
     }
 
     @Test
+    fun degradeDoRodapeApareceSoNaEtapa4() {
+        var state by mutableStateOf(state(step = 2, dirty = false))
+        composeRule.setContent {
+            DiecastTheme {
+                WindowSizeFrame(width = 360.dp, height = 640.dp) {
+                    AdEditorContent(
+                        state = state,
+                        onBack = {},
+                        onNext = {},
+                        onBackStep = {},
+                        onUpdateDraft = {},
+                        onSelectPhoto = { _, _ -> },
+                        onToggleExemplar = {},
+                        onRetry = {},
+                        onSave = {},
+                        onShare = {},
+                        onOpenPreferences = {},
+                        onAcknowledgeNoPhoto = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag(AdTags.FOOTER_FADE).assertDoesNotExist()
+        state = state.copy(step = 3)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(AdTags.FOOTER_FADE).assertExists()
+    }
+
+    @Test
     fun acoesDaEtapa4FicamFixasNoRodape() {
         show(initialState = state(step = 3, dirty = false), height = 400.dp)
 

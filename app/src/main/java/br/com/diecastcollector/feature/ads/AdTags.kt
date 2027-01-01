@@ -16,6 +16,7 @@ public object AdTags {
     public const val TEMPLATE: String = "ad_template"
     public const val FORMAT: String = "ad_format"
     public const val PREVIEW_IMAGE: String = "ad_preview_image"
+    public const val FOOTER_FADE: String = "ad_footer_fade"
     public const val VIEWER: String = "ad_viewer"
     public const val VIEWER_CLOSE: String = "ad_viewer_close"
     public const val SAVE: String = "ad_save"

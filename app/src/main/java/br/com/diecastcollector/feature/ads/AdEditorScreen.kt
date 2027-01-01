@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -53,8 +55,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -86,6 +92,7 @@ import br.com.diecastcollector.ui.components.LocalWindowSizeClass
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import java.io.File
+import kotlin.math.ln
 
 @Composable
 public fun AdEditorScreen(
@@ -349,6 +356,16 @@ internal fun AdEditorContent(
     }
     // Cada etapa inicia no topo; a rolagem da etapa anterior não é reaproveitada (P-09).
     LaunchedEffect(state.step) { scrollState.scrollTo(0) }
+    val scheme = MaterialTheme.colorScheme
+    // Mesmo tom do Material 3 para elevação tonal de 3 dp, usado no rodapé e no degradê.
+    val footerColor = remember(scheme.surface, scheme.surfaceTint) {
+        if (scheme.surfaceTint == Color.Unspecified) {
+            scheme.surface
+        } else {
+            val alpha = ((4.5f * ln(3f + 1f)) + 2f) / 100f
+            scheme.surfaceTint.copy(alpha = alpha).compositeOver(scheme.surface)
+        }
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         SubscreenTopBar(
@@ -360,12 +377,22 @@ internal fun AdEditorContent(
             modifier = Modifier.testTag(AdTags.EDITOR),
             fitTitle = true,
         )
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
+                .weight(1f),
+        ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 12.dp,
+                    // Espaço extra no fim da etapa 4: a pré-visualização não encosta no rodapé.
+                    bottom = if (state.step == 3) 24.dp else 12.dp,
+                ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
@@ -508,16 +535,34 @@ internal fun AdEditorContent(
             }
         }
         if (state.step == 3) {
+            // Degradê no fim da rolagem: indica que há mais conteúdo e suaviza o corte no rodapé.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(16.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(footerColor.copy(alpha = 0f), footerColor),
+                        ),
+                    )
+                    .testTag(AdTags.FOOTER_FADE),
+            )
+        }
+        }
+        if (state.step == 3) {
             // Rodapé fixo para as ações finais; o Scaffold externo já aplica os insets do sistema.
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                tonalElevation = 3.dp,
+                color = footerColor,
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider()
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                    ) {
                     // Duas linhas: em uma linha de três botões o rótulo «Compartilhar» não cabe.
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -604,7 +649,8 @@ internal fun AdEditorContent(
                         } else {
                             AppActionButton(
                                 label = stringResource(R.string.ad_share),
-                                emphasis = ActionEmphasis.SECONDARY,
+                                emphasis = ActionEmphasis.TERTIARY,
+                                icon = Icons.Filled.Share,
                                 onClick = {
                                     pendingAction = AdTags.SHARE
                                     onShare()
@@ -617,6 +663,7 @@ internal fun AdEditorContent(
                                     .testTag(AdTags.SHARE),
                             )
                         }
+                    }
                     }
                 }
             }
