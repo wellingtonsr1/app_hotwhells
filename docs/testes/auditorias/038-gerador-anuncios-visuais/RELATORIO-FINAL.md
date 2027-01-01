@@ -181,3 +181,116 @@ Com autorização do responsável, `P-005` foi corrigido em `app/src/main/java/b
 **Classificação final:** `APROVADA`
 
 Critérios objetivos atendidos: 100% dos cenários obrigatórios `APROVADO` com evidência; nenhum problema `Crítica`, `Alta`, `Média` ou `Baixa` aberto. Permanecem como limitações documentadas: TalkBack não exercitado por áudio (emulador headless), tempos medidos em emulador e API 26 validado com APK debug x86_64 (release é arm-only).
+
+---
+
+# Relatório da Rodada 2 — AFTC 2027-01-01
+
+## 1. Identificação
+
+- **Feature:** Gerador de anúncios visuais (individual e lote)
+- **SPEC relacionada:** `specs/038-gerador-anuncios-visuais/spec.md` + ampliação da SPEC 042 (6 novos modelos)
+- **Diretório da auditoria:** `docs/testes/auditorias/038-gerador-anuncios-visuais/`
+- **Versão do procedimento AFTC:** 1.1
+- **Período:** 2027-01-01
+- **Branch/commit de referência:** `main` / `de5ce38` + alterações da SPEC 042 no working tree (sem commit)
+
+## 2. Escopo auditado
+
+Reexecução da AFTC da SPEC 038 após a SPEC 042 ter alterado o gerador de anúncios (9 modelos individuais, paletas e desenhos novos, seleção na etapa 4, textos e manual). Cenários da rodada 1 não impactados foram reutilizados; 12 cenários impactados voltaram a `NECESSITA REVALIDAÇÃO` e 11 novos cenários foram criados (10 da SPEC 042 + 1 de backup/restauração dos novos modelos). A auditoria não alterou código de produção, specs ou dados reais.
+
+## 3. Ambiente utilizado
+
+- Linux; JDK 17 (`.tools/jdk-17`); Android SDK (`.tools/android-sdk`).
+- Emulador `emulator-5554` (AVD `diecast_test`, API 36), headless; dados fictícios. APK release instalado e aberto sem falha.
+- Harness descartável de backup/restauração em Robolectric + Room (arquivo em banco isolado), removido do repositório após a execução.
+
+## 4. Etapas executadas
+
+| Etapa | Descrição | Estado | Resumo |
+|---|---|---|---|
+| 1 | Análise e planejamento | CONCLUÍDA | 84 cenários; 12 `NECESSITA REVALIDAÇÃO`, 10 novos, 61 reutilizados; `P-006` aberto (Baixa/P3) |
+| 2 | Testes funcionais | CONCLUÍDA | JVM completa 1518/1518; instrumentado de anúncios 28/28; 22 imagens geradas (16 inspecionadas); 11 revalidados `APROVADO`, 1 `REPROVADO` (`T038-066`, `P-006`), 10 novos `APROVADO` |
+| 3 | Integridade e integração | CONCLUÍDA | Foco JVM 128/128; app 23/23; backup/restauração com os 6 novos modelos e antigos, FK e integrity_check OK; `T038-084` `APROVADO` |
+| 4 | UX, acessibilidade, regressão e relatório | CONCLUÍDA | UX/responsividade/acessibilidade cobertas por `EV-029` (360/700/1000 dp, paisagem, fonte 200%, tema claro/escuro, alvos ≥48 dp); visual por `EV-030`; regressão por `EV-028` e `EV-033`; relatório emitido |
+
+## 5. Cobertura
+
+- **Total:** 84
+- **Não aplicáveis:** 0
+- **Total aplicável:** 84
+- **Aprovados:** 83 (98,8%)
+- **Reprovados:** 1 (1,2%) — `T038-066` (documentação)
+- **Bloqueados / Não executados / Pendentes:** 0
+- **Cobertura de execução:** 84/84 (100%)
+- **Taxa de aprovação:** 83/84 (98,8%)
+- **Cenários obrigatórios reprovados:** `T038-066` (FR-051, documentação).
+
+## 6. Problemas
+
+| Severidade | Aberto | Corrigido/Revalidado OK |
+|---|---:|---:|
+| Crítica | 0 | 0 |
+| Alta | 0 | 0 |
+| Média | 0 | 0 |
+| Baixa | 1 (`P-006`) | 5 (`P-001`…`P-005`) |
+
+**Problema pendente:**
+
+- `P-006` (`Baixa`/`P3`, `ABERTO`): a SPEC 038 (`spec.md` FR-024/FR-025/SC-003, `plan.md`, `quickstart.md`, `contracts/ui-contract.md`, `research.md`, `analysis.md`, `tasks.md`) e o `README.md` ainda citam 3 ou 4 modelos; o manual já lista os 9 modelos e a implementação oferece 9 modelos individuais.
+
+Nenhum defeito de produto `Crítica`, `Alta` ou `Média` foi encontrado.
+
+## 7. Evidências principais
+
+- `EV-028`: suíte JVM completa (1518 testes, 0 falhas).
+- `EV-029`: instrumentado de anúncios no AVD `diecast_test` API 36 (28/28 OK).
+- `EV-030`: 22 imagens (9 modelos × 2 formatos + 4 sem foto); 16 inspecionadas sem corte/sobreposição.
+- `EV-031`: leitura estática da documentação (manual atualizado; `P-006`).
+- `EV-032`: foco de integridade/migração/backup (128 testes, 0 falhas) + harness de backup com os 8 templates.
+- `EV-033`: integrações do app (23 testes, 0 falhas).
+- Rodada 1: `EV-001`…`EV-027` preservadas para cenários não impactados.
+
+## 8. Limitações
+
+- TalkBack falado não exercitado por áudio em emulador headless; foram validados semântica/alvos/estados por teste instrumentado.
+- Contraste não foi recalculado para os novos rótulos; os chips usam o mesmo `FilterChip` MD3 e as mesmas cores do tema já medidos na rodada 1 (mínimo 4,60:1 em texto).
+- Desempenho dos novos modelos medido em JVM/Robolectric (~0,42 s por arte); não houve nova medição de UI no emulador para os novos temas (referência da rodada 1 em `EV-026`).
+- 6 das 22 imagens não foram inspecionadas visualmente individualmente; as 18 combinações foram validadas por teste de geração.
+- Suíte instrumentada completa do app não foi reexecutada; foram executadas as classes de anúncios e o JVM completo.
+- Migração reversa (downgrade) não é suportada pelo app e não foi testada.
+
+## 9. Riscos residuais
+
+- Documentação técnica da SPEC 038 e README desatualizados podem confundir manutenção e critérios de aceite (`P-006`).
+- Cobertura visual/áudio limitada conforme acima.
+
+## 10. Recomendações
+
+1. Corrigir `P-006`: atualizar `specs/038-gerador-anuncios-visuais/` (FR-024/FR-025/SC-003, plano, quickstart, contratos, research, analysis, tasks) e `README.md` para citar os 9 modelos ou referenciar a SPEC 042.
+2. Após a correção, revalidar `P-006` e `T038-066` conforme `06-revalidacao.md`.
+3. Opcional: medir tempos de prévia e arte no aparelho com os novos modelos e revisar as 6 imagens restantes.
+
+## 11. Conclusão
+
+**Classificação final da rodada 2:** `REPROVADA`
+
+Pelo critério objetivo do procedimento, há 1 cenário obrigatório `REPROVADO` (`T038-066`, documentação) e 1 problema `Baixa`/`P3` aberto (`P-006`). Todos os demais cenários (83/84) foram aprovados com evidência, incluindo os 9 modelos, as 18 combinações de formato, a troca sem perda de dados, a persistência sem migração, o backup/restauração e a regressão de anúncios. Não há problema `Crítica`, `Alta` ou `Média`. Após corrigir `P-006` e revalidar, a classificação esperada é `APROVADA`.
+
+## Adendo de revalidação da Rodada 2 — 2027-01-01 (P-006)
+
+Com autorização do responsável («autorizo a correção de P-006»), a documentação foi corrigida:
+
+- `specs/038-gerador-anuncios-visuais/spec.md`: FR-024 e FR-025 com os 9 modelos individuais + Lote no lote e descrição visual dos 6 novos; SC-003 com «nove modelos».
+- `plan.md`, `quickstart.md`, `contracts/ui-contract.md`, `contracts/ad-format.md`, `research.md`, `analysis.md` e `tasks.md`: listas de modelos, contagem de modelos/formatos e seções de identidade visual atualizadas com referência à SPEC 042.
+- `README.md`: linha de Anúncios com os 9 modelos individuais + Lote.
+
+**Revalidação (`EV-034`):** busca textual sem menções residuais a 3/4 modelos; `:tools:manualgen:test` (22 testes) e `HelpContextualCoverageTest` (6 testes) aprovados — 28 testes, 0 falhas.
+
+**Problemas:** `P-006` `CORRIGIDO` / `REVALIDADO_OK`; `P-001`…`P-006` todos revalidados; nenhum problema aberto.
+
+**Cobertura:** 84 cenários — 84 `APROVADO` (100%), 0 `REPROVADO`, 0 pendentes; cobertura de execução 100%; taxa de aprovação 100%.
+
+**Classificação final da rodada 2:** `APROVADA`
+
+Critérios objetivos atendidos: 100% dos cenários obrigatórios `APROVADO` com evidência; zero problemas `Crítica`, `Alta`, `Média` ou `Baixa` abertos. Permanecem as limitações documentadas: TalkBack falado não exercitado, contraste dos novos chips reaproveitado do tema, desempenho medido em JVM/Robolectric, 6 imagens não inspecionadas individualmente e suíte instrumentada completa do app não reexecutada.

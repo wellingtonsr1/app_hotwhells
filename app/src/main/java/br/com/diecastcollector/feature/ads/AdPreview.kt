@@ -81,37 +81,47 @@ public fun AdPreview(
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (previewing) {
-            CircularProgressIndicator(
-                modifier = Modifier.padding(12.dp),
-            )
-            Text(
-                text = stringResource(R.string.ad_preview_generating),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (bitmap != null) {
-            Image(
-                bitmap = bitmap.asImageBitmap(),
-                contentDescription = description,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(
-                        if (format == AdsFormat.VERTICAL) 1080f / 1920f else 1f,
-                    )
-                    .testTag(AdTags.PREVIEW_IMAGE)
-                    .semantics { contentDescription = description },
-            )
-        } else if (!previewing) {
-            Text(
-                text = stringResource(R.string.ad_preview_empty),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Text(
+            text = stringResource(R.string.ad_preview_title),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (previewing) {
+                CircularProgressIndicator(
+                    modifier = Modifier.padding(12.dp),
+                )
+                Text(
+                    text = stringResource(R.string.ad_preview_generating),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = description,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(
+                            if (format == AdsFormat.VERTICAL) 1080f / 1920f else 1f,
+                        )
+                        .testTag(AdTags.PREVIEW_IMAGE)
+                        .semantics { contentDescription = description },
+                )
+            } else if (!previewing) {
+                Text(
+                    text = stringResource(R.string.ad_preview_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

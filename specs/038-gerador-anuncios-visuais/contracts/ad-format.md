@@ -38,6 +38,24 @@ Fundo escuro (grafite/azul-noite) com detalhe discreto; fotografia em destaque c
 ### Promocional (`PROMO`, individual)
 Cores chamativas (alto contraste, ex.: amarelo/laranja sobre escuro); preço em grande destaque; faixa de mensagem promocional; bloco de pagamento e retirada em evidência.
 
+### Minimalista (`MINIMAL`, individual, SPEC 042)
+Fundo claro (branco/cinza-claro), linhas finas, moldura discreta e vermelho como detalhe pontual; tipografia moderna e fotografia em destaque.
+
+### Futurista (`FUTURISTIC`, individual, SPEC 042)
+Azul-escuro/preto com ciano e roxo, gradiente, grade digital, molduras angulares e detalhes luminosos discretos.
+
+### Racing (`RACING`, individual, SPEC 042)
+Preto, vermelho, branco e cinza com amarelo de detalhe; bandeira quadriculada, faixas de velocidade e formas diagonais de competição.
+
+### Vintage (`VINTAGE`, individual, SPEC 042)
+Creme, bege, marrom, vermelho-escuro e verde-oliva; moldura retrô, linhas ornamentais e textura suave de papel envelhecido.
+
+### Luxo (`LUXURY`, individual, SPEC 042)
+Preto e grafite com champanhe e dourado discreto; molduras finas, linhas elegantes e acabamento metálico simulado.
+
+### Catálogo (`CATALOG`, individual, SPEC 042)
+Branco, cinza, azul e grafite com vermelho pontual; grade organizada, divisórias, molduras retangulares e alinhamento reto.
+
 ### Lote (`BATCH`, lote)
 Composição em grade das fotos (até 6) com cartões; identificação do conjunto; quantidade total; preços unitários e/ou do conjunto; condições comerciais em bloco legível. No bloco de preço, o preço do conjunto aparece com o rótulo "Preço do lote completo"; sem preço do conjunto, o rótulo é "Preço por unidade" com o menor valor ("a partir de …").
 

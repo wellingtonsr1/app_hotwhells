@@ -43,7 +43,7 @@ e backup usam o Storage Access Framework (SAF), sem permissão ampla de armazena
 | **Financeiro** | Investido, estimado, diferença, custo médio e gastos por fabricante, série, coleção e mês, com intervalo livre. |
 | **Relatórios** | Composição da coleção, miniaturas mais caras, gastos por período, duplicatas disponíveis, modelos mais valorizados, coleção completa/incompleta. |
 | **Coleções e séries** | Agrupamentos da coleção, com localizações e duplicados para negociação. |
-| **Anúncios** | Gera artes JPEG individuais ou em lote (vertical 1080×1920 e quadrado 1080×1080) com dados e fotos do acervo; modelos Esportivo, Premium, Promocional e Lote, preferências comerciais, estados do anúncio, encerramento por motivo (Vendido, Trocado, Desisti de vender, Outro motivo) integrado a negociações, histórico e compartilhamento. |
+| **Anúncios** | Gera artes JPEG individuais ou em lote (vertical 1080×1920 e quadrado 1080×1080) com dados e fotos do acervo; modelos Esportivo, Premium, Promocional, Minimalista, Futurista, Racing, Vintage, Luxo e Catálogo (individual) e Lote (lote), preferências comerciais, estados do anúncio, encerramento por motivo (Vendido, Trocado, Desisti de vender, Outro motivo) integrado a negociações, histórico e compartilhamento. |
 | **Etiquetas** | Geração de código QR, seleção em lote, leitura e pré-visualização para impressão. |
 | **Backup e restauração** | Backup manual em ZIP (manifesto + SHA-256 + escrita atômica), backup automático agendado (WorkManager, com retenção de cópias), importação CSV/XLSX e diagnóstico local. |
 | **Ajuda e acessibilidade** | Ajuda embarcada, contraste validado, suporte a fonte ampliada e leitor de tela. |

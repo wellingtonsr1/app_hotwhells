@@ -2270,6 +2270,12 @@
     <string name="ad_tpl_premium">Premium</string>
     <string name="ad_tpl_promo">Promocional</string>
     <string name="ad_tpl_batch">Lote</string>
+    <string name="ad_tpl_minimal">Minimalista</string>
+    <string name="ad_tpl_futuristic">Futurista</string>
+    <string name="ad_tpl_racing">Racing</string>
+    <string name="ad_tpl_vintage">Vintage</string>
+    <string name="ad_tpl_luxury">Luxo</string>
+    <string name="ad_tpl_catalog">Catálogo</string>
     <string name="ad_errors_title">Corrija antes de gerar:</string>
     <string name="ad_error_price_required">Informe o preço do anúncio.</string>
     <string name="ad_error_price_invalid">Preço inválido. Use um valor maior que zero e até R$ 1.000.000,00.</string>

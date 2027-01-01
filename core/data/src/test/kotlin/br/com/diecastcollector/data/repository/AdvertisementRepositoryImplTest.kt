@@ -95,6 +95,24 @@ public class AdvertisementRepositoryImplTest {
     }
 
     @Test
+    public fun `novos modelos persistem pelo nome e sao relidos`(): Unit = runBlocking {
+        seedCatalog()
+        listOf(
+            AdsTemplate.MINIMAL,
+            AdsTemplate.FUTURISTIC,
+            AdsTemplate.RACING,
+            AdsTemplate.VINTAGE,
+            AdsTemplate.LUXURY,
+            AdsTemplate.CATALOG,
+        ).forEach { template ->
+            val ad = repository.save(individualDraft("e1", "120,00").copy(template = template))
+                .getOrThrow()
+            assertThat(ad.template).isEqualTo(template)
+            assertThat(repository.getById(ad.id)?.template).isEqualTo(template)
+        }
+    }
+
+    @Test
     public fun `rascunho invalido nao e salvo`(): Unit = runBlocking {
         val result = repository.save(individualDraft("e1", "", payment = false))
         assertThat(result.isFailure).isTrue()

@@ -4,6 +4,8 @@
 - **Pasta de evidências:** `evidencias/` no diretório da auditoria
 - **Convenção de arquivos:** `evidencias/EV-NNN-<descricao-curta>.<ext>`
 
+> **Rodada 2 (2027-01-01):** a Etapa 1 foi estática (leitura de spec/código/manual), sem novos arquivos de execução. Evidências da rodada 1 (`EV-001`…`EV-027`) ficam preservadas e valem para os cenários não impactados pela SPEC 042; os novos registros desta rodada começam em `EV-028`.
+
 ## Registros
 
 ### EV-001 — Suítes unitárias (domínio, dados e app) aprovadas
@@ -248,3 +250,51 @@
 - **Resultado obtido:** `BUILD SUCCESSFUL` em 2m12s; `AdEditorViewModelTest` aprovado. Em fonte 200%, «Preço por unidade (R$)» e «Quantidade» ficam empilhados em largura total e «Quantidade» aparece em linha única; em fonte normal permanecem lado a lado como antes.
 - **Arquivo de evidência:** `evidencias/EV-027-revalidacao-P005-fonte200.png`, `evidencias/EV-027-revalidacao-P005-fonte-normal.png`
 - **Observações:** Evidência anterior da falha preservada em `EV-024-fonte200-editor-etapa2.png`.
+
+## EV-028 — Rodada 2 — Suíte JVM completa (2027-01-01)
+
+- **Comando:** `JAVA_HOME=.tools/jdk-17 ./gradlew :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest --rerun-tasks --console=plain`
+- **Log:** `evidencias/EV-028-rodada2-jvm.log`
+- **Resultado obtido:** `BUILD SUCCESSFUL in 2m 40s`; **1518 testes**, 0 falhas, 0 erros, 0 puladas.
+- **Destaques:** `AdvertisementRulesTest` 26/26 (9 modelos individuais, lote só Lote); `AdsImageWriterTest` 7/7 (18 combinações, artes distintas, campos vazios/extensos, lote); `AdvertisementRepositoryImplTest` 26/26 (persistência dos novos modelos pelo nome); `AdEditorViewModelTest` 46/46 (troca entre 9 modelos preserva dados sem salvar, recriação de tela).
+
+## EV-029 — Rodada 2 — Instrumentado de anúncios no emulador (2027-01-01)
+
+- **Ambiente:** AVD `diecast_test`, API 36 (`emulator-5554`), headless; dados fictícios.
+- **Comando:** `adb shell am instrument -w -r -e class br.com.diecastcollector.feature.ads.AdEditorNavigationTest,br.com.diecastcollector.feature.ads.AdClosureAccessibilityTest,br.com.diecastcollector.feature.ads.AdClosureFlowTest,br.com.diecastcollector.feature.ads.AdClosureHistoryReceiptTest,br.com.diecastcollector.feature.ads.AdShareBlockedFlowTest br.com.diecastcollector.debug.test/br.com.diecastcollector.DiecastTestRunner`
+- **Log:** `evidencias/EV-029-rodada2-instrumentado-ads.log`
+- **Resultado obtido:** `OK (28 tests)` em 72,9 s; 0 falhas.
+- **Cobre:** `noveModelosDisponiveisNaEtapa4EMantemDadosAoTrocar`, `noveModelosCaberEmCelularTabletPaisagemEFonte200` (360/700/1000 dp, paisagem, fonte 200%), tema claro/escuro, alvos ≥48 dp, etapa 4 preservada; regressão de encerramento e compartilhamento de anúncios.
+
+## EV-030 — Rodada 2 — Imagens dos 9 modelos e 2 formatos (2027-01-01)
+
+- **Arquivos:** `evidencias/EV-030-rodada2-*.jpg` (22 imagens: 9 modelos × vertical/quadrado + 4 sem foto).
+- **Origem:** renderizações geradas pelo `AdsImageWriter` com os mesmos dados e a mesma foto fictícia (dados fictícios), copiadas das evidências da SPEC 042.
+- **Inspeção:** 16 de 22 imagens revisadas visualmente (os 9 modelos em pelo menos um formato, os 6 novos no quadrado, 1 sem foto). Sem texto cortado ou sobreposto; identidades distintas (Racing≠Esportivo, Luxo≠Premium; Futurista, Vintage, Minimalista e Catálogo próprios); nome «Diecast Collector»; sem marca de terceiro. Dimensões conferidas: 1080×1920 ou 1080×1080.
+
+## EV-031 — Rodada 2 — Leitura estática da documentação (2027-01-01)
+
+- **Arquivos lidos:** `docs/manual/MANUAL_USUARIO_COMPLETO.md`, `specs/038-gerador-anuncios-visuais/spec.md`, `plan.md`, `quickstart.md`, `contracts/ui-contract.md`, `README.md`.
+- **Resultado obtido:** manual lista os 9 modelos e a regra de troca sem perder dados; `spec.md` FR-024/FR-025/SC-003, `plan.md`, `quickstart.md`, contrato de UI e README ainda citam 3 ou 4 modelos. Registrado como `P-006`; `T038-066` `REPROVADO`.
+
+## EV-032 — Rodada 2/Etapa 3 — Integridade e backup (2027-01-01)
+
+- **Comando:** `JAVA_HOME=.tools/jdk-17 ./gradlew :core:domain:test --tests "*AdvertisementRulesTest*" --tests "*AdvertisementClosureRulesTest*" :core:data:testDebugUnitTest --tests "*AdvertisementRepositoryImplTest*" --tests "*AdvertisementClosureBackupTest*" --tests "*MigrationTest*" --tests "*DatabaseIntegrityTest*" --tests "*ExemplarAdAutoCloseTest*" --tests "*NegotiationRepositoryTest*" --tests "*BackupServiceTest*" --tests "*Aftc038Rodada2TempTest*" --rerun-tasks --console=plain`
+- **Log:** `evidencias/EV-032-rodada2-integridade.log`
+- **Resultado obtido:** `BUILD SUCCESSFUL in 1m 3s`; 128 testes, 0 falhas — `AdvertisementRulesTest` 26, `AdvertisementClosureRulesTest` 4, `AdvertisementRepositoryImplTest` 26, `AdvertisementClosureBackupTest` 5, `MigrationTest` 15, `DatabaseIntegrityTest` 9, `ExemplarAdAutoCloseTest` 5, `NegotiationRepositoryTest` 16, `BackupServiceTest` 20, `Aftc038Rodada2TempTest` 1 (e `ReceiptMigrationTest` 1).
+- **Harness descartável:** fonte preservada em `evidencias/EV-032-harness-integridade.kt`, removido do repositório após a execução. Backup/restauração com SPORT, BATCH, MINIMAL, FUTURISTIC, RACING, VINTAGE, LUXURY e CATALOG; após `RestoreMode.REPLACE`, todos os templates, itens e pagamentos preservados; `PRAGMA foreign_key_check` sem violações e `PRAGMA integrity_check` = `ok`.
+
+## EV-033 — Rodada 2/Etapa 3 — Integrações no app (2027-01-01)
+
+- **Comando:** `JAVA_HOME=.tools/jdk-17 ./gradlew :app:testDebugUnitTest --tests "*NegotiationViewModelAdCloseTest*" --tests "*ExemplarNegotiationAutoCloseTest*" --tests "*BackupExclusionTest*" --tests "*ExemplarDetailConflictTest*" --rerun-tasks --console=plain`
+- **Log:** `evidencias/EV-033-rodada2-integridade-app.log`
+- **Resultado obtido:** `BUILD SUCCESSFUL in 1m 33s`; 23 testes, 0 falhas — `BackupExclusionTest` 2, `ExemplarDetailConflictTest` 5, `ExemplarNegotiationAutoCloseTest` 4, `NegotiationViewModelAdCloseTest` 12.
+
+## EV-034 — Rodada 2 — Revalidação de P-006 (2027-01-01)
+
+- **Correção:** documentação alinhada aos 9 modelos individuais + Lote no lote, com referência à SPEC 042: `specs/038-gerador-anuncios-visuais/spec.md` (FR-024, FR-025, SC-003), `plan.md`, `quickstart.md`, `contracts/ui-contract.md`, `contracts/ad-format.md`, `research.md`, `analysis.md`, `tasks.md` e `README.md`.
+- **Verificação textual:** busca por «3 modelos», «4 modelos», «quatro modelos» e lista antiga sem resultado residual nos arquivos.
+- **Comando:** `JAVA_HOME=.tools/jdk-17 ./gradlew :tools:manualgen:test :app:testDebugUnitTest --tests "*HelpContextualCoverageTest*" --rerun-tasks --console=plain`
+- **Log:** `evidencias/EV-034-revalidacao-P006.log`
+- **Resultado obtido:** `BUILD SUCCESSFUL in 1m 34s`; 28 testes, 0 falhas (`manualgen`: Args 3, ExtractorsWriter 5, ManifestSections 2, ParserValidator 12; `HelpContextualCoverageTest` 6).
+- **Cenário:** `T038-066` → `APROVADO`; `P-006` → `CORRIGIDO` / `REVALIDADO_OK`.

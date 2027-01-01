@@ -18,7 +18,7 @@ Pré-condições: app instalado em aparelho/emulador Android (API 26+), ao menos
 3. Tocar em **Gerar anúncio**; conferir foto, modelo, fabricante e escala (sem série).
 4. Etapa 2: preço inválido (vazio, 0, texto) bloqueia; informar `19,90`, condição Fixo, Pix + Dinheiro.
 5. Etapa 3: ligar **Exibir retirada** e conferir cidade/UF obrigatórias (bairro e referência opcionais); desligar e conferir que nada de retirada aparece na arte; ligar **Exibir contato** e digitar contato; escolher sugestão de texto.
-6. Etapa 4: alternar Esportivo/Premium/Promocional e Vertical/Quadrado; a pré-visualização muda e não corta texto.
+6. Etapa 4: alternar entre os 9 modelos (Esportivo, Premium, Promocional, Minimalista, Futurista, Racing, Vintage, Luxo, Catálogo) e Vertical/Quadrado; a pré-visualização muda e não corta texto.
 7. **Salvar** grava em `Pictures/DiecastCollector`; **Compartilhar** abre o seletor do Android com `anuncio-*.jpg`; os dois também gravam o anúncio em **Meus anúncios**; sair sem salvar/compartilhar não cria anúncio.
 8. Conferir que o exemplar, a oferta e a negociação não mudaram.
 

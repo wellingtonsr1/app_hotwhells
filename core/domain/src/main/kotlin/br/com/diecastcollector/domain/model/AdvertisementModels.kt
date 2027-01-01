@@ -54,7 +54,8 @@ public enum class AdExemplarBlock { NOT_OWNED, MISSING }
 /** Bloqueio de compartilhamento de anúncio. */
 public enum class AdShareBlock { NOT_ACTIVE, NOT_OWNED, MISSING }
 
-public enum class AdsTemplate { SPORT, PREMIUM, PROMO, BATCH }
+/** Modelos visuais (spec 042). Identificador persistido pelo nome: a ordem não muda dados antigos. */
+public enum class AdsTemplate { SPORT, PREMIUM, PROMO, BATCH, MINIMAL, FUTURISTIC, RACING, VINTAGE, LUXURY, CATALOG }
 
 public enum class AdsFormat { VERTICAL, SQUARE }
 

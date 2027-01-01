@@ -115,3 +115,28 @@ Estados da revalidação: `NAO_REVALIDADO`, `EM_REVALIDACAO`, `REVALIDADO_OK`, `
 - **Estado da correção:** `CORRIGIDO`
 - **Estado da revalidação:** `REVALIDADO_OK`
 - **Correção:** `AdEditorScreen.kt` (etapa 2): com `LocalDensity.current.fontScale > 1.3f`, os campos «Preço por unidade (R$)» e «Quantidade» do item do lote são empilhados em `Column` com `fillMaxWidth`; em fonte normal permanecem lado a lado em `Row` com os mesmos pesos (1f/0,7f).
+
+## Problemas registrados (Rodada 2 — 2027-01-01)
+
+### P-006 — Documentação da SPEC 038 ainda descreve 3/4 modelos
+
+- **Identificador:** P-006
+- **Título:** Documentação da SPEC 038 ainda descreve 3/4 modelos
+- **Descrição:** A implementação passou a oferecer 9 modelos individuais (SPEC 042), e o manual do usuário já lista os nove. A SPEC 038 (`spec.md` FR-024, FR-025 e SC-003), `plan.md`, `quickstart.md`, `contracts/ui-contract.md`, `research.md`, `analysis.md`, `tasks.md` e o `README.md` ainda citam apenas Esportivo/Premium/Promocional/Lote (3 ou 4 modelos).
+- **Severidade:** Baixa
+- **Prioridade:** P3
+- **Data de abertura:** 2027-01-01
+- **Data de correção:** 2027-01-01
+- **Data de revalidação:** 2027-01-01
+- **Funcionalidade afetada:** SPEC 038 — Gerador de anúncios visuais
+- **Requisito relacionado:** FR-024; FR-025; SC-003
+- **Teste relacionado:** `T038-035`, `T038-036`, `T038-066`
+- **Passos para reprodução:** 1. Abrir `specs/038-gerador-anuncios-visuais/spec.md` em FR-024/FR-025/SC-003. 2. Comparar com a seleção de modelos no editor (9 opções) e com o manual.
+- **Resultado esperado:** Documentação técnica da feature coerente com os modelos oferecidos (ou referência explícita à SPEC 042).
+- **Resultado obtido:** Documentos da SPEC 038 e README citam 3/4 modelos; somente o manual foi atualizado.
+- **Evidências:** leitura estática de `specs/038-gerador-anuncios-visuais/` e `README.md` em 2027-01-01.
+- **Possível impacto:** Nenhum em execução; risco de rastreabilidade e de interpretação da aceitação (SC-003 citava quatro modelos).
+- **Correção aplicada (2027-01-01, autorizada):** `specs/038-gerador-anuncios-visuais/spec.md` (FR-024, FR-025 e SC-003), `plan.md`, `quickstart.md`, `contracts/ui-contract.md`, `contracts/ad-format.md`, `research.md`, `analysis.md`, `tasks.md` e `README.md` atualizados para os 9 modelos individuais (Esportivo, Premium, Promocional, Minimalista, Futurista, Racing, Vintage, Luxo e Catálogo) e Lote no lote, com referência à SPEC 042.
+- **Revalidação (2027-01-01):** `EV-034` — conferência por busca textual (nenhuma menção residual a 3/4 modelos) e testes `:tools:manualgen:test` + `HelpContextualCoverageTest` aprovados (28 testes, 0 falhas). `T038-066` passou a `APROVADO`.
+- **Estado da correção:** `CORRIGIDO`
+- **Estado da revalidação:** `REVALIDADO_OK`

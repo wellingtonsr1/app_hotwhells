@@ -94,6 +94,12 @@ public object AdsContentMapper {
         AdsTemplate.PREMIUM -> "Premium"
         AdsTemplate.PROMO -> "Promocional"
         AdsTemplate.BATCH -> "Lote"
+        AdsTemplate.MINIMAL -> "Minimalista"
+        AdsTemplate.FUTURISTIC -> "Futurista"
+        AdsTemplate.RACING -> "Racing"
+        AdsTemplate.VINTAGE -> "Vintage"
+        AdsTemplate.LUXURY -> "Luxo"
+        AdsTemplate.CATALOG -> "Catálogo"
     }
 
     /** Nome do arquivo: só o id curto, sem dado pessoal (FR-036). */

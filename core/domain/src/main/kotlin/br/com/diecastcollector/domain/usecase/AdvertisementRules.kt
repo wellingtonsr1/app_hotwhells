@@ -89,8 +89,21 @@ public object AdvertisementRules {
     public fun closureTargets(items: List<AdClosureTarget>): List<AdClosureTarget> =
         items.filter { it.selectable }
 
+    /** Ordem de exibição: os três originais seguidos dos seis novos (spec 042). */
+    public val individualTemplates: List<AdsTemplate> = listOf(
+        AdsTemplate.SPORT,
+        AdsTemplate.PREMIUM,
+        AdsTemplate.PROMO,
+        AdsTemplate.MINIMAL,
+        AdsTemplate.FUTURISTIC,
+        AdsTemplate.RACING,
+        AdsTemplate.VINTAGE,
+        AdsTemplate.LUXURY,
+        AdsTemplate.CATALOG,
+    )
+
     public fun availableTemplates(kind: AdvertisementKind): List<AdsTemplate> = when (kind) {
-        AdvertisementKind.INDIVIDUAL -> listOf(AdsTemplate.SPORT, AdsTemplate.PREMIUM, AdsTemplate.PROMO)
+        AdvertisementKind.INDIVIDUAL -> individualTemplates
         AdvertisementKind.BATCH -> listOf(AdsTemplate.BATCH)
     }
 

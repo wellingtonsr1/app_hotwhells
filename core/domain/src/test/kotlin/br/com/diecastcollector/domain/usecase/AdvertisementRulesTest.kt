@@ -355,7 +355,17 @@ public class AdvertisementRulesTest {
     @Test
     public fun `modelos disponiveis por tipo`(): Unit {
         assertThat(AdvertisementRules.availableTemplates(AdvertisementKind.INDIVIDUAL))
-            .containsExactly(AdsTemplate.SPORT, AdsTemplate.PREMIUM, AdsTemplate.PROMO)
+            .containsExactly(
+                AdsTemplate.SPORT,
+                AdsTemplate.PREMIUM,
+                AdsTemplate.PROMO,
+                AdsTemplate.MINIMAL,
+                AdsTemplate.FUTURISTIC,
+                AdsTemplate.RACING,
+                AdsTemplate.VINTAGE,
+                AdsTemplate.LUXURY,
+                AdsTemplate.CATALOG,
+            )
         assertThat(AdvertisementRules.availableTemplates(AdvertisementKind.BATCH))
             .containsExactly(AdsTemplate.BATCH)
     }

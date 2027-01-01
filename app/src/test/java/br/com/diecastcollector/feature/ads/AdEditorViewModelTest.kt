@@ -304,6 +304,37 @@ public class AdEditorViewModelTest {
     }
 
     @Test
+    public fun `trocar entre os nove modelos preserva os dados e nao salva`(): Unit = runBlocking {
+        val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
+        withTimeout(5_000) { vm.state.first { !it.loading } }
+        vm.updateDraft { draft ->
+            draft.copy(
+                priceInput = "120,00",
+                priceMode = AdPriceMode.FIXED,
+                paymentMethods = setOf(AdPaymentMethod.PIX),
+                promoText = "Oferta",
+                format = AdsFormat.SQUARE,
+            )
+        }
+        withTimeout(5_000) { vm.state.first { it.previewBytes != null } }
+        val templates = AdvertisementRules.availableTemplates(AdvertisementKind.INDIVIDUAL)
+        assertThat(templates).hasSize(9)
+        templates.forEach { template ->
+            vm.updateDraft { it.copy(template = template) }
+            val state = withTimeout(5_000) {
+                vm.state.first { it.draft.template == template }
+            }
+            assertThat(state.draft.priceInput).isEqualTo("120,00")
+            assertThat(state.draft.priceMode).isEqualTo(AdPriceMode.FIXED)
+            assertThat(state.draft.paymentMethods).containsExactly(AdPaymentMethod.PIX)
+            assertThat(state.draft.promoText).isEqualTo("Oferta")
+            assertThat(state.draft.format).isEqualTo(AdsFormat.SQUARE)
+            assertThat(state.draft.items).hasSize(1)
+        }
+        assertThat(repository.savedDrafts).isEmpty()
+    }
+
+    @Test
     public fun `compartilhar grava anuncio e cria arquivo no cache`(): Unit = runBlocking {
         val vm = viewModel(RouteArgs.EXEMPLAR_ID to EXEMPLAR_ID)
         withTimeout(5_000) { vm.state.first { !it.loading } }

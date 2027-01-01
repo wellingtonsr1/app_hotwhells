@@ -6,7 +6,7 @@
 
 ## Summary
 
-Adicionar a ação **Gerar anúncio** no detalhe do exemplar disponível (`duplicate_offer.availability` em `SALE`/`TRADE`/`BOTH`) e a área **Meus anúncios**. O colecionador preenche dados comerciais em etapas (foto, preço, pagamento, retirada, contato, texto), escolhe modelo visual (Esportivo, Premium, Promocional; Lote no lote) e formato (1080 × 1920 ou 1080 × 1080), vê a pré-visualização renderizada pelo mesmo escritor da imagem final e salva na galeria ou compartilha pelo seletor do Android. Tudo offline, local, sem dependência nova, sem permissão nova em Android 10+. Anúncios são persistidos em duas tabelas novas (migração 5→6); preferências comerciais ficam em `app_setting`. Nenhuma operação altera o acervo.
+Adicionar a ação **Gerar anúncio** no detalhe do exemplar disponível (`duplicate_offer.availability` em `SALE`/`TRADE`/`BOTH`) e a área **Meus anúncios**. O colecionador preenche dados comerciais em etapas (foto, preço, pagamento, retirada, contato, texto), escolhe modelo visual (Esportivo, Premium, Promocional, Minimalista, Futurista, Racing, Vintage, Luxo e Catálogo; Lote no lote) e formato (1080 × 1920 ou 1080 × 1080), vê a pré-visualização renderizada pelo mesmo escritor da imagem final e salva na galeria ou compartilha pelo seletor do Android. Tudo offline, local, sem dependência nova, sem permissão nova em Android 10+. Anúncios são persistidos em duas tabelas novas (migração 5→6); preferências comerciais ficam em `app_setting`. Nenhuma operação altera o acervo.
 
 ## Technical Context
 
@@ -26,7 +26,7 @@ Adicionar a ação **Gerar anúncio** no detalhe do exemplar disponível (`dupli
 
 **Constraints**: offline-first; grátis de rede e conta; sem dependência externa; sem migração destrutiva; geração na thread de IO (R.12); arte com cores fixas do modelo; interface em pt-BR, tema claro/escuro, fonte 200%; classes de janela compacta/média/expandida; nenhum dado do acervo alterado por anúncio
 
-**Scale/Scope**: exemplares ilimitados na coleção; lote com até 6 fotos visíveis e total informado; 4 modelos visuais; 2 formatos; 2 tabelas novas; 1 rota nova (`ads`) + 1 rota de edição/etapa se necessário; ~1 tela de lista + 1 fluxo de criação/edição
+**Scale/Scope**: exemplares ilimitados na coleção; lote com até 6 fotos visíveis e total informado; 9 modelos visuais (3 originais + 6 da SPEC 042); 2 formatos; 2 tabelas novas; 1 rota nova (`ads`) + 1 rota de edição/etapa se necessário; ~1 tela de lista + 1 fluxo de criação/edição
 
 ## Constitution Check
 
@@ -102,7 +102,7 @@ core/data/src/main/kotlin/br/com/diecastcollector/data/
 ├── db/dao/AdvertisementDao.kt                    # consultas e upsert transacional
 ├── repository/AdvertisementRepositoryImpl.kt
 ├── ads/AdsContentMapper.kt                       # monta AdContent (texto/estilo) a partir dos dados
-├── ads/AdsImageWriter.kt                         # Bitmap/Canvas: 4 modelos × 2 formatos
+├── ads/AdsImageWriter.kt                         # Bitmap/Canvas: 9 modelos × 2 formatos
 ├── ads/AdsRenderer.kt                            # interface + DefaultAdsRenderer (padrão FichaRenderer)
 └── db/AppDatabase.kt                             # VERSION 6, MIGRATION_5_6, novas entidades/DAOs
     db/DatabaseSchema.kt                          # incluir tabelas novas em TABLES/EXPORT_TABLES/MERGE_ORDER

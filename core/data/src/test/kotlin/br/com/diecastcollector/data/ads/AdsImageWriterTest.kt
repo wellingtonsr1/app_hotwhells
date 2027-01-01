@@ -135,4 +135,98 @@ public class AdsImageWriterTest {
         )
         assertThat(bytes.size).isGreaterThan(1000)
     }
+
+    @Test
+    public fun `os nove modelos geram jpeg nos dois formatos`(): Unit {
+        val templates = listOf(
+            AdsTemplate.SPORT,
+            AdsTemplate.PREMIUM,
+            AdsTemplate.PROMO,
+            AdsTemplate.MINIMAL,
+            AdsTemplate.FUTURISTIC,
+            AdsTemplate.RACING,
+            AdsTemplate.VINTAGE,
+            AdsTemplate.LUXURY,
+            AdsTemplate.CATALOG,
+        )
+        templates.forEach { template ->
+            AdsFormat.entries.forEach { format ->
+                val bytes = writer.write(
+                    content(AdvertisementKind.INDIVIDUAL, template),
+                    template,
+                    format,
+                )
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                assertThat(options.outWidth).isEqualTo(1080)
+                assertThat(options.outHeight).isEqualTo(
+                    if (format == AdsFormat.VERTICAL) 1920 else 1080,
+                )
+                assertThat(bytes.size).isGreaterThan(1000)
+                assertThat(bytes[0]).isEqualTo(0xFF.toByte())
+                assertThat(bytes[1]).isEqualTo(0xD8.toByte())
+            }
+        }
+    }
+
+    @Test
+    public fun `cada modelo gera arte visual diferente`(): Unit {
+        val templates = listOf(
+            AdsTemplate.SPORT,
+            AdsTemplate.PREMIUM,
+            AdsTemplate.PROMO,
+            AdsTemplate.MINIMAL,
+            AdsTemplate.FUTURISTIC,
+            AdsTemplate.RACING,
+            AdsTemplate.VINTAGE,
+            AdsTemplate.LUXURY,
+            AdsTemplate.CATALOG,
+        )
+        val rendered = templates.map { template ->
+            template to writer.write(
+                content(AdvertisementKind.INDIVIDUAL, template),
+                template,
+                AdsFormat.VERTICAL,
+            ).toList()
+        }
+        for (i in rendered.indices) {
+            for (j in i + 1 until rendered.size) {
+                assertThat(rendered[i].second)
+                    .isNotEqualTo(rendered[j].second)
+            }
+        }
+    }
+
+    @Test
+    public fun `novos modelos aceitam campos vazios e textos extensos`(): Unit {
+        val longos = listOf(
+            AdsTemplate.MINIMAL,
+            AdsTemplate.FUTURISTIC,
+            AdsTemplate.RACING,
+            AdsTemplate.VINTAGE,
+            AdsTemplate.LUXURY,
+            AdsTemplate.CATALOG,
+        )
+        longos.forEach { template ->
+            val base = content(AdvertisementKind.INDIVIDUAL, template)
+            val extenso = base.copy(
+                promoText = null,
+                contactText = null,
+                pickup = null,
+                paymentMethods = emptyList(),
+                paymentCondition = null,
+                items = base.items.map {
+                    it.copy(
+                        modelName = "Nome muito extenso de miniatura de coleção edição especial".repeat(2),
+                        manufacturerName = "Fabricante com nome longo",
+                        scale = "1:18",
+                    )
+                },
+            )
+            AdsFormat.entries.forEach { format ->
+                val bytes = writer.write(extenso, template, format)
+                assertThat(bytes.size).isGreaterThan(1000)
+            }
+        }
+    }
 }

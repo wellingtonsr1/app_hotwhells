@@ -2,16 +2,16 @@
 
 - **Feature auditada:** Gerador de anúncios visuais
 - **SPEC relacionada:** `specs/038-gerador-anuncios-visuais/spec.md`
-- **Etapa atual:** 4 de 4 + revalidação + execução complementar concluída (2026-12-31)
-- **Último teste concluído:** revalidação de `P-005` (`EV-027`)
-- **Próximo teste:** — (nenhum cenário ou problema pendente; 73/73 `APROVADO`; `P-001`…`P-005` `REVALIDADO_OK`; classificação `APROVADA`)
-- **Branch/commit de referência:** `main` / `d0d20a3` + correções locais não commitadas (inclui correções de `P-001`…`P-004` em 2026-12-31)
+- **Etapa atual:** Rodada 2 — Etapa 4 de 4 (CONCLUÍDA em 2027-01-01). Classificação: `APROVADA` (84/84; `P-006` corrigido e revalidado)
+- **Último teste concluído:** revalidação de `P-006` (`EV-034`)
+- **Próximo teste:** nenhum — rodada 2 encerrada com classificação `APROVADA`
+- **Branch/commit de referência:** `main` / `de5ce38` + alterações da SPEC 042 no working tree (sem commit)
 - **Versão do procedimento AFTC:** 1.1
-- **Data do checkpoint:** 2026-12-31
+- **Data do checkpoint:** 2027-01-01
 
 ## Testes pendentes
 
-- Nenhum. Os 12 cenários antes `NÃO EXECUTADO` (`T038-001`, `T038-002`, `T038-006`, `T038-010`, `T038-038`, `T038-043`, `T038-047`, `T038-048`, `T038-063`, `T038-064`, `T038-071`, `T038-072`) foram executados e aprovados em 2026-12-31 (`EV-017`…`EV-026`).
+- Nenhum na Etapa 2. `T038-066` está `REPROVADO` por `P-006` (documentação).
 
 ## Testes reprovados
 
@@ -19,7 +19,7 @@
 
 ## Problemas em aberto
 
-- Nenhum em aberto. `P-001`…`P-005` estão `CORRIGIDO` / `REVALIDADO_OK` em 2026-12-31.
+- Nenhum em aberto. `P-001`…`P-006` estão `CORRIGIDO` / `REVALIDADO_OK`.
 
 ## Arquivos relevantes
 
@@ -48,12 +48,14 @@
 
 ## Alterações identificadas desde a última execução
 
-- Nenhuma alteração de código feita pela auditoria. Working tree segue com as correções não commitadas da SPEC 038.
+- SPEC 042 (working tree, sem commit): enum de modelos com 6 valores novos; `AdsStyle.kt` com tokens de forma e paletas; `AdsImageWriter.kt` com desenho dos 6 modelos e uso dos tokens; `AdvertisementRules.individualTemplates`; rótulos em `AdsContentMapper.kt`, `AdEditorScreen.kt` e `strings.xml`; manual atualizado.
+- Sem migração de banco (coluna `template` já é TEXT e grava o nome do enum).
+- Auditoria não altera código de produção; working tree permanece como recebida.
 
 ## Instruções específicas para continuar
 
 1. Ler este arquivo, `PROGRESSO.md`, `MATRIZ-TESTES.md` e `PROBLEMAS.md`.
-2. AFTC concluída com 73/73 cenários `APROVADO` e classificação final `APROVADA`; nenhum problema aberto.
-3. Reutilizar evidências aprovadas (`EV-001`, `EV-004`…`EV-027`) sem repetir testes sem justificativa.
+2. Rodada 2 em Etapa 1 concluída: aguardar autorização explícita para a Etapa 2.
+3. Reutilizar evidências da rodada 1 (`EV-001`…`EV-027`) para cenários não impactados; reexecutar os 12 cenários `NECESSITA REVALIDAÇÃO` e os 10 novos (`T038-074`…`T038-083`).
 4. A auditoria não corrige código nem altera dados reais sem autorização explícita.
-5. Emuladores API 36 (`hotwheels_test`) e API 26 (`hw_test_26`) foram encerrados ao final; no API 26 o APK release é arm-only (usado `app-debug.apk` x86_64).
+5. Emulador disponível: `emulator-5554` (AVD `diecast_test`, API 36).

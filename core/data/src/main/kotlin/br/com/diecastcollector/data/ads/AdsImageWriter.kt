@@ -3,9 +3,11 @@ package br.com.diecastcollector.data.ads
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import br.com.diecastcollector.domain.model.AdsFormat
 import br.com.diecastcollector.domain.model.AdsTemplate
@@ -226,6 +228,254 @@ public class AdsImageWriter {
                     paint,
                 )
             }
+            // SPEC 042 — Minimalista: moldura fina, linhas discretas e detalhe vermelho.
+            AdsTemplate.MINIMAL -> {
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 3f
+                paint.color = palette.blockBorder ?: 0xFFD8DCE2.toInt()
+                canvas.drawRect(28f, 28f, w - 28f, h - 28f, paint)
+                paint.style = Paint.Style.FILL
+                paint.color = palette.primary
+                paint.alpha = 26
+                canvas.drawRect(28f, h * 0.62f, w - 28f, h * 0.62f + 2f, paint)
+                canvas.drawRect(28f, h * 0.86f, w - 28f, h * 0.86f + 2f, paint)
+                paint.alpha = 255
+                paint.color = palette.secondary
+                canvas.drawRect(28f, 28f, w * 0.24f, 44f, paint)
+            }
+            // SPEC 042 — Futurista: gradiente escuro, grade digital, molduras angulares e luz.
+            AdsTemplate.FUTURISTIC -> {
+                paint.shader = LinearGradient(
+                    0f,
+                    0f,
+                    w,
+                    h,
+                    intArrayOf(0xFF0B1930.toInt(), 0xFF05070F.toInt(), 0xFF140C28.toInt()),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+                canvas.drawRect(0f, 0f, w, h, paint)
+                paint.shader = null
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 2f
+                paint.color = palette.primary
+                paint.alpha = 24
+                for (i in 1..7) {
+                    val gx = w * i / 8f
+                    canvas.drawLine(gx, 0f, gx, h, paint)
+                }
+                for (i in 1..9) {
+                    val gy = h * i / 10f
+                    canvas.drawLine(0f, gy, w, gy, paint)
+                }
+                paint.style = Paint.Style.FILL
+                paint.alpha = 185
+                paint.color = palette.secondary
+                canvas.drawPath(
+                    Path().apply {
+                        moveTo(w, 0f)
+                        lineTo(w, h * 0.32f)
+                        lineTo(w * 0.74f, 0f)
+                        close()
+                    },
+                    paint,
+                )
+                paint.alpha = 60
+                paint.color = palette.primary
+                canvas.drawPath(
+                    Path().apply {
+                        moveTo(0f, h)
+                        lineTo(w * 0.44f, h)
+                        lineTo(0f, h * 0.64f)
+                        close()
+                    },
+                    paint,
+                )
+                // Cantos luminosos (molduras angulares).
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 6f
+                paint.alpha = 230
+                paint.color = palette.primary
+                val inset = 26f
+                val arm = 84f
+                fun bracket(x: Float, y: Float, dx: Float, dy: Float) {
+                    canvas.drawPath(
+                        Path().apply {
+                            moveTo(x, y + dy * arm)
+                            lineTo(x, y)
+                            lineTo(x + dx * arm, y)
+                        },
+                        paint,
+                    )
+                }
+                bracket(inset, inset, 1f, 1f)
+                bracket(w - inset, inset, -1f, 1f)
+                bracket(inset, h - inset, 1f, -1f)
+                bracket(w - inset, h - inset, -1f, -1f)
+                paint.style = Paint.Style.FILL
+                paint.alpha = 160
+                canvas.drawCircle(w - 66f, 66f, 8f, paint)
+                paint.color = palette.secondary
+                canvas.drawCircle(66f, h - 66f, 8f, paint)
+            }
+            // SPEC 042 — Racing: faixas de velocidade, bandeira quadriculada e detalhe amarelo.
+            AdsTemplate.RACING -> {
+                paint.color = palette.secondary
+                paint.alpha = 230
+                canvas.drawRect(0f, 0f, w, 14f, paint)
+                paint.color = palette.primary
+                paint.alpha = 215
+                // Três faixas diagonais de velocidade na lateral esquerda.
+                for (i in 0..2) {
+                    val topY = h * (0.34f + i * 0.16f)
+                    canvas.drawPath(
+                        Path().apply {
+                            moveTo(0f, topY)
+                            lineTo(w * 0.16f, topY - w * 0.12f)
+                            lineTo(w * 0.16f, topY - w * 0.12f + 26f)
+                            lineTo(0f, topY + 26f)
+                            close()
+                        },
+                        paint,
+                    )
+                }
+                // Bandeira quadriculada no canto superior direito e faixa na lateral direita.
+                val cell = 30f
+                paint.color = 0xFFFFFFFF.toInt()
+                paint.alpha = 235
+                for (row in 0..2) {
+                    for (col in 0..3) {
+                        if ((row + col) % 2 == 0) {
+                            val fx = w - 152f + col * cell
+                            canvas.drawRect(fx, row * cell, fx + cell, (row + 1) * cell, paint)
+                        }
+                    }
+                }
+                val sideRows = (h / cell).toInt()
+                for (row in 0 until sideRows) {
+                    if (row % 2 == 0) {
+                        canvas.drawRect(w - cell, row * cell, w, (row + 1) * cell, paint)
+                    }
+                }
+            }
+            // SPEC 042 — Vintage: moldura dupla retrô, arcos ornamentais e papel envelhecido.
+            AdsTemplate.VINTAGE -> {
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 5f
+                paint.color = 0xFF6B4E33.toInt()
+                canvas.drawRect(24f, 24f, w - 24f, h - 24f, paint)
+                paint.strokeWidth = 2f
+                paint.color = palette.primary
+                canvas.drawRect(42f, 42f, w - 42f, h - 42f, paint)
+                // Arcos ornamentais nos quatro cantos internos.
+                paint.strokeWidth = 4f
+                paint.color = palette.secondary
+                paint.alpha = 170
+                val r = 64f
+                canvas.drawArc(RectF(42f, 42f, 42f + 2f * r, 42f + 2f * r), 0f, 90f, false, paint)
+                canvas.drawArc(RectF(w - 42f - 2f * r, 42f, w - 42f, 42f + 2f * r), 90f, 90f, false, paint)
+                canvas.drawArc(RectF(42f, h - 42f - 2f * r, 42f + 2f * r, h - 42f), 270f, 90f, false, paint)
+                canvas.drawArc(RectF(w - 42f - 2f * r, h - 42f - 2f * r, w - 42f, h - 42f), 180f, 90f, false, paint)
+                // Losangos discretos no centro das bordas superior e inferior.
+                paint.style = Paint.Style.FILL
+                paint.color = palette.primary
+                paint.alpha = 190
+                fun diamond(cx: Float, cy: Float, size: Float) {
+                    canvas.drawPath(
+                        Path().apply {
+                            moveTo(cx, cy - size)
+                            lineTo(cx + size, cy)
+                            lineTo(cx, cy + size)
+                            lineTo(cx - size, cy)
+                            close()
+                        },
+                        paint,
+                    )
+                }
+                diamond(w / 2f, 33f, 14f)
+                diamond(w / 2f, h - 33f, 14f)
+                // Textura de papel envelhecido determinística (pontos de baixa opacidade).
+                paint.color = 0xFF8C6A3F.toInt()
+                for (i in 0 until 170) {
+                    val fx = ((i * 197 + 13) % 1000) / 1000f * w
+                    val fy = ((i * 383 + 41) % 1000) / 1000f * h
+                    val rad = 3f + ((i * 53) % 9)
+                    paint.alpha = 14 + (i % 3) * 7
+                    canvas.drawCircle(fx, fy, rad, paint)
+                }
+            }
+            // SPEC 042 — Luxo: gradiente metálico, brilho diagonal, molduras finas champanhe.
+            AdsTemplate.LUXURY -> {
+                paint.shader = LinearGradient(
+                    0f,
+                    0f,
+                    w,
+                    h,
+                    intArrayOf(
+                        0xFF17171A.toInt(),
+                        0xFF0A0A0B.toInt(),
+                        0xFF101012.toInt(),
+                        0xFF060607.toInt(),
+                    ),
+                    floatArrayOf(0f, 0.35f, 0.7f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+                canvas.drawRect(0f, 0f, w, h, paint)
+                paint.shader = null
+                paint.color = 0xFFFFFFFF.toInt()
+                paint.alpha = 12
+                canvas.drawPath(
+                    Path().apply {
+                        moveTo(w * 0.62f, 0f)
+                        lineTo(w * 0.74f, 0f)
+                        lineTo(w * 0.30f, h)
+                        lineTo(w * 0.18f, h)
+                        close()
+                    },
+                    paint,
+                )
+                paint.color = palette.primary
+                paint.alpha = 10
+                canvas.drawPath(
+                    Path().apply {
+                        moveTo(w * 0.80f, 0f)
+                        lineTo(w * 0.85f, 0f)
+                        lineTo(w * 0.42f, h)
+                        lineTo(w * 0.37f, h)
+                        close()
+                    },
+                    paint,
+                )
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 2f
+                paint.color = palette.secondary
+                paint.alpha = 225
+                canvas.drawRect(30f, 30f, w - 30f, h - 30f, paint)
+                paint.strokeWidth = 1f
+                paint.color = palette.primary
+                paint.alpha = 160
+                canvas.drawRect(44f, 44f, w - 44f, h - 44f, paint)
+                paint.alpha = 55
+                canvas.drawLine(w * 0.08f, 44f, w * 0.08f, h - 44f, paint)
+                canvas.drawLine(w * 0.92f, 44f, w * 0.92f, h - 44f, paint)
+            }
+            // SPEC 042 — Catálogo: grade, divisórias, faixa azul lateral e moldura retangular.
+            AdsTemplate.CATALOG -> {
+                paint.color = 0xFFDCE3EA.toInt()
+                var gy = 160f
+                while (gy < h - 80f) {
+                    canvas.drawRect(56f, gy, w - 56f, gy + 2f, paint)
+                    gy += 160f
+                }
+                paint.color = palette.primary
+                canvas.drawRect(0f, 0f, 18f, h, paint)
+                paint.color = palette.secondary
+                canvas.drawRect(0f, 0f, 18f, h * 0.10f, paint)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 4f
+                paint.color = palette.blockBorder ?: 0xFFC9D2DC.toInt()
+                canvas.drawRect(56f, 56f, w - 56f, h - 56f, paint)
+            }
         }
     }
 
@@ -252,20 +502,22 @@ public class AdsImageWriter {
         val band = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.badgeBackground }
         canvas.drawRect(0f, top, WIDTH.toFloat(), height, band)
         // Detalhe diagonal no rodapé (fecha a decoração ocupando toda a arte).
-        val deco = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = palette.priceBackground
-            alpha = 110
+        if (palette.footerSlash) {
+            val deco = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = palette.priceBackground
+                alpha = 110
+            }
+            canvas.drawPath(
+                Path().apply {
+                    moveTo(WIDTH * 0.78f, top)
+                    lineTo(WIDTH * 0.90f, top)
+                    lineTo(WIDTH * 0.82f, height)
+                    lineTo(WIDTH * 0.70f, height)
+                    close()
+                },
+                deco,
+            )
         }
-        canvas.drawPath(
-            Path().apply {
-                moveTo(WIDTH * 0.78f, top)
-                lineTo(WIDTH * 0.90f, top)
-                lineTo(WIDTH * 0.82f, height)
-                lineTo(WIDTH * 0.70f, height)
-                close()
-            },
-            deco,
-        )
 
         if (promo != null) {
             // Quebra em até 2 linhas sem truncar o limite de 80 caracteres (P-08 / ad-format.md).
@@ -516,7 +768,7 @@ public class AdsImageWriter {
         canvas.drawRect(
             margin,
             y,
-            margin + 180f,
+            margin + palette.headerAccentWidth,
             y + accentH,
             Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.primary },
         )
@@ -702,25 +954,27 @@ public class AdsImageWriter {
     ) {
         val rect = RectF(left, top, left + width, top + height)
         val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.priceBackground }
-        canvas.drawRoundRect(rect, 30f, 30f, bg)
+        canvas.drawRoundRect(rect, palette.priceRadius, palette.priceRadius, bg)
         // Brilho diagonal discreto no bloco de preço.
-        val sheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = palette.onBackground
-            alpha = 22
+        if (palette.priceSheen) {
+            val sheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = palette.onBackground
+                alpha = 22
+            }
+            canvas.save()
+            canvas.clipRect(rect)
+            canvas.drawPath(
+                Path().apply {
+                    moveTo(left + width * 0.62f, top)
+                    lineTo(left + width * 0.78f, top)
+                    lineTo(left + width * 0.60f, top + height)
+                    lineTo(left + width * 0.44f, top + height)
+                    close()
+                },
+                sheen,
+            )
+            canvas.restore()
         }
-        canvas.save()
-        canvas.clipRect(rect)
-        canvas.drawPath(
-            Path().apply {
-                moveTo(left + width * 0.62f, top)
-                lineTo(left + width * 0.78f, top)
-                lineTo(left + width * 0.60f, top + height)
-                lineTo(left + width * 0.44f, top + height)
-                close()
-            },
-            sheen,
-        )
-        canvas.restore()
 
         val isBatch = content.kind == AdvertisementKind.BATCH
         val batchTotal = if (isBatch) content.batchPrice else null
@@ -828,7 +1082,15 @@ public class AdsImageWriter {
         val rect = RectF(left, top, left + width, top + height)
         // Bloco opaco: a decoração do fundo não atravessa o painel de informação.
         val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.panel }
-        canvas.drawRoundRect(rect, 26f, 26f, bg)
+        canvas.drawRoundRect(rect, palette.panelRadius, palette.panelRadius, bg)
+        palette.blockBorder?.let { borderColor ->
+            val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = palette.blockBorderWidth
+                color = borderColor
+            }
+            canvas.drawRoundRect(rect, palette.panelRadius, palette.panelRadius, border)
+        }
 
         val iconCx = left + padding + iconSize / 2f
         val iconCy = top + height / 2f
@@ -968,7 +1230,7 @@ public class AdsImageWriter {
             val top = startTop + row * (cellHeight + gap)
             val cell = RectF(left, top, left + cellWidth, top + cellHeight)
             val panel = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.panel }
-            canvas.drawRoundRect(cell, 20f, 20f, panel)
+            canvas.drawRoundRect(cell, palette.panelRadius, palette.panelRadius, panel)
             val photoArea = RectF(cell.left, cell.top, cell.right, (cell.bottom - labelBarH).coerceAtLeast(cell.top + 8f))
             val bytes = item.photoBytes
             val bitmap = bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
@@ -1017,7 +1279,7 @@ public class AdsImageWriter {
     ) {
         if (drawPanel) {
             val panel = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.panel }
-            canvas.drawRoundRect(area, 28f, 28f, panel)
+            canvas.drawRoundRect(area, palette.panelRadius, palette.panelRadius, panel)
         }
         if (bitmap == null) {
             val iconSize = min(if (vertical) 84f else 56f, min(area.width(), area.height()) * 0.34f).coerceAtLeast(22f)
@@ -1048,7 +1310,7 @@ public class AdsImageWriter {
         val left = area.centerX() - drawWidth / 2f
         val top = area.centerY() - drawHeight / 2f
         val dst = RectF(left, top, left + drawWidth, top + drawHeight)
-        val photoRadius = 18f
+        val photoRadius = palette.photoRadius
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true }
         // Recorte com cantos arredondados e moldura fina na cor de destaque do modelo.
         canvas.save()

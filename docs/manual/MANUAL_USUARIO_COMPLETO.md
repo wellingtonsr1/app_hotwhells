@@ -4216,7 +4216,7 @@ preço e não exibe pagamento. Em lote misto, só os itens de venda/venda e troc
 - Cada texto tem limite: promocional e contato 80, outra forma de pagamento 40, outra
   condição e textos de retirada 60 caracteres.
 - A retirada ligada exige cidade e UF; o contato ligado exige texto.
-- Modelos: Esportivo, Premium e Promocional (individual) e Lote (lote).
+- Modelos: Esportivo, Premium, Promocional, Minimalista, Futurista, Racing, Vintage, Luxo e Catálogo no anúncio individual; Lote no anúncio em lote. Os nove modelos usam os mesmos dados e funcionam nos formatos vertical e quadrado; trocar de modelo muda só a arte e preserva o que foi preenchido.
 - **Encerrar anúncio → Vendido** reutiliza o fluxo de venda: conclui a venda, marca o exemplar como vendido e encerra todos os anúncios ativos do exemplar com motivo **Vendido**, data/hora e vínculo com a negociação. Com negociação ativa em aberto, ela é reaproveitada.
 - **Encerrar anúncio → Trocado** reutiliza o fluxo de troca, com exemplar recebido opcional e válido; encerra os anúncios ativos com motivo **Trocado** e não gera lançamento financeiro.
 - **Desisti de vender** e **Outro motivo** mudam só o anúncio selecionado para **Retirado**; o exemplar continua no acervo e pode ser reativado. **Outro motivo** exige descrição com até 200 caracteres.

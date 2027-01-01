@@ -43,7 +43,7 @@
 - **Alternatives**: salvar só na pasta privada do app (não serve para o usuário publicar); `MediaStore` sem tratativa em API 26–28 (quebraria).
 
 ### R-009 — Modelos visuais definidos por tokens em um só lugar
-- **Decision**: `AdsStyle` (domínio) com paleta, tipografia, alinhamento e destaques por modelo; `AdsImageWriter` recebe `AdsContent + AdsTemplate + AdsFormat` e desenha. O modelo **Lote** só é permitido para lote; **Esportivo/Premium/Promocional** só para individual. O nome exibido é `Diecast Collector`, sem logo de terceiro.
+- **Decision**: `AdsStyle` (domínio) com paleta, tipografia, alinhamento e destaques por modelo; `AdsImageWriter` recebe `AdsContent + AdsTemplate + AdsFormat` e desenha. O modelo **Lote** só é permitido para lote; **Esportivo/Premium/Promocional/Minimalista/Futurista/Racing/Vintage/Luxo/Catálogo** só para individual (os 3 originais + 6 da SPEC 042). O nome exibido é `Diecast Collector`, sem logo de terceiro.
 - **Rationale**: um ponto de verdade para cores e composição; trocar identidade visual depois é editar tokens; respeita IP.1/IP.3 e FR-024–FR-026.
 - **Alternatives**: um layout por tela (duplicação); Compose preview (ver R-004).
 

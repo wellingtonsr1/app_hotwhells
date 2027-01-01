@@ -7,14 +7,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.diecastcollector.domain.model.AdAvailableExemplar
@@ -233,7 +239,7 @@ class AdEditorNavigationTest {
             onDiscard = { discards++ },
         )
 
-        composeRule.onNodeWithTag(AdTags.CANCEL).performScrollTo().performClick()
+        composeRule.onNodeWithTag(AdTags.CANCEL).performClick()
         composeRule.onNodeWithText("Descartar alterações?").assertIsDisplayed()
         composeRule.onNodeWithText("Descartar e sair").performClick()
         composeRule.onNodeWithText("Descartar alterações?").assertDoesNotExist()
@@ -413,6 +419,238 @@ class AdEditorNavigationTest {
             composeRule.onNodeWithContentDescription("Voltar").assertExists()
             composeRule.onNodeWithTag(AdTags.CANCEL).assertExists()
         }
+    }
+
+    @Test
+    fun noveModelosDisponiveisNaEtapa4EMantemDadosAoTrocar() {
+        var current by mutableStateOf(state(step = 3, dirty = true))
+        composeRule.setContent {
+            DiecastTheme {
+                WindowSizeFrame(width = 360.dp, height = 640.dp) {
+                    AdEditorContent(
+                        state = current,
+                        onBack = {},
+                        onNext = {},
+                        onBackStep = {},
+                        onUpdateDraft = { transform ->
+                            current = current.copy(draft = transform(current.draft), dirty = true)
+                        },
+                        onSelectPhoto = { _, _ -> },
+                        onToggleExemplar = {},
+                        onRetry = {},
+                        onSave = {},
+                        onShare = {},
+                        onOpenPreferences = {},
+                        onAcknowledgeNoPhoto = {},
+                    )
+                }
+            }
+        }
+
+        val labels = listOf(
+            "Esportivo", "Premium", "Promocional", "Minimalista", "Futurista",
+            "Racing", "Vintage", "Luxo", "Catálogo",
+        )
+        composeRule.onAllNodesWithTag(AdTags.TEMPLATE).assertCountEquals(9)
+        labels.forEach { label ->
+            composeRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        }
+        composeRule.onNodeWithText("Esportivo").assertIsSelected()
+
+        val expected = listOf(
+            AdsTemplate.SPORT to "Esportivo",
+            AdsTemplate.PREMIUM to "Premium",
+            AdsTemplate.PROMO to "Promocional",
+            AdsTemplate.MINIMAL to "Minimalista",
+            AdsTemplate.FUTURISTIC to "Futurista",
+            AdsTemplate.RACING to "Racing",
+            AdsTemplate.VINTAGE to "Vintage",
+            AdsTemplate.LUXURY to "Luxo",
+            AdsTemplate.CATALOG to "Catálogo",
+        )
+        expected.forEach { (template, label) ->
+            composeRule.onNodeWithText(label).performScrollTo().performClick()
+            composeRule.waitForIdle()
+            assertEquals(template, current.draft.template)
+            assertEquals("120,00", current.draft.priceInput)
+            assertEquals(setOf(AdPaymentMethod.PIX), current.draft.paymentMethods)
+            assertEquals(AdsFormat.VERTICAL, current.draft.format)
+            assertEquals(1, current.draft.items.size)
+            composeRule.onNodeWithText(label).performScrollTo().assertIsSelected()
+        }
+        // Trocar o modelo não volta de etapa e mantém as ações da etapa 4.
+        composeRule.onNodeWithText("Etapa 4 de 4").assertExists()
+        composeRule.onNodeWithTag(AdTags.SAVE).assertExists()
+        composeRule.onNodeWithTag(AdTags.SHARE).assertExists()
+    }
+
+    @Test
+    fun noveModelosCaberEmCelularTabletPaisagemEFonte200() {
+        val configs = listOf(
+            Triple(360.dp, 640.dp, 1f),
+            Triple(700.dp, 640.dp, 1f),
+            Triple(1000.dp, 640.dp, 1f),
+            Triple(640.dp, 360.dp, 1f),
+            Triple(360.dp, 640.dp, 2f),
+        )
+        var config by mutableStateOf(configs.first())
+        var current by mutableStateOf(state(step = 3, dirty = false))
+        composeRule.setContent {
+            DiecastTheme {
+                val (width, height, fontScale) = config
+                WindowSizeFrame(width = width, height = height, fontScale = fontScale) {
+                    AdEditorContent(
+                        state = current,
+                        onBack = {},
+                        onNext = {},
+                        onBackStep = {},
+                        onUpdateDraft = { transform ->
+                            current = current.copy(draft = transform(current.draft))
+                        },
+                        onSelectPhoto = { _, _ -> },
+                        onToggleExemplar = {},
+                        onRetry = {},
+                        onSave = {},
+                        onShare = {},
+                        onOpenPreferences = {},
+                        onAcknowledgeNoPhoto = {},
+                    )
+                }
+            }
+        }
+
+        val labels = listOf(
+            "Minimalista" to AdsTemplate.MINIMAL,
+            "Futurista" to AdsTemplate.FUTURISTIC,
+            "Racing" to AdsTemplate.RACING,
+            "Vintage" to AdsTemplate.VINTAGE,
+            "Luxo" to AdsTemplate.LUXURY,
+            "Catálogo" to AdsTemplate.CATALOG,
+            "Esportivo" to AdsTemplate.SPORT,
+        )
+        configs.forEach { target ->
+            composeRule.runOnIdle { config = target }
+            composeRule.onAllNodesWithTag(AdTags.TEMPLATE).assertCountEquals(9)
+            labels.forEach { (label, template) ->
+                composeRule.onNodeWithText(label).performScrollTo().performClick()
+                composeRule.waitForIdle()
+                assertEquals(template, current.draft.template)
+            }
+            composeRule.onNodeWithText("Etapa 4 de 4").assertExists()
+            composeRule.onNodeWithTag(AdTags.SAVE).assertExists()
+            composeRule.onNodeWithTag(AdTags.SHARE).assertExists()
+        }
+    }
+
+    @Test
+    fun previaVemAntesDasAcoesNaEtapa4() {
+        show(initialState = state(step = 3, dirty = false))
+
+        composeRule.onNodeWithText(
+            "A pré-visualização aparece quando os dados obrigatórios estiverem preenchidos.",
+        ).performScrollTo().assertIsDisplayed()
+        val previewTitle = composeRule.onNodeWithText("Pré-visualização")
+            .getUnclippedBoundsInRoot()
+        val cancel = composeRule.onNodeWithTag(AdTags.CANCEL).getUnclippedBoundsInRoot()
+        val save = composeRule.onNodeWithTag(AdTags.SAVE).getUnclippedBoundsInRoot()
+        val share = composeRule.onNodeWithTag(AdTags.SHARE).getUnclippedBoundsInRoot()
+        val emptyHint = composeRule.onNodeWithText(
+            "A pré-visualização aparece quando os dados obrigatórios estiverem preenchidos.",
+        ).getUnclippedBoundsInRoot()
+
+        assertTrue(
+            "Título da pré-visualização deve ficar acima de Cancelar",
+            previewTitle.bottom <= cancel.top,
+        )
+        assertTrue(
+            "Mensagem da pré-visualização deve ficar acima de Cancelar",
+            emptyHint.bottom <= cancel.top,
+        )
+        assertTrue("Cancelar deve ficar acima de Compartilhar", cancel.bottom <= share.top)
+        assertTrue("Salvar deve ficar ao lado de Cancelar", save.left >= cancel.right)
+    }
+
+    @Test
+    fun acoesDaEtapa4FicamFixasNoRodape() {
+        show(initialState = state(step = 3, dirty = false), height = 400.dp)
+
+        composeRule.onNodeWithTag(AdTags.CANCEL).assertIsDisplayed()
+        composeRule.onNodeWithTag(AdTags.SAVE).assertIsDisplayed()
+        composeRule.onNodeWithTag(AdTags.SHARE).assertIsDisplayed()
+    }
+
+    @Test
+    fun salvarMostraIndicadorSoNoBotaoTocado() {
+        var state by mutableStateOf(state(step = 3, dirty = false))
+        composeRule.setContent {
+            DiecastTheme {
+                WindowSizeFrame(width = 360.dp, height = 640.dp) {
+                    AdEditorContent(
+                        state = state,
+                        onBack = {},
+                        onNext = {},
+                        onBackStep = {},
+                        onUpdateDraft = {},
+                        onSelectPhoto = { _, _ -> },
+                        onToggleExemplar = {},
+                        onRetry = {},
+                        onSave = { state = state.copy(busy = true) },
+                        onShare = { state = state.copy(busy = true) },
+                        onOpenPreferences = {},
+                        onAcknowledgeNoPhoto = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag(AdTags.SAVE).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNode(
+            hasTestTag(AdTags.SAVE) and
+                hasAnyDescendant(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)),
+        ).assertExists()
+        composeRule.onNode(
+            hasTestTag(AdTags.SHARE) and
+                hasAnyDescendant(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)),
+        ).assertDoesNotExist()
+    }
+
+    @Test
+    fun compartilharMostraIndicadorSoNoBotaoTocado() {
+        var state by mutableStateOf(state(step = 3, dirty = false))
+        composeRule.setContent {
+            DiecastTheme {
+                WindowSizeFrame(width = 360.dp, height = 640.dp) {
+                    AdEditorContent(
+                        state = state,
+                        onBack = {},
+                        onNext = {},
+                        onBackStep = {},
+                        onUpdateDraft = {},
+                        onSelectPhoto = { _, _ -> },
+                        onToggleExemplar = {},
+                        onRetry = {},
+                        onSave = { state = state.copy(busy = true) },
+                        onShare = { state = state.copy(busy = true) },
+                        onOpenPreferences = {},
+                        onAcknowledgeNoPhoto = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag(AdTags.SHARE).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNode(
+            hasTestTag(AdTags.SHARE) and
+                hasAnyDescendant(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)),
+        ).assertExists()
+        composeRule.onNode(
+            hasTestTag(AdTags.SAVE) and
+                hasAnyDescendant(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)),
+        ).assertDoesNotExist()
     }
 
     @Test
