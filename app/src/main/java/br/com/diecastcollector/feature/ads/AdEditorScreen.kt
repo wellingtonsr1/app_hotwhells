@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -899,6 +900,7 @@ private fun StepPriceAndPayment(
     onUpdateDraft: ((br.com.diecastcollector.domain.model.AdDraft) -> br.com.diecastcollector.domain.model.AdDraft) -> Unit,
 ) {
     val draft = state.draft
+    val stackItemFields = LocalDensity.current.fontScale > 1.3f
     val tradeOnly = AdvertisementRules.isTradeOnly(draft)
     val requiresPrice = AdvertisementRules.requiresPrice(draft)
     if (tradeOnly) {
@@ -928,28 +930,25 @@ private fun StepPriceAndPayment(
                 text = exemplar?.modelName ?: item.exemplarId,
                 style = MaterialTheme.typography.labelLarge,
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (AdvertisementRules.itemRequiresPrice(item.availability)) {
-                    OutlinedTextField(
-                        value = item.unitPriceInput,
-                        onValueChange = { value ->
-                            onUpdateDraft { current ->
-                                current.copy(
-                                    items = current.items.mapIndexed { i, old ->
-                                        if (i == index) old.copy(unitPriceInput = value) else old
-                                    },
-                                )
-                            }
-                        },
-                        label = { Text(stringResource(R.string.ad_unit_price_label)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+            val unitPriceField: @Composable (Modifier) -> Unit = { fieldModifier ->
+                OutlinedTextField(
+                    value = item.unitPriceInput,
+                    onValueChange = { value ->
+                        onUpdateDraft { current ->
+                            current.copy(
+                                items = current.items.mapIndexed { i, old ->
+                                    if (i == index) old.copy(unitPriceInput = value) else old
+                                },
+                            )
+                        }
+                    },
+                    label = { Text(stringResource(R.string.ad_unit_price_label)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = fieldModifier,
+                )
+            }
+            val quantityField: @Composable (Modifier) -> Unit = { fieldModifier ->
                 OutlinedTextField(
                     value = item.quantityInput,
                     onValueChange = { value ->
@@ -964,8 +963,26 @@ private fun StepPriceAndPayment(
                     label = { Text(stringResource(R.string.ad_quantity_label)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
-                    modifier = Modifier.weight(0.7f),
+                    modifier = fieldModifier,
                 )
+            }
+            if (stackItemFields) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (AdvertisementRules.itemRequiresPrice(item.availability)) {
+                        unitPriceField(Modifier.fillMaxWidth())
+                    }
+                    quantityField(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (AdvertisementRules.itemRequiresPrice(item.availability)) {
+                        unitPriceField(Modifier.weight(1f))
+                    }
+                    quantityField(Modifier.weight(0.7f))
+                }
             }
         }
         if (requiresPrice) {

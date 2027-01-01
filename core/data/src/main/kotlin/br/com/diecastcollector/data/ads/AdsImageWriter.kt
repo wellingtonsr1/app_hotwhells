@@ -485,22 +485,29 @@ public class AdsImageWriter {
         }
         val leftover = max(0f, maxPhoto - photoH)
         val gapSlots = (if (hasInfo) 4 else 3) + (if (summaryText != null) 1 else 0) + max(0, metrics.size - 1)
-        // Limita o espaço jogado em cada vão: o excesso fica na área da foto, mantendo a
-        // composição equilibrada em vez de abrir um buraco único (ETAPA 3.1).
-        val maxExtra = if (vertical) 110f else 70f
+        // Com foto real, os vãos internos crescem pouco e a sobra de altura vira margem
+        // equilibrada acima e abaixo do conjunto: evita buracos grandes entre cabeçalho,
+        // título, foto, preço e informações em fotos largas (ex.: Premium vertical).
+        val hasHero = heroBitmap != null && !isBatch
+        val maxExtra = if (hasHero) {
+            if (vertical) 18f else 10f
+        } else {
+            if (vertical) 110f else 70f
+        }
         val extra = if (gapSlots > 0) min(leftover / gapSlots, maxExtra) else 0f
         val leftoverAfterGaps = max(0f, leftover - extra * gapSlots)
+        val centeredSlack = if (hasHero) leftoverAfterGaps else 0f
         // Sem foto, o painel do marcador não ocupa a arte inteira.
         val placeholderCap = if (vertical) 620f else 400f
-        val photoPanelH = if (heroBitmap == null && !isBatch) {
-            min(photoH, placeholderCap)
-        } else {
-            photoH + leftoverAfterGaps
+        val photoPanelH = when {
+            heroBitmap == null && !isBatch -> min(photoH, placeholderCap)
+            hasHero -> photoH
+            else -> photoH + leftoverAfterGaps
         }
         val placeholderRest = if (heroBitmap == null && !isBatch) photoH - photoPanelH else 0f
         val gap = sectionGap + extra + if (gapSlots > 0) placeholderRest / gapSlots else 0f
 
-        var y = contentTop
+        var y = contentTop + centeredSlack / 2f
 
         // Cabeçalho.
         val headerPaint = textPaint(palette.onBackground, headerSize, bold = true)
