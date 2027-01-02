@@ -664,6 +664,10 @@
         <item quantity="one">%1$d exemplar nesta variante</item>
         <item quantity="other">%1$d exemplares nesta variante</item>
     </plurals>
+    <plurals name="duplicates_available_count">
+        <item quantity="one">%1$d disponível</item>
+        <item quantity="other">%1$d disponíveis</item>
+    </plurals>
     <string name="duplicates_sheet_title">Disponibilidade do exemplar</string>
     <string name="duplicates_sheet_availability">Oferecer para</string>
     <string name="duplicates_sheet_condition">Condição</string>

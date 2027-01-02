@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,10 +18,12 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,7 +48,11 @@ import br.com.diecastcollector.domain.model.DuplicateAvailability
 import br.com.diecastcollector.domain.model.DuplicateExemplar
 import br.com.diecastcollector.domain.model.DuplicateGroup
 import br.com.diecastcollector.feature.catalog.labelRes
+import br.com.diecastcollector.ui.components.ActionEmphasis
+import br.com.diecastcollector.ui.components.ActionPresentation
 import br.com.diecastcollector.ui.components.AdaptiveGrid
+import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.AppActionDefaults
 import br.com.diecastcollector.ui.components.ItemThumbnail
 import br.com.diecastcollector.ui.format.formatMoneyPtBr
 
@@ -278,10 +286,11 @@ private fun DuplicateGroupCard(
     onNegotiate: (String) -> Unit,
     onCreateAd: (String) -> Unit,
 ) {
+    val availableCount = group.exemplars.count(::isAdAvailable)
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // Miniatura à esquerda, identificação à direita — a mesma composição do
             // cartão do Catálogo, com o mesmo `ItemThumbnail` e o mesmo caminho de foto
@@ -309,14 +318,21 @@ private fun DuplicateGroupCard(
                             R.plurals.duplicates_count,
                             group.count,
                             group.count,
+                        ) + " · " + pluralStringResource(
+                            R.plurals.duplicates_available_count,
+                            availableCount,
+                            availableCount,
                         ),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
 
             group.exemplars.forEach { duplicate ->
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                )
                 DuplicateRow(
                     duplicate = duplicate,
                     onSelect = { onSelect(duplicate.exemplar.id) },
@@ -328,6 +344,7 @@ private fun DuplicateGroupCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DuplicateRow(
     duplicate: DuplicateExemplar,
@@ -335,14 +352,25 @@ private fun DuplicateRow(
     onNegotiate: () -> Unit,
     onCreateAd: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val negotiating = duplicate.activeNegotiation != null
+    val available = isAdAvailable(duplicate)
+    val (badgeBg, badgeFg) = when {
+        negotiating -> MaterialTheme.colorScheme.primaryContainer to
+            MaterialTheme.colorScheme.onPrimaryContainer
+        available -> MaterialTheme.colorScheme.secondaryContainer to
+            MaterialTheme.colorScheme.onSecondaryContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerHighest to
+            MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = duplicate.exemplar.internalCode,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.titleSmall,
             )
             Text(
                 text = stringResource(duplicate.exemplar.condition.labelRes()),
@@ -350,26 +378,44 @@ private fun DuplicateRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(
-            text = offerLine(duplicate),
-            style = MaterialTheme.typography.bodySmall,
-            color = if (duplicate.activeNegotiation != null) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = onSelect) {
-                Text(stringResource(R.string.duplicates_offer_action))
-            }
-            TextButton(onClick = onNegotiate) {
-                Text(stringResource(R.string.duplicates_negotiate_action))
-            }
-            if (isAdAvailable(duplicate)) {
-                TextButton(onClick = onCreateAd) {
-                    Text(stringResource(R.string.ads_duplicates_individual))
-                }
+        Surface(
+            shape = MaterialTheme.shapes.small,
+            color = badgeBg,
+            contentColor = badgeFg,
+        ) {
+            Text(
+                text = offerLine(duplicate),
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
+        // Ações compactas da spec 022 / commit 1b89404: mantêm os rótulos e regras das
+        // specs 007 e 038, quebrando de linha em telas estreitas ou fonte ampliada.
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AppActionDefaults.Spacing),
+            verticalArrangement = Arrangement.spacedBy(AppActionDefaults.Spacing),
+        ) {
+            AppActionButton(
+                label = stringResource(R.string.duplicates_offer_action),
+                emphasis = ActionEmphasis.SECONDARY,
+                onClick = onSelect,
+                presentation = ActionPresentation.COMPACT,
+            )
+            AppActionButton(
+                label = stringResource(R.string.duplicates_negotiate_action),
+                emphasis = ActionEmphasis.SECONDARY,
+                onClick = onNegotiate,
+                enabled = !negotiating,
+                presentation = ActionPresentation.COMPACT,
+            )
+            if (available) {
+                AppActionButton(
+                    label = stringResource(R.string.ads_duplicates_individual),
+                    emphasis = ActionEmphasis.SECONDARY,
+                    onClick = onCreateAd,
+                    presentation = ActionPresentation.COMPACT,
+                )
             }
         }
     }
