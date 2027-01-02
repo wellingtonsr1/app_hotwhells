@@ -18,10 +18,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -323,33 +325,43 @@ private fun ExemplarCard(
                             modifier = Modifier.padding(top = 4.dp),
                         )
                     }
+                    // Com negociação ativa o rótulo é dominante, mas a disponibilidade
+                    // registrada continua visível ao lado (FR-511).
+                    val statusLabel = listOfNotNull(
+                        availability?.let { stringResource(it.labelRes()) },
+                        if (negotiating) stringResource(R.string.duplicates_reserved) else null,
+                    ).joinToString(" · ").takeIf { it.isNotEmpty() }
+                    if (statusLabel != null) {
+                        Surface(
+                            modifier = Modifier.padding(top = 6.dp),
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        ) {
+                            Text(
+                                text = statusLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
                 }
             }
 
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 12.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+
             // Fora do cartão clicável: agir não abre a ficha (T512, FR-520). Em 360 dp
-            // com fonte ampliada as duas ações não cabem ao lado do rótulo, então a linha
-            // quebra em vez de sair da tela.
+            // com fonte ampliada as duas ações quebram de linha em vez de sair da tela.
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 4.dp, bottom = 4.dp),
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(AppActionDefaults.Spacing),
                 verticalArrangement = Arrangement.spacedBy(AppActionDefaults.Spacing),
             ) {
-                // Com negociação ativa o rótulo é dominante, mas a disponibilidade
-                // registrada continua visível ao lado (FR-511).
-                val label = listOfNotNull(
-                    availability?.let { stringResource(it.labelRes()) },
-                    if (negotiating) stringResource(R.string.duplicates_reserved) else null,
-                ).joinToString(" · ").takeIf { it.isNotEmpty() }
-                if (label != null) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(end = 8.dp),
-                    )
-                }
                 // Ações de cartão no padrão compacto: cápsula do tamanho do rótulo, com
                 // área de toque de 48 dp (seção 16, FR-4042/FR-4053).
                 AppActionButton(
