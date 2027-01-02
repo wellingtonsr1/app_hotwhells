@@ -1,6 +1,7 @@
 package br.com.diecastcollector.feature.catalog
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,8 +22,10 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -33,6 +36,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.diecastcollector.R
 import br.com.diecastcollector.domain.model.Condition
@@ -193,55 +198,69 @@ private fun FichaSheetContent(
         text = stringResource(R.string.ficha_always_included),
         style = MaterialTheme.typography.labelLarge,
     )
-    Column(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
             .testTag(FichaTags.ALWAYS),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        SummaryRow(stringResource(R.string.ficha_label_manufacturer), ficha.manufacturerName)
-        SummaryRow(stringResource(R.string.ficha_label_model), ficha.modelName)
-        val variantAndYear = listOfNotNull(
-            ficha.variantName?.takeIf { it.isNotBlank() },
-            ficha.releaseYear?.toString(),
-        ).joinToString(" · ")
-        if (variantAndYear.isNotBlank()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            SummaryRow(stringResource(R.string.ficha_label_manufacturer), ficha.manufacturerName)
+            SummaryRow(stringResource(R.string.ficha_label_model), ficha.modelName)
+            val variantAndYear = listOfNotNull(
+                ficha.variantName?.takeIf { it.isNotBlank() },
+                ficha.releaseYear?.toString(),
+            ).joinToString(" · ")
+            if (variantAndYear.isNotBlank()) {
+                SummaryRow(
+                    stringResource(R.string.ficha_label_variant) + " / " + stringResource(R.string.ficha_label_year),
+                    variantAndYear,
+                )
+            }
+            ficha.seriesName?.takeIf { it.isNotBlank() }?.let {
+                SummaryRow(stringResource(R.string.ficha_label_series), it)
+            }
+            ficha.seriesNumber?.takeIf { it.isNotBlank() }?.let {
+                SummaryRow(stringResource(R.string.ficha_label_series_number), it)
+            }
+            ficha.collectionNumber?.takeIf { it.isNotBlank() }?.let {
+                SummaryRow(stringResource(R.string.ficha_label_collection_number), it)
+            }
+            SummaryRow(stringResource(R.string.ficha_label_code), ficha.internalCode)
             SummaryRow(
-                stringResource(R.string.ficha_label_variant) + " / " + stringResource(R.string.ficha_label_year),
-                variantAndYear,
+                stringResource(R.string.ficha_label_condition),
+                stringResource(ficha.condition.labelRes()),
             )
-        }
-        ficha.seriesName?.takeIf { it.isNotBlank() }?.let {
-            SummaryRow(stringResource(R.string.ficha_label_series), it)
-        }
-        ficha.seriesNumber?.takeIf { it.isNotBlank() }?.let {
-            SummaryRow(stringResource(R.string.ficha_label_series_number), it)
-        }
-        ficha.collectionNumber?.takeIf { it.isNotBlank() }?.let {
-            SummaryRow(stringResource(R.string.ficha_label_collection_number), it)
-        }
-        SummaryRow(stringResource(R.string.ficha_label_code), ficha.internalCode)
-        SummaryRow(
-            stringResource(R.string.ficha_label_condition),
-            stringResource(ficha.condition.labelRes()),
-        )
-        ficha.packagingCondition?.let {
-            SummaryRow(stringResource(R.string.ficha_label_packaging), stringResource(it.labelRes()))
-        }
-        statusLabel(ficha)?.let {
-            SummaryRow(stringResource(R.string.ficha_label_status), it)
-        }
-        Text(
-            text = stringResource(R.string.ficha_included_photos_qr),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        if (ficha.photos.isEmpty()) {
+            ficha.packagingCondition?.let {
+                SummaryRow(stringResource(R.string.ficha_label_packaging), stringResource(it.labelRes()))
+            }
+            statusLabel(ficha)?.let {
+                SummaryRow(stringResource(R.string.ficha_label_status), it)
+            }
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                modifier = Modifier.padding(vertical = 2.dp),
+            )
             Text(
-                text = stringResource(R.string.ficha_no_photos_warning),
+                text = stringResource(R.string.ficha_included_photos_qr),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag(FichaTags.NO_PHOTOS),
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
             )
+            if (ficha.photos.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.ficha_no_photos_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag(FichaTags.NO_PHOTOS),
+                )
+            }
         }
     }
 
@@ -314,10 +333,26 @@ private fun FichaSheetContent(
 
 @Composable
 private fun SummaryRow(label: String, value: String) {
-    Text(
-        text = "$label: $value",
-        style = MaterialTheme.typography.bodyMedium,
-    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+            modifier = Modifier.weight(0.42f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(0.58f),
+        )
+    }
 }
 
 @Composable
