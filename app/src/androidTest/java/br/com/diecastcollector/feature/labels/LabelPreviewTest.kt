@@ -358,7 +358,7 @@ public class LabelPreviewTest {
 
     @Test
     public fun grupoDeAcoesQuebraEmLinhasSemSobreporEm360Dp() {
-        val itens = itens(2)
+        val itens = itens(30)
         val paginas = paginas(itens)
 
         compose.setContent {

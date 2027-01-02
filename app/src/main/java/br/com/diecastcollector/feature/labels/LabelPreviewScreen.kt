@@ -4,10 +4,12 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -28,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -37,7 +40,6 @@ import br.com.diecastcollector.R
 import br.com.diecastcollector.domain.label.LabelPage
 import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.AppActionButton
-import br.com.diecastcollector.ui.components.FlowChipGroup
 import br.com.diecastcollector.ui.components.SubscreenTopBar
 
 /**
@@ -93,7 +95,8 @@ public fun LabelPreviewContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp),
+                    .padding(horizontal = 16.dp)
+                    .heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -103,23 +106,25 @@ public fun LabelPreviewContent(
                         .testTag("labels_page_label"),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                IconButton(
-                    onClick = { onPageChange(state.pageIndex - 1) },
-                    enabled = state.pageIndex > 0,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("labels_previous_page"),
-                ) {
-                    Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(R.string.labels_previous_page))
-                }
-                IconButton(
-                    onClick = { onPageChange(state.pageIndex + 1) },
-                    enabled = state.pageIndex < pages.lastIndex,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("labels_next_page"),
-                ) {
-                    Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(R.string.labels_next_page))
+                if (pages.size > 1) {
+                    IconButton(
+                        onClick = { onPageChange(state.pageIndex - 1) },
+                        enabled = state.pageIndex > 0,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("labels_previous_page"),
+                    ) {
+                        Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(R.string.labels_previous_page))
+                    }
+                    IconButton(
+                        onClick = { onPageChange(state.pageIndex + 1) },
+                        enabled = state.pageIndex < pages.lastIndex,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("labels_next_page"),
+                    ) {
+                        Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(R.string.labels_next_page))
+                    }
                 }
             }
             Text(
@@ -163,23 +168,62 @@ public fun LabelPreviewContent(
                     )
                 }
             }
-            FlowChipGroup(
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(16.dp),
-            ) {
-                AppActionButton(
-                    label = stringResource(R.string.labels_adjust),
-                    emphasis = ActionEmphasis.SECONDARY,
-                    onClick = onAdjust,
-                    modifier = Modifier.testTag("labels_adjust"),
-                )
-                AppActionButton(
-                    label = stringResource(R.string.labels_export),
-                    emphasis = ActionEmphasis.PRIMARY,
-                    onClick = onExport,
-                    modifier = Modifier.testTag("labels_export"),
-                )
+            val stacked = LocalDensity.current.fontScale > 1.3f
+            if (stacked) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    AppActionButton(
+                        label = stringResource(R.string.labels_adjust),
+                        emphasis = ActionEmphasis.SECONDARY,
+                        onClick = onAdjust,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("labels_adjust"),
+                    )
+                    AppActionButton(
+                        label = stringResource(R.string.labels_export),
+                        emphasis = ActionEmphasis.PRIMARY,
+                        onClick = onExport,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("labels_export"),
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AppActionButton(
+                        label = stringResource(R.string.labels_adjust),
+                        emphasis = ActionEmphasis.SECONDARY,
+                        onClick = onAdjust,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("labels_adjust"),
+                    )
+                    AppActionButton(
+                        label = stringResource(R.string.labels_export),
+                        emphasis = ActionEmphasis.PRIMARY,
+                        onClick = onExport,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("labels_export"),
+                    )
+                }
             }
         }
     }
