@@ -172,18 +172,26 @@ public fun LabelSelectionContent(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                // Ação contextual única no padrão de «Selecionar exemplares»: alterna entre
+                // selecionar todos (com a contagem) e desmarcar todos.
+                val allSelected = state.selectedItems.size >= state.available.size
                 CompactActionRow(
                     actions = listOf(
-                        CardAction(
-                            label = stringResource(R.string.labels_select_all),
-                            onClick = onSelectAll,
-                            enabled = state.selectedItems.size < state.available.size,
-                        ),
-                        CardAction(
-                            label = stringResource(R.string.labels_clear_all),
-                            onClick = onClearAll,
-                            enabled = state.selectedItems.isNotEmpty(),
-                        ),
+                        if (allSelected) {
+                            CardAction(
+                                label = stringResource(R.string.labels_clear_all),
+                                onClick = onClearAll,
+                            )
+                        } else {
+                            CardAction(
+                                label = pluralStringResource(
+                                    R.plurals.location_batch_select_all,
+                                    state.available.size,
+                                    state.available.size,
+                                ),
+                                onClick = onSelectAll,
+                            )
+                        },
                     ),
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )

@@ -101,11 +101,14 @@ public class LabelConfigurationTest {
         }
 
         compose.onNodeWithTag("labels_selection_count").assertTextEquals("0 de 3 itens")
-        compose.onNodeWithText("Selecionar todos").performClick()
+        compose.onNodeWithText("Desmarcar todos").assertDoesNotExist()
+        compose.onNodeWithText("Selecionar todos (3)").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("labels_selection_count").assertTextEquals("3 de 3 itens")
+        compose.onNodeWithText("Selecionar todos (3)").assertDoesNotExist()
         compose.onNodeWithText("Desmarcar todos").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("labels_selection_count").assertTextEquals("0 de 3 itens")
+        compose.onNodeWithText("Desmarcar todos").assertDoesNotExist()
     }
 }
