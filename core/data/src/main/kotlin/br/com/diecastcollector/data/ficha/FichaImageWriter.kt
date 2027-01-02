@@ -240,9 +240,9 @@ public class FichaImageWriter(
         )
         y += 22f
 
-        // Foto principal em cartão, com a legenda do ângulo centralizada abaixo.
+        // Foto principal em cartão abraçando a proporção da foto, com legenda do ângulo abaixo.
         if (primaryPhoto != null && photoBitmap != null) {
-            val inner = 28f
+            val inner = 20f
             val ratio = photoBitmap.width.toFloat() / photoBitmap.height.toFloat().coerceAtLeast(1f)
             val availableWidth = maxWidth - inner * 2
             var drawWidth = availableWidth
@@ -251,12 +251,14 @@ public class FichaImageWriter(
                 drawHeight = photoMaxHeight
                 drawWidth = drawHeight * ratio
             }
+            val cardWidth = drawWidth + inner * 2
+            val cardLeft = left + (maxWidth - cardWidth) / 2f
             val cardHeight = drawHeight + inner * 2
-            plan.ops.add(RectOp(left, y, maxWidth, cardHeight, 18f, CARD_FILL, CARD_STROKE, 2f))
+            plan.ops.add(RectOp(cardLeft, y, cardWidth, cardHeight, 18f, CARD_FILL, CARD_STROKE, 2f))
             plan.ops.add(
                 ImageOp(
                     bitmap = photoBitmap,
-                    left = left + (maxWidth - drawWidth) / 2f,
+                    left = cardLeft + inner,
                     top = y + inner,
                     width = drawWidth,
                     height = drawHeight,
@@ -305,20 +307,23 @@ public class FichaImageWriter(
             y += 6f
         }
 
-        // Rodapé com QR, código e data/hora.
+        // Rodapé com QR em cartão discreto, código e data/hora.
         y += 20f
-        divider()
-        y += 28f
-        val qrTop = y
+        val qrCardPad = 24f
+        val qrCardH = QR_SIDE + qrCardPad * 2
+        plan.ops.add(RectOp(left, y, maxWidth, qrCardH, 18f, CARD_FILL, CARD_STROKE, 2f))
+        val qrTop = y + qrCardPad
+        val qrLeft = left + qrCardPad
         val matrix = qrEncoder.encode(content.qrPayload, 1)
-        plan.ops.add(QrOp(matrix, left, qrTop, QR_SIDE))
-        val textX = left + QR_SIDE + 36f
-        val textWidth = maxWidth - QR_SIDE - 36f
+        plan.ops.add(RectOp(qrLeft, qrTop, QR_SIDE, QR_SIDE, 8f, WHITE))
+        plan.ops.add(QrOp(matrix, qrLeft, qrTop, QR_SIDE))
+        val textX = qrLeft + QR_SIDE + 36f
+        val textWidth = maxWidth - qrCardPad * 2 - QR_SIDE - 36f
         val blockHeight = 30f * 1.35f + 4f + 24f * 1.35f
         var ty = qrTop + (QR_SIDE - blockHeight) / 2f
         ty = drawText(content.internalCode, textX, ty, 30f, bold = true, width = textWidth)
-        ty = drawText("Identificação do exemplar", textX, ty + 4f, 24f, gray = true, width = textWidth)
-        y = maxOf(qrTop + QR_SIDE, ty) + 28f
+        drawText("Identificação do exemplar", textX, ty + 4f, 24f, gray = true, width = textWidth)
+        y += qrCardH + 28f
         divider()
         y += 18f
         y = drawText("Gerado por ${content.appName}", left, y, 24f, gray = true)

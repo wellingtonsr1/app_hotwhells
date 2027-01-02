@@ -26,7 +26,7 @@ internal object FichaTexts {
     const val SECTION_IDENTIFICATION: String = "Identificação"
     const val SECTION_PHOTOS: String = "Fotos"
     const val SECTION_CONDITION: String = "Condição e situação"
-    const val SECTION_OPTIONAL: String = "Dados opcionais"
+    const val SECTION_OPTIONAL: String = "Informações adicionais"
     const val LABEL_MANUFACTURER: String = "Fabricante"
     const val LABEL_MODEL: String = "Modelo"
     const val LABEL_VARIANT: String = "Variante"

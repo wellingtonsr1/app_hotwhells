@@ -211,7 +211,7 @@ public class PdfFichaWriterTest {
         assertThat(text).doesNotContain("02/11/2026")
         assertThat(text).doesNotContain("R$ 71,00")
         assertThat(text).doesNotContain("R$ 85,00")
-        assertThat(text).doesNotContain("Dados opcionais")
+        assertThat(text).doesNotContain("Informações adicionais")
         assertThat(FichaContentMapper.fileName(desligado.internalCode, FichaFormat.PDF))
             .isEqualTo("ficha-HW-000123.pdf")
     }
@@ -221,7 +221,7 @@ public class PdfFichaWriterTest {
         val ligado = content(FichaOptions(enabledFields = FichaField.entries.toSet()))
         val text = PdfProbe(writer.write(ligado, loader("images/e1/front.jpg"))).contents.joinToString("\n")
 
-        assertThat(text).contains("Dados opcionais")
+        assertThat(text).contains("Informações adicionais")
         val loc = text.indexOf("Localização")
         val notes = text.indexOf("Notas")
         val date = text.indexOf("Data de aquisição")

@@ -2121,7 +2121,7 @@
     <string name="ficha_section_identification">Identificação</string>
     <string name="ficha_section_condition">Condição e situação</string>
     <string name="ficha_section_photos">Fotos</string>
-    <string name="ficha_section_optional">Dados opcionais</string>
+    <string name="ficha_section_optional">Informações adicionais</string>
     <string name="ficha_label_manufacturer">Fabricante</string>
     <string name="ficha_label_model">Modelo</string>
     <string name="ficha_label_variant">Variante</string>
