@@ -278,6 +278,34 @@ public class PdfFichaWriterTest {
     }
 
     @Test
+    public fun `ficha com foto principal e seis extras cabe em uma pagina`() {
+        val photos = (1..7).map { index ->
+            FichaPhoto(
+                photoId = "p$index",
+                angle = PhotoAngle.entries[(index - 1) % PhotoAngle.entries.size],
+                path = "images/e1/p$index.jpg",
+                isPrimary = index == 1,
+                width = if (index == 1) 800 else 600,
+                height = if (index == 1) 800 else 800,
+            )
+        }
+        val extra = content(
+            options = FichaOptions(
+                enabledFields = setOf(
+                    FichaField.LOCATION,
+                    FichaField.ACQUISITION_DATE,
+                    FichaField.PURCHASE_PRICE,
+                ),
+            ),
+            photos = photos,
+        )
+        val probe = PdfProbe(writer.write(extra, loader(*photos.map { it.path }.toTypedArray())))
+
+        assertThat(probe.pageCount).isEqualTo(1)
+        assertThat(probe.contents.joinToString("\n")).contains("página 1 de 1")
+    }
+
+    @Test
     public fun `exemplar sem fotos gera PDF sem bloco de fotos`() {
         val empty = content(photos = emptyList())
         val text = PdfProbe(writer.write(empty, { null })).contents.joinToString("\n")
