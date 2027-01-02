@@ -11,8 +11,7 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -280,18 +279,22 @@ public class CollectionDetailTest {
     }
 
     /**
-     * T318: o cabeçalho tem três ações. Em 360 dp elas continuam na linha e inteiras; em
-     * 700 dp também. A verificação usa os limites da moldura de 700 dp, porque a janela do
-     * emulador é mais estreita que a caixa do teste.
+     * T318: o cabeçalho mostra só Vitrine e Editar, com papéis claros; em 360 dp elas
+     * continuam na linha e inteiras. «Arquivar» fica no menu ⋮ do topo.
      */
     @Test
-    public fun cabecalhoEm360MantemAsTresAcoesInteirasETocaveis() {
+    public fun cabecalhoEm360MantemVitrineEEditarInteirasETocaveis() {
         var editados = 0
         renderAt(width = 360.dp, onEdit = { editados++ })
 
-        listOf("Vitrine", "Editar", "Arquivar").forEach { label ->
+        listOf("Vitrine", "Editar").forEach { label ->
             compose.onNodeWithText(label).assertIsDisplayed()
         }
+        assertEquals(
+            "«Arquivar» não deveria aparecer antes de abrir o menu",
+            0,
+            compose.onAllNodesWithText("Arquivar").fetchSemanticsNodes().size,
+        )
 
         compose.onNodeWithText("Editar").performClick()
         assertEquals(1, editados)
@@ -300,16 +303,16 @@ public class CollectionDetailTest {
     /**
      * Em 700 dp a moldura é maior que a janela do emulador (411 dp), então as ações da
      * direita não são clicáveis a partir da raiz do teste. O que se verifica aqui é que as
-     * três continuam na linha e inteiras dentro da largura pedida; o toque é provado em
-     * 360 dp, que usa o mesmo `TextButton`.
+     * duas continuam na linha e inteiras dentro da largura pedida; o toque é provado em
+     * 360 dp.
      */
     @Test
-    public fun cabecalhoEm700MantemAsTresAcoesNaLinha() {
+    public fun cabecalhoEm700MantemVitrineEEditarNaLinha() {
         renderAt(width = 700.dp)
 
         // A moldura de 700 dp é maior que a tela e fica deslocada; medir relativo a ela.
         val frame = compose.onNodeWithTag(WindowSizeFrameTags.FRAME).getUnclippedBoundsInRoot()
-        listOf("Vitrine", "Editar", "Arquivar").forEach { label ->
+        listOf("Vitrine", "Editar").forEach { label ->
             val bounds = compose.onNodeWithText(label).getUnclippedBoundsInRoot()
             val esquerda = bounds.left.value - frame.left.value
             val direita = bounds.right.value - frame.left.value
@@ -319,28 +322,42 @@ public class CollectionDetailTest {
     }
 
     /**
-     * FR-309/FR-327: com fonte em 200% três rótulos exigem o dobro da largura. Em vez de
-     * elipsar «Arquivar» em 360 dp, as ações vão para o menu de três pontos inteiras.
+     * FR-309/FR-327: com fonte em 200% os rótulos continuam inteiros e tocáveis em 360 dp.
      */
     @Test
-    public fun cabecalhoEmFonteDobradaPassaAsAcoesParaOMenu() {
+    public fun cabecalhoEmFonteDobradaMantemVitrineEEditarInteiras() {
         var editados = 0
         renderAt(width = 360.dp, fontScale = 2f, onEdit = { editados++ })
 
-        // Há dois menus de três pontos: o do cabeçalho e o do item da lista. O do
-        // cabeçalho vem primeiro na árvore.
-        val menuDoCabecalho = compose.onAllNodesWithContentDescription("Mais ações").onFirst()
-        menuDoCabecalho.assertIsDisplayed()
-        assertEquals(
-            "Os rótulos deveriam estar no menu, não na linha",
-            0,
-            compose.onAllNodesWithText("Editar").fetchSemanticsNodes().size,
-        )
+        val frame = compose.onNodeWithTag(WindowSizeFrameTags.FRAME).getUnclippedBoundsInRoot()
+        listOf("Vitrine", "Editar").forEach { label ->
+            compose.onNodeWithText(label).assertIsDisplayed()
+            val bounds = compose.onNodeWithText(label).getUnclippedBoundsInRoot()
+            assertTrue("$label saiu da moldura", bounds.right.value - frame.left.value <= 360f)
+        }
 
-        menuDoCabecalho.performClick()
-        compose.onNodeWithText("Editar").assertIsDisplayed()
         compose.onNodeWithText("Editar").performClick()
         assertEquals(1, editados)
+    }
+
+    /**
+     * «Arquivar» sai do cabeçalho e vai para o menu ⋮ do topo direito. A ação continua
+     * pedindo confirmação antes de arquivar.
+     */
+    @Test
+    public fun arquivarFicaNoMenuDoTopoEPedeConfirmacao() {
+        var arquivadas = 0
+        renderAt(width = 360.dp, onArchive = { arquivadas++ })
+
+        compose.onNodeWithTag(CollectionDetailTags.HEADER_MENU).performClick()
+        compose.onNodeWithText("Arquivar").assertIsDisplayed()
+        compose.onNodeWithText("Arquivar").performClick()
+
+        compose.onNodeWithText("Arquivar coleção?").assertIsDisplayed()
+        assertEquals("Arquivar não pode executar antes da confirmação", 0, arquivadas)
+
+        compose.onNodeWithText("Arquivar").performClick()
+        assertEquals(1, arquivadas)
     }
 
     /**
@@ -443,7 +460,8 @@ public class CollectionDetailTest {
 
     /** Abre o menu de três pontos do item (a lista de teste tem um item só). */
     private fun abrirMenuDoItem() {
-        compose.onNodeWithContentDescription("Mais ações").performClick()
+        // Há dois menus de três pontos: o do topo e o do item. O do item vem depois.
+        compose.onAllNodesWithContentDescription("Mais ações").onLast().performClick()
     }
 
     private fun renderItems(onRemoveItem: (CollectionItemStatus) -> Unit) {

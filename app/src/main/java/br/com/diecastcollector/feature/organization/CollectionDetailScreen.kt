@@ -16,9 +16,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -60,6 +58,7 @@ import br.com.diecastcollector.ui.components.AdaptiveGrid
 import br.com.diecastcollector.ui.components.CardAction
 import br.com.diecastcollector.ui.components.ItemThumbnail
 import br.com.diecastcollector.ui.components.ProgressBar
+import br.com.diecastcollector.ui.components.SubscreenTopBar
 
 /** Marcas de teste dos itens da coleção (T323). */
 public object CollectionDetailTags {
@@ -67,6 +66,9 @@ public object CollectionDetailTags {
 
     /** Confirmação de remoção — o rótulo «Remover» também está no item da lista (T323). */
     public const val CONFIRM_REMOVE: String = "collection-item-remove-confirm"
+
+    /** Menu de ações do cabeçalho (⋮ do topo), onde fica «Arquivar». */
+    public const val HEADER_MENU: String = "collection-header-menu"
 }
 
 /**
@@ -119,6 +121,7 @@ internal fun CollectionDetailContent(
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var showPicker by remember { mutableStateOf(false) }
+    var headerMenuOpen by remember { mutableStateOf(false) }
     var confirmArchive by remember { mutableStateOf(false) }
     // Guarda o id, não o item: a confirmação remove sempre o item atual da lista.
     var confirmRemoveId by remember { mutableStateOf<String?>(null) }
@@ -165,77 +168,115 @@ internal fun CollectionDetailContent(
                     Text(stringResource(R.string.collections_back))
                 }
             }
-            else -> AdaptiveGrid(
-                modifier = Modifier.padding(padding),
-                // O cabeçalho ocupa a linha toda; os itens da coleção ganham a segunda
-                // coluna a partir da janela média e param nela mesmo em 1.000 dp, porque
-                // o cartão tem foto, nome, contagem e duas ações (T318, FR-307).
-                minItemSize = 320.dp,
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            else -> Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
             ) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Header(
-                        state = state,
-                        onBack = onBack,
-                        onEdit = onEdit,
-                        onShowcase = onShowcase,
-                        onArchive = { confirmArchive = true },
-                    )
-                }
-                // Coleção sem itens não tem progresso nem faltantes: mostrar barra vazia,
-                // «0%» e «Nada faltando» confundia. O cabeçalho avisa que ainda não há itens.
-                val emptyCollection = state.progress?.itemCount == 0
-                if (!emptyCollection) {
-                    item(span = { GridItemSpan(maxLineSpan) }) { ProgressCard(state) }
+                SubscreenTopBar(
+                    title = state.name,
+                    subtitle = stringResource(R.string.collection_detail_label),
+                    onBack = onBack,
+                    backContentDescription = stringResource(R.string.collections_back),
+                    titleMaxLines = 2,
+                    actions = {
+                        // Arquivar é ação pouco frequente: fica no menu ⋮ do topo para o
+                        // cabeçalho mostrar só o que é usado (Vitrine e Editar).
+                        Box {
+                            IconButton(
+                                onClick = { headerMenuOpen = true },
+                                modifier = Modifier.testTag(CollectionDetailTags.HEADER_MENU),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.MoreVert,
+                                    contentDescription = stringResource(R.string.common_more_actions),
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = headerMenuOpen,
+                                onDismissRequest = { headerMenuOpen = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.collection_detail_archive)) },
+                                    onClick = {
+                                        headerMenuOpen = false
+                                        confirmArchive = true
+                                    },
+                                )
+                            }
+                        }
+                    },
+                )
+                AdaptiveGrid(
+                    modifier = Modifier.weight(1f),
+                    // O cabeçalho ocupa a linha toda; os itens da coleção ganham a segunda
+                    // coluna a partir da janela média e param nela mesmo em 1.000 dp, porque
+                    // o cartão tem foto, nome, contagem e duas ações (T318, FR-307).
+                    minItemSize = 320.dp,
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        HeaderActions(
+                            state = state,
+                            onEdit = onEdit,
+                            onShowcase = onShowcase,
+                        )
+                    }
+                    // Coleção sem itens não tem progresso nem faltantes: mostrar barra vazia,
+                    // «0%» e «Nada faltando» confundia. O cabeçalho avisa que ainda não há itens.
+                    val emptyCollection = state.progress?.itemCount == 0
+                    if (!emptyCollection) {
+                        item(span = { GridItemSpan(maxLineSpan) }) { ProgressCard(state) }
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Text(
+                                text = stringResource(
+                                    R.string.collection_detail_missing_title,
+                                    state.missing.size,
+                                ),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                        if (state.missing.isEmpty()) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                Text(
+                                    text = stringResource(R.string.collection_detail_missing_empty),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        } else {
+                            items(state.missing, key = { "missing-${it.itemId}" }) { item ->
+                                MissingRow(item)
+                            }
+                        }
+                    }
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(
-                            text = stringResource(
-                                R.string.collection_detail_missing_title,
-                                state.missing.size,
-                            ),
+                            text = stringResource(R.string.collection_detail_items_title),
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(top = 8.dp),
                         )
                     }
-                    if (state.missing.isEmpty()) {
+                    if (state.items.isEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             Text(
-                                text = stringResource(R.string.collection_detail_missing_empty),
+                                text = stringResource(R.string.collection_detail_items_empty),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     } else {
-                        items(state.missing, key = { "missing-${it.itemId}" }) { item ->
-                            MissingRow(item)
+                        items(state.items, key = { it.itemId }) { item ->
+                            ItemRow(
+                                item = item,
+                                enabled = !state.busy,
+                                onToggleNonCollectible = { onToggleNonCollectible(item) },
+                                onRemove = { confirmRemoveId = item.itemId },
+                            )
                         }
-                    }
-                }
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        text = stringResource(R.string.collection_detail_items_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-                if (state.items.isEmpty()) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        Text(
-                            text = stringResource(R.string.collection_detail_items_empty),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                } else {
-                    items(state.items, key = { it.itemId }) { item ->
-                        ItemRow(
-                            item = item,
-                            enabled = !state.busy,
-                            onToggleNonCollectible = { onToggleNonCollectible(item) },
-                            onRemove = { confirmRemoveId = item.itemId },
-                        )
                     }
                 }
             }
@@ -303,65 +344,16 @@ internal fun CollectionDetailContent(
 }
 
 @Composable
-private fun Header(
+private fun HeaderActions(
     state: CollectionDetailUiState,
-    onBack: () -> Unit,
     onEdit: () -> Unit,
     onShowcase: () -> Unit,
-    onArchive: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.offset(x = (-12).dp),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.collections_back),
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .offset(x = (-8).dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.collection_detail_label),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = state.name,
-                    style = MaterialTheme.typography.headlineSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (state.progress?.itemCount == 0) {
-                Text(
-                    text = stringResource(R.string.collections_no_items),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Text(
-                    text = stringResource(
-                        R.string.collections_percent,
-                        state.progress?.percent ?: 0,
-                    ),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-        // Até três ações no cabeçalho: em 360 dp com fonte ampliada elas passam a menu em
-        // vez de sair da tela, e o título fica com a largura que sobra (T318, FR-309).
-        // Voltar é a seta do título; não há botão repetido aqui.
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Duas ações com papéis claros: Editar é a principal (preenchida) e Vitrine, a
+        // alternativa (contornada). Em fonte ampliada as duas passam a menu em vez de sair
+        // da tela, e o título fica com a largura que sobra (T318, FR-309). Arquivar fica
+        // no menu ⋮ do SubscreenTopBar; Voltar é a seta de lá.
         AdaptableCardActions(
             modifier = Modifier.fillMaxWidth(),
             actions = listOfNotNull(
@@ -369,7 +361,7 @@ private fun Header(
                     CardAction(
                         label = stringResource(R.string.showcase_open),
                         onClick = onShowcase,
-                        emphasis = ActionEmphasis.CONTEXTUAL,
+                        emphasis = ActionEmphasis.SECONDARY,
                     )
                 } else {
                     null
@@ -377,15 +369,17 @@ private fun Header(
                 CardAction(
                     label = stringResource(R.string.collection_detail_edit),
                     onClick = onEdit,
-                    emphasis = ActionEmphasis.SECONDARY,
-                ),
-                CardAction(
-                    label = stringResource(R.string.collection_detail_archive),
-                    onClick = onArchive,
-                    emphasis = ActionEmphasis.DESTRUCTIVE,
+                    emphasis = ActionEmphasis.PRIMARY,
                 ),
             ),
         )
+        if (state.progress?.itemCount == 0) {
+            Text(
+                text = stringResource(R.string.collections_no_items),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -397,7 +391,21 @@ private fun ProgressCard(state: CollectionDetailUiState) {
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            ProgressBar(fraction = progress.percent / 100f)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ProgressBar(
+                    fraction = progress.percent / 100f,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.collections_percent, progress.percent),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             Text(
                 text = pluralStringResource(
                     R.plurals.collections_progress,
@@ -438,6 +446,7 @@ private fun MissingRow(item: CollectionItemStatus) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = stringResource(
                     R.string.collection_detail_units,
@@ -501,6 +510,7 @@ private fun ItemRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            Spacer(Modifier.width(8.dp))
             // Canto superior direito: contador e ⋮ na mesma linha, no topo do cartão.
             Row(verticalAlignment = Alignment.Top) {
                 Text(
