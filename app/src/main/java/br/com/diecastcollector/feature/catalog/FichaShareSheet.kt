@@ -4,8 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,17 +20,16 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,6 +44,8 @@ import br.com.diecastcollector.domain.model.FichaFormat
 import br.com.diecastcollector.domain.model.PackagingCondition
 import br.com.diecastcollector.ui.components.ActionEmphasis
 import br.com.diecastcollector.ui.components.AppActionButton
+import br.com.diecastcollector.ui.components.SelectionCheckbox
+import br.com.diecastcollector.ui.components.SelectionRadioButton
 
 /**
  * Folha de confirmação do compartilhamento da ficha (spec 037, ui-contract.md).
@@ -288,7 +287,7 @@ private fun FichaSheetContent(
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RadioButton(selected = selected, onClick = null)
+                SelectionRadioButton(selected = selected, onClick = null)
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -341,7 +340,7 @@ private fun OptionRow(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked = checked, onCheckedChange = null)
+        SelectionCheckbox(checked = checked, onCheckedChange = null)
         Spacer(Modifier.width(8.dp))
         Column(
             modifier = Modifier
@@ -379,7 +378,6 @@ private fun optionSupport(field: FichaField, ficha: ExemplarFicha): String? = wh
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FichaSheetActions(
     state: FichaShareUiState,
@@ -387,35 +385,69 @@ private fun FichaSheetActions(
     onCancel: () -> Unit,
 ) {
     val canGenerate = !state.loading && !state.generating && state.ficha != null && state.error == null
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        AppActionButton(
-            label = stringResource(R.string.ficha_cancel),
-            emphasis = ActionEmphasis.SECONDARY,
-            onClick = onCancel,
+    val generateLabel = if (state.generating) {
+        stringResource(R.string.ficha_generating)
+    } else {
+        stringResource(R.string.ficha_generate)
+    }
+    val stacked = LocalDensity.current.fontScale > 1.3f
+    if (stacked) {
+        Column(
             modifier = Modifier
-                .heightIn(min = 48.dp)
-                .testTag(FichaTags.CANCEL),
-        )
-        AppActionButton(
-            label = if (state.generating) {
-                stringResource(R.string.ficha_generating)
-            } else {
-                stringResource(R.string.ficha_generate)
-            },
-            emphasis = ActionEmphasis.PRIMARY,
-            onClick = onGenerate,
-            enabled = canGenerate,
-            loading = state.generating,
+                .fillMaxWidth()
+                .padding(top = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AppActionButton(
+                label = generateLabel,
+                emphasis = ActionEmphasis.PRIMARY,
+                onClick = onGenerate,
+                enabled = canGenerate,
+                loading = state.generating,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag(FichaTags.GENERATE),
+            )
+            AppActionButton(
+                label = stringResource(R.string.ficha_cancel),
+                emphasis = ActionEmphasis.SECONDARY,
+                onClick = onCancel,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag(FichaTags.CANCEL),
+            )
+        }
+    } else {
+        Row(
             modifier = Modifier
-                .heightIn(min = 48.dp)
-                .testTag(FichaTags.GENERATE),
-        )
+                .fillMaxWidth()
+                .padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppActionButton(
+                label = stringResource(R.string.ficha_cancel),
+                emphasis = ActionEmphasis.SECONDARY,
+                onClick = onCancel,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .testTag(FichaTags.CANCEL),
+            )
+            AppActionButton(
+                label = generateLabel,
+                emphasis = ActionEmphasis.PRIMARY,
+                onClick = onGenerate,
+                enabled = canGenerate,
+                loading = state.generating,
+                modifier = Modifier
+                    .weight(1.6f)
+                    .heightIn(min = 48.dp)
+                    .testTag(FichaTags.GENERATE),
+            )
+        }
     }
 }
 

@@ -6,13 +6,14 @@ import br.com.diecastcollector.ui.components.ActionEmphasis
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -36,7 +37,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -54,6 +57,7 @@ import br.com.diecastcollector.domain.model.RarityTargetScope
 import br.com.diecastcollector.domain.model.RarityType
 import br.com.diecastcollector.ui.components.FilterChip
 import br.com.diecastcollector.ui.components.FlowChipGroup
+import br.com.diecastcollector.ui.components.SelectionCheckbox
 import coil.compose.AsyncImage
 import java.io.File
 
@@ -408,24 +412,34 @@ internal fun RarityEditorSheet(
                 )
                 availablePhotos.forEach { photo ->
                     val selected = photoEvidence.firstOrNull { it.photoId == photo.id }
+                    val checked = selected != null
+                    val rotuloFoto = stringResource(
+                        R.string.rarity_photo_toggle,
+                        stringResource(photo.angle.labelRes()),
+                    )
+                    val togglePhoto: (Boolean) -> Unit = { isChecked ->
+                        photoEvidence = if (isChecked) {
+                            photoEvidence + RarityPhotoEvidence(photoId = photo.id)
+                        } else {
+                            photoEvidence.filterNot { it.photoId == photo.id }
+                        }
+                    }
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = checked,
+                                onValueChange = togglePhoto,
+                                role = Role.Checkbox,
+                            )
+                            .semantics { contentDescription = rotuloFoto },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val rotuloFoto = stringResource(
-                            R.string.rarity_photo_toggle,
-                            stringResource(photo.angle.labelRes()),
-                        )
-                        Checkbox(
-                            checked = selected != null,
-                            onCheckedChange = { checked ->
-                                photoEvidence = if (checked) {
-                                    photoEvidence + RarityPhotoEvidence(photoId = photo.id)
-                                } else {
-                                    photoEvidence.filterNot { it.photoId == photo.id }
-                                }
-                            },
-                            modifier = Modifier.semantics { contentDescription = rotuloFoto },
+                        SelectionCheckbox(
+                            checked = checked,
+                            onCheckedChange = null,
+                            modifier = Modifier.padding(end = 8.dp),
                         )
                         AsyncImage(
                             model = File(context.filesDir, photo.path),
@@ -438,7 +452,7 @@ internal fun RarityEditorSheet(
                         Text(
                             text = stringResource(photo.angle.labelRes()),
                             style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(start = 8.dp),
+                            modifier = Modifier.padding(start = 12.dp),
                         )
                     }
                     if (selected != null) {
@@ -463,49 +477,91 @@ internal fun RarityEditorSheet(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.common_cancel))
+            val saveEnabled = typeId != null && !confirmationBlocked
+            val onSaveClick: () -> Unit = {
+                typeId?.let { chosen ->
+                    onSave(
+                        RarityClassificationDraft(
+                            id = initial?.id,
+                            typeId = chosen,
+                            variantId = initial?.variantId.orEmpty(),
+                            exemplarId = exemplarId ?: initial?.exemplarId,
+                            status = status,
+                            editionName = editionName.trim().takeIf { it.isNotEmpty() },
+                            seriesId = seriesId,
+                            manufacturerId = manufacturerId,
+                            year = year.toIntOrNull(),
+                            editionCode = editionCode.trim().takeIf { it.isNotEmpty() },
+                            productionQuantity = quantity.toIntOrNull(),
+                            region = region.trim().takeIf { it.isNotEmpty() },
+                            eventName = eventName.trim().takeIf { it.isNotEmpty() },
+                            storeName = storeName.trim().takeIf { it.isNotEmpty() },
+                            specialFeatures = features.trim().takeIf { it.isNotEmpty() },
+                            notes = notes.trim().takeIf { it.isNotEmpty() },
+                            sources = sources,
+                            photos = photoEvidence.map { evidence ->
+                                evidence.copy(
+                                    caption = evidence.caption
+                                        ?.trim()
+                                        ?.takeIf { it.isNotEmpty() },
+                                )
+                            },
+                        ),
+                    )
                 }
-                AppActionButton(
-                    label = stringResource(R.string.rarity_editor_save),
-                    emphasis = ActionEmphasis.PRIMARY,
-                    onClick = {
-                        val chosen = typeId ?: return@AppActionButton
-                        onSave(
-                            RarityClassificationDraft(
-                                id = initial?.id,
-                                typeId = chosen,
-                                variantId = initial?.variantId.orEmpty(),
-                                exemplarId = exemplarId ?: initial?.exemplarId,
-                                status = status,
-                                editionName = editionName.trim().takeIf { it.isNotEmpty() },
-                                seriesId = seriesId,
-                                manufacturerId = manufacturerId,
-                                year = year.toIntOrNull(),
-                                editionCode = editionCode.trim().takeIf { it.isNotEmpty() },
-                                productionQuantity = quantity.toIntOrNull(),
-                                region = region.trim().takeIf { it.isNotEmpty() },
-                                eventName = eventName.trim().takeIf { it.isNotEmpty() },
-                                storeName = storeName.trim().takeIf { it.isNotEmpty() },
-                                specialFeatures = features.trim().takeIf { it.isNotEmpty() },
-                                notes = notes.trim().takeIf { it.isNotEmpty() },
-                                sources = sources,
-                                photos = photoEvidence.map { evidence ->
-                                    evidence.copy(
-                                        caption = evidence.caption
-                                            ?.trim()
-                                            ?.takeIf { it.isNotEmpty() },
-                                    )
-                                },
-                            ),
-                        )
-                    },
-                    enabled = typeId != null && !confirmationBlocked,
-                )
+            }
+            val stacked = LocalDensity.current.fontScale > 1.3f
+            if (stacked) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    AppActionButton(
+                        label = stringResource(R.string.rarity_editor_save),
+                        emphasis = ActionEmphasis.PRIMARY,
+                        onClick = onSaveClick,
+                        enabled = saveEnabled,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    )
+                    AppActionButton(
+                        label = stringResource(R.string.common_cancel),
+                        emphasis = ActionEmphasis.SECONDARY,
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AppActionButton(
+                        label = stringResource(R.string.common_cancel),
+                        emphasis = ActionEmphasis.SECONDARY,
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
+                    )
+                    AppActionButton(
+                        label = stringResource(R.string.rarity_editor_save),
+                        emphasis = ActionEmphasis.PRIMARY,
+                        onClick = onSaveClick,
+                        enabled = saveEnabled,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
+                    )
+                }
             }
         }
     }

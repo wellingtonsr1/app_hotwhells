@@ -1,6 +1,8 @@
 package br.com.diecastcollector.ui.components
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox as MaterialCheckbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.FilterChip as MaterialFilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LocalTextStyle
@@ -121,6 +123,27 @@ public fun SelectionRadioButton(
         enabled = enabled,
         colors = RadioButtonDefaults.colors(
             selectedColor = LocalSelectionColors.current.container,
+        ),
+    )
+}
+
+/** Seleção múltipla (checkbox) com a mesma cor de opção selecionada dos chips. */
+@Composable
+public fun SelectionCheckbox(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val selection = LocalSelectionColors.current
+    MaterialCheckbox(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        enabled = enabled,
+        colors = CheckboxDefaults.colors(
+            checkedColor = selection.container,
+            checkmarkColor = selection.content,
         ),
     )
 }
