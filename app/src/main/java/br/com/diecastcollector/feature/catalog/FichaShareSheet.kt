@@ -126,10 +126,33 @@ internal fun FichaShareSheetBody(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(R.string.ficha_sheet_title),
-                style = MaterialTheme.typography.titleLarge,
-            )
+            val ficha = state.ficha
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.ficha_sheet_title),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                if (ficha != null && state.error == null && !state.loading) {
+                    val header = listOfNotNull(
+                        ficha.manufacturerName.takeIf { it.isNotBlank() },
+                        ficha.modelName.takeIf { it.isNotBlank() },
+                        ficha.variantName?.takeIf { it.isNotBlank() },
+                    ).joinToString(" · ")
+                    Text(
+                        text = stringResource(R.string.ficha_caption, header),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                    )
+                    Text(
+                        text = stringResource(R.string.ficha_label_code) + ": " + ficha.internalCode,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                    )
+                }
+            }
 
             state.error?.let { error ->
                 Text(
@@ -147,7 +170,6 @@ internal fun FichaShareSheetBody(
                 )
             }
 
-            val ficha = state.ficha
             when {
                 state.loading -> Text(
                     text = stringResource(R.string.ficha_loading),
@@ -178,21 +200,6 @@ private fun FichaSheetContent(
     onToggleField: (FichaField) -> Unit,
     onSelectFormat: (FichaFormat) -> Unit,
 ) {
-    val header = listOfNotNull(
-        ficha.manufacturerName.takeIf { it.isNotBlank() },
-        ficha.modelName.takeIf { it.isNotBlank() },
-        ficha.variantName?.takeIf { it.isNotBlank() },
-    ).joinToString(" · ")
-    Text(
-        text = stringResource(R.string.ficha_caption, header),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    Text(
-        text = stringResource(R.string.ficha_label_code) + ": " + ficha.internalCode,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
     // 1. Sempre incluído (somente leitura).
     Text(
         text = stringResource(R.string.ficha_always_included),
@@ -401,7 +408,7 @@ private fun OptionRow(
 private fun optionSupport(field: FichaField, ficha: ExemplarFicha): String? = when (field) {
     FichaField.LOCATION -> ficha.locationPath
     FichaField.NOTES -> null
-    FichaField.ACQUISITION_DATE -> null
+    FichaField.ACQUISITION_DATE -> ficha.acquisitionDate?.formatPtBr()
     FichaField.PURCHASE_PRICE -> ficha.purchaseTotal?.let { "R$ ${it.formatPtBr()}" }
     FichaField.ESTIMATED_VALUE -> ficha.estimatedValue?.let {
         val details = listOfNotNull(
